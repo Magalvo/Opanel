@@ -1,6 +1,6 @@
 # WI-145 — Task families stay in one sprint
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-11-29, with WS-145)
 - Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) (after item F, before
   item G)
 - Depends on: WI-141 (tasks in sprints), WI-142 (starting and completing) and WI-144 (the

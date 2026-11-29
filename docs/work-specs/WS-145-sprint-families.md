@@ -1,6 +1,6 @@
 # WS-145 — Task families stay in one sprint
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-11-29, questions 1 to 4 as recommended)
 - Work-item: [WI-145](../work-items/WI-145-sprint-families.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) sections 6 and 7;
   [0002](../canonical/0002-realtime-sync.md) section 3;
