@@ -165,6 +165,49 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
     expect(order).toEqual(order.toSorted((a, b) => a - b));
   });
 
+  // Every `run --rm app` runs `migrate` first, from the image that has the name: the pause
+  // must cover the whole time a new image has it (WS-146, deviation 1).
+  it("pauses maintenance before the build, and resumes it after the check", () => {
+    const upgrade = sectionText(guide, "Upgrade").split("
+### ")[0] ?? "";
+    const order = [
+      "Pause scheduled maintenance",
+      "<!-- rehearsed: upgrade-runs -->",
+      "docker tag opanel-app:local",
+      "<!-- rehearsed: upgrade-check -->",
+      "resume scheduled maintenance",
+    ].map((step) => upgrade.indexOf(step));
+
+    expect(order).not.toContain(-1);
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+  });
+
+  it("pauses maintenance before going back", () => {
+    const back = sectionText(guide, "Upgrade").split("
+### Going back
+")[1] ?? "";
+    const order = [
+      "Pause scheduled maintenance",
+      "<!-- rehearsed: back-stop -->",
+      "<!-- rehearsed: old-version -->",
+      "resume scheduled maintenance",
+    ].map((step) => back.lastIndexOf(step));
+
+    expect(order).not.toContain(-1);
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+  });
+
+  it("abandons an upgrade by giving back the checkout and the image, then starting", () => {
+    const abandon = guideBlocks(guide).find((block) => block.name === "upgrade-abandon")?.body;
+
+    expect(abandon?.trim().split("
+")).toEqual([
+      "git checkout <old revision>",
+      "docker tag opanel-app:<old revision> opanel-app:local",
+      "docker compose -f compose.production.yaml start app",
+    ]);
+  });
+
   it("writes no dump straight to a fixed file name", () => {
     const fixed = guideBlocks(guide).filter((block) => dumpsToFixedName(block.body));
 
