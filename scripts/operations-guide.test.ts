@@ -7,11 +7,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  dumpsToFixedName,
+  guideBlocks,
   guideProblems,
   read,
+  rehearsedNames,
   type Repository,
   ROOT,
   sectionHeadings,
+  sectionText,
   thisRepository,
 } from "./doc-checks";
 
@@ -96,5 +100,84 @@ describe("docs/operations.md (WS-070)", () => {
 
   it("is linked from the README", () => {
     expect(read("README.md")).toContain("](docs/operations.md)");
+  });
+});
+
+describe("reading the guide's blocks (WS-146)", () => {
+  it("finds named and unnamed blocks, in lists too, without their indentation", () => {
+    const guide = [
+      "<!-- rehearsed: first -->",
+      "```bash",
+      "one",
+      "```",
+      "",
+      "1. Step:",
+      "",
+      "   <!-- rehearsed: second -->",
+      "",
+      "   ```bash",
+      "   (",
+      "     two",
+      "   )",
+      "   ```",
+      "",
+      "```bash",
+      "three",
+      "```",
+    ].join("\n");
+
+    expect(guideBlocks(guide)).toEqual([
+      { name: "first", body: "one\n" },
+      { name: "second", body: "(\n  two\n)\n" },
+      { name: undefined, body: "three\n" },
+    ]);
+  });
+
+  it("knows a dump to a fixed name from one to a variable", () => {
+    expect(dumpsToFixedName("exec -T db pg_dump -U opanel >opanel-backup.dump")).toBe(true);
+    expect(dumpsToFixedName("exec -T db pg_dump -U opanel \\\n  > 'a.dump'")).toBe(true);
+    expect(dumpsToFixedName('exec -T db pg_dump -U opanel >"$backup.part"')).toBe(false);
+  });
+
+  it("lists the blocks the rehearsal's script names", () => {
+    expect(
+      rehearsedNames("guide_block back-up\nif guide_block stop; then\nguide_block stop"),
+    ).toEqual(["back-up", "stop"]);
+  });
+});
+
+describe("the upgrade in docs/operations.md (WS-146)", () => {
+  const guide = read("docs/operations.md");
+
+  it("keeps the image, builds, stops, backs up, migrates and starts, in that order", () => {
+    const upgrade = sectionText(guide, "Upgrade").split("\n### ")[0] ?? "";
+    const compose = "docker compose -f compose.production.yaml";
+    const order = [
+      "docker tag opanel-app:local",
+      `${compose} build`,
+      `${compose} stop app`,
+      "](#backing-up)", // the backup's own block is in "Backing up"
+      `${compose} run --rm migrate`,
+      `${compose} up -d`,
+    ].map((step) => upgrade.indexOf(step));
+
+    expect(order).not.toContain(-1);
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+  });
+
+  it("writes no dump straight to a fixed file name", () => {
+    const fixed = guideBlocks(guide).filter((block) => dumpsToFixedName(block.body));
+
+    expect(fixed).toEqual([]);
+  });
+
+  it("has every block the rehearsal runs exactly once, and no other named block", () => {
+    const script = existsSync(join(ROOT, "scripts/rehearse-upgrade.sh"))
+      ? read("scripts/rehearse-upgrade.sh")
+      : "";
+    const inGuide = guideBlocks(guide).flatMap((block) => block.name ?? []);
+
+    expect(rehearsedNames(script)).not.toEqual([]);
+    expect(inGuide.toSorted()).toEqual(rehearsedNames(script).toSorted());
   });
 });

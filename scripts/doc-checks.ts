@@ -252,3 +252,40 @@ export function thisRepositoryDocs(): DocFile[] {
       }),
   );
 }
+
+/** One fenced Bash block of a guide, at any indentation, and its commands unindented. */
+export interface GuideBlock {
+  /** The `<!-- rehearsed: name -->` line before it, if any (WS-146 section 5). */
+  readonly name: string | undefined;
+  readonly body: string;
+}
+
+const BLOCK =
+  /^(?:[ \t]*<!-- rehearsed: ([\w-]+) -->\n(?:[ \t]*\n)?)?([ \t]*)```bash\n([\s\S]*?)^\2```$/gm;
+
+/** Every Bash block of a text, in order (unlike `bashBlocks`, those inside lists too). */
+export function guideBlocks(markdown: string): GuideBlock[] {
+  return [...markdown.replaceAll("\r\n", "\n").matchAll(BLOCK)].map((match) => ({
+    name: match[1],
+    body: (match[3] ?? "").replaceAll(new RegExp(`^${match[2] ?? ""}`, "gm"), ""),
+  }));
+}
+
+/** The text of one `## ` section of a guide, or an empty string. */
+export function sectionText(guide: string, heading: string): string {
+  const after = guide.replaceAll("\r\n", "\n").split(`\n## ${heading}\n`)[1] ?? "";
+  return after.split(/^## /m)[0] ?? "";
+}
+
+/** Whether a Bash block writes a `pg_dump` straight into a file of a fixed name. */
+export function dumpsToFixedName(body: string): boolean {
+  return body
+    .replaceAll("\\\n", " ")
+    .split("\n")
+    .some((line) => /\bpg_dump\b.*>>?\s*["']?[^\s$"']/.test(line));
+}
+
+/** The block names `scripts/rehearse-upgrade.sh` runs: every `guide_block name` call. */
+export function rehearsedNames(script: string): string[] {
+  return [...new Set([...script.matchAll(/\bguide_block ([a-z][a-z-]*)/g)].map((m) => m[1] ?? ""))];
+}
