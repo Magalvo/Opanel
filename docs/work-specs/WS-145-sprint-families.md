@@ -202,16 +202,41 @@ Risks:
 - 5 000 tasks, three runs of the activation, measured in a test that was not committed: all
   on the board, 1.2 s (1.2 s before this change too); 1 000 parents on the board and their
   4 000 sub-tasks in the backlog, 1.9 s; 5 000 tasks of which 2 500 join, 1.0 s.
-- Gate on 2026-11-30, with `origin/main` (docs only) taken in:
-  - `pnpm check` passes; `pnpm db:generate` and `pnpm openapi:generate` leave no diff. In the
-    first run `db:generate` exited 1 for missing environment variables; it was run again with
-    those of `.env.test`;
-  - Vitest 3108 of 3108 (259 files), every service test included;
-  - `pnpm test:e2e` 150 of 150 (5.5 minutes) on 7f6062b. On d39d3bd, which differs only in docs,
-    149 of 150: `live-board.spec.ts:96` did not see the other browser's move within its 2
-    seconds, a wait known to fail under load. The whole gate was then run again on the final
-    commit, whose result is in the pull request;
-  - Windows 11, Node 24.18.0, pnpm 10.28.0, Compose PostgreSQL on port 5433.
+- Gate on 2026-11-30 (Windows 11, Node 24.18.0, pnpm 10.28.0, Compose PostgreSQL on port 5433).
+  Every full run, by commit:
+
+  | Run | Commit  | check | db:generate | openapi:generate | Vitest       | e2e        |
+  | --- | ------- | ----- | ----------- | ---------------- | ------------ | ---------- |
+  | 1   | 7f6062b | pass  | exit 1      | no diff          | 3108 of 3108 | 150 of 150 |
+  | 2   | d39d3bd | pass  | no diff     | no diff          | 3108 of 3108 | 149 of 150 |
+  | 3   | ff6cde0 | pass  | no diff     | no diff          | 3107 of 3108 | 149 of 150 |
+  | 4   | ff6cde0 | pass  | no diff     | no diff          | 3108 of 3108 | 150 of 150 |
+
+  ff6cde0 holds the code to merge, with `origin/main` (98d17f4) taken in; only docs follow it.
+  In run 1 `db:generate` lacked environment variables. Three more runs were stopped before they
+  ended: on 332a94e when the owner chose option A, on b5ad79f to keep the trace of run 2, and on
+  a17bd82 to take in `main`. The branch was pushed at d39d3bd after run 2 by mistake, and the
+  pull request was a draft until run 4. No failed test was changed, and none runs code that this
+  branch changes.
+
+- The three failures:
+  - **Run 2, `live-board.spec.ts:96`**, a card moved in one browser not seen in the other within
+    2 seconds (line 111). Known from the trace: the event arrived, and the other board's two
+    reads took 657 ms and 1 457 ms, ending about 0.1 s late. Unknown: why the server was slow
+    then. The test alone, 25 times per batch: in round 1, no failure on the branch (a17bd82) or
+    on `main` (553c4e2), with 1 worker or 4; in round 2, none with 1 worker, and 5 of 25 with 4
+    workers on the branch and 5 of 25 on `main`. Of those, line 111 failed once on the branch and
+    three times on `main`; the others were timeouts in the drag or a board that did not load.
+    The machine was much slower in round 2 (`main` with 1 worker took 7.7 minutes, 2.7 in round
+    1). The PostgreSQL log shows suites on `opanel_audit_*` databases, not this branch's, from
+    12:49 to 12:54 UTC, inside that round: the likely cause of its failures.
+  - **Run 3, `bug-reports.integration.test.ts:249`**, the most recently updated closed bug. It
+    then passed 12 of 12 times alone. Known: the PostgreSQL container's clock steps back about
+    0.18 s every 30 s (measured), and the test orders two tasks by `updated_at`. Likely: a step
+    fell between the two. It was not caught in that run.
+  - **Run 3, `live-board.spec.ts:169`**, `ECONNRESET` on the test's own request. Known from the
+    trace: the request reused a connection idle for 6.0 s. Likely: the server closed it at that
+    moment (Node's 5 s keep-alive plus a 1 s buffer).
 
 ## Deviations
 
@@ -231,3 +256,7 @@ Risks:
 - Restoring a sub-task rechecks neither the limit of 100 sub-tasks nor the parent's epic
   (WT-09 decisions 3 and 2): read in the code, not reproduced, and not changed here. Recorded
   in `docs/README.md`, with the nesting that a restore still allows without sprints.
+- Found while running the gate, not changed here: `live-board.spec.ts` reuses an API connection
+  that may have been idle for as long as the server's keep-alive; the PostgreSQL container's
+  clock steps back on this machine; and `bug-reports.integration.test.ts` orders by `updated_at`,
+  which a step back reverses.
