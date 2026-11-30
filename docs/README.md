@@ -484,6 +484,13 @@ Optimisations found by the same audit, none urgent:
 py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the same
   classes in `parent-field.tsx` and an accessibility check with the dialog open.
 
+- **Restoring a sub-task rechecks neither the sub-task limit nor the epic** (found in WI-145,
+  2026-11-29; read in the code, not reproduced). `restoreTask` in
+  `src/server/services/tasks.ts` does not count the parent's live sub-tasks, so deleting
+  one, creating another and restoring the first may leave 101 (WT-09 decision 3). It keeps
+  the sub-task's old epic when the parent's changed meanwhile (WT-09 decision 2). Needs a
+  work-item, which says whether a restore past the limit is refused or detaches the task.
+
 From the review of the board UI of 2026-11-23 (WI-111, WS-111 section 4), none urgent:
 
 - The board's horizontal scrollbar sits below its longest column, often off screen.
