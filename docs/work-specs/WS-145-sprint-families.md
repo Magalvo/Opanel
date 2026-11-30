@@ -193,7 +193,7 @@ Risks:
   `field_changed`, as at a start or completion; only a task that changes column has both.
 - Deviation 1: red ff9401b (6 tests failed), green fc3f2b8, which detached in every project;
   then red e70e900 and green dcb044a, which keep it to projects with sprints. In that red run
-  a second test timed out after 5 s, the gate of the replaced choice having just been stopped;
+  a second test timed out after 5 s, while the end-to-end run of a stopped gate was still going;
   it passed in the next run, unchanged.
 - Existing tests changed, each only where it states the old rule: the notice's sentence in
   `sprints-section.test.tsx` (test 10), and one line in `project-access.integration.test.ts`,
