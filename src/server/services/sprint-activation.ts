@@ -38,7 +38,8 @@ function placeOf(head: ActivationTask, members: readonly ActivationTask[]): Acti
 /**
  * The project's families, in their heads' order, each head before its sub-tasks, and where
  * each goes. The tasks are given in board order, then backlog order. A task nested under a
- * sub-task, which a restore could leave before WS-145, is in its head's family too.
+ * sub-task, which a restore in a project without sprints can leave, is in its head's
+ * family too.
  */
 export function activationPlan<T extends ActivationTask>(
   tasks: readonly T[],
