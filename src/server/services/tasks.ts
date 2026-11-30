@@ -1487,25 +1487,29 @@ export async function restoreTask(
   return db.transaction(async (tx) => {
     const found = await findAnyTask(tx, ref);
     if (!found) throw taskNotFound();
-    // A task whose place breaks the sprint rule goes to the end of the backlog (WS-141).
+    // A task whose place breaks the sprint rule goes to the end of the backlog (WS-141), and
+    // a sub-task goes where its parent is (WS-145).
     await lockWritableProject(tx, actor, found.project_id, "exclusive");
-    const context = await lockSprintContext(
-      tx,
-      found.project_id,
-      await sprintsEnabled(tx, found.project_id),
-    );
+    const enabled = await sprintsEnabled(tx, found.project_id);
+    if (enabled) await lockFirstColumn(tx, found.project_id);
+    const context = await lockSprintContext(tx, found.project_id, enabled);
+    if (enabled) {
+      const [parent] = await tx.execute<{ id: string }>(sql`
+        select id from tasks where deleted_at is null
+          and id = (select parent_task_id from tasks where id = ${found.id})`);
+      if (parent) await lockTasks(tx, [found.id, parent.id]);
+    }
     const task = await findAnyTask(tx, found.id, sql`for update of t`);
     if (!task) throw taskNotFound();
     if (task.deleted_at === null) return withLinks(tx, actor, task);
 
-    // A sub-task whose parent is deleted comes back as a normal task (WT-09 decision 5).
-    const [parent] =
-      task.parent_task_id === null
-        ? []
-        : await tx.execute<{ deleted: boolean }>(sql`
-            select deleted_at is not null as deleted from tasks where id = ${task.parent_task_id}`);
-    const detach = parent?.deleted === true;
-    const place = await placeFor(tx, context, placed(task), { kind: "stay" });
+    // A sub-task whose parent is deleted comes back as a normal task (WT-09 decision 5), and
+    // so does one whose parent is in a completed sprint without it (WS-145 section 3).
+    const parent =
+      task.parent_task_id === null ? undefined : await findTask(tx, task.parent_task_id);
+    const place = await placeFor(tx, context, placed(task, parent), { kind: "stay" });
+    const detach =
+      task.parent_task_id !== null && (parent === undefined || place.detached === true);
     await tx.execute(sql`
       update tasks set deleted_at = null, deleted_by = null,
         ${detach ? sql`parent_task_id = null,` : sql``}
