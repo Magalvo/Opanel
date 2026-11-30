@@ -1,6 +1,6 @@
 # WS-146 — Upgrades and going back lose no accepted write
 
-- Status: Approved (approved by the owner on 2026-11-30, questions 1 to 4 as recommended)
+- Status: Done (approved by the owner on 2026-11-30, questions 1 to 4 as recommended)
 - Work-item: [WI-146](../work-items/WI-146-safe-upgrade.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) sections 2, 6 and 8 (amended here,
   proposal P1); [WS-068](WS-068-backup-rehearsal.md) (the rehearsal and its question 4),
@@ -37,22 +37,26 @@ Read in the files, not run:
 
 ```bash
 (
-  set -euo pipefail
+  set -euo pipefail -C
   umask 077
   backup="opanel-$(date -u +%Y%m%dT%H%M%SZ).dump"
-  docker compose -f compose.production.yaml exec -T db pg_dump -U opanel -d opanel --format=custom >"$backup.part"
-  docker compose -f compose.production.yaml exec -T db pg_restore -f /dev/null <"$backup.part"
-  mv -n "$backup.part" "$backup"
-  echo "Backup: $backup"
+  docker compose -f compose.production.yaml exec -T db pg_dump -U opanel -d opanel --format=custom >"$backup.part" &&
+    docker compose -f compose.production.yaml exec -T db pg_restore -f /dev/null <"$backup.part" &&
+    mv -n "$backup.part" "$backup" &&
+    test ! -e "$backup.part" &&
+    echo "Backup: $backup"
 )
 ```
 
 `pg_restore -f /dev/null` reads the whole archive, where `--list` reads only its contents
-table. A `.part` file is never a backup. Scheduled backups still run while the app runs; the
+table. A `.part` file is never a backup. `set -C` and the `test` keep two backups of one second
+apart, and the `&&` hold inside `( … ) && next`, where Bash ignores `set -e` (deviation 3). Scheduled backups still run while the app runs; the
 guide says they are for disasters, and that an upgrade takes its own.
 
 ### 3. Upgrading
 
+0. Pause scheduled `maintenance`, start no `run --rm app`, and wait for one in progress
+   (deviation 1).
 1. Keep the running image under its revision and build the new one, while the app runs:
 
    ```bash
@@ -64,10 +68,11 @@ guide says they are for disasters, and that an upgrade takes its own.
 
    The operator notes the old revision. A failed build changes nothing that runs.
 
-2. Pause scheduled `maintenance` runs, and stop the app: `stop app`. No write is accepted
+2. Stop the app: `stop app`. No write is accepted
    from here on.
-3. Back up (section 2), and stop here if it fails: `docker compose -f
-compose.production.yaml start app` puts the old version back.
+3. Back up (section 2). If it, the build, or the operator's mind fails, the upgrade is abandoned:
+   check out the old revision, give its image the name back, `start app`, then resume
+   `maintenance` (deviation 2).
 4. Migrate and start, as today: `run --rm migrate`, then `up -d`.
 5. Check health, sign in and read a board before resuming `maintenance`.
 
@@ -79,7 +84,7 @@ compose.production.yaml start app` puts the old version back.
 - **The new version has started.** Everything written since the stop is lost from the
   database that will serve, so the guide asks the operator to decide early, and to try
   starting the new version again first when the fault is not in the data. Then:
-  1. `stop app`.
+  1. Pause `maintenance` as before an upgrade (deviation 1), and `stop app`.
   2. Restore into a second database, which fails without touching the first:
 
      ```bash
@@ -129,7 +134,7 @@ workflow also runs when `docs/operations.md` changes, since the guide is now exe
 ### 6. Proposal P1 — doc 0006
 
 - Section 2, "Upgrades": "Build, stop, back up, migrate, start; …".
-- Section 6: the order of section 3; "all pending migrations run in one transaction, so a
+- Section 6: the order of section 3, with the pause and the way out (deviations 1 and 2); "all pending migrations run in one transaction, so a
   failed `migrate` needs no restore"; going back restores into a second database and keeps
   the one it replaces.
 - Section 8: a backup is read in full before it is named; the upgrade and going back are
@@ -197,3 +202,83 @@ Risks:
 - **The throwaway migration of test 4** exists only in the rehearsal's clone.
 - **Not covered:** installs outside the example Compose file, a PostgreSQL major upgrade,
   large databases, a host that loses power during the swap.
+
+## Deviations from the approved spec
+
+Deviations 1 to 3 were chosen by the owner on 2026-11-30 ("Accept all three"), from probes of
+the approved text; sections 2, 3, 4 and 6 above are corrected to match.
+
+1. **Maintenance is paused before the build**, not before the stop, and before going back too;
+   the guide also lists the runs in progress. Compose runs `migrate` before any `run --rm app`,
+   from the image that has the name: in the probe one maintenance run after the build took the
+   database from 26 to 30 migrations, under the old app and before any backup. `stop app` does
+   not stop a run in progress either. The rehearsal runs maintenance after every step unless it
+   is paused, and ends by showing the early migration.
+2. **An abandoned upgrade gives back the checkout and the image before `start app`.** The spec's
+   `start app` alone left the new image with the name, for the next run to migrate with.
+3. **The backup block** has `set -C`, `&&` and `test ! -e "$backup.part"`. `mv -n` exits 0 when
+   it skips (GNU coreutils 8.32), and `set -e` is ignored inside `( … ) && next`.
+
+Also, within the approved text:
+
+4. `run --rm migrate` and `up -d` are two blocks, so a pasted failure does not go on to `up -d`.
+5. The swap is refused whole while a session is open on `opanel`; the guide says to close it.
+6. The throwaway migration's image is built on the new image by a `Dockerfile` of the rehearsal's
+   clone, so it costs a layer and not a third build; a commit that does not build rehearses a
+   failed build.
+7. "Restoring into a new install" also names its backup by variable, and the guide's
+   introduction counts two procedures CI does not rehearse.
+
+## Follow-ups
+
+- `maintenance` and `recover-admin` with `run --rm --no-deps app` would never migrate, whatever
+  the operator forgot (deviation 1). Recorded in the index by the coordinating session.
+- `opanel-*.dump` is in neither `.gitignore` nor `.dockerignore`: a backup left in the checkout
+  (as the old `opanel-backup.dump` was) enters the build's context and cache, not the image.
+
+## Implementation record
+
+- The claims of section 1, run on a throwaway install of `4da0784` (Docker 29.9.1, Compose
+  5.6.0, PostgreSQL 18.7):
+  - one transaction: with 0026 to 0029 pending and a throwaway one that updates, creates a table
+    and divides by zero, `migrate` exits 1 and leaves 26 migrations, no table and no write; the
+    old image starts on it with no restore;
+  - `pg_restore -f /dev/null` refused 1583 of 1583 cut points of an 82 155-byte archive (every
+    997 bytes, and each of the last 1500); `--list` accepted 6;
+  - a restore into a second database has the owner, collation, encoding, relation, schema and
+    default rights and triggers of the first;
+  - the swap succeeded 5 of 5 with the Compose health check and a busy `pg_isready` loop running;
+  - what can write or migrate between the stop and the end: `run --rm app` (deviation 1), and a
+    run in progress. Docker documents that `restart: unless-stopped` does not start a stopped container; `start app`
+    starts the old container and the old `migrate`, and `run --rm migrate` starts no app. A
+    restart of the Docker daemon or the host was not tried on this machine.
+- Red, today's order (back up, build, stop; a temporary copy of the script, on `7a0e9ba`): the
+  edit accepted after the build read "Edited just before the stop" after the upgrade and
+  "The parent" after going back: "FAIL: the edit accepted before the stop is LOST".
+- Red, the script on the old guide: "the guide has 0 blocks named "upgrade-runs", not one". The
+  six guide tests failed before the guide changed.
+- Red, one deviation undone at a time, on `7a0e9ba`:
+  - no pause: "after the build: the database has 30 migrations, not 26";
+  - `start app` alone: "after a failed build: the checkout is not the old revision";
+  - the spec's first backup block: "a backup took the name of another"; without `&&`: "a bad
+    backup succeeded inside '( ... ) && next'"; without `set -C`: "a backup overwrote one being
+    written"; with `--list` for `-f /dev/null`: "a backup truncated with 'head -c -1' was
+    accepted".
+- Found by the rehearsal itself: `docker compose ps` does not list a run in progress; the guide
+  uses `ps -a`.
+- Rehearsal, every local run by commit (Windows 11, Git Bash):
+  - `265875c`, twice (today's order and the guide's): failed on a bug of the script's own rights
+    query. `d25aedc`, today's order: the build of the new image failed for a reason not kept,
+    since the trap's output went to a file; `9878046` fixes that, and the same build succeeded
+    in every later run. `8a85429`: red on the old guide. `d4b5211`: failed on `ps` without `-a`.
+  - `ecd735c`: green, upgrade 21 s, going back 19 s. `7a0e9ba`: the seven reds above.
+  - `9878046`: green twice in a row from clean: the upgrade stopped the app for 25 s and 21 s,
+    going back for 20 s and 19 s, of which the restore about 3 s.
+- Cleanup: after those two successes, and after each failure above that had started, the
+  script's own check found no container, volume, network or image left and
+  `opanel-app:local` still the image it was (`sha256:8cd936cc…`), as `docker ps`, `docker volume
+ls` and `docker images` showed afterwards. The build cache keeps its layers, as with the other
+  scripts.
+- Refusals: with a leftover volume of its project it stops and leaves it; with
+  `COMPOSE_PROJECT_NAME` another name, or unset, it stops before touching Docker ("Compose
+  resolves to 'opanel opanel_db-data'").
