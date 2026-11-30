@@ -1,6 +1,6 @@
 # WS-147 — A restored sub-task follows the sub-task rules
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-11-30, questions 1 to 4 as recommended)
 - Work-item: [WI-147](../work-items/WI-147-restore-rules.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) section 7 (amended here,
   proposal P1); [0004](../canonical/0004-api-conventions.md) section 8;

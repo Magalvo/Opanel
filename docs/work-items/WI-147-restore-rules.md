@@ -1,6 +1,6 @@
 # WI-147 — A restored sub-task follows the sub-task rules
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-11-30, with WS-147)
 - Work-track: [WT-09](../work-tracks/WT-09-subtasks-and-links.md) (done; this corrects its
   restore)
 - Depends on: WI-145 (task families stay in one sprint), done
