@@ -1,6 +1,7 @@
 # WS-147 — A restored sub-task follows the sub-task rules
 
-- Status: Approved (approved by the owner on 2026-11-30, questions 1 to 4 as recommended)
+- Status: Done (approved by the owner on 2026-11-30, questions 1 to 4 as recommended; done on
+  2026-11-30)
 - Work-item: [WI-147](../work-items/WI-147-restore-rules.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) section 7 (amended here,
   proposal P1); [0004](../canonical/0004-api-conventions.md) section 8;
@@ -54,7 +55,12 @@ place's entries. A closed epic is taken too, as a sub-task's epic always is its 
 
 The settings' sentence is made from the answer of the restore: "OPA-12 was restored to the
 backlog." or "… to In progress.", and, when the task lost its parent, "It is no longer a
-sub-task." The list's item names the parent it had, so nothing else is read.
+sub-task." The list's item names the parent it had, so nothing else is read for it.
+
+The answer has only the column's id. When it has one, the section reads the project's columns
+after the restore and names it; when that read fails, or the column is gone, it says "… was
+restored to its column.", which is no error. A restore to the backlog reads nothing (owner's
+answer on 2026-11-30).
 
 ### 5. Proposal P1 — doc 0003 section 7
 
@@ -128,3 +134,26 @@ Risks:
   say it.
 - **Counting 100 sub-tasks** adds one indexed read to the restore of a sub-task.
 - **Links, labels and comments** are not touched by this item.
+
+## Implementation record
+
+- Red (1c00587): tests 1 to 9. 33 tests failed, on the rule each states: 22 in
+  `task-restore.integration.test.ts`, 9 in `project-settings.test.tsx`, one in
+  `document.test.ts`, and the statement of option A. Every case section 1 calls broken failed.
+  The sub-cases of tests 2, 4 and 8 that passed are controls that must not change: 99 live
+  sub-tasks, the same epic, a parent kept. Before the commit, a first run also failed on an
+  error of the tests' own helper, which named an invalid position; it was fixed and run again.
+- Green (c2eaf2c): `restoreTask`, the settings' sentence, the description and P1. The lock on the
+  live parent's row is now taken without sprints too, which a test observes; the order of
+  `sprint-placement.ts` is kept.
+- Test 8 is in `project-settings.test.tsx`, where the section's tests already were.
+- The only existing service test that changed is WI-145's statement of option A. In
+  `sprint-families.integration.test.ts`, the test of an already nested task is unchanged but for
+  its comment.
+
+## Deviations
+
+1. **Three existing assertions changed their sentence** (owner's answer on 2026-11-30):
+   `project-settings.test.tsx`, `tests/e2e/projects.spec.ts` and `tests/e2e/live-board.spec.ts`
+   said "was restored to its column." and say "was restored to To do.". No timing, step or other
+   assertion changed. The spec did not list the two end-to-end files.

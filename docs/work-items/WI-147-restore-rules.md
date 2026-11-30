@@ -1,6 +1,6 @@
 # WI-147 — A restored sub-task follows the sub-task rules
 
-- Status: Approved (approved by the owner on 2026-11-30, with WS-147)
+- Status: Done (approved by the owner on 2026-11-30, with WS-147; done on 2026-11-30)
 - Work-track: [WT-09](../work-tracks/WT-09-subtasks-and-links.md) (done; this corrects its
   restore)
 - Depends on: WI-145 (task families stay in one sprint), done
@@ -14,16 +14,16 @@ When it cannot come back under its parent, it comes back as a normal task.
 
 ## Acceptance criteria
 
-- [ ] A restored sub-task whose live parent is now a sub-task comes back as a normal task,
+- [x] A restored sub-task whose live parent is now a sub-task comes back as a normal task,
       in every project.
-- [ ] A restored sub-task whose parent already has 100 live sub-tasks comes back as a normal
+- [x] A restored sub-task whose parent already has 100 live sub-tasks comes back as a normal
       task; two restores at once never leave 101.
-- [ ] A sub-task restored under its parent has the parent's epic, with a `field_changed`
+- [x] A sub-task restored under its parent has the parent's epic, with a `field_changed`
       entry on `epicId` when it differed; one that comes back as a normal task keeps its own.
-- [ ] Everything else about a restore is as today: the place, the sprint rules of WI-145, the
+- [x] Everything else about a restore is as today: the place, the sprint rules of WI-145, the
       parent deleted meanwhile, a task with no parent, a task that is not deleted.
-- [ ] Project settings say where the task came back, and that it lost its parent when it did.
-- [ ] The operation's description in the OpenAPI document and doc 0003 section 7 say it; the
+- [x] Project settings say where the task came back, and that it lost its parent when it did.
+- [x] The operation's description in the OpenAPI document and doc 0003 section 7 say it; the
       full quality gate passes.
 
 ## Notes
