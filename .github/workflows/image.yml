@@ -3,7 +3,7 @@ name: Production image
 # Builds the production image and checks the example install of compose.production.yaml
 # (WS-062): migrate, health, the setup token, a non-root user, no development dependency;
 # then the same behind the example proxy (WS-067), and a backup restored into a new install
-# (WS-068).
+# (WS-068); and an upgrade from an earlier revision and back, by the guide (WS-146).
 # Its own workflow: it needs Docker, which the quality gate does not. Each step is a script
 # under scripts/, which also runs locally.
 on:
@@ -25,6 +25,8 @@ on:
       - scripts/**
       - .github/workflows/image.yml
       - docker/**
+      # The upgrade rehearsal runs this guide's own commands (WS-146).
+      - docs/operations.md
   push:
     branches: [main]
     paths:
@@ -41,6 +43,8 @@ on:
       - scripts/**
       - .github/workflows/image.yml
       - docker/**
+      # The upgrade rehearsal runs this guide's own commands (WS-146).
+      - docs/operations.md
 
 concurrency:
   group: image-${{ github.event.pull_request.number || github.ref }}
@@ -68,3 +72,18 @@ jobs:
       # A backup of a seeded install, restored into a new one (WS-068, doc 0006 section 8).
       - name: Rehearse a backup and a restore
         run: bash scripts/rehearse-backup.sh
+
+  # Upgrades an install of an earlier revision to this one and goes back, with the commands
+  # of docs/operations.md (WS-146, doc 0006 section 8). Its own job: it builds two images.
+  upgrade:
+    name: Upgrade rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out, with the history the earlier revision is in
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Rehearse an upgrade and going back
+        run: bash scripts/rehearse-upgrade.sh
