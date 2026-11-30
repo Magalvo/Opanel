@@ -24,18 +24,18 @@ implements it.
 
 ## 2. Summary of decisions
 
-| Topic              | Decision                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| Packaging          | One container image built from the repository, plus an example production Compose file |
-| Process model      | Exactly one app process per install (doc 0002), behind the operator's reverse proxy    |
-| HTTPS              | Terminated by the reverse proxy; Opanel documents the requirements and one example     |
-| Migrations         | A one-shot `migrate` command, run before the new version starts; never at app start-up |
-| Database roles     | An owner role for migrations, a least-privilege runtime role for the app               |
-| Admin recovery     | An operator command on the server that issues a reset link for a named Admin, audited  |
-| Retention          | Expired sessions and old used or expired links are deleted; the audit log is kept      |
-| Backup and restore | `pg_dump`/`pg_restore` procedure, rehearsed automatically in CI                        |
-| Upgrades           | Back up, stop, migrate, start; forward-only migrations; no zero-downtime upgrade in v1 |
-| Health             | `GET /api/v1/health` (`503` without the database) drives the container health check    |
+| Topic              | Decision                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| Packaging          | One container image built from the repository, plus an example production Compose file      |
+| Process model      | Exactly one app process per install (doc 0002), behind the operator's reverse proxy         |
+| HTTPS              | Terminated by the reverse proxy; Opanel documents the requirements and one example          |
+| Migrations         | A one-shot `migrate` command, run before the new version starts; never at app start-up      |
+| Database roles     | An owner role for migrations, a least-privilege runtime role for the app                    |
+| Admin recovery     | An operator command on the server that issues a reset link for a named Admin, audited       |
+| Retention          | Expired sessions and old used or expired links are deleted; the audit log is kept           |
+| Backup and restore | `pg_dump`/`pg_restore` procedure, rehearsed automatically in CI                             |
+| Upgrades           | Build, stop, back up, migrate, start; forward-only; no zero-downtime upgrade in v1 (WS-146) |
+| Health             | `GET /api/v1/health` (`503` without the database) drives the container health check         |
 
 ## 3. Packaging and process model
 
@@ -97,10 +97,18 @@ WI-041).
 - `migrate` applies pending migrations with the owner role and exits; the app never
   migrates at start-up. Migrations are forward-only (`AGENTS.md` hard rule 5); there are
   no down migrations.
-- Upgrade procedure: back up (section 8), stop the app, run the new image's `migrate`,
-  start the new app, check `GET /api/v1/health`. A failed migration leaves the old schema
-  in place (each migration runs in a transaction); the operator restores the backup to go
-  back to the previous version.
+- Upgrade procedure (amended by WS-146, 2026-11-30): pause scheduled maintenance; keep the
+  running image under its revision and build the new one while the app runs; stop the app;
+  back up (section 8), so the backup holds every accepted write; run the new image's
+  `migrate`; start the new app; check `GET /api/v1/health`; resume maintenance. The pause
+  comes before the build because any `run --rm app` (maintenance, Admin recovery) first runs
+  `migrate` from the image that has the name. An upgrade abandoned after the build gives the
+  checkout and the image's name back to the old revision before it starts the old app.
+- All pending migrations run in one transaction, so a failed `migrate` leaves the old schema
+  in place and needs no restore: the old image starts on it.
+- Going back from a version that has started restores the backup into a second database and
+  swaps the names, with maintenance paused; the database it replaces is kept until the
+  operator drops it. What was written after the stop is then only there.
 - PostgreSQL: a patch update within one major version is a new image on the same volume;
   a new major version is a backup restored into a new volume, never a tag change on an
   existing one (WS-126, `docs/operations.md`).
@@ -121,9 +129,13 @@ This closes the follow-up "No way back in if the only Admin loses their password
 - **Backup**: `pg_dump --format=custom` with the owner role, documented with a schedule the
   operator chooses. Restoring: into an empty database, with `pg_restore`, then `migrate`,
   then start the app of the same or a newer version.
+- A backup is written to a new file, read in full, and only then named: a failed or truncated
+  one never replaces an earlier one (WS-146).
 - **Rehearsal**: a CI job builds the image, seeds a database through the API, backs it up,
   restores it into a new database, starts the app on it and checks health and the seeded
-  data. It runs weekly and on changes to migrations or the operations files.
+  data. Another rehearses an upgrade from an earlier revision and going back, with the
+  operations guide's own commands (WS-146). They run weekly and on changes to migrations or
+  the operations files, the guide included.
 - **Retention**, by a `maintenance` command the operator schedules (daily is enough):
   expired sessions are deleted; used or expired links older than 30 days are deleted;
   expired rate-limit rows are deleted (today also done opportunistically, WS-022). The

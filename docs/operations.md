@@ -7,8 +7,9 @@ doc [0006](canonical/0006-operations.md).
 
 Every command given for the example install is one that CI runs on every change to the
 image, through the scripts of the image workflow (`scripts/smoke-production.sh`,
-`scripts/smoke-proxy.sh`, `scripts/rehearse-backup.sh`). The three procedures CI does not
-rehearse say so where they appear.
+`scripts/smoke-proxy.sh`, `scripts/rehearse-backup.sh`, `scripts/rehearse-upgrade.sh`). The
+two procedures CI does not rehearse say so where they appear. The last script reads its
+commands from this page: the blocks after a `<!-- rehearsed: … -->` line.
 
 ## Before you start
 
@@ -161,49 +162,191 @@ nginx saw. Then `CLIENT_IP_HEADER=x-forwarded-for`.
 
 ## Upgrade
 
-Not yet rehearsed from one release to the next: there is no tagged release so far. Each
-migration is tested against a database built by the earlier ones, and the app refuses to
-start on a schema it does not match. Opanel has no zero-downtime upgrade: boards go
-offline for the length of the migration.
+CI rehearses this section, on every change to it and every week, from an earlier revision to
+this one and back (`scripts/rehearse-upgrade.sh`). Opanel has no zero-downtime upgrade:
+boards go offline for the length of a backup and of the migration. The backup is taken after
+the app has stopped, so nothing that was accepted is missing from it.
 
-1. Back up (see "Backup and restore") and keep the backup until the new version runs.
-2. Check out the new version and build its image:
+In every block, stop at the first command that fails. Read "Going back" before you start, and
+have disk space for the database twice over, and for its backup.
+
+1. **Pause scheduled maintenance** (comment its line out of the crontab), and do not run
+   `recover-admin` either until step 7. Every `run --rm app` first runs `migrate`, from
+   whichever image is called `opanel-app:local`: once the new version is built, it would
+   migrate the database before the backup. Then check that none is in progress: wait until
+   this lists no `-app-run-` as `running`.
+
+   <!-- rehearsed: upgrade-runs -->
 
    ```bash
+   docker compose -f compose.production.yaml ps -a --format '{{.Name}} {{.State}}'
+   ```
+
+2. Keep the running version's image under its revision, and build the new version, while the
+   app runs. Note the old revision (`git rev-parse --short HEAD`, before the checkout): it is
+   `<old revision>` below. Every version builds the same `opanel-app:local`, so without the
+   tag there is no image to go back to.
+
+   <!-- rehearsed: upgrade-build -->
+
+   ```bash
+   docker tag opanel-app:local "opanel-app:$(git rev-parse --short HEAD)"
    git fetch --tags
    git checkout <version>
    docker compose -f compose.production.yaml build
    ```
 
-3. Stop the app, apply the new migrations, and start the new version:
+   Nothing that runs has changed. If the build fails, or you change your mind,
+   [abandon the upgrade](#abandoning-an-upgrade).
+
+3. Stop the app. No write is accepted from here on.
+
+   <!-- rehearsed: upgrade-stop -->
 
    ```bash
    docker compose -f compose.production.yaml stop app
+   ```
+
+4. [Back up](#backing-up), and note the name it prints. An earlier or scheduled backup will not
+   do: it lacks what was written since. If it fails,
+   [abandon the upgrade](#abandoning-an-upgrade).
+
+5. Apply the new migrations. If this fails, see "Going back":
+
+   <!-- rehearsed: upgrade-migrate -->
+
+   ```bash
    docker compose -f compose.production.yaml run --rm migrate
+   ```
+
+6. Start the new version, only if `migrate` succeeded:
+
+   <!-- rehearsed: upgrade-start -->
+
+   ```bash
    docker compose -f compose.production.yaml up -d
    ```
 
-4. Check that it is healthy:
+7. Check that it is healthy (it takes up to a minute), sign in and read a board:
+
+   <!-- rehearsed: upgrade-check -->
 
    ```bash
    curl -fsS http://127.0.0.1:3000/api/v1/health
    ```
 
+   Then resume scheduled maintenance. Keep the backup, and the old image
+   (`opanel-app:<old revision>`), until you are sure you will not go back.
+
 Upgrading from a version before WS-079, where every service read the whole env file: the
-env file stays as it is. Step 3's `up -d` recreates `db`, `migrate` and `app` with only
+env file stays as it is. Step 6's `up -d` recreates `db`, `migrate` and `app` with only
 their own variables, and keeps the data volume. If you edited `compose.production.yaml`,
 the services now live in `docker/production/services.yaml`: carry your changes over to it,
 and add any variable a service needs to that service's `environment:`.
 
-Each migration runs in a transaction: a failed `migrate` leaves the schema as it was, and
-prints the error class and code, never the connection string. Migrations only go forward.
-To go back to the previous version, check it out again and restore the backup into a new
-install, as below.
+A failed `migrate` prints the error class and code, never the connection string. Migrations
+only go forward.
 
 If the app and the database do not match, the app stops at start-up and its log names both
 sides, for example "The database schema is behind this version of Opanel: its last
 migration is …, this version needs …. Run migrate first." A database newer than the app
 means the app is the older version: start the version that migrated it, or restore.
+
+### Abandoning an upgrade
+
+Before step 5, whether the build or the backup failed or you changed your mind: the database
+is as it was. Check the old revision out and give its image the name back **before** anything
+else: until then, a `run --rm app` or an `up -d` would migrate the database.
+
+<!-- rehearsed: upgrade-abandon -->
+
+```bash
+git checkout <old revision>
+docker tag opanel-app:<old revision> opanel-app:local
+docker compose -f compose.production.yaml start app
+```
+
+Then resume scheduled maintenance.
+
+### Going back
+
+**If `migrate` failed**, the database is as it was: all pending migrations run in one
+transaction. No restore is needed. Start the old version on it, then resume scheduled
+maintenance:
+
+<!-- rehearsed: old-version -->
+
+```bash
+git checkout <old revision>
+docker tag opanel-app:<old revision> opanel-app:local
+docker compose -f compose.production.yaml up -d
+```
+
+**If the new version has started**, everything written since the app was stopped will be
+missing from the database that serves, so decide early. When the fault is not in the data, try
+starting the new version again first. To go back, restore the backup of step 4 into a second
+database beside the first, and swap their names:
+
+1. Pause scheduled maintenance, and check that no run is in progress, as in step 1 of the
+   upgrade. Until step 5, a `run --rm app` would migrate the restored database.
+2. Stop the app:
+
+   <!-- rehearsed: back-stop -->
+
+   ```bash
+   docker compose -f compose.production.yaml stop app
+   ```
+
+3. Restore into a second database, `opanel_restored`. Nothing here touches `opanel`:
+
+   <!-- rehearsed: back-restore -->
+
+   ```bash
+   backup=<backup>
+   docker compose -f compose.production.yaml exec -T db psql -U opanel -d postgres -v ON_ERROR_STOP=1 -c "create database opanel_restored owner opanel"
+   docker compose -f compose.production.yaml exec -T db pg_restore -U opanel -d opanel_restored --exit-on-error <"$backup"
+   ```
+
+   If it fails, drop what it left and try again, with another copy of the backup if need be:
+
+   <!-- rehearsed: back-clear -->
+
+   ```bash
+   docker compose -f compose.production.yaml exec -T db psql -U opanel -d postgres -v ON_ERROR_STOP=1 -c "drop database opanel_restored"
+   ```
+
+   To give up instead, start the new version again on the database it had, and resume
+   maintenance:
+
+   <!-- rehearsed: back-abandon -->
+
+   ```bash
+   docker compose -f compose.production.yaml start app
+   ```
+
+4. Only once the restore has succeeded, swap the names, both or neither:
+
+   <!-- rehearsed: back-swap -->
+
+   ```bash
+   docker compose -f compose.production.yaml exec -T db psql -U opanel -d postgres -v ON_ERROR_STOP=1 --single-transaction -c "alter database opanel rename to opanel_replaced" -c "alter database opanel_restored rename to opanel"
+   ```
+
+   If PostgreSQL answers that the database is being accessed by other users, nothing was
+   renamed: close that session (a `psql`, a run of the app) and try again. If
+   `opanel_replaced` already exists, from an earlier return, drop it first (step 6).
+
+5. Start the old version, with the same three commands as above when `migrate` failed. Check
+   it as in step 7 of the upgrade, then resume scheduled maintenance.
+6. `opanel_replaced` holds what was written after the upgrade, and nothing uses it. Keep it
+   until you have read what you need from it (`psql -U opanel -d opanel_replaced`), then drop
+   it:
+
+   <!-- rehearsed: back-drop -->
+
+   ```bash
+   docker compose -f compose.production.yaml exec -T db psql -U opanel -d postgres -v ON_ERROR_STOP=1 -c "drop database opanel_replaced"
+   ```
 
 ### Updating PostgreSQL
 
@@ -237,7 +380,7 @@ on-disk format: the new image runs on the existing volume.
    bash scripts/rehearse-backup.sh
    ```
 
-4. Back up (see "Backup and restore"), then recreate only the database on the new image;
+4. [Back up](#backing-up), then recreate only the database on the new image;
    the volume stays. Check it, then the app:
 
    ```bash
@@ -266,12 +409,27 @@ move first. `pg_upgrade` is neither rehearsed nor described here.
 
 ### Backing up
 
-Back up with the database server's own `pg_dump`, as the owner, while the app runs:
-`pg_dump` takes a consistent snapshot.
+Back up with the database server's own `pg_dump`, as the owner. The block writes a new file,
+reads all of it back, and only then gives it its name, which it prints. A file that still ends
+in `.part` is not a backup: delete it.
+
+<!-- rehearsed: back-up -->
 
 ```bash
-docker compose -f compose.production.yaml exec -T db pg_dump -U opanel -d opanel --format=custom >opanel-backup.dump
+(
+  set -euo pipefail -C
+  umask 077
+  backup="opanel-$(date -u +%Y%m%dT%H%M%SZ).dump"
+  docker compose -f compose.production.yaml exec -T db pg_dump -U opanel -d opanel --format=custom >"$backup.part" &&
+    docker compose -f compose.production.yaml exec -T db pg_restore -f /dev/null <"$backup.part" &&
+    mv -n "$backup.part" "$backup" &&
+    test ! -e "$backup.part" &&
+    echo "Backup: $backup"
+)
 ```
+
+A scheduled backup runs while the app runs: `pg_dump` takes a consistent snapshot. It is for
+disasters. An upgrade takes its own, after the app has stopped (see "Upgrade").
 
 Schedule it as often as you can afford to lose work (daily at least), keep several, store
 them off the host, and keep `.env.production` with them. Opanel does not run backups
@@ -283,11 +441,12 @@ CI does exactly this every week (`scripts/rehearse-backup.sh`): it seeds an inst
 backs it up, destroys it with its volume, restores into a new one and checks every row,
 the sign-in and the runtime role's rights.
 
-1. Start from an empty database: a new host, or the old install removed with its volume
-   (`down -v` deletes the data; be sure the backup is good first):
+This is for a lost host or a lost volume. On an install whose database still exists, do not
+delete it to restore: use "Going back", which keeps it.
+
+1. Start the database of the new install, on its new, empty volume:
 
    ```bash
-   docker compose -f compose.production.yaml down -v
    docker compose -f compose.production.yaml up -d db
    ```
 
@@ -301,7 +460,8 @@ the sign-in and the runtime role's rights.
 3. Restore, then start everything; `migrate` brings an older backup up to this version:
 
    ```bash
-   docker compose -f compose.production.yaml exec -T db pg_restore -U opanel -d opanel --exit-on-error <opanel-backup.dump
+   backup=<backup>
+   docker compose -f compose.production.yaml exec -T db pg_restore -U opanel -d opanel --exit-on-error <"$backup"
    docker compose -f compose.production.yaml up -d
    ```
 
