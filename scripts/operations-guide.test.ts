@@ -168,8 +168,7 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
   // Every `run --rm app` runs `migrate` first, from the image that has the name: the pause
   // must cover the whole time a new image has it (WS-146, deviation 1).
   it("pauses maintenance before the build, and resumes it after the check", () => {
-    const upgrade = sectionText(guide, "Upgrade").split("
-### ")[0] ?? "";
+    const upgrade = sectionText(guide, "Upgrade").split("\n### ")[0] ?? "";
     const order = [
       "Pause scheduled maintenance",
       "<!-- rehearsed: upgrade-runs -->",
@@ -183,9 +182,7 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
   });
 
   it("pauses maintenance before going back", () => {
-    const back = sectionText(guide, "Upgrade").split("
-### Going back
-")[1] ?? "";
+    const back = sectionText(guide, "Upgrade").split("\n### Going back\n")[1] ?? "";
     const order = [
       "Pause scheduled maintenance",
       "<!-- rehearsed: back-stop -->",
@@ -200,8 +197,7 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
   it("abandons an upgrade by giving back the checkout and the image, then starting", () => {
     const abandon = guideBlocks(guide).find((block) => block.name === "upgrade-abandon")?.body;
 
-    expect(abandon?.trim().split("
-")).toEqual([
+    expect(abandon?.trim().split("\n")).toEqual([
       "git checkout <old revision>",
       "docker tag opanel-app:<old revision> opanel-app:local",
       "docker compose -f compose.production.yaml start app",
