@@ -12,11 +12,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure } from "@/lib/api-client";
-import type { TaskSummary } from "@/lib/schemas/tasks";
+import type { Task, TaskSummary } from "@/lib/schemas/tasks";
 
-import { listDeletedTasks, restoreTask } from "./api";
+import { listColumns, listDeletedTasks, restoreTask } from "./api";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
+
+/**
+ * Where a restored task is now, by name. The answer has only the column's id, so the columns
+ * are read; the restore worked, so a read that fails is no error (WS-147 section 4).
+ */
+async function placeName(projectKey: string, { columnId }: Task): Promise<string> {
+  if (columnId === null) return "the backlog";
+  try {
+    const { items } = await listColumns(projectKey);
+    return items.find((column) => column.id === columnId)?.name ?? "its column";
+  } catch {
+    return "its column";
+  }
+}
 
 /** Deleted tasks of the project, each of which can be restored (WS-036 section 5). */
 export function DeletedTasksSection({
@@ -93,11 +107,12 @@ export function DeletedTasksSection({
 
   async function restore(task: TaskSummary) {
     try {
-      await restoreTask(task.id);
+      const restored = await restoreTask(task.id);
       setTasks((current) => (current ?? []).filter((other) => other.id !== task.id));
-      // A task deleted from the backlog goes back there (WS-101).
+      const place = await placeName(projectKey, restored);
+      const detached = task.parent !== null && restored.parent === null;
       announce(
-        `${task.key} was restored to ${task.columnId === null ? "the backlog" : "its column"}.`,
+        `${task.key} was restored to ${place}.${detached ? " It is no longer a sub-task." : ""}`,
       );
     } catch (failure) {
       announce(

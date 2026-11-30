@@ -153,7 +153,9 @@ Rules:
 - The parent shows a progress count. Nothing is automatic: finishing all sub-tasks does
   not move the parent, and moving the parent does not move them. A sub-task's epic is its
   parent's. A parent with sub-tasks cannot be deleted until they are deleted or detached;
-  a sub-task restored after its parent was deleted becomes a normal task.
+  a sub-task restored under its parent takes its epic. It becomes a normal task when its
+  parent was deleted, became a sub-task, already has 100 sub-tasks, or is in a completed
+  sprint without it.
 
 **Links**
 

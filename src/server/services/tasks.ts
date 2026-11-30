@@ -1493,27 +1493,32 @@ export async function restoreTask(
     const enabled = await sprintsEnabled(tx, found.project_id);
     if (enabled) await lockFirstColumn(tx, found.project_id);
     const context = await lockSprintContext(tx, found.project_id, enabled);
-    if (enabled) {
-      const [parent] = await tx.execute<{ id: string }>(sql`
-        select id from tasks where deleted_at is null
-          and id = (select parent_task_id from tasks where id = ${found.id})`);
-      if (parent) await lockTasks(tx, [found.id, parent.id]);
-    }
+    // The live parent's row is locked with the task's, in id order (WS-147 section 2).
+    const [parentRow] = await tx.execute<{ id: string }>(sql`
+      select id from tasks where deleted_at is null
+        and id = (select parent_task_id from tasks where id = ${found.id})`);
+    if (parentRow) await lockTasks(tx, [found.id, parentRow.id]);
     const task = await findAnyTask(tx, found.id, sql`for update of t`);
     if (!task) throw taskNotFound();
     if (task.deleted_at === null) return withLinks(tx, actor, task);
 
-    // A sub-task whose parent is deleted comes back as a normal task (WT-09 decision 5), and
-    // so does, in a project with sprints, one whose parent is now a sub-task itself, or is in
-    // a completed sprint without it (WS-145 section 3).
+    // A sub-task whose parent is deleted, is now a sub-task itself or is full comes back as a
+    // normal task (WT-09 decisions 1, 3 and 5, WS-147), and so does, in a project with
+    // sprints, one whose parent is in a completed sprint without it (WS-145 section 3).
     const live = task.parent_task_id === null ? undefined : await findTask(tx, task.parent_task_id);
-    const parent = enabled && live?.parent_task_id !== null ? undefined : live;
+    const parent =
+      live?.parent_task_id === null && (await liveSubtasks(tx, live.id)) < MAX_SUBTASKS
+        ? live
+        : undefined;
     const place = await placeFor(tx, context, placed(task, parent), { kind: "stay" });
     const detach =
       task.parent_task_id !== null && (parent === undefined || place.detached === true);
+    // Under its parent, it has the parent's epic (WT-09 decision 2); alone, its own.
+    const epicId = parent === undefined || detach ? task.epic_id : parent.epic_id;
     await tx.execute(sql`
       update tasks set deleted_at = null, deleted_by = null,
         ${detach ? sql`parent_task_id = null,` : sql``}
+        epic_id = ${epicId},
         sprint_id = ${place.sprintId}, column_id = ${place.columnId},
         position = ${place.position ?? task.position},
         version = version + 1, updated_at = now()
@@ -1527,6 +1532,16 @@ export async function restoreTask(
         field: "parentId",
         oldValue: task.parent_task_id,
         newValue: null,
+      });
+    }
+    if (epicId !== task.epic_id) {
+      await recordTaskEvent(tx, {
+        taskId: task.id,
+        actor,
+        type: "field_changed",
+        field: "epicId",
+        oldValue: task.epic_id,
+        newValue: epicId,
       });
     }
     await recordPlaceChange(
