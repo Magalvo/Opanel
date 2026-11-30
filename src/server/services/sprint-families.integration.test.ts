@@ -1068,24 +1068,28 @@ describe("a sub-task whose parent became a sub-task (WS-145 deviation 1)", () =>
     expect((await getTask(s.mia, parent.id)).parent?.id).toBe(top.id);
   });
 
-  it("is restored as today without sprints, and turning them on takes it along", async () => {
+  it("comes back as a normal task without sprints, and turning them on leaves it (WS-147)", async () => {
     const s = await setup();
     const { top, parent, sub } = await nesting(s);
     const before = await rowOf(sub);
 
     await s.restore(sub);
 
-    expect(await rowOf(sub)).toEqual({ ...before, version: before.version + 1 });
-    expect(await lastEntries(sub, 1)).toEqual([
+    expect(await rowOf(sub)).toEqual({
+      ...before,
+      parent_task_id: null,
+      version: before.version + 1,
+    });
+    expect(await lastEntries(sub, 2)).toEqual([
       ["restored", null, null, null, s.manager.accountId],
+      ["field_changed", "parentId", parent.id, null, s.manager.accountId],
     ]);
     await s.move(top, s.doing.id);
     await s.sprints(true);
     const sprint = await s.active();
-    for (const task of [parent, sub]) {
-      expect(await placeOf(task)).toEqual({ columnId: s.todo.id, sprintId: sprint.id });
-    }
-    expect((await rowOf(sub)).parent_task_id).toBe(parent.id);
+    expect(await placeOf(parent)).toEqual({ columnId: s.todo.id, sprintId: sprint.id });
+    expect(await placeOf(sub)).toEqual({ columnId: null, sprintId: null });
+    expect((await rowOf(sub)).parent_task_id).toBeNull();
   });
 
   it("keeps both rules when the top task then moves", async () => {
@@ -1123,7 +1127,7 @@ describe("a sub-task whose parent became a sub-task (WS-145 deviation 1)", () =>
     const top = await s.create("Top", s.doing.id);
     const parent = await s.createSub(top, "Parent", null);
     const sub = await s.create("Sub");
-    // As a restore in a project without sprints can leave it.
+    // As a restore in a project without sprints could leave it, before WI-147.
     await getDb().execute(sql`
       update tasks set parent_task_id = ${parent.id} where id = ${sub.id}`);
 

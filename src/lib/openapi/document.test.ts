@@ -741,6 +741,23 @@ describe("buildOpenApiDocument", () => {
     }
   });
 
+  it("says what a restore does to a sub-task (WS-147)", () => {
+    const { paths } = z
+      .object({
+        paths: z.record(
+          z.string(),
+          z.record(z.string(), z.object({ description: z.string().optional() })),
+        ),
+      })
+      .parse(documentAsJson());
+    const description = paths["/api/v1/tasks/{taskId}/restore"]?.post?.description ?? "";
+    expect(description).toContain("takes its parent's epic");
+    expect(description).toContain(
+      "comes back as a normal task when its parent was deleted, became a sub-task, already " +
+        "has 100 sub-tasks, or is in a completed sprint without it",
+    );
+  });
+
   it("describes starting and completing sprints: both operations, SprintProgress, CompletedSprint, the code (WS-142)", () => {
     const { schemas } = parsedDocument().components;
     const json = JSON.stringify(documentAsJson());

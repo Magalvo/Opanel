@@ -108,7 +108,7 @@ test("a deleted task is restored from the settings page", async ({ page }) => {
 
   await page.goto(`/projects/${key}/settings`);
   await page.getByRole("button", { name: `Restore ${key}-1` }).click();
-  await expect(page.getByRole("status")).toContainText(`${key}-1 was restored to its column.`);
+  await expect(page.getByRole("status")).toContainText(`${key}-1 was restored to To do.`);
 
   expect((await page.request.get(`/api/v1/tasks/${key}-1`)).status()).toBe(200);
 });

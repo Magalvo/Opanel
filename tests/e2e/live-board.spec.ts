@@ -161,7 +161,7 @@ test("a deleted task disappears from the other board, and comes back when restor
 
   await a.goto(`/projects/${key}/settings`);
   await a.getByRole("button", { name: `Restore ${key}-1` }).click();
-  await expect(a.getByRole("status")).toContainText(`${key}-1 was restored to its column.`);
+  await expect(a.getByRole("status")).toContainText(`${key}-1 was restored to To do.`);
 
   await expect.poll(() => titlesIn(b, "To do"), { timeout: 2_000 }).toEqual(["Echo", "Foxtrot"]);
 });
