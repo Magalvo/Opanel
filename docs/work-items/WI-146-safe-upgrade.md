@@ -1,6 +1,6 @@
 # WI-146 — Upgrades and going back lose no accepted write
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-11-30, with WS-146)
 - Work-track: [WT-12](../work-tracks/WT-12-operations.md) (done; this corrects its upgrade
   procedure)
 - Depends on: none. Its Docker rehearsal runs once no other session is running tests

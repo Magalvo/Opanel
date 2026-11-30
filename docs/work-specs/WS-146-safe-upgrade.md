@@ -1,6 +1,6 @@
 # WS-146 — Upgrades and going back lose no accepted write
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-11-30, questions 1 to 4 as recommended)
 - Work-item: [WI-146](../work-items/WI-146-safe-upgrade.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) sections 2, 6 and 8 (amended here,
   proposal P1); [WS-068](WS-068-backup-rehearsal.md) (the rehearsal and its question 4),
