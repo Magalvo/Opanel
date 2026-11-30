@@ -119,7 +119,8 @@ Clearing a parent keeps the sub-task's sprint and column.
 
 ### 8. The other paths of section 1
 
-- **Restore:** a restored task whose place breaks the rule (a column with no active or
+- **Restore** (amended by [WS-145](WS-145-sprint-families.md) section 3: a sub-task follows
+  its live parent, and may come back without it): a restored task whose place breaks the rule (a column with no active or
   completed sprint, in a project with sprints) goes to the end of the backlog,
   unscheduled, with its `moved` and `field_changed` entries. Otherwise it comes back where
   it was, as today.

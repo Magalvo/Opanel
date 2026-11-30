@@ -1,6 +1,7 @@
 # WS-145 — Task families stay in one sprint
 
-- Status: Approved (approved by the owner on 2026-11-29, questions 1 to 4 as recommended)
+- Status: Done (approved by the owner on 2026-11-29, questions 1 to 4 as recommended; done on
+  2026-11-30)
 - Work-item: [WI-145](../work-items/WI-145-sprint-families.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) sections 6 and 7;
   [0002](../canonical/0002-realtime-sync.md) section 3;
@@ -77,7 +78,11 @@ the live parent's row with the task's, in id order. `placeFor` gets the parent, 
 In the last case the parent is cleared, with its `field_changed` entry, as when the parent
 is deleted (WT-09 decision 5), and the task is placed by today's `stay` rule. A task with no
 parent, a sub-task of a deleted parent, and every task of a project without sprints are
-restored exactly as today.
+restored exactly as today, with one exception.
+
+In every project, with sprints or not, a sub-task whose live parent has itself become a
+sub-task meanwhile comes back as a normal task (deviation 1): the parent is cleared, with its
+`field_changed` entry, and the task is placed as one with no parent.
 
 ### 4. What people and docs read
 
@@ -166,3 +171,51 @@ Risks:
   check saw 10 900 tasks pass and 11 000 fail); batching is that finding's own work-item.
 - **A path not listed in WS-141 section 1** could still break a rule; test 8 guards the
   listed ones only.
+
+## Implementation record
+
+- Red (980ab82): tests 1 to 10. 35 tests failed, and test 1's file on its missing module. Every
+  case section 1 calls broken failed on a rule of WI-145, as `expectSprintRules` reported it;
+  the cases that passed are the ones that must not change, plus a restore of a sub-task
+  deleted on the board whose parent is in the backlog, where today's rule already agreed.
+  9135a59 gives test 8's walks a 30-second timeout (the longest took 4.8 s before any fix,
+  against a default of 5) and fixes lint.
+- Both cases that section 1 only deduced from the code are reached through the services:
+  - _A parent in a completed sprint's record with a sub-task on the board in no sprint_:
+    sprints on; a parent and its sub-task planned in "Old"; start it, move both to Done,
+    complete it; sprints off; move the sub-task to the backlog with `sprintId: null`, then to
+    a column. Turning sprints on put the sub-task in "Sprint 1" and left its parent in "Old".
+  - _A recorded task moved to the backlog_: the same up to sprints off; move the task to the
+    backlog, where it keeps "Old". Turning sprints on left it there, with no column.
+- Green (877b3b5): `activationPlan` in `src/server/services/sprint-activation.ts`;
+  `startFirstSprint`, and the restore's branch `stayWithParent`, in `sprint-placement.ts`;
+  `restoreTask`; the settings' notice. The entries of an activation are `moved`, then
+  `field_changed`, as at a start or completion; only a task that changes column has both.
+- Deviation 1: red ff9401b (6 tests failed), then green fc3f2b8.
+- Existing tests changed, each only where it states the old rule: the notice's sentence in
+  `sprints-section.test.tsx` (test 10), and one line in `project-access.integration.test.ts`,
+  which requires every exported service function to be classified (`activationPlan`).
+  `tests/e2e/sprints-ui.spec.ts` reads only the notice's first words, so it did not change.
+- 5 000 tasks, three runs of the activation, measured in a test that was not committed: all
+  on the board, 1.2 s (1.2 s before this change too); 1 000 parents on the board and their
+  4 000 sub-tasks in the backlog, 1.9 s; 5 000 tasks of which 2 500 join, 1.0 s.
+- No migration and no API change; `pnpm db:generate` and `pnpm openapi:generate` leave no
+  diff.
+
+## Deviations
+
+1. **A restored sub-task whose live parent has become a sub-task comes back as a normal
+   task**, with sprints on or off (owner's decision on 2026-11-30, option B of three, during
+   implementation). The spec did not settle it: delete a sub-task, make its parent a sub-task
+   of a third task, restore the first. It came back two levels deep, against WT-09 decision 1,
+   and moving the top task then split it from its parent. Found by a probe through the
+   services. This changes criterion 8 for this one case only, and section 3 says so. A task
+   already nested counts in its head's family at the activation (the whole chain), and keeps
+   its parent. No stored data is repaired: such a task is still left behind when the top task
+   moves.
+
+## Follow-ups
+
+- Restoring a sub-task rechecks neither the limit of 100 sub-tasks nor the parent's epic
+  (WT-09 decisions 3 and 2): read in the code, not reproduced, and not changed here. Recorded
+  in `docs/README.md`.
