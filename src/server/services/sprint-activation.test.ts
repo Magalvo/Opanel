@@ -118,6 +118,25 @@ describe("activationPlan, larger families and order (WS-145 test 1)", () => {
     expect(families.map((family) => family.place)).toEqual([SPRINT_1, UNSCHEDULED, SPRINT_1]);
   });
 
+  it("counts a task nested under a sub-task in its head's family, at any place", () => {
+    const families = activationPlan([
+      task("nested", "NONE", "sub"),
+      task("sub", "none", "head"),
+      task("head", "none"),
+    ]);
+
+    expect(families.map((family) => family.members.map((member) => member.id))).toEqual([
+      ["head", "nested", "sub"],
+    ]);
+    expect(families[0]?.place).toEqual(SPRINT_1);
+    const recorded = [task("head", "SAME"), task("sub", "SAME", "head")];
+    expect(goes([...recorded, task("nested", "SAME", "sub")])).toEqual(RECORD);
+    expect(goes([...recorded, task("nested", "none", "sub")])).toEqual(SPRINT_1);
+    expect(
+      goes([task("head", "planned"), task("sub", "none", "head"), task("nested", "none", "sub")]),
+    ).toEqual(PLANNED);
+  });
+
   it("answers nothing for a project with no task", () => {
     expect(activationPlan([])).toEqual([]);
   });

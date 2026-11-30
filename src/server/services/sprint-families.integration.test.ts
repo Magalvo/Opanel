@@ -1036,6 +1036,102 @@ describe("restoring around the setting, and as today (WS-145 test 7)", () => {
   }, 10_000);
 });
 
+describe("a sub-task whose parent became a sub-task (WS-145 deviation 1)", () => {
+  /** The sub-task, deleted, and its parent made a sub-task of "Top" meanwhile. */
+  async function nesting(s: Setup) {
+    const top = await s.create("Top");
+    const parent = await s.create("Parent");
+    const sub = await s.createSub(parent, "Sub", null);
+    await s.remove(sub);
+    await s.edit(parent, { parentId: top.id });
+    return { top, parent, sub };
+  }
+
+  for (const enabled of [true, false]) {
+    it(`comes back as a normal task, with sprints ${enabled ? "on" : "off"}`, async () => {
+      const s = await setup();
+      if (enabled) await s.sprints(true);
+      const { top, parent, sub } = await nesting(s);
+      const before = await rowOf(sub);
+
+      let restored: Task | undefined;
+      const events = await eventsOf(async () => {
+        restored = await s.restore(sub);
+      });
+
+      expect(restored?.parent).toBeNull();
+      expect(await rowOf(sub)).toEqual({
+        ...before,
+        parent_task_id: null,
+        version: before.version + 1,
+      });
+      expect(await lastEntries(sub, 2)).toEqual([
+        ["restored", null, null, null, s.manager.accountId],
+        ["field_changed", "parentId", parent.id, null, s.manager.accountId],
+      ]);
+      expect(events).toEqual([["task.restored", sub.id, before.version + 1]]);
+      expect((await getTask(s.mia, parent.id)).parent?.id).toBe(top.id);
+    });
+  }
+
+  it("keeps both rules when the top task then moves", async () => {
+    const s = await setup();
+    await s.sprints(true);
+    await s.start(await s.sprint("Now"));
+    const { top, sub } = await nesting(s);
+    await walk(s, [
+      ["restore", () => s.restore(sub)],
+      ["top task to the board", () => s.move(top, s.doing.id)],
+      ["top task to the backlog", () => s.move(top, null)],
+    ]);
+  });
+
+  it("keeps its place on the board, though its parent followed the top task off it", async () => {
+    const s = await restoring("active");
+    await s.move(s.sub, s.doing.id);
+    await s.remove(s.sub);
+    const top = await s.createIn(s.next, "Top");
+    await s.edit(s.parent, { parentId: top.id });
+    const before = await rowOf(s.sub);
+
+    const restored = await s.restoreSub();
+
+    expect(restored.parent).toBeNull();
+    expect(await rowOf(s.sub)).toEqual({
+      ...before,
+      parent_task_id: null,
+      version: before.version + 1,
+    });
+  });
+
+  it("goes with its head's family when sprints are turned on, if already nested", async () => {
+    const s = await setup();
+    const top = await s.create("Top", s.doing.id);
+    const parent = await s.createSub(top, "Parent", null);
+    const sub = await s.create("Sub");
+    // Only an earlier restore, or the database, could nest it.
+    await getDb().execute(sql`
+      update tasks set parent_task_id = ${parent.id} where id = ${sub.id}`);
+
+    const events = await eventsOf(() => s.sprints(true));
+
+    const sprint = await s.active();
+    expect(await placeOf(top)).toEqual({ columnId: s.doing.id, sprintId: sprint.id });
+    expect(await columnTitles(s.todo.id)).toEqual(["Parent", "Sub"]);
+    expect(await rowOf(sub)).toMatchObject({ parent_task_id: parent.id, sprint_id: sprint.id });
+    expect(events.map(([type, id]) => [type, id])).toEqual([
+      ["task.updated", top.id],
+      ["task.moved", parent.id],
+      ["task.moved", sub.id],
+      ["task.updated", top.id],
+      ["task.updated", parent.id],
+      ["sprint.changed", sprint.id],
+      ["project.changed", s.projectId],
+    ]);
+    expect(await lastStarted()).toMatchObject({ tasks: 3 });
+  });
+});
+
 type Step = [name: string, run: () => Promise<unknown>];
 
 /** Runs the steps in turn; both rules must hold after each that leaves sprints on. */
