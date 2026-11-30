@@ -207,7 +207,10 @@ Risks:
     first run `db:generate` exited 1 for missing environment variables; it was run again with
     those of `.env.test`;
   - Vitest 3108 of 3108 (259 files), every service test included;
-  - `pnpm test:e2e` 150 of 150 (5.5 minutes), no test failed or rerun;
+  - `pnpm test:e2e` 150 of 150 (5.5 minutes) on 7f6062b. On d39d3bd, which differs only in docs,
+    149 of 150: `live-board.spec.ts:96` did not see the other browser's move within its 2
+    seconds, a wait known to fail under load. The whole gate was then run again on the final
+    commit, whose result is in the pull request;
   - Windows 11, Node 24.18.0, pnpm 10.28.0, Compose PostgreSQL on port 5433.
 
 ## Deviations
