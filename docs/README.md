@@ -512,6 +512,12 @@ py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the s
     the cause, not caught in that run;
   - `scripts/docs-index.test.ts` timed out at its 5 s on a busy machine (WI-146).
 
+- **A `run --rm app` command migrates first** (found in WI-146, 2026-11-30, by running it).
+  `maintenance` and `recover-admin` depend on `migrate`, so after a new image is built one
+  scheduled `maintenance` run migrates the database, with the old app still running. WI-146
+  has the operator pause them during an upgrade. Candidate: `--no-deps` in both commands of
+  `docs/operations.md`, and what installs with the old crontab line should do.
+
 From the review of the board UI of 2026-11-23 (WI-111, WS-111 section 4), none urgent:
 
 - The board's horizontal scrollbar sits below its longest column, often off screen.
