@@ -114,6 +114,9 @@ transaction, which holds the project row:
    `task.updated` each.
 4. Write `sprint.created` and `sprint.started` for it; send `sprint.changed`.
 
+Amended by [WS-145](WS-145-sprint-families.md) section 2: tasks join "Sprint 1" by family,
+and tasks of the backlog may change too.
+
 So the board lists the same tasks the moment after (WT-10 decision 6). A task with a
 column and a completed sprint, kept from an earlier time with sprints, stays in that
 record.

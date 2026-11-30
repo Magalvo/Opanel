@@ -128,6 +128,13 @@ implements it.
    from today to 14 days later, holding every live task that has a column, so the board
    looks the same the moment after (question 3). One history entry per task, named after
    the Manager.
+
+   **Amendment (approved by the owner on 2026-11-29, WI-145):** a task and its sub-tasks go
+   together. When any of them is on the board, all of them join "Sprint 1", those with no
+   column at the bottom of the first one, so the board may gain the family members that were
+   in the backlog. A family wholly in a completed sprint's record stays there; one only
+   partly in it leaves the record, whose frozen progress does not change.
+
 7. **Starting and completing.** `POST /sprints/{sprintId}/start`: a planned sprint, when
    no other is active (`409 sprint_active`); its tasks go to the first column in their
    backlog order. `POST /sprints/{sprintId}/complete` with
@@ -193,10 +200,10 @@ Not edited until approved, then applied by item G.
 - **P2 — doc 0003 section 6, rules:** add: "In a project with sprints, a task has a column
   only while its sprint is active or completed: moving a task onto the board adds it to the
   active sprint, moving it to the backlog takes it out. A new task goes to the backlog
-  unless it is created in a column. Turning sprints on with tasks on the board makes them
-  an active 'Sprint 1'. Completing a sprint freezes its points. A planned sprint can be
-  deleted; its tasks return to the backlog. Sub-tasks follow their parent's sprint."
-  (decisions 5 to 9)
+  unless it is created in a column. Turning sprints on with tasks on the board makes
+  them, with their parents and sub-tasks, an active 'Sprint 1'. Completing a sprint freezes
+  its points. A planned sprint can be deleted; its tasks return to the backlog. Sub-tasks
+  follow their parent's sprint." (decisions 5 to 9)
 - **P3 — doc 0002 section 3:** add the row `sprint.changed` | `sprint` | the sprint's after
   the write; `null` when deleted | creating, editing, deleting, starting, completing a
   sprint, or turning sprints on. (decision 12)

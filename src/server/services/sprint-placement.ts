@@ -15,6 +15,7 @@ import {
 
 import { recordAudit } from "./audit";
 import { type ProjectEventInput, publishEvent, publishEvents } from "./events";
+import { activationPlan, type ActivationTask } from "./sprint-activation";
 
 // Where a task goes (WT-10 decision 5, WS-141 section 3): every write that changes a task's
 // column or sprint asks `placeFor`. In a project with sprints, a live task has a column
@@ -64,6 +65,8 @@ export interface Placement {
   sprintId: string | null;
   columnId: string | null;
   position: string | undefined;
+  /** The task comes back as a normal task, without its parent (a restore only, WS-145). */
+  detached?: boolean;
 }
 
 const SUBTASK_SPRINT = "A sub-task's sprint is its parent's.";
@@ -248,6 +251,7 @@ async function placeWithSprints(
     }
 
     case "stay":
+      if (task.parent) return stayWithParent(executor, context, task, task.parent);
       if (task.columnId !== null && !onBoard(task.sprintState)) {
         return {
           sprintId: null,
@@ -258,6 +262,29 @@ async function placeWithSprints(
       if (task.columnId === null && onBoard(task.sprintState)) return kept(task, null);
       return kept(task, task.sprintId);
   }
+}
+
+/**
+ * A restored sub-task follows its live parent (WS-145 section 3), onto the board or off it.
+ * One that is not in the record of its parent's completed sprint cannot join it: it is
+ * detached, and placed as a task with no parent.
+ */
+async function stayWithParent(
+  executor: Executor,
+  context: SprintContext,
+  task: PlacedTask,
+  parent: NonNullable<PlacedTask["parent"]>,
+): Promise<Placement> {
+  const { sprintId, sprintState } = parent;
+  if (sprintState === "completed") {
+    if (task.columnId !== null && task.sprintId === sprintId) return kept(task, sprintId);
+    const alone = { ...task, parent: undefined };
+    return { ...(await placeFor(executor, context, alone, { kind: "stay" })), detached: true };
+  }
+  if ((sprintState === "active") === (task.columnId !== null)) return kept(task, sprintId);
+  return sprintState === "active"
+    ? { sprintId, ...(await firstColumnEnd(executor, context.projectId)) }
+    : { sprintId, columnId: null, position: await backlogEnd(executor, context.projectId) };
 }
 
 /** Records a write's `moved` and `field_changed` on `sprintId` entries, in the order given. */
@@ -623,67 +650,124 @@ export async function placeCompletedSprintTasks(
   return { moved: leaving.length, unfinishedSubtasksKept };
 }
 
+const FIRST_SPRINT = "Sprint 1";
+
+interface ActivationRow extends ActivationTask, Record<string, unknown> {
+  position: string;
+}
+
 /**
- * Turning sprints on for a project whose board holds tasks (WS-142 section 6): they become
- * an active "Sprint 1", from today to 14 days later, and keep their column, so the board
- * lists the same tasks. Each gets the sprint, a new version, a `field_changed` entry on
- * `sprintId` and `task.updated`. Tasks of a completed sprint stay in its record. The caller
- * has just turned sprints on and holds the project's row.
+ * Turning sprints on (WS-142 section 6, WS-145 section 2): every family of live tasks goes
+ * where `activationPlan` says. A family joining the board is in an active "Sprint 1", from
+ * today to 14 days later, created only when one does: its members keep their column, and
+ * those with none go to the bottom of the first one. A family in the backlog takes its
+ * head's planned sprint, or none, keeping its ranks. Only the tasks whose place changes are
+ * written, each with a new version, its entries and its event. The caller has just turned
+ * sprints on and holds the project's row.
  */
 export async function startFirstSprint(
   executor: Executor & Pick<Database, "insert">,
   actor: Actor,
   projectId: string,
 ): Promise<void> {
-  const tasks = await executor.execute<{
-    id: string;
-    column_id: string;
-    sprint_id: string | null;
-    position: string;
-  }>(sql`
-    select t.id, t.column_id, t.sprint_id, t.position
-    from tasks t join columns c on c.id = t.column_id left join sprints s on s.id = t.sprint_id
+  await lockFirstColumn(executor, projectId);
+  const tasks = await executor.execute<ActivationRow>(sql`
+    select t.id, t.parent_task_id as "parentId", t.column_id as "columnId",
+      t.sprint_id as "sprintId", s.state as "sprintState", t.position
+    from tasks t left join columns c on c.id = t.column_id left join sprints s on s.id = t.sprint_id
     where t.project_id = ${projectId} and t.deleted_at is null
-      and (s.id is null or s.state = 'planned')
-    order by c.position collate "C", t.position collate "C", t.id
+    order by c.position collate "C" nulls last, t.position collate "C", t.id
     for update of t`);
-  if (tasks.length === 0) return;
+  const families = activationPlan(tasks);
+  const joining = families
+    .filter((family) => family.place.kind === "first-sprint")
+    .flatMap((family) => family.members);
+  const sprint = joining.length === 0 ? null : await insertFirstSprint(executor, actor, projectId);
+  const ends = await firstColumnEnds(
+    executor,
+    projectId,
+    joining.filter((task) => task.columnId === null),
+  );
 
-  const name = "Sprint 1";
+  const changes: PlaceChange[] = [];
+  for (const { members, place } of families) {
+    if (place.kind === "record") continue;
+    const sprintId = place.kind === "backlog" ? place.sprintId : (sprint?.id ?? null);
+    for (const task of members) {
+      const end = ends.get(task.id);
+      if (task.sprintId === sprintId && end === undefined) continue;
+      changes.push({
+        taskId: task.id,
+        before: { columnId: task.columnId, sprintId: task.sprintId },
+        after: { sprintId, ...(end ?? { columnId: task.columnId, position: task.position }) },
+      });
+    }
+  }
+  const events = await applyPlaces(executor, actor, projectId, changes, true);
+  // A head whose sub-task changed column, so a board refreshes its progress (as
+  // `announceParents`). It joined "Sprint 1" too, so it has an event of its own.
+  const heads = new Set(joining.filter((task) => ends.has(task.id)).map((task) => task.parentId));
+  const announced = events
+    .filter((event) => heads.has(event.entityId))
+    .map((event): ProjectEventInput => ({
+      type: "task.updated",
+      entity: "task",
+      projectId,
+      entityId: event.entityId,
+      version: event.version ?? 0,
+      actorAccountId: actor.accountId,
+    }));
+
+  if (sprint) {
+    const data = { projectId, name: FIRST_SPRINT };
+    await recordAudit(executor, {
+      actor,
+      action: "sprint.created",
+      entity: "sprint",
+      entityId: sprint.id,
+      data,
+    });
+    await recordAudit(executor, {
+      actor,
+      action: "sprint.started",
+      entity: "sprint",
+      entityId: sprint.id,
+      data: { ...data, tasks: joining.length },
+    });
+  }
+  await publishEvents(executor, [...events, ...announced]);
+  if (sprint) {
+    await publishEvent(executor, {
+      type: "sprint.changed",
+      entity: "sprint",
+      projectId,
+      entityId: sprint.id,
+      version: sprint.version,
+      actorAccountId: actor.accountId,
+    });
+  }
+}
+
+async function insertFirstSprint(executor: Executor, actor: Actor, projectId: string) {
   const [sprint] = await executor.execute<{ id: string; version: number }>(sql`
     insert into sprints (project_id, name, start_date, end_date, state, started_at, created_by)
-    values (${projectId}, ${name}, current_date, current_date + 14, 'active', now(),
+    values (${projectId}, ${FIRST_SPRINT}, current_date, current_date + 14, 'active', now(),
       ${actor.accountId})
     returning id, version`);
   if (!sprint) throw new Error("Sprint 1 was not created.");
+  return sprint;
+}
 
-  const changes = tasks.map((task) => ({
-    taskId: task.id,
-    before: { columnId: task.column_id, sprintId: task.sprint_id },
-    after: { columnId: task.column_id, sprintId: sprint.id, position: task.position },
-  }));
-  const events = await applyPlaces(executor, actor, projectId, changes, false);
-  await recordAudit(executor, {
-    actor,
-    action: "sprint.created",
-    entity: "sprint",
-    entityId: sprint.id,
-    data: { projectId, name },
-  });
-  await recordAudit(executor, {
-    actor,
-    action: "sprint.started",
-    entity: "sprint",
-    entityId: sprint.id,
-    data: { projectId, name, tasks: tasks.length },
-  });
-  await publishEvents(executor, events);
-  await publishEvent(executor, {
-    type: "sprint.changed",
-    entity: "sprint",
-    projectId,
-    entityId: sprint.id,
-    version: sprint.version,
-    actorAccountId: actor.accountId,
-  });
+/** Each task's place at the bottom of the first column, in the order given. */
+async function firstColumnEnds(
+  executor: Executor,
+  projectId: string,
+  tasks: readonly { id: string }[],
+): Promise<Map<string, { columnId: string; position: string }>> {
+  if (tasks.length === 0) return new Map();
+  const { columnId, position } = await firstColumnEnd(executor, projectId);
+  const positions = [position, ...positionsBetween(position, null, tasks.length - 1)];
+  return new Map(
+    tasks.map((task, index) => [task.id, { columnId, position: positions[index] ?? position }]),
+  );
 }

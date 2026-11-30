@@ -15,9 +15,10 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-145 (task families stay in one sprint, from the independent audit of
-  2026-11-28), WI-146 (safe upgrades, same audit), then WT-10 item G, the last one. Items A to F of WT-10 (WI-139 to WI-144)
-  are done. WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
+- **Next:** WI-146 (safe upgrades) and WI-147 (a restored sub-task follows the sub-task
+  rules), from the independent audit of 2026-11-28, then WT-10 item G, the last one. WI-145
+  (task families stay in one sprint, same audit) and items A to F of WT-10 (WI-139 to
+  WI-144) are done. WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
 - **Done, from the project audit of 2026-11-23:** WI-112 (production refuses the example
@@ -212,6 +213,7 @@ operations (doc 0006), are done.
 | [WI-144](work-items/WI-144-sprints-ui.md)                       | Sprints in the UI                                                 | [WS-144](work-specs/WS-144-sprints-ui.md)                       |
 | [WI-145](work-items/WI-145-sprint-families.md)                  | Task families stay in one sprint                                  | [WS-145](work-specs/WS-145-sprint-families.md)                  |
 | [WI-146](work-items/WI-146-safe-upgrade.md)                     | Upgrades and going back lose no accepted write                    | [WS-146](work-specs/WS-146-safe-upgrade.md)                     |
+| [WI-147](work-items/WI-147-restore-rules.md)                    | A restored sub-task follows the sub-task rules                    | [WS-147](work-specs/WS-147-restore-rules.md)                    |
 
 ## Follow-ups
 
@@ -497,6 +499,24 @@ py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the s
 
   Needs one work-item for the three, which says what a restore past the limit does and what
   happens to tasks already nested.
+
+- **Tests that failed while WI-145's gate ran** (2026-11-30; WS-145's implementation record
+  has the runs). None runs code that WI-145 changed, and each needs a small work-item:
+  - `live-board.spec.ts:96` took about 0.1 s more than its 2 s, with a slow server; why it
+    was slow is not known. Under load it failed 5 times in 25, on the branch and on `main`
+    alike. See also "An open board needs two reads";
+  - `live-board.spec.ts:169` got `ECONNRESET` on a connection idle for 6 s, likely closed by
+    the server's keep-alive at that moment;
+  - `bug-reports.integration.test.ts:249` orders two tasks by `updated_at`, and the
+    PostgreSQL container's clock was measured stepping back about 0.18 s every 30 s; likely
+    the cause, not caught in that run;
+  - `scripts/docs-index.test.ts` timed out at its 5 s on a busy machine (WI-146).
+
+- **A `run --rm app` command migrates first** (found in WI-146, 2026-11-30, by running it).
+  `maintenance` and `recover-admin` depend on `migrate`, so after a new image is built one
+  scheduled `maintenance` run migrates the database, with the old app still running. WI-146
+  has the operator pause them during an upgrade. Candidate: `--no-deps` in both commands of
+  `docs/operations.md`, and what installs with the old crontab line should do.
 
 From the review of the board UI of 2026-11-23 (WI-111, WS-111 section 4), none urgent:
 

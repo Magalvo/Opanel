@@ -78,7 +78,7 @@ describe("SprintsSection (WS-144 section 3, test 1)", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Use sprints?" });
     await waitFor(() => {
       expect(dialog).toHaveTextContent(
-        "Tasks on the board become 'Sprint 1', active from today for 14 days. You can rename it and change its dates in the backlog.",
+        "Tasks on the board become 'Sprint 1', with their parents and sub-tasks, active from today for 14 days. You can rename it and change its dates in the backlog.",
       );
     });
     await user.click(within(dialog).getByRole("button", { name: "Use sprints" }));
