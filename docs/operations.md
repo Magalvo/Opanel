@@ -174,12 +174,12 @@ have disk space for the database twice over, and for its backup.
    `recover-admin` either until step 7. Every `run --rm app` first runs `migrate`, from
    whichever image is called `opanel-app:local`: once the new version is built, it would
    migrate the database before the backup. Then check that none is in progress: wait until
-   this lists no name with `-app-run-` in it.
+   this lists no `-app-run-` as `running`.
 
    <!-- rehearsed: upgrade-runs -->
 
    ```bash
-   docker compose -f compose.production.yaml ps --format '{{.Name}}'
+   docker compose -f compose.production.yaml ps -a --format '{{.Name}} {{.State}}'
    ```
 
 2. Keep the running version's image under its revision, and build the new version, while the

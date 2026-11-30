@@ -255,7 +255,7 @@ old_schema() {
 pause() {
   PAUSED=1
   run upgrade-runs
-  if grep -q -- '-app-run-' "${WORK}/out"; then fail "a run of the app is in progress"; fi
+  if grep -q -- '-app-run-.* running' "${WORK}/out"; then fail "a run of the app is in progress"; fi
 }
 resume() { PAUSED=""; }
 backups() { (cd "$CLONE" && find . -maxdepth 1 -name 'opanel-*.dump' | sort); }
@@ -339,7 +339,7 @@ OLD_RIGHTS="$(rights)"
 echo "== a run of the app in progress is seen before anything is built"
 running="$(compose run --rm -d --no-deps app node -e 'setTimeout(() => {}, 120000)' 2>/dev/null | tail -1)"
 run upgrade-runs
-grep -q -- '-app-run-' "${WORK}/out" || fail "the guide's command does not show a run in progress"
+grep -q -- '-app-run-.* running' "${WORK}/out" || fail "the guide's command does not show a run in progress"
 docker rm -f "$running" >/dev/null
 for _ in $(seq 1 10); do
   [[ -z "$(docker ps -aq --filter "label=com.docker.compose.project=${PROJECT}" --filter label=com.docker.compose.oneoff=True)" ]] && break
