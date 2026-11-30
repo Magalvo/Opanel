@@ -15,10 +15,10 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-146 (safe upgrades) and WI-147 (a restored sub-task follows the sub-task
-  rules), from the independent audit of 2026-11-28, then WT-10 item G, the last one. WI-145
-  (task families stay in one sprint, same audit) and items A to F of WT-10 (WI-139 to
-  WI-144) are done. WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
+- **Next:** WI-147 (a restored sub-task follows the sub-task rules), then WT-10 item G, the
+  last one. From the independent audit of 2026-11-28, WI-145 (task families stay in one
+  sprint) and WI-146 (safe upgrades) are done. Items A to F of WT-10 (WI-139 to WI-144) are
+  done. WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
 - **Done, from the project audit of 2026-11-23:** WI-112 (production refuses the example
@@ -517,6 +517,12 @@ py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the s
   scheduled `maintenance` run migrates the database, with the old app still running. WI-146
   has the operator pause them during an upgrade. Candidate: `--no-deps` in both commands of
   `docs/operations.md`, and what installs with the old crontab line should do.
+
+- **The upgrade guide does not name a new version that never starts** (found reviewing
+  WI-146, 2026-11-30; read, not run). "Going back" in `docs/operations.md` covers a failed
+  `migrate` and a new version that "has started". When `migrate` succeeded and the app then
+  does not start, the database is migrated, so going back is the second case, the restore.
+  Needs a sentence in the guide and a step in `scripts/rehearse-upgrade.sh`.
 
 From the review of the board UI of 2026-11-23 (WI-111, WS-111 section 4), none urgent:
 
