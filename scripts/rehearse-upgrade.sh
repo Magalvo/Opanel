@@ -12,6 +12,8 @@
 # to that project and that project's volume. Port 3995. At the end, whatever happens, it
 # removes all it created and gives `opanel-app:local` back to the image that had it.
 set -euo pipefail
+# A command that fails while its output is redirected runs the EXIT trap redirected too.
+exec 3>&1 4>&2
 cd "$(dirname "$0")/.."
 REPOSITORY="$PWD"
 
@@ -71,6 +73,7 @@ cleanup() {
   local status=$? left id tag
   set +e
   trap - EXIT
+  exec 1>&3 2>&4
   if [[ -n "$OWNED" ]]; then
     if [[ $status -ne 0 ]]; then
       echo "== the install's last log lines" >&2
@@ -109,7 +112,7 @@ cleanup() {
 trap cleanup EXIT
 
 fail() {
-  echo "FAIL: $*" >&2
+  echo "FAIL: $*" >&4
   exit 1
 }
 
