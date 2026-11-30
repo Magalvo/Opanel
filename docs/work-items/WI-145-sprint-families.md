@@ -33,9 +33,7 @@ break them today, keep them.
       version and its event; turning sprints on writes no task that is already in place.
 - [x] Both rules hold after every write path of WS-141 section 1, with sprints turned off
       and on again between the steps.
-- [x] A project without sprints restores tasks as it does today, except that a sub-task
-      whose parent has become a sub-task comes back as a normal task, as it does with sprints
-      (owner's decision on 2026-11-30, WS-145 deviation 1).
+- [x] A project without sprints restores tasks as it does today.
 - [x] The settings' notice says that parents and sub-tasks come along, and WT-10 decision 6
       and proposal P2 say so too; the full quality gate passes.
 

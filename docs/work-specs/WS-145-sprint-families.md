@@ -78,10 +78,10 @@ the live parent's row with the task's, in id order. `placeFor` gets the parent, 
 In the last case the parent is cleared, with its `field_changed` entry, as when the parent
 is deleted (WT-09 decision 5), and the task is placed by today's `stay` rule. A task with no
 parent, a sub-task of a deleted parent, and every task of a project without sprints are
-restored exactly as today, with one exception.
+restored exactly as today.
 
-In every project, with sprints or not, a sub-task whose live parent has itself become a
-sub-task meanwhile comes back as a normal task (deviation 1): the parent is cleared, with its
+In a project with sprints, a sub-task whose live parent has itself become a sub-task
+meanwhile comes back as a normal task (deviation 1): the parent is cleared, with its
 `field_changed` entry, and the task is placed as one with no parent.
 
 ### 4. What people and docs read
@@ -191,7 +191,10 @@ Risks:
   `startFirstSprint`, and the restore's branch `stayWithParent`, in `sprint-placement.ts`;
   `restoreTask`; the settings' notice. The entries of an activation are `moved`, then
   `field_changed`, as at a start or completion; only a task that changes column has both.
-- Deviation 1: red ff9401b (6 tests failed), then green fc3f2b8.
+- Deviation 1: red ff9401b (6 tests failed), green fc3f2b8, which detached in every project;
+  then red e70e900 and green dcb044a, which keep it to projects with sprints. In that red run
+  a second test timed out after 5 s, the gate of the replaced choice having just been stopped;
+  it passed in the next run, unchanged.
 - Existing tests changed, each only where it states the old rule: the notice's sentence in
   `sprints-section.test.tsx` (test 10), and one line in `project-access.integration.test.ts`,
   which requires every exported service function to be classified (`activationPlan`).
@@ -204,15 +207,16 @@ Risks:
 
 ## Deviations
 
-1. **A restored sub-task whose live parent has become a sub-task comes back as a normal
-   task**, with sprints on or off (owner's decision on 2026-11-30, option B of three, during
-   implementation). The spec did not settle it: delete a sub-task, make its parent a sub-task
-   of a third task, restore the first. It came back two levels deep, against WT-09 decision 1,
-   and moving the top task then split it from its parent. Found by a probe through the
-   services. This changes criterion 8 for this one case only, and section 3 says so. A task
-   already nested counts in its head's family at the activation (the whole chain), and keeps
-   its parent. No stored data is repaired: such a task is still left behind when the top task
-   moves.
+1. **In a project with sprints, a restored sub-task whose live parent has become a sub-task
+   comes back as a normal task** (owner's decision on 2026-11-30, option A, given in the
+   implementing session; it replaces option B, every project, relayed earlier that day). The
+   spec did not settle it: delete a sub-task, make its parent a sub-task of a third task,
+   restore the first. It came back two levels deep, against WT-09 decision 1, and moving the
+   top task then split it from its parent. Found by a probe through the services. Without
+   sprints such a restore still nests, as today (criterion 8), so an activation counts a task
+   already nested in its head's family (the whole chain), and keeps its parent. No stored
+   data is repaired: in a project with sprints, a nested task is still left behind when the
+   top task moves.
 
 ## Follow-ups
 
