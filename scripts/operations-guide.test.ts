@@ -188,7 +188,7 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
     const order = [
       "Pause scheduled maintenance",
       "<!-- rehearsed: back-stop -->",
-      "<!-- rehearsed: old-version -->",
+      "Start the old version, with",
       "resume scheduled maintenance",
     ].map((step) => back.lastIndexOf(step));
 
