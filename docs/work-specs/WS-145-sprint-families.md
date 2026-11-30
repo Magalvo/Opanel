@@ -202,8 +202,13 @@ Risks:
 - 5 000 tasks, three runs of the activation, measured in a test that was not committed: all
   on the board, 1.2 s (1.2 s before this change too); 1 000 parents on the board and their
   4 000 sub-tasks in the backlog, 1.9 s; 5 000 tasks of which 2 500 join, 1.0 s.
-- No migration and no API change; `pnpm db:generate` and `pnpm openapi:generate` leave no
-  diff.
+- Gate on 2026-11-30, with `origin/main` (docs only) taken in:
+  - `pnpm check` passes; `pnpm db:generate` and `pnpm openapi:generate` leave no diff. In the
+    first run `db:generate` exited 1 for missing environment variables; it was run again with
+    those of `.env.test`;
+  - Vitest 3108 of 3108 (259 files), every service test included;
+  - `pnpm test:e2e` 150 of 150 (5.5 minutes), no test failed or rerun;
+  - Windows 11, Node 24.18.0, pnpm 10.28.0, Compose PostgreSQL on port 5433.
 
 ## Deviations
 
@@ -222,4 +227,4 @@ Risks:
 
 - Restoring a sub-task rechecks neither the limit of 100 sub-tasks nor the parent's epic
   (WT-09 decisions 3 and 2): read in the code, not reproduced, and not changed here. Recorded
-  in `docs/README.md`.
+  in `docs/README.md`, with the nesting that a restore still allows without sprints.
