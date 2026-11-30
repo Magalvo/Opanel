@@ -156,7 +156,7 @@ guide_block() {
   # A Git Bash that rewrites /dev/null in arguments is told not to.
   (cd "$CLONE" && MSYS_NO_PATHCONV=1 "$BASH" -e -c "${SHIM}
 ${text}${AFTER}") >"${WORK}/out" 2>&1 || status=$?
-  grep -vE '^ *(Container|Network|Volume|Image) |^#[0-9]' "${WORK}/out" | tail -8 | sed 's/^/      /' || true
+  grep -vE '^ *(Container|Network|Volume|Image) |^#[0-9]|^ *$' "${WORK}/out" | tail -8 | sed 's/^/      /' || true
   if [[ "$1" == *build* ]]; then image_id opanel-app:local >>"${WORK}/built" || true; fi
   return "$status"
 }
@@ -285,7 +285,7 @@ on_old_version() {
 }
 
 echo "== prepare: a clone at ${OLD_COMMIT}, to be upgraded to ${NEW_COMMIT:0:7}"
-git clone -q "$REPOSITORY" "$CLONE"
+git clone -q -c advice.detachedHead=false "$REPOSITORY" "$CLONE"
 git -C "$CLONE" checkout -q --detach "$OLD_COMMIT"
 OLD="$(git -C "$CLONE" rev-parse --short HEAD)"
 git -C "$CLONE" cat-file -e "${NEW_COMMIT}^{commit}" || fail "the clone does not have ${NEW_COMMIT}"
@@ -404,7 +404,7 @@ docker tag opanel-app:local "$NEW_IMAGE"
 before="$(backups)"
 for cut in 'head -c -1' 'head -c 20000'; do
   SHIM='docker() { case " $* " in *" pg_dump "*)
-    command docker "$@" >'"'${WORK}/full'; ${cut} '${WORK}/full'"' ;; *) command docker "$@" ;; esac; }'
+    command docker "$@" >|'"'${WORK}/full'; ${cut} '${WORK}/full'"' ;; *) command docker "$@" ;; esac; }'
   if guide_block back-up; then fail "a backup truncated with '${cut}' was accepted"; fi
   [[ "$(backups)" == "$before" ]] || fail "a truncated backup got its name"
   sleep 1
