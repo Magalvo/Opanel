@@ -141,8 +141,11 @@ describe("reading the guide's blocks (WS-146)", () => {
 
   it("lists the blocks the rehearsal's script names", () => {
     expect(
-      rehearsedNames("guide_block back-up\nif guide_block stop; then\nguide_block stop"),
-    ).toEqual(["back-up", "stop"]);
+      rehearsedNames("run back-up
+if guide_block back-stop; then
+run back-stop
+compose run --rm"),
+    ).toEqual(["back-up", "back-stop"]);
   });
 });
 

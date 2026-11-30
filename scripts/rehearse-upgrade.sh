@@ -209,7 +209,7 @@ rights() {
          from pg_class where relnamespace in ('public'::regnamespace, 'drizzle'::regnamespace)
        union all select nspname || ' ' || coalesce(nspacl::text, '-')
          from pg_namespace where nspname in ('public', 'drizzle')
-       union all select 'default ' || defaclobjtype || ' ' || defaclacl::text from pg_default_acl
+       union all select 'default ' || defaclobjtype::text || ' ' || defaclacl::text from pg_default_acl
        order by 1"
 }
 api_view() {

@@ -285,7 +285,11 @@ export function dumpsToFixedName(body: string): boolean {
     .some((line) => /\bpg_dump\b.*>>?\s*["']?[^\s$"']/.test(line));
 }
 
-/** The block names `scripts/rehearse-upgrade.sh` runs: every `guide_block name` call. */
+/** The block names `scripts/rehearse-upgrade.sh` runs: every `guide_block` or `run` call. */
 export function rehearsedNames(script: string): string[] {
-  return [...new Set([...script.matchAll(/\bguide_block ([a-z][a-z-]*)/g)].map((m) => m[1] ?? ""))];
+  return [
+    ...new Set(
+      [...script.matchAll(/\b(?:guide_block|run) ([a-z]+(?:-[a-z]+)+)/g)].map((m) => m[1] ?? ""),
+    ),
+  ];
 }
