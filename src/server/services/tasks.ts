@@ -1504,9 +1504,10 @@ export async function restoreTask(
     if (task.deleted_at === null) return withLinks(tx, actor, task);
 
     // A sub-task whose parent is deleted comes back as a normal task (WT-09 decision 5), and
-    // so does one whose parent is in a completed sprint without it (WS-145 section 3).
-    const parent =
-      task.parent_task_id === null ? undefined : await findTask(tx, task.parent_task_id);
+    // so does one whose parent is now a sub-task itself, or is in a completed sprint without
+    // it (WS-145 section 3).
+    const live = task.parent_task_id === null ? undefined : await findTask(tx, task.parent_task_id);
+    const parent = live?.parent_task_id === null ? live : undefined;
     const place = await placeFor(tx, context, placed(task, parent), { kind: "stay" });
     const detach =
       task.parent_task_id !== null && (parent === undefined || place.detached === true);

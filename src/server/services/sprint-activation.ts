@@ -19,7 +19,7 @@ export interface ActivationTask {
 export type ActivationPlace =
   { kind: "record" } | { kind: "first-sprint" } | { kind: "backlog"; sprintId: string | null };
 
-/** A live task with no parent, then its live sub-tasks, and where they all go. */
+/** A live task with no parent (the head), then its live sub-tasks, and where they all go. */
 export interface ActivationFamily<T extends ActivationTask> {
   members: T[];
   place: ActivationPlace;
@@ -37,20 +37,27 @@ function placeOf(head: ActivationTask, members: readonly ActivationTask[]): Acti
 
 /**
  * The project's families, in their heads' order, each head before its sub-tasks, and where
- * each goes. The tasks are given in board order, then backlog order.
+ * each goes. The tasks are given in board order, then backlog order. A task nested under a
+ * sub-task, which a restore could leave before WS-145, is in its head's family too.
  */
 export function activationPlan<T extends ActivationTask>(
   tasks: readonly T[],
 ): ActivationFamily<T>[] {
-  const families = new Map<string, T[]>();
+  const subtasks = new Map<string, T[]>();
   for (const task of tasks) {
-    if (task.parentId === null) families.set(task.id, [task]);
+    if (task.parentId === null) continue;
+    const siblings = subtasks.get(task.parentId);
+    if (siblings) siblings.push(task);
+    else subtasks.set(task.parentId, [task]);
   }
-  for (const task of tasks) {
-    if (task.parentId !== null) families.get(task.parentId)?.push(task);
-  }
-  return [...families.values()].flatMap((members) => {
-    const [head] = members;
-    return head ? [{ members, place: placeOf(head, members) }] : [];
-  });
+  const place = new Map(tasks.map((task, index) => [task.id, index]));
+  const under = (task: T): T[] =>
+    (subtasks.get(task.id) ?? []).flatMap((subtask) => [subtask, ...under(subtask)]);
+  return tasks
+    .filter((task) => task.parentId === null)
+    .map((head) => {
+      const rest = under(head).sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
+      const members = [head, ...rest];
+      return { members, place: placeOf(head, members) };
+    });
 }
