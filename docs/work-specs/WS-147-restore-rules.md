@@ -157,8 +157,9 @@ Risks:
   | 1   | 3991b81 | stopped | not run     | not run          | not run      | not run    |
   | 2   | de11412 | pass    | no diff     | no diff          | 3175 of 3175 | 150 of 150 |
 
-  de11412 holds the code to merge, with `origin/main` (f98a87d) taken in; only this record
-  follows it. Run 1 was stopped during `pnpm check`, to take in that `main`. No test failed in
+  de11412 holds the code to merge, with `origin/main` (f98a87d) taken in; this record
+  and a commit that changes only a comment in `sprint-activation.ts` follow it, the latter with
+  `pnpm check` run and passing. Run 1 was stopped during `pnpm check`, to take in that `main`. No test failed in
   either run.
 
 ## Deviations
