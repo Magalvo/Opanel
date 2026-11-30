@@ -150,6 +150,16 @@ Risks:
 - The only existing service test that changed is WI-145's statement of option A. In
   `sprint-families.integration.test.ts`, the test of an already nested task is unchanged but for
   its comment.
+- Gate on 2026-11-30 (Windows 11, Compose PostgreSQL on port 5433). Every run, by commit:
+
+  | Run | Commit  | check   | db:generate | openapi:generate | Vitest       | e2e        |
+  | --- | ------- | ------- | ----------- | ---------------- | ------------ | ---------- |
+  | 1   | 3991b81 | stopped | not run     | not run          | not run      | not run    |
+  | 2   | de11412 | pass    | no diff     | no diff          | 3175 of 3175 | 150 of 150 |
+
+  de11412 holds the code to merge, with `origin/main` (f98a87d) taken in; only this record
+  follows it. Run 1 was stopped during `pnpm check`, to take in that `main`. No test failed in
+  either run.
 
 ## Deviations
 
