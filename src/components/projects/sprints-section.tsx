@@ -26,8 +26,8 @@ const CONFLICT =
   "Someone else changed this project. Their version is shown; make your change again.";
 
 const ON_WITH_TASKS =
-  "Tasks on the board become 'Sprint 1', active from today for 14 days. You can rename it " +
-  "and change its dates in the backlog.";
+  "Tasks on the board become 'Sprint 1', with their parents and sub-tasks, active from today " +
+  "for 14 days. You can rename it and change its dates in the backlog.";
 const ON_EMPTY = "No sprint is created.";
 const OFF =
   "Done tasks of completed sprints come back to the board, and planned sprints are kept for " +

@@ -232,6 +232,7 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
     "internal: called by startSprint, which has checked (WS-142)",
   "sprint-placement.placeCompletedSprintTasks":
     "internal: called by completeSprint, which has checked (WS-142)",
+  "sprint-activation.activationPlan": "internal: pure, called by startFirstSprint (WS-145)",
   "sprint-placement.startFirstSprint":
     "internal: called by updateProject, which has checked (WS-142)",
   "task-filter.taskFilterWhere":
