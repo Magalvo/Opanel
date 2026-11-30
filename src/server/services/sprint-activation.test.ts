@@ -1,7 +1,7 @@
 // Where each family goes when sprints are turned on (WS-145 section 2, test 1).
 import { describe, expect, it } from "vitest";
 
-import { type ActivationTask, activationPlan } from "./sprint-activation";
+import { activationPlan, type ActivationTask } from "./sprint-activation";
 
 type Place = Pick<ActivationTask, "columnId" | "sprintId" | "sprintState">;
 

@@ -41,7 +41,7 @@ type Ref = Pick<Task, "id">;
  * breaks one.
  */
 async function expectSprintRules(projectId: string, step = "") {
-  const broken = await getDb().execute<Record<string, unknown>>(sql`
+  const broken = await getDb().execute(sql`
     select t.title, t.column_id is not null as on_board, s.name as sprint, s.state,
       parent.title as parent, parent_sprint.name as parent_sprint
     from tasks t
@@ -647,7 +647,7 @@ async function restoring(where: "active" | "planned" | "none") {
     parent,
     sub,
     /** Restores the sub-task, after which both rules hold. */
-    async restoreSub() {
+    restoreSub: async () => {
       const restored = await s.restore(sub);
       await expectSprintRules(s.projectId, "restored");
       return restored;
@@ -662,7 +662,7 @@ describe("restoring a sub-task of a parent in the active sprint (WS-145 test 6)"
     await s.remove(s.sub);
     const before = await rowOf(s.sub);
 
-    const events = await eventsOf(s.restoreSub);
+    const events = await eventsOf(() => s.restoreSub());
 
     expect(await rowOf(s.sub)).toEqual({ ...before, version: before.version + 1 });
     expect(await lastEntries(s.sub, 1)).toEqual([
@@ -681,7 +681,7 @@ describe("restoring a sub-task of a parent in the active sprint (WS-145 test 6)"
     await s.create("There", s.todo.id);
     const before = await rowOf(s.sub);
 
-    const events = await eventsOf(s.restoreSub);
+    const events = await eventsOf(() => s.restoreSub());
 
     expect(await placeOf(s.sub)).toEqual({ columnId: s.todo.id, sprintId: s.now.id });
     expect(await columnTitles(s.todo.id)).toEqual(["There", "Sub"]);
@@ -753,7 +753,7 @@ describe("restoring a sub-task of a parent in a planned sprint or none (WS-145 t
     await s.edit(s.parent, { sprintId: s.next.id });
     const before = await rowOf(s.sub);
 
-    const events = await eventsOf(s.restoreSub);
+    const events = await eventsOf(() => s.restoreSub());
 
     expect(await rowOf(s.sub)).toEqual({
       ...before,
@@ -839,7 +839,7 @@ describe("restoring a sub-task of a parent in a completed sprint (WS-145 test 6)
     await s.complete(s.now);
     const before = await rowOf(s.sub);
 
-    const events = await eventsOf(s.restoreSub);
+    const events = await eventsOf(() => s.restoreSub());
 
     expect(await rowOf(s.sub)).toEqual({
       ...before,
@@ -986,7 +986,7 @@ describe("restoring around the setting, and as today (WS-145 test 7)", () => {
     await s.remove(s.parent);
     const before = await rowOf(s.sub);
 
-    const events = await eventsOf(s.restoreSub);
+    const events = await eventsOf(() => s.restoreSub());
 
     expect(await rowOf(s.sub)).toEqual({
       ...before,
@@ -1051,197 +1051,227 @@ async function walk(s: Setup, steps: Step[]) {
   }
 }
 
+/** A walk is many service calls, each a transaction: more than the default 5 seconds. */
+const WALK_TIMEOUT = 30_000;
+
 describe("both rules after every write path (WS-145 test 8)", () => {
-  it("creating, attaching and detaching", async () => {
-    const s = await setup();
-    await s.sprints(true);
-    const now = await s.sprint("Now");
-    const next = await s.sprint("Next");
-    await s.start(now);
-    const heads = [
-      await s.create("Active", s.doing.id),
-      await s.createIn(next, "Planned"),
-      await s.create("None"),
-    ];
-    for (const from of heads) {
-      const sub = await s.createSub(from, `Sub of ${from.title}`);
+  it(
+    "creating, attaching and detaching",
+    async () => {
+      const s = await setup();
+      await s.sprints(true);
+      const now = await s.sprint("Now");
+      const next = await s.sprint("Next");
+      await s.start(now);
+      const heads = [
+        await s.create("Active", s.doing.id),
+        await s.createIn(next, "Planned"),
+        await s.create("None"),
+      ];
+      for (const from of heads) {
+        const sub = await s.createSub(from, `Sub of ${from.title}`);
+        await walk(s, [
+          [`created under ${from.title}`, () => Promise.resolve()],
+          ...heads.flatMap((to): Step[] => [
+            ["detach", () => s.edit(sub, { parentId: null })],
+            [`attach to ${to.title}`, () => s.edit(sub, { parentId: to.id })],
+            [`attach to ${from.title} directly`, () => s.edit(sub, { parentId: from.id })],
+          ]),
+        ]);
+        expect((await getTask(s.mia, sub.id)).parent?.id).toBe(from.id);
+      }
+    },
+    WALK_TIMEOUT,
+  );
+
+  it(
+    "editing and moving the parent and its sub-tasks",
+    async () => {
+      const s = await setup();
+      await s.sprints(true);
+      const now = await s.sprint("Now");
+      const next = await s.sprint("Next");
+      await s.start(now);
+      const parent = await s.create("Parent");
+      const a = await s.createSub(parent, "A");
+      const b = await s.createSub(parent, "B");
       await walk(s, [
-        [`created under ${from.title}`, () => Promise.resolve()],
-        ...heads.flatMap((to): Step[] => [
-          ["detach", () => s.edit(sub, { parentId: null })],
-          [`attach to ${to.title}`, () => s.edit(sub, { parentId: to.id })],
-          [`attach to ${from.title} directly`, () => s.edit(sub, { parentId: from.id })],
-        ]),
+        ["parent to the active sprint", () => s.edit(parent, { sprintId: now.id })],
+        ["sub-task between columns", () => s.move(a, s.done.id)],
+        [
+          "sub-task to the backlog, refused",
+          async () => {
+            expect(await errorCode(s.move(a, null))).toBe("subtask_follows_parent");
+          },
+        ],
+        ["parent to the planned sprint", () => s.edit(parent, { sprintId: next.id })],
+        [
+          "sub-task to the board, refused",
+          async () => {
+            expect(await errorCode(s.move(b, s.todo.id))).toBe("subtask_follows_parent");
+          },
+        ],
+        ["sub-task within the backlog", () => s.move(b, null)],
+        ["parent to the board", () => s.move(parent, s.doing.id)],
+        ["parent to the backlog", () => s.move(parent, null)],
+        [
+          "parent to the planned sprint by a move",
+          () => s.move(parent, null, { sprintId: next.id }),
+        ],
+        ["parent unscheduled", () => s.edit(parent, { sprintId: null })],
       ]);
-      expect((await getTask(s.mia, sub.id)).parent?.id).toBe(from.id);
-    }
-  });
+    },
+    WALK_TIMEOUT,
+  );
 
-  it("editing and moving the parent and its sub-tasks", async () => {
-    const s = await setup();
-    await s.sprints(true);
-    const now = await s.sprint("Now");
-    const next = await s.sprint("Next");
-    await s.start(now);
-    const parent = await s.create("Parent");
-    const a = await s.createSub(parent, "A");
-    const b = await s.createSub(parent, "B");
-    await walk(s, [
-      ["parent to the active sprint", () => s.edit(parent, { sprintId: now.id })],
-      ["sub-task between columns", () => s.move(a, s.done.id)],
-      [
-        "sub-task to the backlog, refused",
-        async () => {
-          expect(await errorCode(s.move(a, null))).toBe("subtask_follows_parent");
-        },
-      ],
-      ["parent to the planned sprint", () => s.edit(parent, { sprintId: next.id })],
-      [
-        "sub-task to the board, refused",
-        async () => {
-          expect(await errorCode(s.move(b, s.todo.id))).toBe("subtask_follows_parent");
-        },
-      ],
-      ["sub-task within the backlog", () => s.move(b, null)],
-      ["parent to the board", () => s.move(parent, s.doing.id)],
-      ["parent to the backlog", () => s.move(parent, null)],
-      ["parent to the planned sprint by a move", () => s.move(parent, null, { sprintId: next.id })],
-      ["parent unscheduled", () => s.edit(parent, { sprintId: null })],
-    ]);
-  });
+  it(
+    "deleting and restoring, across the parent's changes",
+    async () => {
+      const s = await setup();
+      await s.sprints(true);
+      const now = await s.sprint("Now");
+      const next = await s.sprint("Next");
+      await s.start(now);
+      const parent = await s.create("Parent");
+      const sub = await s.createSub(parent, "Sub");
+      const across = (name: string, run: () => Promise<unknown>): Step[] => [
+        [`delete before: ${name}`, () => s.remove(sub)],
+        [name, run],
+        [`restore after: ${name}`, () => s.restore(sub)],
+      ];
+      await walk(s, [
+        ...across("parent to a column", () => s.move(parent, s.doing.id)),
+        ...across("parent to the planned sprint", () => s.edit(parent, { sprintId: next.id })),
+        ...across("parent unscheduled", () => s.edit(parent, { sprintId: null })),
+        ...across("parent to the active sprint", () => s.edit(parent, { sprintId: now.id })),
+        ...across("parent to the backlog", () => s.move(parent, null)),
+        ...across("parent planned again", () => s.edit(parent, { sprintId: next.id })),
+        ...across("its sprint deleted", () => deleteSprint(s.manager, next.id)),
+      ]);
+      expect((await getTask(s.mia, sub.id)).parent?.id).toBe(parent.id);
+    },
+    WALK_TIMEOUT,
+  );
 
-  it("deleting and restoring, across the parent's changes", async () => {
-    const s = await setup();
-    await s.sprints(true);
-    const now = await s.sprint("Now");
-    const next = await s.sprint("Next");
-    await s.start(now);
-    const parent = await s.create("Parent");
-    const sub = await s.createSub(parent, "Sub");
-    const across = (name: string, run: () => Promise<unknown>): Step[] => [
-      [`delete before: ${name}`, () => s.remove(sub)],
-      [name, run],
-      [`restore after: ${name}`, () => s.restore(sub)],
-    ];
-    await walk(s, [
-      ...across("parent to a column", () => s.move(parent, s.doing.id)),
-      ...across("parent to the planned sprint", () => s.edit(parent, { sprintId: next.id })),
-      ...across("parent unscheduled", () => s.edit(parent, { sprintId: null })),
-      ...across("parent to the active sprint", () => s.edit(parent, { sprintId: now.id })),
-      ...across("parent to the backlog", () => s.move(parent, null)),
-      ...across("parent planned again", () => s.edit(parent, { sprintId: next.id })),
-      ...across("its sprint deleted", () => deleteSprint(s.manager, next.id)),
-    ]);
-    expect((await getTask(s.mia, sub.id)).parent?.id).toBe(parent.id);
-  });
+  it(
+    "starting, completing and deleting sprints",
+    async () => {
+      const s = await setup();
+      await s.sprints(true);
+      const one = await s.sprint("One");
+      const two = await s.sprint("Two");
+      const parent = await s.createIn(one, "Parent");
+      const sub = await s.createSub(parent, "Sub");
+      const gone = await s.createSub(parent, "Gone");
+      await walk(s, [
+        ["delete a sub-task", () => s.remove(gone)],
+        ["start One", () => s.start(one)],
+        ["restore after the start", () => s.restore(gone)],
+        ["delete it again", () => s.remove(gone)],
+        ["complete One into Two", () => s.complete(one, two.id)],
+        ["restore after the completion", () => s.restore(gone)],
+        ["start Two", () => s.start(two)],
+        ["finish the parent", () => s.move(parent, s.done.id)],
+        ["delete it once more", () => s.remove(gone)],
+        ["complete Two, the family is its record", () => s.complete(two)],
+        ["restore into the record", () => s.restore(gone)],
+        ["start Three", async () => s.start(await s.sprint("Three"))],
+        ["reopen the parent", () => s.move(parent, s.todo.id)],
+        ["move a sub-task", () => s.move(sub, s.doing.id)],
+        ["complete Three into the backlog", async () => s.complete(await s.active())],
+        [
+          "plan the family in Four, then delete Four",
+          async () => {
+            const four = await s.sprint("Four");
+            await s.edit(parent, { sprintId: four.id });
+            await expectSprintRules(s.projectId, "planned in Four");
+            await deleteSprint(s.manager, four.id);
+          },
+        ],
+      ]);
+      expect((await getTask(s.mia, parent.id)).subtaskList).toHaveLength(2);
+    },
+    WALK_TIMEOUT,
+  );
 
-  it("starting, completing and deleting sprints", async () => {
-    const s = await setup();
-    await s.sprints(true);
-    const one = await s.sprint("One");
-    const two = await s.sprint("Two");
-    const parent = await s.createIn(one, "Parent");
-    const sub = await s.createSub(parent, "Sub");
-    const gone = await s.createSub(parent, "Gone");
-    await walk(s, [
-      ["delete a sub-task", () => s.remove(gone)],
-      ["start One", () => s.start(one)],
-      ["restore after the start", () => s.restore(gone)],
-      ["delete it again", () => s.remove(gone)],
-      ["complete One into Two", () => s.complete(one, two.id)],
-      ["restore after the completion", () => s.restore(gone)],
-      ["start Two", () => s.start(two)],
-      ["finish the parent", () => s.move(parent, s.done.id)],
-      ["delete it once more", () => s.remove(gone)],
-      ["complete Two, the family is its record", () => s.complete(two)],
-      ["restore into the record", () => s.restore(gone)],
-      ["start Three", async () => s.start(await s.sprint("Three"))],
-      ["reopen the parent", () => s.move(parent, s.todo.id)],
-      ["move a sub-task", () => s.move(sub, s.doing.id)],
-      ["complete Three into the backlog", async () => s.complete(await s.active())],
-      [
-        "plan the family in Four, then delete Four",
-        async () => {
-          const four = await s.sprint("Four");
-          await s.edit(parent, { sprintId: four.id });
-          await expectSprintRules(s.projectId, "planned in Four");
-          await deleteSprint(s.manager, four.id);
-        },
-      ],
-    ]);
-    expect((await getTask(s.mia, parent.id)).subtaskList).toHaveLength(2);
-  });
+  it(
+    "deleting the column of a deleted sub-task",
+    async () => {
+      const s = await setup();
+      await s.sprints(true);
+      await s.start(await s.sprint("Now"));
+      const parent = await s.create("Parent", s.done.id);
+      const sub = await s.createSub(parent, "Sub");
+      await walk(s, [
+        ["move the sub-task", () => s.move(sub, s.doing.id)],
+        ["delete the sub-task", () => s.remove(sub)],
+        ["delete its column", () => deleteColumn(s.manager, s.doing.id)],
+        ["restore the sub-task", () => s.restore(sub)],
+      ]);
+    },
+    WALK_TIMEOUT,
+  );
 
-  it("deleting the column of a deleted sub-task", async () => {
-    const s = await setup();
-    await s.sprints(true);
-    await s.start(await s.sprint("Now"));
-    const parent = await s.create("Parent", s.done.id);
-    const sub = await s.createSub(parent, "Sub");
-    await walk(s, [
-      ["move the sub-task", () => s.move(sub, s.doing.id)],
-      ["delete the sub-task", () => s.remove(sub)],
-      ["delete its column", () => deleteColumn(s.manager, s.doing.id)],
-      ["restore the sub-task", () => s.restore(sub)],
-    ]);
-  });
-
-  it("turning sprints off and on between the steps", async () => {
-    const s = await setup();
-    const parent = await s.create("Parent", s.todo.id);
-    const sub = await s.createSub(parent, "Sub", null);
-    const on: Step[] = [["sprints on", () => s.sprints(true)]];
-    /** Turns sprints off, completing the active sprint first, if there is one. */
-    const off: Step[] = [
-      [
-        "sprints off",
-        async () => {
-          const sprints = (await listSprints(s.manager, "OPA", { limit: 50 })).items;
-          const active = sprints.find((sprint) => sprint.state === "active");
-          if (active) await s.complete(active);
-          await expectSprintRules(s.projectId, "before turning sprints off");
-          await s.sprints(false);
-        },
-      ],
-    ];
-    await walk(s, [
-      ...on,
-      ...off,
-      ["sub-task to the board", () => s.move(sub, s.doing.id)],
-      ...on,
-      ["parent done", () => s.move(parent, s.done.id)],
-      ...off,
-      ["recorded parent to the backlog", () => s.move(parent, null)],
-      ...on,
-      ...off,
-      ["sub-task detached", () => s.edit(sub, { parentId: null })],
-      ["sub-task to the board alone", () => s.move(sub, s.todo.id)],
-      ["sub-task attached again", () => s.edit(sub, { parentId: parent.id })],
-      ...on,
-      ["sub-task deleted", () => s.remove(sub)],
-      ...off,
-      ["sub-task restored while off", () => s.restore(sub)],
-      ...on,
-      ["sub-task deleted again", () => s.remove(sub)],
-      ...off,
-      ["parent to the board", () => s.move(parent, s.doing.id)],
-      ...on,
-      ["sub-task restored while on", () => s.restore(sub)],
-      ...off,
-      ["parent planned, through an activation", () => s.move(parent, null)],
-      ...on,
-      ["family planned", async () => s.edit(parent, { sprintId: (await s.sprint("Next")).id })],
-      ...off,
-      [
-        "sub-task alone to the board and back",
-        async () => {
-          await s.move(sub, s.doing.id);
-          await s.move(sub, null);
-        },
-      ],
-      ...on,
-    ]);
-  });
+  it(
+    "turning sprints off and on between the steps",
+    async () => {
+      const s = await setup();
+      const parent = await s.create("Parent", s.todo.id);
+      const sub = await s.createSub(parent, "Sub", null);
+      const on: Step[] = [["sprints on", () => s.sprints(true)]];
+      /** Turns sprints off, completing the active sprint first, if there is one. */
+      const off: Step[] = [
+        [
+          "sprints off",
+          async () => {
+            const sprints = (await listSprints(s.manager, "OPA", { limit: 50 })).items;
+            const active = sprints.find((sprint) => sprint.state === "active");
+            if (active) await s.complete(active);
+            await expectSprintRules(s.projectId, "before turning sprints off");
+            await s.sprints(false);
+          },
+        ],
+      ];
+      await walk(s, [
+        ...on,
+        ...off,
+        ["sub-task to the board", () => s.move(sub, s.doing.id)],
+        ...on,
+        ["parent done", () => s.move(parent, s.done.id)],
+        ...off,
+        ["recorded parent to the backlog", () => s.move(parent, null)],
+        ...on,
+        ...off,
+        ["sub-task detached", () => s.edit(sub, { parentId: null })],
+        ["sub-task to the board alone", () => s.move(sub, s.todo.id)],
+        ["sub-task attached again", () => s.edit(sub, { parentId: parent.id })],
+        ...on,
+        ["sub-task deleted", () => s.remove(sub)],
+        ...off,
+        ["sub-task restored while off", () => s.restore(sub)],
+        ...on,
+        ["sub-task deleted again", () => s.remove(sub)],
+        ...off,
+        ["parent to the board", () => s.move(parent, s.doing.id)],
+        ...on,
+        ["sub-task restored while on", () => s.restore(sub)],
+        ...off,
+        ["parent planned, through an activation", () => s.move(parent, null)],
+        ...on,
+        ["family planned", async () => s.edit(parent, { sprintId: (await s.sprint("Next")).id })],
+        ...off,
+        [
+          "sub-task alone to the board and back",
+          async () => {
+            await s.move(sub, s.doing.id);
+            await s.move(sub, null);
+          },
+        ],
+        ...on,
+      ]);
+    },
+    WALK_TIMEOUT,
+  );
 });
 
 describe("beside a move of the parent (WS-145 test 9)", () => {
