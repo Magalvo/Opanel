@@ -236,6 +236,9 @@ Also, within the approved text:
 - `opanel-*.dump` is in neither `.gitignore` nor `.dockerignore`: a backup left in the checkout
   (as the old `opanel-backup.dump` was) enters the build's context and cache, not the image.
 
+- `search-flow.spec.ts:138` can read the URL before the sort reaches it: the rows already stand
+  in the expected order by the default sort, so its `expect.poll` waits for nothing.
+
 ## Implementation record
 
 - The claims of section 1, run on a throwaway install of `4da0784` (Docker 29.9.1, Compose
@@ -282,3 +285,11 @@ ls` and `docker images` showed afterwards. The build cache keeps its layers, as 
 - Refusals: with a leftover volume of its project it stops and leaves it; with
   `COMPOSE_PROJECT_NAME` another name, or unset, it stops before touching Docker ("Compose
   resolves to 'opanel opanel_db-data'").
+- Gate, every full run, on `552fd12` (Windows 11, PostgreSQL on port 5433, `origin/main` at
+  `67cc541` taken in):
+  - 2026-11-30 14:35 UTC: `pnpm check` passed; `pnpm test` 3117 of 3117; `pnpm test:e2e` 149 of 150. `search-flow.spec.ts:144` read `sort` as `null`: the race in the follow-ups, in a test
+    and code this branch does not touch. Alone, 12 of 12 repeats passed.
+  - 2026-11-30 14:49 UTC, same commit: `pnpm check` passed; `pnpm test` 3117 of 3117;
+    `pnpm test:e2e` 150 of 150.
+  - No `opanel_audit_*` database appeared in the PostgreSQL log. Commits after `552fd12` change
+    only this record.
