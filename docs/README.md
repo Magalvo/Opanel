@@ -15,10 +15,12 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-10 item G, the last one. From the independent audit of 2026-11-28, WI-145
-  (task families stay in one sprint), WI-146 (safe upgrades) and WI-147 (a restored sub-task
-  follows the sub-task rules) are done. Items A to F of WT-10 (WI-139 to WI-144) are done.
-  WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
+- **Next:** WI-148 (the open sprints follow every change) and WI-149 (a confirmation does
+  what it said), from the independent audit of 2026-11-30 and its check, then WT-10 item G,
+  the last one. From the audit of 2026-11-28, WI-145 (task families stay in one sprint),
+  WI-146 (safe upgrades) and WI-147 (a restored sub-task follows the sub-task rules) are
+  done. Items A to F of WT-10 (WI-139 to WI-144) are done. WT-09 (sub-tasks and links) is
+  done (WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
 - **Done, from the project audit of 2026-11-23:** WI-112 (production refuses the example
@@ -214,6 +216,7 @@ operations (doc 0006), are done.
 | [WI-145](work-items/WI-145-sprint-families.md)                  | Task families stay in one sprint                                  | [WS-145](work-specs/WS-145-sprint-families.md)                  |
 | [WI-146](work-items/WI-146-safe-upgrade.md)                     | Upgrades and going back lose no accepted write                    | [WS-146](work-specs/WS-146-safe-upgrade.md)                     |
 | [WI-147](work-items/WI-147-restore-rules.md)                    | A restored sub-task follows the sub-task rules                    | [WS-147](work-specs/WS-147-restore-rules.md)                    |
+| [WI-148](work-items/WI-148-sprints-live.md)                     | The open sprints follow every change                              | [WS-148](work-specs/WS-148-sprints-live.md)                     |
 
 ## Follow-ups
 
