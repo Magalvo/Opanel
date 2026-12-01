@@ -712,8 +712,11 @@ export const restoreTaskContract = {
   path: "/api/v1/tasks/{taskId}/restore",
   summary: "Restore a deleted task",
   description:
-    "Brings the task back to its column and place, with its key. Restoring a task that is " +
-    "not deleted changes nothing.",
+    "Brings the task back to its column and place, with its key. A sub-task restored under " +
+    "its parent takes its parent's epic and, in a project with sprints, follows its sprint. " +
+    "It comes back as a normal task when its parent was deleted, became a sub-task, already " +
+    "has 100 sub-tasks, or is in a completed sprint without it. Restoring a task that is not " +
+    "deleted changes nothing.",
   access: { kind: "permission", permission: "tasks:delete_any" },
   request: { params: taskParamsSchema },
   responses: {

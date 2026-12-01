@@ -422,7 +422,7 @@ describe("ProjectSettings: deleted tasks", () => {
     await vi.waitFor(() => {
       expect(within(tasks).queryByRole("row", { name: /OPA-3/ })).not.toBeInTheDocument();
     });
-    expect(status()).toHaveTextContent("OPA-3 was restored to its column.");
+    expect(status()).toHaveTextContent("OPA-3 was restored to To do.");
   });
 
   it("says a restored backlog task went back to the backlog (WS-101)", async () => {
@@ -439,6 +439,102 @@ describe("ProjectSettings: deleted tasks", () => {
 
     await vi.waitFor(() => {
       expect(status()).toHaveTextContent("OPA-3 was restored to the backlog.");
+    });
+  });
+
+  describe("says what the restore answered (WS-147)", () => {
+    const parent = { id: "66666666-6666-4666-8666-666666666666", key: "OPA-1", title: "Parent" };
+
+    /** Restores the listed task, which comes back as `answer`; counts the column reads. */
+    async function restore(
+      item: TaskSummary,
+      answer: Partial<TaskSummary>,
+      columnsAnswer: Parameters<typeof on>[1] = columns([todo, doing, done]),
+    ) {
+      on(
+        `POST /api/v1/tasks/${deleted.id}/restore`,
+        json({
+          ...item,
+          ...answer,
+          description: "",
+          links: [],
+          subtaskList: [],
+          deletedAt: null,
+        }),
+      );
+      const user = await renderSettings({ tasks: [item] });
+      const reads = () => calls("GET").filter(([url]) => url.endsWith("/columns")).length;
+      const before = reads();
+      on(COLUMNS, columnsAnswer);
+      await user.click(
+        within(section("Deleted tasks")).getByRole("button", { name: "Restore OPA-3" }),
+      );
+      await vi.waitFor(() => {
+        expect(status()).toHaveTextContent(/restored/);
+      });
+      return { said: status().textContent, reads: reads() - before };
+    }
+
+    it("names the column of the answer, not of the list", async () => {
+      expect(await restore(deleted, { columnId: doing.id })).toEqual({
+        said: "OPA-3 was restored to In progress.",
+        reads: 1,
+      });
+    });
+
+    it("names the column as it is called now", async () => {
+      const renamed = column(todo.id, "Ready", "todo", 2);
+      expect(await restore(deleted, {}, columns([renamed, doing, done]))).toMatchObject({
+        said: "OPA-3 was restored to Ready.",
+      });
+    });
+
+    it("names the column of a task that was listed in the backlog", async () => {
+      expect(await restore({ ...deleted, columnId: null }, { columnId: todo.id })).toMatchObject({
+        said: "OPA-3 was restored to To do.",
+      });
+    });
+
+    it("names the backlog, reading no column, for a task that was listed in a column", async () => {
+      expect(await restore(deleted, { columnId: null })).toEqual({
+        said: "OPA-3 was restored to the backlog.",
+        reads: 0,
+      });
+    });
+
+    it("says 'its column' when the columns cannot be read, which is no error", async () => {
+      expect(await restore(deleted, {}, problem(500, "internal_error"))).toEqual({
+        said: "OPA-3 was restored to its column.",
+        reads: 1,
+      });
+      expect(screen.queryByRole("button", { name: "Restore OPA-3" })).not.toBeInTheDocument();
+    });
+
+    it("says 'its column' when the column is gone", async () => {
+      expect(await restore(deleted, {}, columns([doing, done]))).toEqual({
+        said: "OPA-3 was restored to its column.",
+        reads: 1,
+      });
+    });
+
+    it("says it is no longer a sub-task, in a column", async () => {
+      expect(await restore({ ...deleted, parent }, { parent: null })).toMatchObject({
+        said: "OPA-3 was restored to To do. It is no longer a sub-task.",
+      });
+    });
+
+    it("says it is no longer a sub-task, in the backlog", async () => {
+      expect(await restore({ ...deleted, parent }, { parent: null, columnId: null })).toMatchObject(
+        {
+          said: "OPA-3 was restored to the backlog. It is no longer a sub-task.",
+        },
+      );
+    });
+
+    it("does not say it of one that kept its parent", async () => {
+      expect(await restore({ ...deleted, parent, columnId: null }, {})).toMatchObject({
+        said: "OPA-3 was restored to the backlog.",
+      });
     });
   });
 
