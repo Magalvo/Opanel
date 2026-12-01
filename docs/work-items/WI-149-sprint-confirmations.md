@@ -1,6 +1,6 @@
 # WI-149 — A sprint confirmation does what it said
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-01, with WS-149)
 - Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) (after item F, before
   item G)
 - Depends on: WI-148 (the open sprints follow every change), whose `board.tsx` and

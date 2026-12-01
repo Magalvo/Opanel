@@ -1,6 +1,6 @@
 # WS-149 — A sprint confirmation does what it said
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-01, questions 1 to 3 as recommended)
 - Work-item: [WI-149](../work-items/WI-149-sprint-confirmations.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) sections 3 and 6;
   [0004](../canonical/0004-api-conventions.md) (versions and conflicts);
