@@ -208,7 +208,9 @@ load, each by the first open's project read: `project-events.test.tsx` "does not
 project.changed it already holds" and "reads the project again on every reconnect",
 `use-board.test.tsx` "leaves a project change to the frame" and "does nothing for comments and
 epics", and `use-backlog.test.tsx` "leaves project changes to the frame". The
-last three belonged in the red commit. Two new tests were corrected in the green commit: the
+last three belonged in the red commit. In the test of deviation 1, `sectionOf` lost its
+`planned` parameter in the green commit, so the assertion on `b4` (`sectionOf(b4, planned)`)
+lost that argument too. It is not weaker: the same task still has to answer `s6.id`. Two new tests were corrected in the green commit: the
 minute of steady moves has a read at both of its ends, and React's effects run only once the
 test's `act` ends.
 
@@ -246,10 +248,16 @@ already cost. In the 10 quiet seconds after, it made none.
 | `3a26d74`   | `pnpm test`                                         | 261 files, 3 254 tests passed       |
 | `3a26d74`   | `pnpm test:e2e`                                     | 151 passed, no retry                |
 | `3a26d74`   | `pnpm db:generate`, `pnpm openapi:generate`         | no diff                             |
+| `b4aa2b8`   | `pnpm format:check` and the tests of `scripts/`     | passed                              |
+| `1028a33`   | `pnpm check`                                        | passed                              |
+| `1028a33`   | `pnpm test`                                         | 261 files, 3 254 tests passed       |
+| `1028a33`   | `pnpm test:e2e`                                     | 151 passed, no retry                |
+| `1028a33`   | `pnpm db:generate`, `pnpm openapi:generate`         | no diff                             |
 
 The five failures were the three request counts above and the two new tests corrected in the
-green commit. `3a26d74` is the branch with `main` at `3f65d54`
-(docs only) taken in. The commit after it changes only this record.
+green commit. `3a26d74` and `1028a33` are the branch with `main` at `3f65d54` and at `8b9cdbc`
+taken in, both docs only; the gate ran whole again on each. The commit after `1028a33` changes
+only this record: formatting and the tests of `scripts/` ran on it.
 
 ## Follow-ups
 
