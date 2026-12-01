@@ -1,6 +1,6 @@
 # WS-148 — The open sprints follow every change
 
-- Status: Approved (approved by the owner on 2026-12-01, questions 1 to 4 as recommended)
+- Status: Done (approved by the owner on 2026-12-01, questions 1 to 4 as recommended)
 - Work-item: [WI-148](../work-items/WI-148-sprints-live.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md) sections 3 and 4;
   [0003](../canonical/0003-task-management.md) section 6;
@@ -40,20 +40,26 @@ simulated API and stream. "Read" means seen in the code and not run.
 - an open after the fallback read, and every later open, reads again;
 - `sprint.changed` reads at once, as today;
 - `task.created`, `task.updated`, `task.moved`, `task.deleted` and `task.restored` read too,
-  coalesced to at most one read a second, as the filter does. One timer is shared with the
+  and so does `column.changed` (a column's category decides what is done), coalesced to at most one read a second, as the filter does. One timer is shared with the
   other reasons, so a start that moves 200 tasks makes two reads, not 200.
 
-One read runs at a time. A reason that arrives while one runs asks for one more when it ends,
-so an answer asked before a change is never the last one applied. Only with sprints on.
+One read runs at a time. A reason that arrives while one runs asks for one more when it ends
+(for a task or column event, no sooner than a second after the running one began), so an
+answer asked before a change is never the last one applied. Answers are applied as they come,
+also when another read is due. Only with sprints on: turning them off drops what is held, the
+read in progress, the timers and any hold, and turning them on counts as a first read.
 
 `ProjectEventsProvider` reads the project at the first open too (question 3).
 
 ### 3. What the page changed itself
 
 - `put` and `remove` apply at once and, when a read is in progress, ask for one more after it.
-- A sprint is replaced only by the same or a newer `version`, by `put` and by a read alike. A
-  sprint deleted here is left out of reads asked before the deletion; the read after it
-  decides.
+- A read replaces a sprint only with the same or a newer `version`; `put`, only with a newer
+  one. A sprint deleted here is left out of reads asked before the deletion, and one put here
+  stays although a read asked before does not list it; the read after decides. A late `put`
+  never brings back a sprint deleted here.
+- A `put` of a sprint the page does not hold asks for one read, at most once a second, also
+  when none is in progress: someone may have deleted it meanwhile.
 - `onActiveChanged` is called as today, once per change of the active sprint's id.
 
 Reads carry the progress, which changes without a new version: at the same version, the
@@ -64,7 +70,8 @@ answer of the read asked last is the one shown.
 A backlog task with a sprint that is not among the known planned ones is no longer
 "unscheduled". `groupSections` gives each such sprint a section of its own, after the planned
 ones, headed by the name the task carries (`task.sprint.name`). Its rows have no handle and no
-menu, nothing can be dropped there, and no sprint action is offered. `sectionMove` refuses a
+menu, nothing can be dropped there, and no sprint action is offered. They come before
+"Backlog". `sectionMove` refuses a
 task of such a section, so no path can send `sprintId: null` for it.
 
 Seeing one asks for a read, once for each set of unknown sprints, so a sprint that stays
@@ -151,3 +158,96 @@ Risks:
   one a moment before the other. Section 4 keeps that moment from changing data.
 - **Timers in tests.** Tests 1 to 3 and 6 use fake timers, so they do not add to the tests
   that fail on a slow machine.
+
+## Deviations
+
+The first five are the owner's answers of 2026-12-01 ("Accept all five"), each with a failing
+test first; the text above is corrected.
+
+1. **One test that counts no requests changed**: `sections.test.ts`, "puts a task whose sprint
+   it does not know among the unscheduled ones", now expects that sprint's own section, as
+   section 4 asks.
+2. **`column.changed` reads too**, under the same limit: a column's category decides which
+   tasks are done, and changing it sends no task event.
+3. **`put` at the version already held changes nothing.** Section 3 said both "the same or a
+   newer version" and "the answer of the read asked last".
+4. **`put` of a sprint not held asks for one read**, under the limit, with none in progress
+   too; a late answer could otherwise bring a deleted sprint back until the next event.
+5. **Sprints turned off and on while the page is open** start again from "loading", and
+   `onActiveChanged` is not called for it: the board already reads itself again.
+
+Choices the text left open, confirmed by the coordinating session:
+
+6. A task or column event during a read waits until a second after that read began, and an
+   answer is shown also when another read is due, so steady moves neither exceed the limit nor
+   starve the page. A sprint put during a read stays if that read does not list it.
+7. An unknown section shows a task count and, under a filter, "No matching tasks". The rule is
+   the same for a sprint known as active or completed. The read it asks is under the limit.
+8. A read that fails during a drag is reported at its end. A drag ends when the task is dropped
+   or cancelled, not when its move is saved. A list that goes away during a drag ends the hold.
+9. The first read's error keeps each page's own words (board: "Could not load the sprint.").
+   The notice is `SprintsStale`, in `sprint-header.tsx`, which the Files table does not list.
+10. `useOpenSprints` also answers a completed sprint's `put` as a deletion, so a read asked
+    before does not bring it back.
+
+## Implementation record
+
+**Reproduced first** on `8479912`, with throwaway tests: the board's and the backlog's gap
+(the backlog's move sent `sprintId: null`), "Use sprints" turned on and turned off in the gap,
+no read after `task.moved`, `put` and `remove` each losing another person's change, an older
+`put` over a newer version, a late `put` bringing back a deleted sprint, and a failed later
+read destroying an open dialog. All failed.
+
+**Red** (`20a13b8`): 65 of 157 tests of the five unit files failed, each on its own claim; the
+end-to-end test failed on the Manager's header, still "0 of 2". The new tests that pass
+on the old code are controls (what must not read, must not move) and "is not left on by a drag
+whose list (board) went away", which guards the new hold.
+
+**Existing tests changed**: `sections.test.ts` (deviation 1), and five that count requests at
+load, each by the first open's project read: `project-events.test.tsx` "does nothing for a
+project.changed it already holds" and "reads the project again on every reconnect",
+`use-board.test.tsx` "leaves a project change to the frame" and "does nothing for comments and
+epics", and `use-backlog.test.tsx` "leaves project changes to the frame". The
+last three belonged in the red commit. Two new tests were corrected in the green commit: the
+minute of steady moves has a read at both of its ends, and React's effects run only once the
+test's `act` ends.
+
+**Mutations**: 24 changes to the code that each break one rule were tried. Three passed at
+first: one line was redundant and was removed, and two got a test (a completed `put`, and a
+list that ends its drag as the sprints go away). All are found now.
+
+**Asked to be checked by test**: a minute of a move every 100 ms with reads of 700 ms reads at
+most once a second and shows every answer; a drop onto a section that the held read removes
+sends the sprint that was chosen, is refused in words, and leaves the task in its place.
+
+**Load** (measured with a throwaway end-to-end test on the production build, on the owner's
+machine, with 100 open sprints and 1 000 tasks in the active one): the request took 32 ms
+median, 34 ms at the 95th percentile and 54 ms at most over 100, for 40 KB. In a minute of 2
+moves a second by someone else, an open board made **59** sprints requests (51 ms median and
+149 ms at most in the browser) beside the 120 task and 544 column page requests the moves
+already cost. In the 10 quiet seconds after, it made none.
+
+**Quality gate**:
+
+| Commit      | Run                                                 | Result                              |
+| ----------- | --------------------------------------------------- | ----------------------------------- |
+| `8479912`   | unit tests of `src/components`                      | 776 passed                          |
+| `20a13b8`   | the five unit files                                 | 65 failed, 92 passed (red)          |
+| `20a13b8`   | test 13 alone                                       | failed (red)                        |
+| uncommitted | unit tests of `src/components`                      | 5 failed, 947 passed                |
+| uncommitted | `pnpm check`                                        | failed: lint, one error in the hook |
+| `2dceaa1`   | `pnpm check`                                        | passed                              |
+| `2dceaa1`   | `pnpm test`                                         | 261 files, 3 254 tests passed       |
+| `2dceaa1`   | `pnpm test:e2e`                                     | 151 passed, no retry                |
+| `2dceaa1`   | `pnpm db:generate`                                  | failed: no environment was set      |
+| `2dceaa1`   | `pnpm db:generate` with it, `pnpm openapi:generate` | no diff                             |
+
+The five failures were the three request counts above and the two new tests corrected in the
+green commit. The commits after `2dceaa1` change only docs; `pnpm check` and the tests of
+`scripts/` ran again on the last one.
+
+## Follow-ups
+
+- **`useBoard` and `useBacklog` may keep their own `hold` on** when the drag's `DndContext`
+  unmounts during it (someone archives the project): nothing then ends the drag, and events
+  stay held. Read in the code, not run. The sprints' hold is released.

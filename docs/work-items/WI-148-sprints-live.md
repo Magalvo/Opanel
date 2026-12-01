@@ -1,6 +1,6 @@
 # WI-148 — The open sprints follow every change
 
-- Status: Approved (approved by the owner on 2026-12-01, with WS-148)
+- Status: Done (approved by the owner on 2026-12-01, with WS-148)
 - Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) (after item F, before
   item G)
 - Depends on: WI-144 (sprints in the UI), done
@@ -15,19 +15,19 @@ does not know.
 
 ## Acceptance criteria
 
-- [ ] A sprint that changes between the page's first read and the opening of the events
+- [x] A sprint that changes between the page's first read and the opening of the events
       stream is shown as it is once the stream opens, on the board and on the backlog; so is
       the project's "Use sprints" setting.
-- [ ] The header's totals follow tasks created, edited, moved, deleted and restored by anyone,
+- [x] The header's totals follow tasks created, edited, moved, deleted and restored by anyone,
       with at most one read of the sprints a second, and none when nothing changed.
-- [ ] Creating, editing or deleting a sprint on the page never loses another person's change,
+- [x] Creating, editing or deleting a sprint on the page never loses another person's change,
       and an older version of a sprint never replaces a newer one.
-- [ ] A backlog task whose sprint the page does not know is shown under that sprint's name,
+- [x] A backlog task whose sprint the page does not know is shown under that sprint's name,
       cannot be moved from there, and makes the page read the sprints again.
-- [ ] A read that fails after the first one keeps what is shown, an open dialog and what is
+- [x] A read that fails after the first one keeps what is shown, an open dialog and what is
       typed in it included, and says so with "Retry".
-- [ ] A read that ends during a drag does not end or redirect the drag.
-- [ ] Pages of a project without sprints make no sprint request; the full quality gate passes.
+- [x] A read that ends during a drag does not end or redirect the drag.
+- [x] Pages of a project without sprints make no sprint request; the full quality gate passes.
 
 ## Notes
 
