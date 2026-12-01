@@ -15,10 +15,10 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-147 (a restored sub-task follows the sub-task rules), then WT-10 item G, the
-  last one. From the independent audit of 2026-11-28, WI-145 (task families stay in one
-  sprint) and WI-146 (safe upgrades) are done. Items A to F of WT-10 (WI-139 to WI-144) are
-  done. WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
+- **Next:** WT-10 item G, the last one. From the independent audit of 2026-11-28, WI-145
+  (task families stay in one sprint), WI-146 (safe upgrades) and WI-147 (a restored sub-task
+  follows the sub-task rules) are done. Items A to F of WT-10 (WI-139 to WI-144) are done.
+  WT-09 (sub-tasks and links) is done (WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
 - **Done, from the project audit of 2026-11-23:** WI-112 (production refuses the example
@@ -487,18 +487,10 @@ Optimisations found by the same audit, none urgent:
 py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the same
   classes in `parent-field.tsx` and an accessibility check with the dialog open.
 
-- **Restoring a sub-task rechecks none of WT-09's rules** (found in WI-145, 2026-11-30).
-  `restoreTask` in `src/server/services/tasks.ts`:
-  - makes a sub-task of a sub-task when the parent became one meanwhile (WT-09 decision 1;
-    reproduced with sprints on, read without). WI-145 detaches it in projects with sprints
-    only, by the owner's choice, so projects without sprints still nest;
-  - does not count the parent's live sub-tasks, so deleting one, creating another and
-    restoring the first may leave 101 (decision 3; read, not reproduced);
-  - keeps the sub-task's old epic when the parent's changed meanwhile (decision 2; read, not
-    reproduced).
-
-  Needs one work-item for the three, which says what a restore past the limit does and what
-  happens to tasks already nested.
+- **Answered by WI-147 (2026-12-01): restoring a sub-task rechecked none of WT-09's rules**
+  (found in WI-145, 2026-11-30). A restored sub-task comes back under its parent, with the
+  parent's epic, only where those rules hold, and otherwise as a normal task, in every
+  project. Data that already broke them is not repaired (WS-147 question 3).
 
 - **Tests that failed while WI-145's gate ran** (2026-11-30; WS-145's implementation record
   has the runs). None runs code that WI-145 changed, and each needs a small work-item:
