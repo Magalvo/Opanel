@@ -1,6 +1,6 @@
 # WS-148 — The open sprints follow every change
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-01, questions 1 to 4 as recommended)
 - Work-item: [WI-148](../work-items/WI-148-sprints-live.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md) sections 3 and 4;
   [0003](../canonical/0003-task-management.md) section 6;

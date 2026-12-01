@@ -1,6 +1,6 @@
 # WI-148 — The open sprints follow every change
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-01, with WS-148)
 - Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) (after item F, before
   item G)
 - Depends on: WI-144 (sprints in the UI), done
