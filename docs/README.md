@@ -217,6 +217,7 @@ operations (doc 0006), are done.
 | [WI-146](work-items/WI-146-safe-upgrade.md)                     | Upgrades and going back lose no accepted write                    | [WS-146](work-specs/WS-146-safe-upgrade.md)                     |
 | [WI-147](work-items/WI-147-restore-rules.md)                    | A restored sub-task follows the sub-task rules                    | [WS-147](work-specs/WS-147-restore-rules.md)                    |
 | [WI-148](work-items/WI-148-sprints-live.md)                     | The open sprints follow every change                              | [WS-148](work-specs/WS-148-sprints-live.md)                     |
+| [WI-149](work-items/WI-149-sprint-confirmations.md)             | A sprint confirmation does what it said                           | [WS-149](work-specs/WS-149-sprint-confirmations.md)             |
 
 ## Follow-ups
 
