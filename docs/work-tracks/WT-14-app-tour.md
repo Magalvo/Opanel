@@ -1,6 +1,7 @@
 # WT-14 — App tour
 
-- Status: Proposed
+- Status: Approved by the owner on 2026-12-01: decisions 1 to 11, proposal P1 and questions
+  1 to 9 as recommended.
 - Canonical docs: [0003](../canonical/0003-task-management.md) (section 3: what each role may
   do; a new section 14, proposal P1), [0004](../canonical/0004-api-conventions.md) (sections
   6 and 8: writes, compatibility, and the list of operations that need only a session),
