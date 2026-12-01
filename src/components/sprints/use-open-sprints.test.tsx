@@ -1,5 +1,5 @@
-import { act, renderHook } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, render, renderHook } from "@testing-library/react";
+import { type ReactNode, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, opa, page, PROJECT, PROJECT_ID } from "@/components/board/test-data";
@@ -324,6 +324,41 @@ describe("useOpenSprints: turned on and off while open (WS-148 deviation 5)", ()
     expect(hook.onActiveChanged).not.toHaveBeenCalled();
   });
 
+  it("reports nothing for a list that ends its drag as it goes away with the sprints", async () => {
+    const onActiveChanged = vi.fn<() => void>();
+    let hook: ReturnType<typeof useOpenSprints> | null = null;
+    function List({ hold }: { hold: (on: boolean) => void }) {
+      useEffect(
+        () => () => {
+          hold(false);
+        },
+        [hold],
+      );
+      return null;
+    }
+    function Page({ enabled }: { enabled: boolean }) {
+      const sprints = useOpenSprints({ projectKey: "OPA", enabled, onActiveChanged });
+      useEffect(() => {
+        hook = sprints;
+      });
+      return enabled ? <List hold={sprints.hold} /> : null;
+    }
+    const view = render(<Page enabled />, { wrapper: Provider });
+    await open();
+    await pass(2_000);
+    act(() => {
+      hook?.hold(true);
+    });
+    answer({ ...s5, state: "active", version: 3 }, s6);
+    send("sprint.changed");
+    await pass(0);
+
+    view.rerender(<Page enabled={false} />);
+
+    expect(hook).toMatchObject({ phase: "loading", sprints: [] });
+    expect(onActiveChanged).not.toHaveBeenCalled();
+  });
+
   it("turned on without the stream, waits for the fallback time", async () => {
     const hook = mount(false);
     await pass(10_000);
@@ -518,6 +553,22 @@ describe("useOpenSprints: the page's own changes (WS-148 section 3, tests 4 and 
     answer(s4, s6);
     await second(page([s4, s6]));
     expect(names(hook)).toEqual(["Sprint 4", "Sprint 6"]);
+  });
+
+  it("a completed sprint leaves at once, and a read asked before does not bring it back", async () => {
+    const hook = await mounted();
+    const first = holdRead();
+    send("sprint.changed");
+    act(() => {
+      hook.result.current.put({ ...s4, state: "completed", version: 4 });
+    });
+    expect(names(hook)).toEqual(["Sprint 5", "Sprint 6"]);
+    const answered = first(page([s4, s5, s6]));
+    const second = holdRead();
+    await answered;
+    expect(names(hook)).toEqual(["Sprint 5", "Sprint 6"]);
+    await second(page([s5, s6]));
+    expect(names(hook)).toEqual(["Sprint 5", "Sprint 6"]);
   });
 
   it("calls onActiveChanged once per change of the active sprint", async () => {

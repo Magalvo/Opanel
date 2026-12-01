@@ -176,7 +176,8 @@ export function useOpenSprints({
       } catch {
         state.failed = true;
       }
-      if (state === reader.current) settle();
+      // Of a reader that was dropped meanwhile, nothing is left to apply.
+      settle();
     },
     [projectKey, settle],
   );
