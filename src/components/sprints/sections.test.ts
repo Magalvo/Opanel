@@ -8,6 +8,7 @@ import {
   rowMoves,
   sectionMove,
   sectionOf,
+  unknownSprintsOf,
   UNSCHEDULED,
 } from "./sections";
 import { inBacklog, sprint } from "./test-data";
@@ -49,9 +50,9 @@ describe("the sprints of a backlog (WS-144 section 4)", () => {
     expect(groupSections([b2], planned)[s6.id]).toEqual([]);
   });
 
-  it("puts a task whose sprint it does not know among the unscheduled ones", () => {
+  it("puts a task whose sprint it does not know in that sprint's own section", () => {
     const stray = inBacklog(7, sprint(9, "planned", "2027-02-01", "2027-02-14"));
-    expect(sectionOf(stray, planned)).toBe(UNSCHEDULED);
+    expect(sectionOf(stray, planned)).toBe(stray.sprint?.id);
     expect(sectionOf(b4, planned)).toBe(s6.id);
   });
 });
@@ -152,6 +153,58 @@ describe("a row's Move to menu (WS-144 section 5, test 4)", () => {
     expect(rowMoves(withSub, planned, sub.id, true).map((move) => move.label)).toEqual([
       "Move to top",
       "Move to bottom",
+    ]);
+  });
+});
+
+describe("sprints the page does not know (WS-148 section 4, test 7)", () => {
+  const s8 = sprint(8, "planned", "2027-02-01", "2027-02-14");
+  const started = { ...s5, state: "active" as const };
+  const u1 = inBacklog(11, s8);
+  const u2 = inBacklog(12, started);
+  const u3 = inBacklog(13, s8);
+  const mixed = [u1, b4, u2, b2, u3];
+  const known = [s6];
+
+  it("have sections of their own, between the planned ones and the unscheduled one", () => {
+    const sections = groupSections(mixed, known);
+    expect(Object.keys(sections)).toEqual([s6.id, s8.id, s5.id, UNSCHEDULED]);
+    expect(sections[s8.id]?.map((item) => item.key)).toEqual(["OPA-11", "OPA-13"]);
+    expect(sections[s5.id]?.map((item) => item.key)).toEqual(["OPA-12"]);
+    expect(sections[s6.id]?.map((item) => item.key)).toEqual(["OPA-4"]);
+    expect(sections[UNSCHEDULED]?.map((item) => item.key)).toEqual(["OPA-2"]);
+  });
+
+  it("are listed with the name their tasks carry, in the order of their first tasks", () => {
+    expect(unknownSprintsOf(mixed, known)).toEqual([
+      { id: s8.id, name: "Sprint 8" },
+      { id: s5.id, name: "Sprint 5" },
+    ]);
+    expect(unknownSprintsOf(ranking, planned)).toEqual([]);
+  });
+
+  it("let no move out of them, within them or into them", () => {
+    expect(sectionMove(mixed, known, u1.id, UNSCHEDULED, 0)).toBeNull();
+    expect(sectionMove(mixed, known, u1.id, s6.id, 0)).toBeNull();
+    expect(sectionMove(mixed, known, u1.id, s8.id, 1)).toBeNull();
+    expect(sectionMove(mixed, known, b2.id, s8.id, 0)).toBeNull();
+    // The others still move.
+    expect(sectionMove(mixed, known, b2.id, s6.id, 1)?.request).toEqual({
+      columnId: null,
+      sprintId: s6.id,
+      afterTaskId: b4.id,
+      version: b2.version,
+    });
+  });
+
+  it("are in no menu, and their tasks have none", () => {
+    const sections = groupSections(mixed, known);
+    expect(rowMoves(sections, known, u1.id, true)).toEqual([]);
+    expect(rowMoves(sections, known, b2.id, true).map((move) => move.label)).toEqual([
+      "Move to top",
+      "Move to bottom",
+      "Sprint 6",
+      "Active sprint",
     ]);
   });
 });
