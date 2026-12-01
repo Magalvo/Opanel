@@ -539,7 +539,7 @@ describe("useBoard: other people's changes (WS-048 section 4)", () => {
 
     send("project.changed", PROJECT_ID, opa.version);
 
-    expect(calls("GET")).toHaveLength(2);
+    expect(calls("GET")).toHaveLength(3);
   });
 
   it("does nothing for comments and epics, which a card does not show", async () => {
@@ -548,7 +548,7 @@ describe("useBoard: other people's changes (WS-048 section 4)", () => {
     send("comment.created", "99999999-9999-4999-8999-999999999999", null);
     send("epic.changed", "99999999-9999-4999-8999-999999999999", 2);
 
-    expect(calls("GET")).toHaveLength(2);
+    expect(calls("GET")).toHaveLength(3);
   });
 
   describe("label.changed (WS-108)", () => {

@@ -52,8 +52,8 @@ describe("the sprints of a backlog (WS-144 section 4)", () => {
 
   it("puts a task whose sprint it does not know in that sprint's own section", () => {
     const stray = inBacklog(7, sprint(9, "planned", "2027-02-01", "2027-02-14"));
-    expect(sectionOf(stray, planned)).toBe(stray.sprint?.id);
-    expect(sectionOf(b4, planned)).toBe(s6.id);
+    expect(sectionOf(stray)).toBe(stray.sprint?.id);
+    expect(sectionOf(b4)).toBe(s6.id);
   });
 });
 

@@ -29,7 +29,7 @@ import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { CompleteSprintDialog } from "@/components/sprints/complete-sprint-dialog";
 import { SPRINT_NOT_ACTIVE } from "@/components/sprints/messages";
-import { NoActiveSprint, SprintHeader } from "@/components/sprints/sprint-header";
+import { NoActiveSprint, SprintHeader, SprintsStale } from "@/components/sprints/sprint-header";
 import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,7 +95,17 @@ export function Board({
     getProject(projectKey).then(setProject, () => undefined);
   }, [projectKey, setProject]);
 
-  const { phase, columns, board, moving, live, reload, added, drop, hold } = useBoard({
+  const {
+    phase,
+    columns,
+    board,
+    moving,
+    live,
+    reload,
+    added,
+    drop,
+    hold: holdBoard,
+  } = useBoard({
     projectKey,
     announce: setMessage,
     onArchived: refreshProject,
@@ -109,6 +119,19 @@ export function Board({
     enabled: sprintsOn,
     onActiveChanged: () => void reload(),
   });
+  const { hold: holdSprints } = sprints;
+  /** Holds the events and what is read of the sprints while a card is dragged (WS-148). */
+  function hold(on: boolean) {
+    holdBoard(on);
+    holdSprints(on);
+  }
+  // A board that goes away during a drag never ends it.
+  useEffect(
+    () => () => {
+      holdSprints(false);
+    },
+    [holdSprints, writable],
+  );
   const sprint = sprintsOn ? sprints.active : null;
   const noSprint = sprintsOn && sprints.phase === "ready" && sprints.active === null;
   const sprintsOnBefore = useRef(sprintsOn);
@@ -367,6 +390,7 @@ export function Board({
           </Button>
         </div>
       )}
+      {sprintsOn && sprints.stale && <SprintsStale onRetry={() => void sprints.reload()} />}
       {noSprint && <NoActiveSprint projectKey={projectKey} />}
 
       {phase === "ready" && !noSprint && (

@@ -252,7 +252,8 @@ describe("useOpenSprints: what asks for a read (WS-148 section 2, test 2)", () =
     }
     shown.delete(0);
 
-    expect(starts.length).toBeLessThanOrEqual(60);
+    // Both ends of the minute may have one.
+    expect(starts.length - 1).toBeLessThanOrEqual(60);
     expect(starts.length).toBeGreaterThanOrEqual(50);
     for (const [index, at] of starts.slice(1).entries()) {
       expect(at - (starts[index] ?? 0)).toBeGreaterThanOrEqual(1_000);

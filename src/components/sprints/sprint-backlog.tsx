@@ -25,7 +25,7 @@ import {
 } from "@dnd-kit/sortable";
 import { EllipsisIcon, PlayIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { OverlayRow, SortableBacklogRow, StaticBacklogRow } from "@/components/backlog/backlog-row";
 import type { useBacklog } from "@/components/backlog/use-backlog";
@@ -61,10 +61,11 @@ import {
   sectionMove,
   type Sections,
   sectionTarget,
+  unknownSprintsOf,
   UNSCHEDULED,
 } from "./sections";
 import { SprintDialog } from "./sprint-dialog";
-import { SprintDates, SprintGoal, SprintHeader } from "./sprint-header";
+import { SprintDates, SprintGoal, SprintHeader, SprintsStale } from "./sprint-header";
 import { DeleteSprintDialog, StartSprintDialog } from "./start-sprint-dialog";
 import type { useOpenSprints } from "./use-open-sprints";
 
@@ -248,11 +249,25 @@ export function SprintBacklog({
   onAdd: (opener: HTMLButtonElement) => void;
 }>) {
   const dndId = useId();
-  const { tasks: allTasks, columns, moving, sending, hold, place, moveToBoard, reload } = backlog;
-  const { planned, active } = sprints;
+  const { tasks: allTasks, columns, moving, sending, place, moveToBoard, reload } = backlog;
+  const { hold: holdBacklog } = backlog;
+  const { planned, active, refresh, hold: holdSprints } = sprints;
 
   const full = useMemo(() => groupSections(allTasks, planned), [allTasks, planned]);
   const visible = useMemo(() => groupSections(tasks, planned), [tasks, planned]);
+
+  // Sprints the page does not know (WS-148 section 4): each set of them asks for one read.
+  const unknown = useMemo(() => unknownSprintsOf(allTasks, planned), [allTasks, planned]);
+  const unknownIds =
+    sprints.phase === "ready"
+      ? unknown
+          .map((item) => item.id)
+          .sort()
+          .join(" ")
+      : "";
+  useEffect(() => {
+    if (unknownIds !== "") refresh();
+  }, [refresh, unknownIds]);
 
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // A sprint was just started here: the page offers the way to the board.
@@ -271,6 +286,19 @@ export function SprintBacklog({
     previewRef.current = next;
     setPreviewState(next);
   }
+
+  /** Holds the events and what is read of the sprints while a row is dragged. */
+  function hold(on: boolean) {
+    holdBacklog(on);
+    holdSprints(on);
+  }
+  // A list that goes away during a drag never ends it.
+  useEffect(
+    () => () => {
+      holdSprints(false);
+    },
+    [holdSprints, writable],
+  );
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -554,6 +582,30 @@ export function SprintBacklog({
     );
   });
 
+  // Read-only: what they hold can be moved once the sprints are read again.
+  const unknownSections = unknown.map(({ id, name }) => {
+    const rows = shown[id] ?? [];
+    return (
+      <Section
+        key={id}
+        heading={name}
+        header={
+          <span className="text-xs text-muted-foreground">{count((full[id] ?? []).length)}</span>
+        }
+      >
+        {rows.length === 0 ? (
+          <p className="px-1 py-2 text-sm text-muted-foreground">No matching tasks</p>
+        ) : (
+          <ol className="grid gap-2">
+            {rows.map((task) => (
+              <StaticBacklogRow key={task.id} task={task} />
+            ))}
+          </ol>
+        )}
+      </Section>
+    );
+  });
+
   const unscheduled = (
     <Section
       heading="Backlog"
@@ -588,6 +640,7 @@ export function SprintBacklog({
 
   return (
     <div className="grid min-w-0 gap-3">
+      {sprints.stale && <SprintsStale onRetry={() => void sprints.reload()} />}
       {started && (
         <p className="text-sm">
           <Link href={`/projects/${projectKey}`} className="underline underline-offset-4">
@@ -653,6 +706,7 @@ export function SprintBacklog({
           onDragCancel={onDragCancel}
         >
           {plannedSections}
+          {unknownSections}
           {unscheduled}
           <DragOverlay>
             {activeTask === undefined ? null : <OverlayRow task={activeTask} />}
@@ -661,6 +715,7 @@ export function SprintBacklog({
       ) : (
         <>
           {plannedSections}
+          {unknownSections}
           {unscheduled}
         </>
       )}

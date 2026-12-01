@@ -762,6 +762,7 @@ describe("Backlog with sprints: a sprint the page does not know (WS-148 section 
       FakeSource.latest().drop();
     });
     open();
+    await pass(0);
     // The reconnect's own read, then the new set's.
     await pass(10_000);
     expect(sprintReads()).toBe(4);
