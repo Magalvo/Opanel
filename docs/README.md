@@ -17,7 +17,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 
 - **Next:** WI-148 (the open sprints follow every change) and WI-149 (a confirmation does
   what it said), from the independent audit of 2026-11-30 and its check, then WT-10 item G,
-  the last one. From the audit of 2026-11-28, WI-145 (task families stay in one sprint),
+  the last one, then WT-14 (app tour, approved on 2026-12-01). From the audit of 2026-11-28, WI-145 (task families stay in one sprint),
   WI-146 (safe upgrades) and WI-147 (a restored sub-task follows the sub-task rules) are
   done. Items A to F of WT-10 (WI-139 to WI-144) are done. WT-09 (sub-tasks and links) is
   done (WI-133 to WI-138).
