@@ -241,10 +241,15 @@ already cost. In the 10 quiet seconds after, it made none.
 | `2dceaa1`   | `pnpm test:e2e`                                     | 151 passed, no retry                |
 | `2dceaa1`   | `pnpm db:generate`                                  | failed: no environment was set      |
 | `2dceaa1`   | `pnpm db:generate` with it, `pnpm openapi:generate` | no diff                             |
+| `977b59a`   | `pnpm check` (twice) and the tests of `scripts/`    | passed                              |
+| `3a26d74`   | `pnpm check`                                        | passed                              |
+| `3a26d74`   | `pnpm test`                                         | 261 files, 3 254 tests passed       |
+| `3a26d74`   | `pnpm test:e2e`                                     | 151 passed, no retry                |
+| `3a26d74`   | `pnpm db:generate`, `pnpm openapi:generate`         | no diff                             |
 
 The five failures were the three request counts above and the two new tests corrected in the
-green commit. The commits after `2dceaa1` change only docs; `pnpm check` and the tests of
-`scripts/` ran again on the last one.
+green commit. `3a26d74` is the branch with `main` at `3f65d54`
+(docs only) taken in. The commit after it changes only this record.
 
 ## Follow-ups
 
