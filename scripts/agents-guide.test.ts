@@ -16,6 +16,7 @@ import {
 } from "@/lib/schemas/bug-reports";
 import { AGENT_SCOPES } from "@/lib/schemas/permissions";
 import { PROBLEM_CODES } from "@/lib/schemas/problem";
+import { sprintProgressSchema, sprintQuerySchema, sprintStateSchema } from "@/lib/schemas/sprints";
 import { PRIORITIES, TASK_SORTS, taskFilterShape } from "@/lib/schemas/tasks";
 
 import {
@@ -39,6 +40,7 @@ const SECTIONS = [
   "Lists",
   "Tasks and the backlog",
   "Finding tasks",
+  "Sprints",
   "Sub-tasks and links",
   "Live updates",
   "Filing bug reports",
@@ -213,6 +215,48 @@ describe("docs/agents.md (WS-078)", () => {
     expect(finding).toContain("GET /api/v1/tasks?");
     expect(finding).toContain("GET /api/v1/tasks/{taskId}/activity");
     expect(codeSpans(finding)).toContain("q");
+  });
+
+  it("explains how agents read sprints and place and filter tasks (WS-150)", () => {
+    const text = section(guide(), "Sprints");
+    const spans = codeSpans(text);
+    expect(text).toContain("GET /api/v1/projects/{projectId}/sprints");
+    expect(spans).toEqual(
+      expect.arrayContaining([
+        "tasks:read",
+        "tasks:write",
+        ...sprintQuerySchema.keyof().options,
+        ...sprintStateSchema.options,
+        ...sprintProgressSchema.keyof().options,
+        "columnId",
+        "sprintId",
+        "sprintId=active",
+        "storyPoints",
+      ]),
+    );
+    expect(text).toMatch(/frozen when a sprint completes/i);
+    expect(text).toMatch(/a sub-task follows its parent/i);
+    expect(text).toMatch(/agents cannot create, start or complete sprints/i);
+    const codes = spans
+      .flatMap((span) => span.split(" "))
+      .filter((span) => /^[a-z]+(_[a-z]+)+$/.test(span));
+    expect(codes.filter((code) => !(PROBLEM_CODES as readonly string[]).includes(code))).toEqual(
+      [],
+    );
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        "sprints_disabled",
+        "no_active_sprint",
+        "sprint_completed",
+        "subtask_follows_parent",
+      ]),
+    );
+  });
+
+  it("describes both locations for a new bug (WS-150)", () => {
+    const filing = section(guide(), "Filing bug reports").replace(/\s+/g, " ");
+    expect(filing).toMatch(/with sprints, .+ top of the backlog, unscheduled/i);
+    expect(filing).toMatch(/without sprints, .+ top of the first column/i);
   });
 
   it("lists exactly the link types, each in a table row (WS-138)", () => {
