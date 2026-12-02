@@ -79,7 +79,9 @@ export function SprintsSection({
     const show = (boardTasks: boolean) => {
       setConfirmation((current) => (current === opened ? { to, boardTasks } : current));
     };
-    void boardHasTasks(project.key).then(show, () => show(true));
+    void boardHasTasks(project.key).then(show, () => {
+      show(true);
+    });
   }
 
   const to = confirmation?.to ?? !on;
@@ -149,6 +151,7 @@ export function SprintsSection({
         </p>
       )}
       <AlertDialog
+        key={dismissed === null ? "confirm" : "dismissed"}
         open={confirmation !== null}
         onOpenChange={(open) => {
           if (!open && !pending) setConfirmation(null);

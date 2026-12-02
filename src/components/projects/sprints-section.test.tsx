@@ -45,12 +45,16 @@ async function renderSection({
   );
   const view = render(tree(readOnly));
   await screen.findByRole("region", { name: "Sprints" });
-  return Object.assign(user, { losePermission: () => view.rerender(tree(true)) });
+  return Object.assign(user, {
+    losePermission: () => {
+      view.rerender(tree(true));
+    },
+  });
 }
 
 async function changeProject(project: Project) {
   on(PROJECT, json(project));
-  await act(async () => {
+  await act(() => {
     FakeSource.latest().send("project.changed", {
       id: crypto.randomUUID(),
       type: "project.changed",
@@ -61,6 +65,7 @@ async function changeProject(project: Project) {
       actorAccountId: "55555555-5555-4555-8555-555555555555",
       at: "2026-12-05T10:00:00.000Z",
     });
+    return Promise.resolve();
   });
 }
 

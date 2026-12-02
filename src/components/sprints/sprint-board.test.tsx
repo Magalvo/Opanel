@@ -86,7 +86,11 @@ async function renderBoard({
   );
   const view = render(tree(canManageSprints));
   await screen.findByRole("status", { name: "Board messages" });
-  return Object.assign(user, { losePermission: () => view.rerender(tree(false)) });
+  return Object.assign(user, {
+    losePermission: () => {
+      view.rerender(tree(false));
+    },
+  });
 }
 
 async function renderWithHeader(options: Parameters<typeof renderBoard>[0] = {}) {
@@ -207,8 +211,9 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
 
   async function changeOpen(open: Sprint[], id = s4.id, version: number | null = 4) {
     on(OPEN_SPRINTS, page(open));
-    await act(async () => {
+    await act(() => {
       FakeSource.latest().send("sprint.changed", sprintChanged(id, version));
+      return Promise.resolve();
     });
   }
 
@@ -326,10 +331,12 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
     const { user, dialog } = await openComplete();
     const release = hold(TASKS);
     const reads = calls("GET").filter(([url]) => url === TASKS.slice(4)).length;
-    await act(async () => FakeSource.latest().open());
-    await waitFor(() =>
-      expect(calls("GET").filter(([url]) => url === TASKS.slice(4))).toHaveLength(reads + 1),
-    );
+    act(() => {
+      FakeSource.latest().open();
+    });
+    await waitFor(() => {
+      expect(calls("GET").filter(([url]) => url === TASKS.slice(4))).toHaveLength(reads + 1);
+    });
     const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
     expect(submit).toBeDisabled();
     await user.click(submit);
@@ -363,13 +370,14 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
         user.losePermission();
       } else {
         on(PROJECT, json({ ...sprints, version: 9, archivedAt: "2026-12-05T12:00:00.000Z" }));
-        await act(async () =>
+        await act(() => {
           FakeSource.latest().send("project.changed", {
             ...sprintChanged(opa.id, 9),
             type: "project.changed",
             entity: "project",
-          }),
-        );
+          });
+          return Promise.resolve();
+        });
       }
       await waitFor(() => expect(dialog).not.toBeInTheDocument());
       fireEvent.click(submit);

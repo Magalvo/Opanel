@@ -594,8 +594,9 @@ describe("Backlog with sprints: live (WS-144 section 9, test 12)", () => {
       const next = { ...s6, name: "Other sprint", state: "active" as const, version: 2 };
       const renamed = { ...s5, name: "Renamed", version: 3 };
       on(OPEN_SPRINTS, page([next, renamed]));
-      await act(async () => {
+      await act(() => {
         FakeSource.latest().send("sprint.changed", sprintChanged(next.id, 2));
+        return Promise.resolve();
       });
       expect(await screen.findByText("Other sprint")).toBeVisible();
       expect(dialog).toHaveAccessibleName(new RegExp(`^${action} Sprint 5`));

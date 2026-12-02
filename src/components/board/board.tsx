@@ -151,10 +151,11 @@ export function Board({
   const completionOpener = completing?.opener;
   useEffect(() => {
     if (completionOpener === undefined) return;
+    const region = boardRegion.current;
     // Both the completion dialog and its nested dialog can be removed by one live update.
     return () => {
       if (completionOpener.isConnected) completionOpener.focus();
-      else boardRegion.current?.focus();
+      else if (region?.isConnected) region.focus();
     };
   }, [completionOpener]);
 
@@ -550,7 +551,9 @@ export function Board({
           boardReady={phase === "ready" && !reloading}
           pending={completionPending}
           setPending={setCompletionPending}
-          onClose={() => setCompleting(null)}
+          onClose={() => {
+            setCompleting(null);
+          }}
           onCompleted={(text) => {
             setMessage(text);
             void sprints.reload();

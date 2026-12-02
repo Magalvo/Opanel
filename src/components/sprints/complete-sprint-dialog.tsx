@@ -183,7 +183,9 @@ export function CompleteSprintDialog({
       >
         <DialogContent
           showCloseButton={!pending}
-          onCloseAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+          }}
         >
           <DialogHeader>
             <DialogTitle>{`Complete ${sprint.name}?`}</DialogTitle>
