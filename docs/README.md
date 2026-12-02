@@ -15,7 +15,9 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next, for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
+- **Next:** WI-151 (help next to the fields people fill in), approved on 2026-12-02 on
+  branch `claude/wi-151-field-help`; its implementation waits for the owner's go-ahead.
+- **Then, for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
   2026-11-30, under [Follow-ups](#follow-ups); WT-14 (app tour, approved on 2026-12-01),
   which follows the audit work that changes the screens shown in the tour; and a first
   tagged release, which has no work-track yet (no tag, no versioning policy, `package.json`
@@ -244,7 +246,7 @@ Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 Other follow-ups:
 
-- **Help next to the fields people fill in** (asked by the owner, 2026-12-02). Each form
+- **Help next to the fields people fill in** (asked by the owner, 2026-12-02; now WI-151). Each form
   field whose meaning or rules are not obvious gets the usual help icon, a circle with a
   question mark (`CircleHelp` in the installed `lucide-react`), next to its label; opening
   it shows a short box that says what the field is for and its rules (story points' range
