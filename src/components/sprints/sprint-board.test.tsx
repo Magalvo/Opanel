@@ -356,9 +356,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
     expect(await screen.findByText("No sprint is active.")).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(messages()).toHaveTextContent("Sprint 4 is no longer active.");
-    await waitFor(() =>
-      expect(screen.getByRole("group", { name: "Project board" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByRole("group", { name: "Project board" })).toHaveFocus());
   });
 
   it.each(["archive", "permission"])(
