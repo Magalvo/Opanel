@@ -53,9 +53,10 @@ export const submitBugReport: ToolDefinition = {
       {
         title: "Submit an Opanel bug report",
         description:
-          "Files a bug found while testing. Opanel turns it into a bug at the top of the " +
-          "project's first column, assigned to the team that owns its originLayer, or counts " +
-          "it on the open bug with the same fingerprint. projectId is the project's id or " +
+          "Files a bug found while testing. With sprints, a new bug goes to the top of the " +
+          "backlog, unscheduled. Without sprints, it goes to the top of the first column. " +
+          "Opanel assigns the new bug to the team that owns its originLayer, or counts the " +
+          "report on the open bug with the same fingerprint. projectId is the project's id or " +
           "key. originLayer: frontend when rendering or UI state is wrong while the API " +
           "answers correctly; api when the HTTP contract is broken (status, schema, " +
           "validation, auth); backend when the contract holds but the outcome is wrong; " +

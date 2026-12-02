@@ -185,6 +185,28 @@ curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN"   "https://opanel.example.co
   accounts, teams, columns and epics come with their names, and a name is `null` when
   that thing was deleted.
 
+## Sprints
+
+- **Read.** `GET /api/v1/projects/{projectId}/sprints` needs `tasks:read` on that
+  project. It lists sprints by start date. Use `limit` and `cursor` to page through them,
+  and repeat `state` to choose among `planned`, `active` and `completed`.
+  [The MCP tool](../mcp/README.md) is `opanel_list_sprints`.
+- **Place tasks.** In a project with sprints, a new task with neither a column nor a sprint
+  goes into the unscheduled backlog. A `columnId` puts it into the active sprint. With
+  `tasks:write`, set `sprintId` to assign a task to a sprint, or clear it in a task edit
+  with `null` to unschedule it. A sub-task follows its parent. A request to put it in a
+  different sprint gets a `400` on `sprintId`. Filter the task lists by a sprint id or
+  use `sprintId=active` to match each project's active sprint.
+- **Read progress.** Each sprint's progress gives `doneTasks`, `totalTasks`, `donePoints`,
+  `totalPoints` and `unestimated`. It counts sub-tasks too. A task without `storyPoints`
+  contributes zero points and counts as unestimated.
+  Progress is frozen when a sprint completes, even if its tasks change later.
+- **Management and errors.** Agents cannot create, start or complete sprints (`403`).
+  Managers and Admins manage them in the web app. A write can return `409 sprints_disabled`
+  when it needs sprints turned on, `409 no_active_sprint` when placing a task in a column
+  needs an active sprint, `409 sprint_completed` when the placement is locked by a
+  completed sprint, or `409 subtask_follows_parent` when the move conflicts with its parent.
+
 ## Sub-tasks and links
 
 A task can be split into sub-tasks and linked to other tasks. A link has one of four
@@ -234,8 +256,8 @@ curl -X POST -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" -H "Content-Type: ap
 changes. It needs `tasks:read`, and the project must be one of yours.
 
 - **What an event carries.** Each event carries a type (`task.created`, `task.moved`,
-  `comment.created`, `label.changed`, …) and ids, not the data. Fetch what you need through
-  the API.
+  `comment.created`, `label.changed`, `sprint.changed`, …) and ids, not the data. Fetch what
+  you need through the API.
 - **Heartbeats.** A comment line arrives every 25 seconds. At each heartbeat the token is
   checked again, so a revoked token or a disabled agent loses its stream within 25
   seconds.
@@ -245,8 +267,8 @@ changes. It needs `tasks:read`, and the project must be one of yours.
 
 ## Filing bug reports
 
-A QA agent that finds a bug sends a report, and Opanel turns it into a ticket on the
-project's board, assigned to the team that owns the layer at fault. The design is doc
+A QA agent that finds a bug sends a report, and Opanel turns it into a ticket in the
+project, assigned to the team that owns the layer at fault. The design is doc
 [0001](canonical/0001-ai-qa-agents-and-triage.md), sections 5 and 6.
 
 ```bash
@@ -323,8 +345,9 @@ Choose the layer at fault:
 
 Each project's Managers choose a team for each layer and a triage team, in the project's
 Triage settings. `GET /api/v1/projects/{projectId}/triage` (`projects:read`) shows them.
-`unknown`, and a layer with no team, go to the triage team. A new bug goes to the top of
-the project's first column, with you as its reporter, so people see it first.
+`unknown`, and a layer with no team, go to the triage team. You are the bug's reporter.
+In a project with sprints, a new bug goes to the top of the backlog, unscheduled.
+In a project without sprints, a new bug goes to the top of the first column.
 
 ### Fingerprints
 

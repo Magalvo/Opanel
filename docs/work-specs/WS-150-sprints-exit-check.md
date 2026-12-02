@@ -1,6 +1,6 @@
 # WS-150 — WT-10 end-to-end flow, agents guide and exit check
 
-- Status: Approved (approved by the owner on 2026-12-02, both recommendations accepted)
+- Status: In progress (approved by the owner on 2026-12-02, both recommendations accepted)
 - Work-item: [WI-150](../work-items/WI-150-sprints-exit-check.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md) section 3,
   [0003](../canonical/0003-task-management.md) sections 4, 6 and 13,
@@ -100,6 +100,27 @@ No contract change. The tests use existing versioned REST endpoints and permissi
 
 ## Deviations
 
+- Doc 0003 section 5 now qualifies the first-column default as applying with sprints
+  off, so it agrees with the approved rules in section 6. The activation paragraph also
+  describes the existing exception for families that already belong to a completed sprint.
+
 ## Implementation record
+
+- Integrated `origin/main` at `e6618b8` in the WI-150 worktree. The owner decisions
+  are recorded in `b116daf` before implementation.
+- Red, `1683db9`: the guide's existing section-order check and two new checks failed
+  because the sprint section and contextual bug placement were absent. Both MCP tool
+  description checks also failed on the original descriptions.
+- The new browser/API flow passed against the shipped behaviour with its two setup
+  dependencies. A separate probe changed the expected points to 99 and substituted the
+  ordinary-project bug at the head of the sprint project's backlog. Both assertions
+  failed. The committed expectations were restored without changing application logic.
+- Existing tests changed: `scripts/agents-guide.test.ts`, “has the sections of WS-078,
+  in order”, now requires the approved Sprints section in the guide.
+- Green: 158 focused tests passed for the guide, documentation index, OpenAPI and MCP.
+  The first check on the changes after `1683db9` reported a type import and a lint
+  violation in the new Playwright file. Both were corrected.
+- `pnpm db:generate` and `pnpm openapi:generate` ran with no generated diff. The approved
+  event row (P3) and sprint tool (P4) were verified in canonical docs 0002 and 0005.
 
 ## Follow-ups

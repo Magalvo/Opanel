@@ -1,6 +1,6 @@
 # WI-150 — WT-10 end-to-end flow, agents guide and exit check
 
-- Status: Approved (approved by the owner on 2026-12-02, with WS-150)
+- Status: In progress (approved by the owner on 2026-12-02, with WS-150)
 - Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) (item G)
 - Depends on: WI-139 to WI-144 (items A to F), WI-145, WI-147, WI-148 and WI-149
 - Work-spec: [WS-150](../work-specs/WS-150-sprints-exit-check.md)
@@ -13,13 +13,13 @@ bugs go. The agent guide and canonical docs describe the shipped behaviour.
 
 ## Acceptance criteria
 
-- [ ] In one browser and API flow, a worker sets a task's sprint and points, filters by
+- [x] In one browser and API flow, a worker sets a task's sprint and points, filters by
       `sprintId=active`, and sees the same task as the Member on an open board. History names
       the worker. The worker gets `403` on sprint management and a restricted worker cannot
       read the other project's sprints.
-- [ ] The HTTP triage flow checks a new agent-filed bug at the top of the unscheduled backlog
+- [x] The HTTP triage flow checks a new agent-filed bug at the top of the unscheduled backlog
       in a sprint project and at the top of the first column in a project without sprints.
-- [ ] `docs/agents.md` and its doc check describe the sprint endpoints, scopes, fields,
+- [x] `docs/agents.md` and its doc check describe the sprint endpoints, scopes, fields,
       placement, filters and relevant error codes. Canonical docs 0002, 0003 and 0005 carry
       P1 to P4, with references checked against the shipped contracts.
 - [ ] Each WT-10 exit criterion has test evidence. The full quality gate passes and

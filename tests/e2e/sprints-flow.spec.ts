@@ -2,8 +2,9 @@ import type { APIRequest, APIResponse } from "@playwright/test";
 import type { ZodType } from "zod";
 
 import { activityPageSchema } from "@/lib/schemas/activity";
-import { type AgentRole, agentSchema, createdApiTokenSchema } from "@/lib/schemas/agents";
+import { agentSchema, createdApiTokenSchema } from "@/lib/schemas/agents";
 import { bugReportCreatedSchema } from "@/lib/schemas/bug-reports";
+import type { AgentRole } from "@/lib/schemas/permissions";
 import { projectSchema } from "@/lib/schemas/projects";
 import { sprintSchema } from "@/lib/schemas/sprints";
 import { taskPageSchema, taskSchema } from "@/lib/schemas/tasks";
@@ -122,7 +123,9 @@ test("a worker plans in an active sprint and triage files in each project's rank
       const board = page.getByRole("region", { name: "Board", exact: true });
       await expect(board).toBeVisible();
       await expect(board.getByText(task.title, { exact: true })).toHaveCount(0);
-      await page.locator("html").evaluate((root) => root.setAttribute("data-wi150-open", "true"));
+      await page.locator("html").evaluate((root) => {
+        root.setAttribute("data-wi150-open", "true");
+      });
 
       const updated = await read(
         await worker.api.patch(`/api/v1/tasks/${task.key}`, {

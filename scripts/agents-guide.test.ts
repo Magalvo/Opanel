@@ -225,6 +225,7 @@ describe("docs/agents.md (WS-078)", () => {
       expect.arrayContaining([
         "tasks:read",
         "tasks:write",
+        "opanel_list_sprints",
         ...sprintQuerySchema.keyof().options,
         ...sprintStateSchema.options,
         ...sprintProgressSchema.keyof().options,
@@ -238,8 +239,8 @@ describe("docs/agents.md (WS-078)", () => {
     expect(text).toMatch(/a sub-task follows its parent/i);
     expect(text).toMatch(/agents cannot create, start or complete sprints/i);
     const codes = spans
-      .flatMap((span) => span.split(" "))
-      .filter((span) => /^[a-z]+(_[a-z]+)+$/.test(span));
+      .filter((span) => /^\d{3} [a-z]+(_[a-z]+)+$/.test(span))
+      .map((span) => span.slice(4));
     expect(codes.filter((code) => !(PROBLEM_CODES as readonly string[]).includes(code))).toEqual(
       [],
     );

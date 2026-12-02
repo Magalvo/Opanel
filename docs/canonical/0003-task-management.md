@@ -5,7 +5,8 @@
 - Amends: [0001](0001-ai-qa-agents-and-triage.md) (human roles, task links, see section 12)
 - Amended by: [WT-06](../work-tracks/WT-06-bug-reports-and-triage.md) decision 9 (section 7: the `task_links` table and its first type; applied 2026-11-20 by WI-094);
   [WT-08](../work-tracks/WT-08-search-filters-list-timeline.md) proposals P2 and P3 (sections 8 and 4: search, the list view, the epic filter; applied 2026-11-26 by WI-131);
-  [WT-09](../work-tracks/WT-09-subtasks-and-links.md) proposals P1 to P3 (sections 7 and 3: a sub-task's epic and deleting a parent, who links and how links are stored, the link permission; applied 2026-11-27 by WI-138)
+  [WT-09](../work-tracks/WT-09-subtasks-and-links.md) proposals P1 to P3 (sections 7 and 3: a sub-task's epic and deleting a parent, who links and how links are stored, the link permission; applied 2026-11-27 by WI-138);
+  [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) proposals P1 and P2 (story points and sprint placement; WI-150)
 
 ## 1. Context
 
@@ -88,7 +89,7 @@ Manager). Members may delete only tasks they reported; Managers may delete any.
 | Priority     | `none`, `low`, `medium`, `high`, `urgent`. Default `none`       |
 | Severity     | Bugs only: `low` to `critical`. Set by the reporter (see below) |
 | Due date     | Optional date, no time of day                                   |
-| Story points | Optional non-negative number                                    |
+| Story points | Optional, 0 to 999.5 in steps of 0.5                            |
 | Labels       | Zero or more, per project, each with a name and colour          |
 | Assignee     | A team, a person, or both                                       |
 | Reporter     | The human or agent account that created it                      |
@@ -100,6 +101,9 @@ Manager). Members may delete only tasks they reported; Managers may delete any.
 an AI agent sends with a bug report. Priority is the team's decision about ordering.
 Priority is set by people and by agents holding `tasks:write`; the triage pipeline never
 sets it. An agent-filed bug arrives with a severity and priority `none`.
+
+**Story points.** Totals include sub-tasks. A task without an estimate contributes zero
+points to the total and is shown as unestimated.
 
 **Epics** have a title, description, status (`open` or `closed`), optional start and
 target dates, and show progress as done tasks and done story points over their totals.
@@ -117,8 +121,9 @@ Epics are not cards on the board; the board can be filtered by epic.
 - There are no workflow rules: any task can move to any column.
 - The **backlog** is the list of tasks that are not on the board. It is ordered by drag
   and drop, and that order is the team's ranking.
-- A task in the backlog has no column. A new task goes to the first column unless it is
-  created in the backlog; agent-filed bugs follow section 13.
+- A task in the backlog has no column. With sprints off, a new task goes to the first column
+  unless it is created in the backlog. With sprints on, new tasks follow section 6.
+  Agent-filed bugs follow section 13.
 - Live updates and concurrent-edit rules for all of this follow doc 0002.
 
 ## 6. Sprints
@@ -134,10 +139,19 @@ Rules:
 - A sprint has a name, optional goal, start and end dates, and a state: `planned`,
   `active` or `completed`.
 - At most one sprint is active per project.
+- **Task placement.** In a sprint project, a live task has a column only while its sprint
+  is active or completed. Moving a task onto the board adds it to the active sprint.
+  Moving it to the unscheduled backlog removes it from the sprint. A new task without
+  a column or an explicit sprint starts in the unscheduled backlog. Sub-tasks follow
+  their parent's sprint.
+- **Turning sprints on** with tasks on the board creates an active "Sprint 1" for the
+  tasks that join it, with their parents and sub-tasks. Existing families wholly in a
+  completed sprint keep their record.
 - **Starting** a sprint puts its tasks that have no column into the first column.
 - **Completing** a sprint leaves tasks in `done` columns attached to it as its record.
   For unfinished tasks the Manager chooses: move to the next planned sprint, or return to
-  the backlog.
+  the backlog. Completion freezes the sprint's points and progress.
+- **Deleting** a planned sprint returns its tasks to the unscheduled backlog.
 - Tasks can be added to or removed from an active sprint; the change is recorded in the
   task's activity history.
 - A sprint shows its total and completed story points. No burndown or velocity charts.

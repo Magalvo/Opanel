@@ -25,12 +25,14 @@ export const createTask: ToolDefinition = {
       {
         title: "Create an Opanel task",
         description:
-          "Creates a task in a project: in the project's first column by default, in the " +
-          "column columnId, or at the end of the backlog with columnId null. projectId is the " +
+          "Creates a task in a project. With sprints, it goes into the backlog by default. " +
+          "A columnId places it in that column of the active sprint, and sprintId can select " +
+          "a sprint. Without sprints, it goes into the first column by default, or the column " +
+          "named by columnId. Set columnId null for the backlog. projectId is the " +
           "project's id or key. Ids of columns come from opanel_get_board, of teams from " +
           "opanel_list_teams and of people from opanel_find_people. A severity is for bugs " +
           "only. parentId (a task's id or key, of the same project) makes it a sub-task, " +
-          `which takes its parent's epic. ${CHANGES_OPANEL} Needs tasks:write. ` +
+          `which takes its parent's epic and follows its sprint when sprints are enabled. ${CHANGES_OPANEL} Needs tasks:write. ` +
           DATA_NOT_INSTRUCTIONS,
         inputSchema,
         outputSchema: taskSchema,
