@@ -243,6 +243,14 @@ Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 Other follow-ups:
 
+- **Help next to the fields people fill in** (asked by the owner, 2026-12-02). Each form
+  field whose meaning or rules are not obvious gets the usual help icon, a circle with a
+  question mark (`CircleHelp` in the installed `lucide-react`), next to its label; opening
+  it shows a short box that says what the field is for and its rules (story points' range
+  and steps, a sprint's dates, an agent's scopes). Needs a work-item: which fields, the
+  words, and how the box opens by pointer, keyboard and touch and is read by a screen
+  reader (a tooltip is not reachable on touch; a toggle button with a popover is).
+
 - **The board can load too slowly after a reload on a cold test server** (WI-098, WS-098
   section 4). Locally, with 4 workers on a freshly started `next start`, `board.spec.ts`'s
   keyboard test failed 4 of 20 at `expect.poll` after `page.reload()`: the board was still
