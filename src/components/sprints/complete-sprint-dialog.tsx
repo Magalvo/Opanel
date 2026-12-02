@@ -17,7 +17,6 @@ import type { Column } from "@/lib/schemas/columns";
 import type { CompletedSprint, Sprint } from "@/lib/schemas/sprints";
 
 import { completeSprint } from "./api";
-import { plannedSprintsOf } from "./sections";
 import { SprintDialog } from "./sprint-dialog";
 
 /** What a completion does to the board's tasks (WS-142 section 5). */
@@ -94,8 +93,10 @@ export function CompleteSprintDialog({
   board,
   columns,
   planned,
-  returnFocusTo,
-  onOpenChange,
+  boardReady,
+  pending,
+  setPending,
+  onClose,
   onCompleted,
   onCreated,
   onNoLongerActive,
@@ -106,8 +107,10 @@ export function CompleteSprintDialog({
   board: Board;
   columns: readonly Column[];
   planned: readonly Sprint[];
-  returnFocusTo: HTMLElement | null;
-  onOpenChange: (open: boolean) => void;
+  boardReady: boolean;
+  pending: boolean;
+  setPending: (pending: boolean) => void;
+  onClose: () => void;
   /** The sprint is completed: `message` says what happened. */
   onCompleted: (message: string) => void;
   /** A sprint was created with "New sprint…". */
@@ -119,40 +122,38 @@ export function CompleteSprintDialog({
 }>) {
   const id = useId();
   const counts = useMemo(() => completionCounts(board, columns), [board, columns]);
-  const [created, setCreated] = useState<Sprint[]>([]);
-  const targets = useMemo(
-    () =>
-      plannedSprintsOf([
-        ...planned,
-        ...created.filter((item) => !planned.some((known) => known.id === item.id)),
-      ]),
-    [planned, created],
+  const [destination, setDestination] = useState<Pick<Sprint, "id" | "name"> | null>(
+    planned[0] ?? null,
   );
-  const [target, setTarget] = useState<string>(targets[0]?.id ?? BACKLOG);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const plannedDestination = planned.find((item) => item.id === destination?.id);
+  if (plannedDestination !== undefined && plannedDestination.name !== destination?.name) {
+    setDestination(plannedDestination);
+  }
+  const unavailable = plannedDestination === undefined ? destination : null;
+  const canSubmit = boardReady && !pending && !creating && unavailable === null;
+  const alert =
+    unavailable === null
+      ? error
+      : `${unavailable.name} can no longer take the work. Choose another place.`;
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSubmit) return;
     setError(null);
     setPending(true);
-    const into = target === BACKLOG ? null : target;
-    const name =
-      into === null
-        ? "the backlog"
-        : (targets.find((item) => item.id === into)?.name ?? "the sprint");
     try {
       const answer = await completeSprint(sprint.id, {
-        moveUnfinishedTo: into,
+        moveUnfinishedTo: destination?.id ?? null,
         version: sprint.version,
       });
-      onCompleted(completedText(answer, counts, name));
-      onOpenChange(false);
+      onCompleted(completedText(answer, counts, plannedDestination?.name ?? "the backlog"));
+      onClose();
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : null;
       if (code === "sprint_not_active") {
-        onOpenChange(false);
+        onClose();
         onNoLongerActive();
         return;
       }
@@ -174,13 +175,15 @@ export function CompleteSprintDialog({
 
   return (
     <>
-      <Dialog open={!creating} onOpenChange={onOpenChange}>
+      <Dialog
+        open={!creating}
+        onOpenChange={(open) => {
+          if (!open && !pending) onClose();
+        }}
+      >
         <DialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // Hidden for "New sprint…": the sprint dialog takes the focus.
-            if (!creating) returnFocusTo?.focus();
-          }}
+          showCloseButton={!pending}
+          onCloseAutoFocus={(event) => event.preventDefault()}
         >
           <DialogHeader>
             <DialogTitle>{`Complete ${sprint.name}?`}</DialogTitle>
@@ -204,17 +207,26 @@ export function CompleteSprintDialog({
               </label>
               <select
                 id={`${id}-target`}
-                value={target}
+                value={destination?.id ?? BACKLOG}
+                disabled={pending}
                 onChange={(event) => {
-                  if (event.target.value === NEW) {
+                  const value = event.target.value;
+                  if (value === NEW) {
                     setCreating(true);
                     return;
                   }
-                  setTarget(event.target.value);
+                  const chosen = planned.find((item) => item.id === value);
+                  if (value === BACKLOG || chosen !== undefined) setDestination(chosen ?? null);
+                  setError(null);
                 }}
                 className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
               >
-                {targets.map((item) => (
+                {unavailable !== null && (
+                  <option value={unavailable.id} disabled>
+                    {`${unavailable.name} (no longer available)`}
+                  </option>
+                )}
+                {planned.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
@@ -223,13 +235,13 @@ export function CompleteSprintDialog({
                 <option value={NEW}>New sprint…</option>
               </select>
             </div>
-            {error !== null && (
+            {alert !== null && (
               <p role="alert" className="text-sm text-destructive">
-                {error}
+                {alert}
               </p>
             )}
             <DialogFooter>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" disabled={!canSubmit}>
                 Complete sprint
               </Button>
             </DialogFooter>
@@ -245,8 +257,7 @@ export function CompleteSprintDialog({
             if (!open) setCreating(false);
           }}
           onSaved={(saved) => {
-            setCreated((current) => [...current, saved]);
-            setTarget(saved.id);
+            setDestination(saved);
             onCreated(saved);
           }}
         />

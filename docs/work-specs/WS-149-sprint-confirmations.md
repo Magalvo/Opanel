@@ -136,3 +136,21 @@ Risks:
   after the close and finds nothing sent.
 - **Not covered:** a real browser's pointer and screen reader; WI-148's end-to-end test and
   item G cover the flow, not this race.
+
+## Implementation record
+
+- Integrated `main` at `f2a645e`, which includes WI-148, before writing the tests.
+- Red: 14 component regressions failed on the original code. The replacement could receive
+  the completion, the settings could send a write after another person had already changed
+  the switch, and the destination, reload and dismissal checks failed. All three backlog
+  cases passed on the first run. The new message unit test also failed before implementation.
+- Green: 179 tests passed across the affected component and unit suites. After refactor and
+  additional coverage of an in-flight read and settings write, 181 passed.
+
+## Deviations
+
+- `use-board.ts` also changed. The board keeps its ready phase and its previous tasks during
+  a reload, so the confirmation uses a separate reload flag to guard the submission.
+- The settings heading receives focus if the switch is disabled after an archive or loss of
+  permission. The board has a persistent focus target for the same cases and for when it has
+  no active sprint.

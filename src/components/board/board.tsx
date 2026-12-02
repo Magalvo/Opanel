@@ -28,13 +28,14 @@ import { getProject } from "@/components/projects/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { CompleteSprintDialog } from "@/components/sprints/complete-sprint-dialog";
-import { SPRINT_NOT_ACTIVE } from "@/components/sprints/messages";
+import { SPRINT_NOT_ACTIVE, sprintManagementUnavailable } from "@/components/sprints/messages";
 import { NoActiveSprint, SprintHeader, SprintsStale } from "@/components/sprints/sprint-header";
 import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { Column } from "@/lib/schemas/columns";
+import type { Sprint } from "@/lib/schemas/sprints";
 
 import { SortableColumn, StaticColumn } from "./board-column";
 import { boardCollision } from "./collision";
@@ -97,6 +98,7 @@ export function Board({
 
   const {
     phase,
+    reloading,
     columns,
     board,
     moving,
@@ -140,8 +142,21 @@ export function Board({
     sprintsOnBefore.current = sprintsOn;
     void reload();
   }, [sprintsOn, reload]);
-  // "Complete sprint" is open, with the button that gets the focus back.
-  const [completing, setCompleting] = useState<HTMLButtonElement | null>(null);
+  const boardRegion = useRef<HTMLDivElement>(null);
+  const [completing, setCompleting] = useState<{
+    sprint: Sprint;
+    opener: HTMLButtonElement;
+  } | null>(null);
+  const [completionPending, setCompletionPending] = useState(false);
+  const completionOpener = completing?.opener;
+  useEffect(() => {
+    if (completionOpener === undefined) return;
+    // Both the completion dialog and its nested dialog can be removed by one live update.
+    return () => {
+      if (completionOpener.isConnected) completionOpener.focus();
+      else boardRegion.current?.focus();
+    };
+  }, [completionOpener]);
 
   // The filter (WS-120): the board shows the tasks the filtered list returns, in its order.
   const { filter, ignored, setFilter } = useUrlTaskFilter(BOARD_KEYS);
@@ -193,6 +208,20 @@ export function Board({
           ? "This project was archived. The board is read-only."
           : "This project was unarchived.",
       );
+    }
+  }
+
+  if (completing !== null) {
+    const sameSprint = sprint?.id === completing.sprint.id;
+    if (!completionPending && (archived || !canManageSprints || !sameSprint)) {
+      setCompleting(null);
+      setMessage(
+        archived || !canManageSprints
+          ? sprintManagementUnavailable(archived)
+          : `${completing.sprint.name} is no longer active.`,
+      );
+    } else if (sameSprint && sprint !== completing.sprint) {
+      setCompleting({ ...completing, sprint });
     }
   }
 
@@ -346,7 +375,13 @@ export function Board({
     columns.find((column) => column.id === activePlace?.columnId)?.category === "done";
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div
+      ref={boardRegion}
+      role="region"
+      aria-label="Project board"
+      tabIndex={-1}
+      className="grid min-w-0 gap-3"
+    >
       {archived && (
         <p className="text-sm text-muted-foreground">
           This project is archived. The board is read-only.
@@ -363,6 +398,7 @@ export function Board({
 
       {sprint !== null && (
         <SprintHeader
+          key={sprint.id}
           sprint={sprint}
           actions={
             canManageSprints &&
@@ -371,7 +407,7 @@ export function Board({
                 variant="outline"
                 size="sm"
                 onClick={(event) => {
-                  setCompleting(event.currentTarget);
+                  setCompleting({ sprint, opener: event.currentTarget });
                 }}
               >
                 Complete sprint
@@ -504,17 +540,17 @@ export function Board({
         />
       )}
 
-      {completing !== null && sprint !== null && (
+      {completing !== null && (
         <CompleteSprintDialog
           projectKey={projectKey}
-          sprint={sprint}
+          sprint={completing.sprint}
           board={board}
           columns={columns}
           planned={sprints.planned}
-          returnFocusTo={completing}
-          onOpenChange={(open) => {
-            if (!open) setCompleting(null);
-          }}
+          boardReady={phase === "ready" && !reloading}
+          pending={completionPending}
+          setPending={setCompletionPending}
+          onClose={() => setCompleting(null)}
           onCompleted={(text) => {
             setMessage(text);
             void sprints.reload();
