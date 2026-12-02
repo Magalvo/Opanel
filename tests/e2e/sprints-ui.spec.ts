@@ -177,6 +177,38 @@ test("a team plans, fills, completes and starts sprints from the web app, live",
   await member.context().close();
 });
 
+test("the header's totals follow another person's move, with no reload (WS-148 test 13)", async ({
+  browser,
+}) => {
+  const manager = await person(browser, "manager");
+  const member = await person(browser, "member");
+  const key = await project(manager);
+  const current = (await (await manager.request.get(`/api/v1/projects/${key}`)).json()) as {
+    version: number;
+  };
+  const enabled = await manager.request.patch(`/api/v1/projects/${key}`, {
+    headers,
+    data: { sprintsEnabled: true, version: current.version },
+  });
+  expect(enabled.status()).toBe(200);
+
+  await openPage(manager, `/projects/${key}`);
+  const header = region(manager, "Active sprint: Sprint 1");
+  await expect(header).toContainText("0 of 2 tasks done");
+
+  await openPage(member, `/projects/${key}`);
+  const saved = moved(member);
+  await member.getByRole("button", { name: `Actions for ${key}-1`, exact: true }).click();
+  await member.getByRole("menuitem", { name: "Done" }).click();
+  expect((await saved).status()).toBe(200);
+
+  await expect(header).toContainText("1 of 2 tasks done");
+  await expect(region(member, "Active sprint: Sprint 1")).toContainText("1 of 2 tasks done");
+
+  await manager.context().close();
+  await member.context().close();
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`a backlog with sprints, a board with its sprint and a board with none have no accessibility violations in ${colorScheme} mode (WS-144)`, async ({
     browser,

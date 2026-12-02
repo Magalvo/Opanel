@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -391,5 +391,214 @@ describe("Board with sprints: read-only (WS-144 section 2, test 13)", () => {
     expect(
       within(header()).queryByRole("button", { name: "Complete sprint" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+/** Lets the page handle what is pending, with every timer faked. */
+async function pass(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function open() {
+  act(() => {
+    FakeSource.latest().open();
+  });
+}
+
+/** The page with its stream closed and every timer faked: its tests never wait for real. */
+async function renderClosed(project: Project = sprints) {
+  vi.useRealTimers();
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(new Date(2026, 11, 5, 12, 0));
+  FakeSource.autoOpen = false;
+  on(PROJECT, json(project));
+  render(
+    <ProjectFrame projectKey="OPA" canManageProjects={false}>
+      <Board canWriteTasks canManageSprints />
+    </ProjectFrame>,
+  );
+  await pass(0);
+}
+
+function sprintReads() {
+  return calls("GET").filter(([url]) => `GET ${url}` === OPEN_SPRINTS).length;
+}
+
+describe("Board with sprints: the totals follow the tasks (WS-148 section 2, test 8)", () => {
+  it.each(["task.moved", "task.updated", "task.created", "task.deleted", "task.restored"])(
+    "after another person's %s",
+    async (type) => {
+      on(OPEN_SPRINTS, page([s4, s5, s6]));
+      await renderClosed();
+      open();
+      await pass(2_000);
+      expect(screen.getByRole("progressbar", { name: "3 of 8 tasks done" })).toBeVisible();
+      const progress = { ...s4.progress, doneTasks: 4, totalTasks: 9, donePoints: 15 };
+      on(OPEN_SPRINTS, page([{ ...s4, progress }, s5, s6]));
+      on(`GET /api/v1/tasks/${t1.id}`, json(full({ ...t1, version: 2 })));
+
+      act(() => {
+        FakeSource.latest().send(type, { ...sprintChanged(t1.id, 2), type, entity: "task" });
+      });
+      await pass(1_000);
+
+      expect(screen.getByRole("progressbar", { name: "4 of 9 tasks done" })).toBeVisible();
+      expect(screen.getByText(/15 \/ 30 points/)).toBeVisible();
+    },
+  );
+});
+
+describe("Board with sprints: a change in the gap (WS-148 section 2, test 10)", () => {
+  const started = { ...s5, state: "active" as const, version: 2 };
+
+  /** The board as read without the stream, before its first open. */
+  async function inGap(project: Project = sprints, open = [s4, s5, s6]) {
+    on(OPEN_SPRINTS, page(open));
+    await renderClosed(project);
+    await pass(3_000);
+  }
+
+  function startSprint5() {
+    on(OPEN_SPRINTS, page([started, s6]));
+    on(TASKS, page([task(9, todo.id, { title: "Started work", sprint: refOf(started) })]));
+  }
+
+  it("shows the sprint that was started over its own tasks", async () => {
+    await inGap();
+    expect(header()).toBeVisible();
+    startSprint5();
+    open();
+    await pass(0);
+    expect(screen.getByRole("region", { name: "Active sprint: Sprint 5" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: /Sprint 4$/ })).not.toBeInTheDocument();
+    expect(within(column("To do")).getByText("Started work")).toBeVisible();
+    expect(screen.queryByText("Write the board")).not.toBeInTheDocument();
+  });
+
+  it("says that no sprint is active once none is", async () => {
+    await inGap();
+    expect(screen.queryByText("No sprint is active.")).not.toBeInTheDocument();
+    on(OPEN_SPRINTS, page([s5, s6]));
+    on(TASKS, page([]));
+    open();
+    await pass(0);
+    expect(screen.getByText("No sprint is active.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add task" })).not.toBeInTheDocument();
+  });
+
+  it("no longer says it when one was started", async () => {
+    on(TASKS, page([]));
+    await inGap(sprints, [s5, s6]);
+    expect(screen.getByText("No sprint is active.")).toBeVisible();
+    startSprint5();
+    open();
+    await pass(0);
+    expect(screen.queryByText("No sprint is active.")).not.toBeInTheDocument();
+    expect(within(column("To do")).getByText("Started work")).toBeVisible();
+  });
+
+  it("follows sprints turned on, with no sprint request before (test 12)", async () => {
+    await inGap({ ...opa, version: 1 });
+    expect(sprintReads()).toBe(0);
+    on(PROJECT, json({ ...sprints, version: 2 }));
+    open();
+    await pass(0);
+    await pass(0);
+    expect(header()).toBeVisible();
+  });
+
+  it("follows sprints turned off (test 12)", async () => {
+    await inGap();
+    on(PROJECT, json({ ...opa, version: 9 }));
+    open();
+    await pass(0);
+    expect(screen.queryByRole("region", { name: /^Active sprint/ })).not.toBeInTheDocument();
+    expect(column("To do")).toBeVisible();
+  });
+});
+
+describe("Board with sprints: a read that fails (WS-148 section 5, test 11)", () => {
+  it("keeps the board, says so with Retry, and stops saying it once a read succeeds", async () => {
+    on(OPEN_SPRINTS, page([s4, s5, s6]));
+    await renderClosed();
+    open();
+    await pass(2_000);
+    on(OPEN_SPRINTS, problem(500, "internal_error"));
+    act(() => {
+      FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 4));
+    });
+    await pass(0);
+    expect(header()).toBeVisible();
+    expect(screen.getByText("The sprints could not be refreshed.")).toBeVisible();
+
+    on(OPEN_SPRINTS, page([{ ...s4, goal: "Newer", version: 4 }, s5, s6]));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await pass(0);
+    expect(screen.queryByText("The sprints could not be refreshed.")).not.toBeInTheDocument();
+    expect(header()).toHaveTextContent("Newer");
+  });
+});
+
+describe("Board with sprints: during a drag (WS-148 section 6, test 11)", () => {
+  it.each(["pointer", "keyboard"])(
+    "a completion read during a %s drag waits for its end",
+    async (kind) => {
+      on(OPEN_SPRINTS, page([s4, s5, s6]));
+      await renderClosed();
+      open();
+      await pass(2_000);
+      const handle = screen.getByRole("button", { name: `Move ${t1.key} ${t1.title}` });
+      if (kind === "pointer") {
+        fireEvent.mouseDown(handle, { button: 0, clientX: 5, clientY: 5 });
+        fireEvent.mouseMove(document, { buttons: 1, clientX: 5, clientY: 25 });
+      } else {
+        handle.focus();
+        fireEvent.keyDown(handle, { code: "Space", key: " " });
+      }
+      await pass(50);
+      expect(screen.getByText(`Picked up ${t1.key}.`)).toBeInTheDocument();
+      on(OPEN_SPRINTS, page([s5, s6]));
+      on(TASKS, page([]));
+      act(() => {
+        FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 4));
+      });
+      await pass(50);
+      expect(sprintReads()).toBe(2);
+      expect(header()).toBeVisible();
+      expect(handle).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+      await pass(50);
+      expect(screen.getByText("No sprint is active.")).toBeVisible();
+    },
+  );
+
+  it("is not left on by a drag whose board went away", async () => {
+    on(OPEN_SPRINTS, page([s4, s5, s6]));
+    await renderClosed();
+    open();
+    await pass(2_000);
+    const handle = screen.getByRole("button", { name: `Move ${t1.key} ${t1.title}` });
+    fireEvent.mouseDown(handle, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.mouseMove(document, { buttons: 1, clientX: 5, clientY: 25 });
+    await pass(50);
+    expect(screen.getByText(`Picked up ${t1.key}.`)).toBeInTheDocument();
+    on(PROJECT, json({ ...sprints, archivedAt: "2026-12-05T11:00:00.000Z", version: 99 }));
+    act(() => {
+      FakeSource.latest().send("project.changed", {
+        ...sprintChanged(opa.id, 99),
+        type: "project.changed",
+        entity: "project",
+      });
+    });
+    await pass(50);
+    on(OPEN_SPRINTS, page([{ ...s4, goal: "Newer", version: 4 }, s5, s6]));
+    act(() => {
+      FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 4));
+    });
+    await pass(50);
+    expect(header()).toHaveTextContent("Newer");
   });
 });

@@ -108,3 +108,17 @@ export function NoActiveSprint({ projectKey }: Readonly<{ projectKey: string }>)
     </section>
   );
 }
+
+/** The sprints shown may be old: a later read of them failed (WS-148 section 5). */
+export function SprintsStale({ onRetry }: Readonly<{ onRetry: () => void }>) {
+  return (
+    <div className="flex items-center gap-2">
+      <p role="alert" className="text-sm text-destructive">
+        The sprints could not be refreshed.
+      </p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}

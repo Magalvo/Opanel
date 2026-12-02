@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -117,6 +117,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -637,5 +638,283 @@ describe("Backlog with sprints: read-only (WS-144 section 2, test 13)", () => {
 
     expect(screen.queryByRole("button", { name: "Create sprint" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Actions for/ })).not.toBeInTheDocument();
+  });
+});
+
+/** Lets the page handle what is pending, with every timer faked. */
+async function pass(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function open() {
+  act(() => {
+    FakeSource.latest().open();
+  });
+}
+
+/** The page with its stream closed and every timer faked: its tests never wait for real. */
+async function renderClosed(project: Project = sprints) {
+  vi.useRealTimers();
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(new Date(2026, 11, 5, 12, 0));
+  FakeSource.autoOpen = false;
+  on(PROJECT, json(project));
+  render(
+    <ProjectFrame projectKey="OPA" canManageProjects={false}>
+      <Backlog canWriteTasks canManageSprints />
+    </ProjectFrame>,
+  );
+  await pass(0);
+}
+
+function sprintReads() {
+  return calls("GET").filter(([url]) => `GET ${url}` === OPEN_SPRINTS).length;
+}
+
+describe("Backlog with sprints: the totals follow the tasks (WS-148 section 2, test 8)", () => {
+  it.each(["task.moved", "task.updated", "task.created", "task.deleted", "task.restored"])(
+    "after another person's %s",
+    async (type) => {
+      on(OPEN_SPRINTS, page([s4, s5, s6]));
+      await renderClosed();
+      open();
+      await pass(2_000);
+      expect(screen.getByRole("progressbar", { name: "3 of 8 tasks done" })).toBeVisible();
+      const progress = { ...s4.progress, doneTasks: 4, totalTasks: 9, donePoints: 15 };
+      on(OPEN_SPRINTS, page([{ ...s4, progress }, s5, s6]));
+      on(`GET /api/v1/tasks/${b1.id}`, json(full({ ...b1, version: 2 })));
+
+      act(() => {
+        FakeSource.latest().send(type, { ...sprintChanged(b1.id, 2), type, entity: "task" });
+      });
+      await pass(1_000);
+
+      expect(screen.getByRole("progressbar", { name: "4 of 9 tasks done" })).toBeVisible();
+      expect(screen.getByText(/15 \/ 30 points/)).toBeVisible();
+    },
+  );
+});
+
+describe("Backlog with sprints: a sprint the page does not know (WS-148 section 4, test 9)", () => {
+  async function unknown() {
+    on(OPEN_SPRINTS, page([s4, s6]));
+    await renderClosed();
+    open();
+    await pass(0);
+  }
+
+  it("shows its tasks under its name with no control, and asks for one read", async () => {
+    await unknown();
+
+    expect(keysOf("Sprint 5")).toEqual(["OPA-1", "OPA-3"]);
+    expect(region("Sprint 5")).toHaveTextContent("2 tasks");
+    expect(within(region("Sprint 5")).queryByRole("button")).not.toBeInTheDocument();
+    expect(keysOf("Backlog")).toEqual(["OPA-2", "OPA-5"]);
+    expect(sprintReads()).toBe(1);
+    await pass(60_000);
+    expect(sprintReads()).toBe(2);
+  });
+
+  it("moves them to its section once it is known, where they can be moved", async () => {
+    await unknown();
+    expect(screen.queryByRole("button", { name: "Actions for OPA-1" })).not.toBeInTheDocument();
+    on(OPEN_SPRINTS, page([s4, s5, s6]));
+    await pass(1_000);
+
+    expect(screen.getAllByRole("region", { name: "Sprint 5" })).toHaveLength(1);
+    expect(region("Sprint 5")).toHaveTextContent("Polish");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Actions for OPA-1" }), { key: "Enter" });
+    await pass(0);
+    on(`POST /api/v1/tasks/${b1.id}/move`, json(full({ ...b1, version: 2 })));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move to bottom" }));
+    await pass(0);
+    expect(bodyOf(calls("POST")[0]?.[1])).toMatchObject({ sprintId: s5.id });
+  });
+
+  it("is not a place to move to, and the other rows still move", async () => {
+    await unknown();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Actions for OPA-2" }), { key: "Enter" });
+    await pass(0);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Move to top",
+      "Move to bottom",
+      "Sprint 6",
+      "Active sprint",
+    ]);
+  });
+
+  it("keeps its section under a filter that hides its tasks", async () => {
+    navigation.search = new URLSearchParams("q=login");
+    on(`${BACKLOG}&q=login`, page([b2]));
+    await unknown();
+    expect(region("Sprint 5")).toHaveTextContent("No matching tasks");
+  });
+
+  it("asks again for another set of unknown sprints", async () => {
+    await unknown();
+    await pass(10_000);
+    expect(sprintReads()).toBe(2);
+    const s7 = sprint(7, "planned", "2027-01-12", "2027-01-25");
+    on(BACKLOG, page([b1, b2, inBacklog(8, s7)]));
+    act(() => {
+      FakeSource.latest().drop();
+    });
+    open();
+    await pass(0);
+    // The reconnect's own read, then the new set's.
+    await pass(10_000);
+    expect(sprintReads()).toBe(4);
+    expect(keysOf("Sprint 7")).toEqual(["OPA-8"]);
+  });
+});
+
+describe("Backlog with sprints: a read that fails (WS-148 section 5, test 11)", () => {
+  it("keeps the backlog, an open dialog and what is typed in it, and says so with Retry", async () => {
+    on(ALL_SPRINTS, page([s4, s5, s6]));
+    const user = await renderBacklog();
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    await user.type(within(dialog).getByLabelText("Goal"), "Half typed");
+    on(OPEN_SPRINTS, problem(500, "internal_error"));
+    act(() => {
+      FakeSource.latest().send("sprint.changed", sprintChanged(s5.id, 3));
+    });
+
+    expect(await screen.findByText("The sprints could not be refreshed.")).toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Goal")).toHaveValue("Half typed");
+
+    await user.keyboard("{Escape}");
+    expect(keysOf("Sprint 5")).toEqual(["OPA-1", "OPA-3"]);
+    on(OPEN_SPRINTS, page([s4, { ...s5, name: "Renamed", version: 3 }, s6]));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("region", { name: "Renamed" })).toBeVisible();
+    expect(screen.queryByText("The sprints could not be refreshed.")).not.toBeInTheDocument();
+  });
+});
+
+describe("Backlog with sprints: during a drag (WS-148 section 6, test 11)", () => {
+  async function ready() {
+    on(OPEN_SPRINTS, page([s4, s5, s6]));
+    await renderClosed();
+    open();
+    await pass(2_000);
+  }
+
+  function changed() {
+    act(() => {
+      FakeSource.latest().send("sprint.changed", sprintChanged(s6.id, null));
+    });
+  }
+
+  async function pickUp(kind: "pointer" | "keyboard") {
+    const handle = screen.getByRole("button", { name: "Move OPA-1 Plan the release" });
+    if (kind === "pointer") {
+      fireEvent.mouseDown(handle, { button: 0, clientX: 5, clientY: 5 });
+      fireEvent.mouseMove(document, { buttons: 1, clientX: 5, clientY: 25 });
+    } else {
+      handle.focus();
+      fireEvent.keyDown(handle, { code: "Space", key: " " });
+    }
+    await pass(50);
+    expect(screen.getByText("Picked up OPA-1.")).toBeInTheDocument();
+    return handle;
+  }
+
+  it.each(["pointer", "keyboard"] as const)(
+    "a read that ends during a %s drag waits for its end",
+    async (kind) => {
+      await ready();
+      const handle = await pickUp(kind);
+      on(OPEN_SPRINTS, page([s4, { ...s5, name: "Renamed", version: 3 }]));
+      changed();
+      await pass(50);
+      expect(sprintReads()).toBe(2);
+      expect(region("Sprint 5")).toBeVisible();
+      expect(region("Sprint 6")).toBeVisible();
+      expect(handle).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+      await pass(50);
+      expect(region("Renamed")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Sprint 6" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("a read that fails during a drag says so only at its end", async () => {
+    await ready();
+    await pickUp("pointer");
+    on(OPEN_SPRINTS, problem(500, "internal_error"));
+    changed();
+    await pass(50);
+    expect(region("Sprint 5")).toBeVisible();
+    expect(screen.queryByText("The sprints could not be refreshed.")).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+    await pass(50);
+    expect(screen.getByText("The sprints could not be refreshed.")).toBeVisible();
+  });
+
+  it("is not left on by a drag whose list went away", async () => {
+    await ready();
+    await pickUp("pointer");
+    on(PROJECT, json({ ...sprints, archivedAt: "2026-12-05T11:00:00.000Z", version: 99 }));
+    act(() => {
+      FakeSource.latest().send("project.changed", {
+        ...sprintChanged(opa.id, 99),
+        type: "project.changed",
+        entity: "project",
+      });
+    });
+    await pass(50);
+    on(OPEN_SPRINTS, page([s4, { ...s5, name: "Renamed", version: 3 }, s6]));
+    changed();
+    await pass(50);
+    expect(region("Renamed")).toBeVisible();
+  });
+
+  it("a drop onto a section that the held read removes is refused in words, in the right state", async () => {
+    // jsdom lays nothing out: each section takes a band of the page, its rows in order.
+    const bands: Readonly<Record<string, number>> = {
+      "Sprint 5": 0,
+      "Sprint 6": 400,
+      Backlog: 800,
+    };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const top = bands[this.closest("section")?.querySelector("h2")?.textContent ?? ""] ?? 0;
+      const row = this.closest("li");
+      if (row === null) return new DOMRect(0, top, 600, 300);
+      const index = [...(row.parentElement?.children ?? [])].indexOf(row);
+      return new DOMRect(0, top + index * 90, 600, 80);
+    });
+    await ready();
+    await pickUp("pointer");
+    fireEvent.mouseMove(document, { buttons: 1, clientX: 50, clientY: 500 });
+    await pass(50);
+    expect(screen.getByText("OPA-1 is in Sprint 6, position 1 of 1.")).toBeInTheDocument();
+
+    // Someone deletes Sprint 6, and the page reads that while the row hangs over it.
+    on(OPEN_SPRINTS, page([s4, s5]));
+    changed();
+    await pass(50);
+    expect(sprintReads()).toBe(2);
+    expect(region("Sprint 6")).toBeVisible();
+    on(
+      `POST /api/v1/tasks/${b1.id}/move`,
+      problem(400, "invalid_request", [{ path: "sprintId", message: "Not a sprint." }]),
+    );
+    fireEvent.mouseUp(document, { clientX: 50, clientY: 500 });
+    await pass(1_000);
+
+    // One request, for the sprint that was chosen; refused in words, and back in its place.
+    expect(calls("POST")).toHaveLength(1);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ columnId: null, sprintId: s6.id, version: 1 });
+    expect(messages()).toHaveTextContent("Could not move OPA-1. The backlog was refreshed.");
+    expect(keysOf("Sprint 5")).toEqual(["OPA-1", "OPA-3"]);
+    expect(keysOf("Backlog")).toEqual(["OPA-2", "OPA-5"]);
+    expect(screen.queryByRole("region", { name: "Sprint 6" })).not.toBeInTheDocument();
   });
 });

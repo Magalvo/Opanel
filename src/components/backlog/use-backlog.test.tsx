@@ -509,7 +509,7 @@ describe("useBacklog: other people's changes (WS-109 section 6)", () => {
     send("comment.created", "99999999-9999-4999-8999-999999999999", null);
     send("epic.changed", "99999999-9999-4999-8999-999999999999", 2);
 
-    expect(calls("GET")).toHaveLength(2);
+    expect(calls("GET")).toHaveLength(3);
   });
 
   it("rewrites the rows' labels from one read of the labels (WS-108)", async () => {

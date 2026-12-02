@@ -74,12 +74,13 @@ export function ProjectEventsProvider({
     [readProject],
   );
 
-  // A reconnect may have missed a `project.changed` (doc 0002 section 4, WS-123 section 2).
+  // An open may have missed a `project.changed`: a reconnect (doc 0002 section 4, WS-123
+  // section 2), and the first one, since the frame read the project (WS-148 section 2).
   const onOpen = useCallback(
     (first: boolean) => {
       setOpened(true);
-      if (first) return;
       readProject();
+      if (first) return;
       for (const listener of listeners.current) listener.onReconnect?.();
     },
     [readProject],
