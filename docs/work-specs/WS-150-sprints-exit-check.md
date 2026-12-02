@@ -1,6 +1,7 @@
 # WS-150 — WT-10 end-to-end flow, agents guide and exit check
 
-- Status: In progress (approved by the owner on 2026-12-02, both recommendations accepted)
+- Status: Done (approved by the owner on 2026-12-02, both recommendations accepted, and
+  done on 2026-12-02)
 - Work-item: [WI-150](../work-items/WI-150-sprints-exit-check.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md) section 3,
   [0003](../canonical/0003-task-management.md) sections 4, 6 and 13,
@@ -122,5 +123,22 @@ No contract change. The tests use existing versioned REST endpoints and permissi
   violation in the new Playwright file. Both were corrected.
 - `pnpm db:generate` and `pnpm openapi:generate` ran with no generated diff. The approved
   event row (P3) and sprint tool (P4) were verified in canonical docs 0002 and 0005.
+- Full gate on `b1e0ee5` with `origin/main` at `e6618b8`, using Node 22.17.0, pnpm
+  10.28.0 and the WI-150 PostgreSQL container on port 55433. The local suites ran
+  sequentially.
+
+  | Run                                                                                                                                                               | Result                                                                       |
+  | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+  | `pnpm check`                                                                                                                                                      | Typecheck, lint and formatting passed                                        |
+  | `pnpm test --maxWorkers=2`, first run                                                                                                                             | 3 280 passed and 1 failed. The Playwright stage of this run was not started. |
+  | Isolated `activity.integration.test.ts`                                                                                                                           | All 10 passed with the original expectations                                 |
+  | `pnpm test:e2e --workers=2 --retries=1`                                                                                                                           | All 152 passed on their first attempt, including the first-column check      |
+  | `pnpm test --maxWorkers=2`, second run                                                                                                                            | All 261 files and 3 281 tests passed                                         |
+  | [CI quality gate](https://github.com/Magalvo/Opanel/actions/runs/46906319892) and [production checks](https://github.com/Magalvo/Opanel/actions/runs/46906319251) | Passed                                                                       |
+
+  The first Vitest run returned a `created` event after `reported_again` in
+  `activity.integration.test.ts` ("reads the backlog, deletion, restore, a repeated report
+  and a deleted label"). This resembles the timestamp-order instability already noted
+  in the index. The cause was not established.
 
 ## Follow-ups

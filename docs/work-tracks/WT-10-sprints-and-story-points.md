@@ -282,6 +282,8 @@ applies to each.
       [OpenAPI document tests](../../src/lib/openapi/document.test.ts).
 - [ ] The full quality gate passes on `main`, with `pnpm db:generate` and
       `pnpm openapi:generate` leaving no diff.
+      [WS-150](../work-specs/WS-150-sprints-exit-check.md) records the branch gate and
+      generator results. Confirm the `main` gate after the owner's merge.
 
 ## Risks and open questions
 
