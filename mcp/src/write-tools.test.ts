@@ -116,6 +116,15 @@ describe("opanel_add_comment", () => {
 });
 
 describe("opanel_create_task", () => {
+  it("explains the default task placement with and without sprints (WS-150)", async () => {
+    const { client } = await serve(() => jsonResponse(200, {}));
+    const { tools } = await client.listTools();
+    const description = tools.find((tool) => tool.name === "opanel_create_task")?.description;
+    expect(description).toMatch(/with sprints, .+ backlog by default/i);
+    expect(description).toMatch(/without sprints, .+ first column by default/i);
+    expect(description).toMatch(/columnId .+ active sprint/i);
+  });
+
   it("posts the body without the project to the project's tasks and answers the task", async () => {
     const created = task("New page");
     const { client, calls } = await serve(() => jsonResponse(201, created));

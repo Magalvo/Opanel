@@ -223,7 +223,7 @@ work-spec.
 | D    | Starting and completing a sprint, "Sprint 1" on turning sprints on, frozen points, agent-filed bugs            | A, C       |
 | E    | Sprints in the UI: the setting, the backlog's sections, the board header, the start and complete dialogs       | D          |
 | F    | The task page's "Sprint", the sprint filter in the filter bar and list view, `opanel_list_sprints`             | C          |
-| G    | End-to-end flow, `docs/agents.md`, proposals P1 to P4, exit check                                              | E, F       |
+| G    | [WI-150](../work-items/WI-150-sprints-exit-check.md) — End-to-end flow, agents guide, P1 to P4 and exit check  | E, F       |
 
 A touches the tasks schema and the epic service; B adds a table and touches projects. They
 share the migration sequence only, so the second to merge regenerates its migration
@@ -233,33 +233,57 @@ applies to each.
 
 ## Exit criteria
 
-- [ ] A Member sets, changes and clears a task's story points; a value outside decision 1
+- [x] A Member sets, changes and clears a task's story points; a value outside decision 1
       is a `400` on `storyPoints`; the history names who did it; an epic shows done and
       total points.
-- [ ] A Manager turns sprints on and off; turning them off with an active sprint is
+      [Service tests](../../src/server/services/task-story-points.integration.test.ts) and
+      [browser flow](../../tests/e2e/story-points.spec.ts).
+- [x] A Manager turns sprints on and off; turning them off with an active sprint is
       `409 sprint_active`; turning them on with tasks on the board makes "Sprint 1" with
       every one of them, and the board shows the same tasks.
-- [ ] A Manager creates, edits, deletes, starts and completes sprints; each refusal of
+      [Sprint service tests](../../src/server/services/sprints.integration.test.ts) and
+      [sprint browser flow](../../tests/e2e/sprints-ui.spec.ts).
+- [x] A Manager creates, edits, deletes, starts and completes sprints; each refusal of
       decisions 7 and 8 answers its code; a completed sprint keeps its done tasks and its
       frozen points.
-- [ ] In a sprint project the board lists only the active sprint's tasks; moving a task
+      [Sprint service tests](../../src/server/services/sprints.integration.test.ts) and
+      [start and completion tests](../../src/server/services/sprint-start-complete.integration.test.ts).
+- [x] In a sprint project the board lists only the active sprint's tasks; moving a task
       onto the board and back changes its sprint, and the history shows both; in a project
       without sprints nothing changes (the existing board and backlog tests pass as they
       are).
-- [ ] A sub-task follows its parent into and out of a sprint; its own `sprintId` is a `400`.
-- [ ] An agent-filed bug in a sprint project lands at the top of the backlog, unscheduled;
+      [Board service tests](../../src/server/services/task-sprints.integration.test.ts),
+      [sprint field flow](../../tests/e2e/sprint-fields.spec.ts),
+      [board](../../tests/e2e/board.spec.ts) and [backlog](../../tests/e2e/backlog.spec.ts).
+- [x] A sub-task follows its parent into and out of a sprint; its own `sprintId` is a `400`.
+      [Placement](../../src/server/services/sprint-placement.integration.test.ts) and
+      [family rules](../../src/server/services/sprint-families.integration.test.ts).
+- [x] An agent-filed bug in a sprint project lands at the top of the backlog, unscheduled;
       in a project without sprints, at the top of the first column, as today.
-- [ ] A `worker_agent` sets `sprintId` and points and filters by `sprintId=active`; it
+      [Triage service tests](../../src/server/services/bug-reports.integration.test.ts)
+      and [agent and triage flow](../../tests/e2e/sprints-flow.spec.ts).
+- [x] A `worker_agent` sets `sprintId` and points and filters by `sprintId=active`; it
       cannot create, start or complete a sprint (`403`); a restricted agent sees no other
       project's sprints.
-- [ ] A Viewer reads everything this track adds and writes nothing; every new endpoint
+      [Agent and triage flow](../../tests/e2e/sprints-flow.spec.ts).
+- [x] A Viewer reads everything this track adds and writes nothing; every new endpoint
       enforces its permission.
-- [ ] A page open on the board or the backlog follows another person's start, completion
+      [Sprint service permissions](../../src/server/services/sprints.integration.test.ts),
+      [start and completion permissions](../../src/server/services/sprint-start-complete.integration.test.ts),
+      and read-only coverage in the [board](../../src/components/sprints/sprint-board.test.tsx)
+      and [backlog](../../src/components/sprints/sprint-backlog.test.tsx).
+- [x] A page open on the board or the backlog follows another person's start, completion
       and sprint change with no reload.
-- [ ] `docs/agents.md` and its doc check cover sprints and points; the OpenAPI document
+      [Sprint browser flow](../../tests/e2e/sprints-ui.spec.ts) and
+      [live sprint reader](../../src/components/sprints/use-open-sprints.test.tsx).
+- [x] `docs/agents.md` and its doc check cover sprints and points; the OpenAPI document
       describes them; docs 0002, 0003 and 0005 carry the approved proposals.
+      [Agent guide check](../../scripts/agents-guide.test.ts) and
+      [OpenAPI document tests](../../src/lib/openapi/document.test.ts).
 - [ ] The full quality gate passes on `main`, with `pnpm db:generate` and
       `pnpm openapi:generate` leaving no diff.
+      [WS-150](../work-specs/WS-150-sprints-exit-check.md) records the branch gate and
+      generator results. Confirm the `main` gate after the owner's merge.
 
 ## Risks and open questions
 

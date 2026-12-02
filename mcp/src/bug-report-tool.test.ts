@@ -58,6 +58,14 @@ afterEach(() => {
 });
 
 describe("opanel_submit_bug_report", () => {
+  it("explains the ranked location of a new bug with and without sprints (WS-150)", async () => {
+    const { client } = await serve(() => jsonResponse(201, bugCreated()));
+    const { tools } = await client.listTools();
+    const description = tools.find((tool) => tool.name === NAME)?.description;
+    expect(description).toMatch(/with sprints, .+ top of the backlog, unscheduled/i);
+    expect(description).toMatch(/without sprints, .+ top of the first column/i);
+  });
+
   it("is offered with reports:write only, as a write that names its permission and fingerprints", async () => {
     const offered = async (permissions: readonly string[]) =>
       (await (await serve(() => jsonResponse(201, bugCreated()), permissions)).client.listTools())
