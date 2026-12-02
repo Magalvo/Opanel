@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { boardHasTasks } from "@/components/sprints/api";
-import { SPRINT_ACTIVE } from "@/components/sprints/messages";
+import { SPRINT_ACTIVE, sprintManagementUnavailable } from "@/components/sprints/messages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,22 +47,50 @@ export function SprintsSection({
   const { project, setProject } = useProject();
   const on = project.sprintsEnabled;
   const toggle = useRef<HTMLButtonElement>(null);
-  const [confirming, setConfirming] = useState(false);
-  // Whether the board has tasks, read when sprints are about to be turned on.
-  const [boardTasks, setBoardTasks] = useState<boolean | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [confirmation, setConfirmation] = useState<{
+    to: boolean;
+    boardTasks: boolean | null;
+  } | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [pending, setPending] = useState(false);
 
-  function ask() {
-    setConfirming(true);
-    if (on) return;
-    setBoardTasks(null);
-    boardHasTasks(project.key).then(setBoardTasks, () => {
-      setBoardTasks(true);
+  if (confirmation !== null && !pending && (readOnly || confirmation.to === on)) {
+    setConfirmation(null);
+    setDismissed(
+      readOnly
+        ? sprintManagementUnavailable(project.archivedAt !== null)
+        : on
+          ? "Sprints were already turned on."
+          : "Sprints were already turned off.",
+    );
+  }
+
+  useEffect(() => {
+    if (dismissed !== null) announce(dismissed);
+  }, [announce, dismissed]);
+
+  function ask(to: boolean) {
+    const opened = { to, boardTasks: null };
+    setConfirmation(opened);
+    setDismissed(null);
+    if (!to) return;
+    const show = (boardTasks: boolean) => {
+      setConfirmation((current) => (current === opened ? { to, boardTasks } : current));
+    };
+    void boardHasTasks(project.key).then(show, () => {
+      show(true);
     });
   }
 
-  async function change(to: boolean) {
+  const to = confirmation?.to ?? !on;
+  const boardTasks = confirmation?.boardTasks ?? null;
+  const canSubmit =
+    confirmation !== null && !readOnly && !pending && to !== on && (!to || boardTasks !== null);
+
+  async function change() {
+    if (!canSubmit) return;
     setPending(true);
     setBlocked(false);
     try {
@@ -87,13 +115,14 @@ export function SprintsSection({
         announce("Could not change the setting. Try again.");
       }
     } finally {
+      setConfirmation(null);
       setPending(false);
     }
   }
 
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
-      <h2 id={`${id}-heading`} className="text-lg font-semibold">
+      <h2 ref={heading} id={`${id}-heading`} tabIndex={-1} className="text-lg font-semibold">
         Sprints
       </h2>
       <p id={`${id}-hint`} className="text-sm text-muted-foreground">
@@ -121,35 +150,42 @@ export function SprintsSection({
           </Link>
         </p>
       )}
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+      <AlertDialog
+        key={dismissed === null ? "confirm" : "dismissed"}
+        open={confirmation !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) setConfirmation(null);
+        }}
+      >
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            toggle.current?.focus();
+            if (toggle.current !== null && !toggle.current.disabled) toggle.current.focus();
+            else heading.current?.focus();
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>{on ? "Stop using sprints?" : "Use sprints?"}</AlertDialogTitle>
+            <AlertDialogTitle>{to ? "Use sprints?" : "Stop using sprints?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              {on
-                ? OFF
-                : boardTasks === null
+              {to
+                ? boardTasks === null
                   ? "Reading the board…"
                   : boardTasks
                     ? ON_WITH_TASKS
-                    : ON_EMPTY}
+                    : ON_EMPTY
+                : OFF}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={!on && boardTasks === null}
-              onClick={() => {
-                setConfirming(false);
-                void change(!on);
+              disabled={!canSubmit}
+              onClick={(event) => {
+                event.preventDefault();
+                void change();
               }}
             >
-              {on ? "Stop using sprints" : "Use sprints"}
+              {to ? "Use sprints" : "Stop using sprints"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

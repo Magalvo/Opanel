@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, opa, page, PROJECT, task } from "@/components/board/test-data";
-import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Project } from "@/lib/schemas/projects";
 
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/projects/OPA/settings",
 }));
 
-const { ProjectFrame } = await import("./project-frame");
+const { ProjectFrame, useProject } = await import("./project-frame");
 const { SprintsSection } = await import("./sprints-section");
 
 // Test 1 of WS-144: the settings' "Sprints" section (section 3).
@@ -23,10 +23,11 @@ const BOARD_FIRST = "GET /api/v1/projects/OPA/tasks?limit=1";
 
 function Harness({ readOnly }: Readonly<{ readOnly: boolean }>) {
   const [message, setMessage] = useState("");
+  const { project } = useProject();
   return (
     <>
       <p role="status">{message}</p>
-      <SprintsSection announce={setMessage} readOnly={readOnly} />
+      <SprintsSection announce={setMessage} readOnly={readOnly || project.archivedAt !== null} />
     </>
   );
 }
@@ -37,13 +38,35 @@ async function renderSection({
 }: { project?: Project; readOnly?: boolean } = {}) {
   on(PROJECT, json(project));
   const user = userEvent.setup();
-  render(
+  const tree = (locked: boolean) => (
     <ProjectFrame projectKey="OPA" canManageProjects>
-      <Harness readOnly={readOnly} />
-    </ProjectFrame>,
+      <Harness readOnly={locked} />
+    </ProjectFrame>
   );
+  const view = render(tree(readOnly));
   await screen.findByRole("region", { name: "Sprints" });
-  return user;
+  return Object.assign(user, {
+    losePermission: () => {
+      view.rerender(tree(true));
+    },
+  });
+}
+
+async function changeProject(project: Project) {
+  on(PROJECT, json(project));
+  await act(() => {
+    FakeSource.latest().send("project.changed", {
+      id: crypto.randomUUID(),
+      type: "project.changed",
+      projectId: opa.id,
+      entity: "project",
+      entityId: opa.id,
+      version: project.version,
+      actorAccountId: "55555555-5555-4555-8555-555555555555",
+      at: "2026-12-05T10:00:00.000Z",
+    });
+    return Promise.resolve();
+  });
 }
 
 function toggle() {
@@ -58,6 +81,80 @@ beforeEach(() => {
   FakeSource.autoOpen = true;
   vi.stubGlobal("EventSource", FakeSource);
   on(BOARD_FIRST, page([task(1, "11111111-1111-4111-8111-111111111111")], "next"));
+});
+
+describe("Sprint setting confirmations (WS-149)", () => {
+  it.each([true, false])("closes when someone already set sprints to %s", async (to) => {
+    const user = await renderSection({ project: { ...opa, sprintsEnabled: !to } });
+    await user.click(toggle());
+    const dialog = screen.getByRole("alertdialog", {
+      name: to ? "Use sprints?" : "Stop using sprints?",
+    });
+    const submit = within(dialog).getByRole("button", {
+      name: to ? "Use sprints" : "Stop using sprints",
+    });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await changeProject({ ...opa, sprintsEnabled: to, version: 4 });
+    fireEvent.click(submit);
+    expect(calls("PATCH")).toHaveLength(0);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      to ? "Sprints were already turned on." : "Sprints were already turned off.",
+    );
+    await waitFor(() => expect(toggle()).toHaveFocus());
+  });
+
+  it("uses the latest project version and the original choice after a rename", async () => {
+    const user = await renderSection();
+    await user.click(toggle());
+    await changeProject({ ...opa, name: "Renamed", version: 4 });
+    const dialog = screen.getByRole("alertdialog", { name: "Use sprints?" });
+    on(PATCH, json({ ...opa, name: "Renamed", sprintsEnabled: true, version: 5 }));
+    await user.click(within(dialog).getByRole("button", { name: "Use sprints" }));
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ sprintsEnabled: true, version: 4 });
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sprints are on."));
+  });
+
+  it("waits for its own answer when the matching live update arrives first", async () => {
+    const user = await renderSection();
+    const answer = hold(PATCH);
+    const updated = { ...opa, sprintsEnabled: true, version: 4 };
+    await user.click(toggle());
+    const dialog = screen.getByRole("alertdialog", { name: "Use sprints?" });
+    const submit = within(dialog).getByRole("button", { name: "Use sprints" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+    await changeProject(updated);
+    expect(dialog).toBeVisible();
+    expect(submit).toBeDisabled();
+    await act(() => answer(json(updated)));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sprints are on."));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(calls("PATCH")).toHaveLength(1);
+  });
+
+  it.each(["archive", "permission"])(
+    "closes and announces when access changes: %s",
+    async (reason) => {
+      const user = await renderSection();
+      await user.click(toggle());
+      const dialog = screen.getByRole("alertdialog", { name: "Use sprints?" });
+      const submit = within(dialog).getByRole("button", { name: "Use sprints" });
+      await waitFor(() => expect(submit).toBeEnabled());
+      if (reason === "archive") {
+        await changeProject({ ...opa, version: 4, archivedAt: "2026-12-05T12:00:00.000Z" });
+      } else {
+        user.losePermission();
+      }
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      fireEvent.click(submit);
+      expect(calls("PATCH")).toHaveLength(0);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        reason === "archive" ? "The project is archived." : "You can no longer manage sprints.",
+      );
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Sprints" })).toHaveFocus());
+    },
+  );
 });
 
 describe("SprintsSection (WS-144 section 3, test 1)", () => {
@@ -195,20 +292,7 @@ describe("SprintsSection (WS-144 section 3, test 1)", () => {
 
   it("follows someone else's change of the setting", async () => {
     await renderSection();
-    on(PROJECT, json({ ...opa, sprintsEnabled: true, version: 4 }));
-
-    act(() => {
-      FakeSource.latest().send("project.changed", {
-        id: crypto.randomUUID(),
-        type: "project.changed",
-        projectId: opa.id,
-        entity: "project",
-        entityId: opa.id,
-        version: 4,
-        actorAccountId: "55555555-5555-4555-8555-555555555555",
-        at: "2026-12-05T10:00:00.000Z",
-      });
-    });
+    await changeProject({ ...opa, sprintsEnabled: true, version: 4 });
 
     await waitFor(() => {
       expect(toggle()).toBeChecked();

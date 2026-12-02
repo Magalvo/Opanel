@@ -85,6 +85,7 @@ export function useBoard({
   fallbackMs?: number;
 }) {
   const [phase, setPhase] = useState<BoardPhase>("loading");
+  const [reloading, setReloading] = useState(false);
   const [columns, setColumns] = useState<Column[]>([]);
   const [board, setBoardState] = useState<Board>({});
   const [moving, setMoving] = useState(false);
@@ -167,6 +168,7 @@ export function useBoard({
       return state.promise ?? Promise.resolve();
     }
     state.running = true;
+    setReloading(true);
     const run = async () => {
       try {
         do {
@@ -191,7 +193,10 @@ export function useBoard({
       } finally {
         state.running = false;
         state.promise = null;
-        if (isMounted(mounted)) flushHeld.current();
+        if (isMounted(mounted)) {
+          setReloading(held.current.reload);
+          flushHeld.current();
+        }
       }
     };
     state.promise = run();
@@ -203,6 +208,7 @@ export function useBoard({
     const state = held.current;
     if (state.dragging || state.moving) {
       state.reload = true;
+      setReloading(true);
       return Promise.resolve();
     }
     return load();
@@ -618,5 +624,5 @@ export function useBoard({
     [announce, flush, load, onArchived, placeTask, setBoard, supersede],
   );
 
-  return { phase, columns, board, moving, live, reload, added, drop, hold };
+  return { phase, reloading, columns, board, moving, live, reload, added, drop, hold };
 }
