@@ -1,6 +1,6 @@
 # WS-151 — Help next to the fields people fill in
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-02, questions 1 to 4 as recommended)
 - Work-item: [WI-151](../work-items/WI-151-field-help.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) sections 3 to 6 (what the
   fields mean); [WS-129](WS-129-a11y-contrast-focus-motion.md) (focus, contrast, motion);

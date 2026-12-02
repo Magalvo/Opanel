@@ -1,6 +1,6 @@
 # WI-151 — Help next to the fields people fill in
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-02, with WS-151)
 - Work-track: none: asked by the owner on 2026-12-02 (index follow-up "Help next to the
   fields people fill in")
 - Depends on: none
