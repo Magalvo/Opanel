@@ -4,6 +4,7 @@ import type { ZodType } from "zod";
 import { activityPageSchema } from "@/lib/schemas/activity";
 import { agentSchema, createdApiTokenSchema } from "@/lib/schemas/agents";
 import { bugReportCreatedSchema } from "@/lib/schemas/bug-reports";
+import { columnListSchema } from "@/lib/schemas/columns";
 import type { AgentRole } from "@/lib/schemas/permissions";
 import { projectSchema } from "@/lib/schemas/projects";
 import { sprintSchema } from "@/lib/schemas/sprints";
@@ -110,9 +111,15 @@ test("a worker plans in an active sprint and triage files in each project's rank
       taskSchema,
       201,
     );
+    const { items: columns } = await read(
+      await manager.get(`/api/v1/projects/${ordinaryProject.key}/columns`),
+      columnListSchema,
+    );
+    const [firstColumn] = columns;
+    if (!firstColumn) throw new Error("The ordinary project has no first column");
     expect(task.sprint).toBeNull();
     expect(queued.columnId).toBeNull();
-    expect(onBoard.columnId).not.toBeNull();
+    expect(onBoard.columnId).toBe(firstColumn.id);
     const worker = await agent(`Worker ${suffix}`, "worker_agent", null);
     const restricted = await agent(`Restricted ${suffix}`, "worker_agent", [ordinaryProject.id]);
 
@@ -197,7 +204,7 @@ test("a worker plans in an active sprint and triage files in each project's rank
         { id: queued.id },
       ]);
       const ordinary = await read(await qa.api.get(ordinaryTasks), taskPageSchema);
-      expect(ordinary.items.filter(({ columnId }) => columnId === onBoard.columnId)).toMatchObject([
+      expect(ordinary.items.filter(({ columnId }) => columnId === firstColumn.id)).toMatchObject([
         { id: ordinaryBug.taskId, sprint: null },
         { id: onBoard.id },
       ]);
