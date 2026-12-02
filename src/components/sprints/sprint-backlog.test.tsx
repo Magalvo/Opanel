@@ -578,6 +578,40 @@ describe("Backlog with sprints: the sprint rules in words (WS-144 section 9, tes
 });
 
 describe("Backlog with sprints: live (WS-144 section 9, test 12)", () => {
+  it.each(["Start", "Edit", "Delete"] as const)(
+    "keeps %s bound to the sprint named on open (WS-149)",
+    async (action) => {
+      const user = await renderBacklog({ open: [s5, s6] });
+      if (action === "Start") {
+        await user.click(within(region("Sprint 5")).getByRole("button", { name: /^Start sprint/ }));
+      } else {
+        await user.click(screen.getByRole("button", { name: "Actions for Sprint 5" }));
+        await user.click(screen.getByRole("menuitem", { name: action }));
+      }
+      const dialog = screen.getByRole(action === "Edit" ? "dialog" : "alertdialog", {
+        name: new RegExp(`^${action} Sprint 5`),
+      });
+      const next = { ...s6, name: "Other sprint", state: "active" as const, version: 2 };
+      const renamed = { ...s5, name: "Renamed", version: 3 };
+      on(OPEN_SPRINTS, page([next, renamed]));
+      await act(async () => {
+        FakeSource.latest().send("sprint.changed", sprintChanged(next.id, 2));
+      });
+      expect(await screen.findByText("Other sprint")).toBeVisible();
+      expect(dialog).toHaveAccessibleName(new RegExp(`^${action} Sprint 5`));
+      if (action === "Edit") await user.type(within(dialog).getByLabelText("Goal"), " more");
+      const method = { Start: "POST", Edit: "PATCH", Delete: "DELETE" }[action];
+      const path = `/api/v1/sprints/${s5.id}${action === "Start" ? "/start" : ""}`;
+      on(`${method} ${path}`, problem(409, "version_conflict"));
+      await user.click(
+        within(dialog).getByRole("button", {
+          name: { Start: "Start sprint", Edit: "Save", Delete: "Delete" }[action],
+        }),
+      );
+      expect(calls(method).map(([url]) => url)).toEqual([path]);
+    },
+  );
+
   it("reads the sprints again on sprint.changed", async () => {
     await renderBacklog();
     on(OPEN_SPRINTS, page([s4, { ...s5, name: "Renamed", version: 3 }, s6]));

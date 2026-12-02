@@ -15,7 +15,7 @@ import {
   TASKS,
   todo,
 } from "@/components/board/test-data";
-import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Project } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
@@ -79,13 +79,14 @@ async function renderBoard({
   on(PROJECT, json(project));
   on(OPEN_SPRINTS, page(open));
   const user = userEvent.setup();
-  render(
+  const tree = (manage: boolean) => (
     <ProjectFrame projectKey="OPA" canManageProjects={false}>
-      <Board canWriteTasks={canWriteTasks} canManageSprints={canManageSprints} />
-    </ProjectFrame>,
+      <Board canWriteTasks={canWriteTasks} canManageSprints={manage} />
+    </ProjectFrame>
   );
+  const view = render(tree(canManageSprints));
   await screen.findByRole("status", { name: "Board messages" });
-  return user;
+  return Object.assign(user, { losePermission: () => view.rerender(tree(false)) });
 }
 
 async function renderWithHeader(options: Parameters<typeof renderBoard>[0] = {}) {
@@ -194,6 +195,193 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
   function target(dialog: HTMLElement): HTMLSelectElement {
     return within(dialog).getByLabelText("Move the unfinished work to");
   }
+
+  const completePath = `/api/v1/sprints/${s4.id}/complete`;
+  const completed = {
+    ...s4,
+    state: "completed" as const,
+    version: 4,
+    unfinishedSubtasksKept: 0,
+  };
+  const started = { ...s6, state: "active" as const, version: 2 };
+
+  async function changeOpen(open: Sprint[], id = s4.id, version: number | null = 4) {
+    on(OPEN_SPRINTS, page(open));
+    await act(async () => {
+      FakeSource.latest().send("sprint.changed", sprintChanged(id, version));
+    });
+  }
+
+  it.each(["separate", "combined"])(
+    "closes instead of retargeting on %s reads (WS-149)",
+    async (reads) => {
+      const { user, dialog } = await openComplete();
+      const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
+      on(TASKS, page([]));
+      if (reads === "separate") {
+        await changeOpen([s5, s6]);
+        expect(await screen.findByText("No sprint is active.")).toBeVisible();
+      }
+      await changeOpen([s5, started], started.id, 2);
+      const next = await screen.findByText("Active sprint: Sprint 6", { exact: true });
+      fireEvent.click(submit);
+      const retargeted = screen.queryByRole("dialog", { name: "Complete Sprint 6?" });
+      if (retargeted)
+        await user.click(within(retargeted).getByRole("button", { name: "Complete sprint" }));
+      expect(calls("POST")).toHaveLength(0);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(messages()).toHaveTextContent("Sprint 4 is no longer active.");
+      expect(next).toBeVisible();
+      await waitFor(() =>
+        expect(screen.getByRole("region", { name: "Project board" })).toHaveFocus(),
+      );
+    },
+  );
+
+  it("uses the renamed sprint and latest version, keeping the same id (WS-149)", async () => {
+    const { user } = await openComplete();
+    on(`POST ${completePath}`, json({ ...completed, name: "Release sprint", version: 5 }));
+    await changeOpen([
+      { ...s4, name: "Release sprint", endDate: "2026-12-16", version: 4 },
+      s5,
+      s6,
+    ]);
+    const dialog = await screen.findByRole("dialog", { name: "Complete Release sprint?" });
+    await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+    expect(calls("POST").map(([url]) => url)).toEqual([completePath]);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ moveUnfinishedTo: s5.id, version: 4 });
+  });
+
+  it("can only send the original sprint while the replacement read is in flight (WS-149)", async () => {
+    const { user, dialog } = await openComplete();
+    const release = hold(OPEN_SPRINTS);
+    on(`POST ${completePath}`, problem(409, "sprint_not_active"));
+    on(TASKS, page([]));
+    await changeOpen([s5, started], started.id, 2);
+
+    await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+    expect(calls("POST").map(([url]) => url)).toEqual([completePath]);
+    await act(() => release(page([s5, started])));
+    expect(await screen.findByText("Active sprint: Sprint 6", { exact: true })).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each([true, false])(
+    "announces its own completion once (event first: %s)",
+    async (eventFirst) => {
+      const { user, dialog } = await openComplete();
+      const answer = hold(`POST ${completePath}`);
+      await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+      expect(calls("POST").map(([url]) => url)).toEqual([completePath]);
+      on(TASKS, page([]));
+      if (eventFirst) {
+        await changeOpen([s5, started], started.id, 2);
+        expect(await screen.findByText("Active sprint: Sprint 6", { exact: true })).toBeVisible();
+        expect(screen.getByRole("dialog", { name: "Complete Sprint 4?" })).toBeVisible();
+        expect(screen.getByLabelText("Board messages")).not.toHaveTextContent("no longer active");
+      }
+      await act(() => answer(json(completed)));
+      if (!eventFirst) await changeOpen([s5, started], started.id, 2);
+      await waitFor(() => expect(messages()).toHaveTextContent("Sprint 4 completed:"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["deleted", "active", "completed"] as const)(
+    "requires a new destination when it is %s (WS-149)",
+    async (state) => {
+      const { user, dialog } = await openComplete();
+      const changed = {
+        ...s5,
+        state: state === "deleted" ? ("planned" as const) : state,
+        version: 2,
+      };
+      await changeOpen(
+        [s4, s6, ...(state === "deleted" ? [] : [changed])],
+        s5.id,
+        state === "deleted" ? null : 2,
+      );
+      const unavailable = await within(dialog).findByRole("option", {
+        name: "Sprint 5 (no longer available)",
+      });
+      expect(unavailable).toBeDisabled();
+      expect(target(dialog)).toHaveValue(s5.id);
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "Sprint 5 can no longer take the work. Choose another place.",
+      );
+      const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
+      expect(submit).toBeDisabled();
+      const form = submit.closest("form");
+      if (form === null) throw new Error("Missing sprint completion form");
+      fireEvent.submit(form);
+      expect(calls("POST")).toHaveLength(0);
+      on(`POST ${completePath}`, json(completed));
+      await user.selectOptions(target(dialog), s6.id);
+      await user.click(submit);
+      expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ moveUnfinishedTo: s6.id, version: 3 });
+    },
+  );
+
+  it("waits for the full board reload to settle before sending counts (WS-149)", async () => {
+    const { user, dialog } = await openComplete();
+    const release = hold(TASKS);
+    const reads = calls("GET").filter(([url]) => url === TASKS.slice(4)).length;
+    await act(async () => FakeSource.latest().open());
+    await waitFor(() =>
+      expect(calls("GET").filter(([url]) => url === TASKS.slice(4))).toHaveLength(reads + 1),
+    );
+    const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
+    expect(submit).toBeDisabled();
+    await user.click(submit);
+    expect(calls("POST")).toHaveLength(0);
+    await act(() => release(page([t1])));
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(dialog).toHaveTextContent("1 unfinished task leaves the board.");
+  });
+
+  it("closes New sprint along with the completion and restores focus (WS-149)", async () => {
+    const { user, dialog } = await openComplete();
+    on(ALL_SPRINTS, page([s4, s5, s6]));
+    await user.selectOptions(target(dialog), "New sprint…");
+    const create = await screen.findByRole("dialog", { name: "Create a sprint" });
+    await user.type(within(create).getByLabelText("Name"), " draft");
+    await changeOpen([s5, s6]);
+    expect(await screen.findByText("No sprint is active.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(messages()).toHaveTextContent("Sprint 4 is no longer active.");
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Project board" })).toHaveFocus(),
+    );
+  });
+
+  it.each(["archive", "permission"])(
+    "closes and announces when access changes: %s (WS-149)",
+    async (reason) => {
+      const { user, dialog } = await openComplete();
+      const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
+      if (reason === "permission") {
+        user.losePermission();
+      } else {
+        on(PROJECT, json({ ...sprints, version: 9, archivedAt: "2026-12-05T12:00:00.000Z" }));
+        await act(async () =>
+          FakeSource.latest().send("project.changed", {
+            ...sprintChanged(opa.id, 9),
+            type: "project.changed",
+            entity: "project",
+          }),
+        );
+      }
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      fireEvent.click(submit);
+      expect(calls("POST")).toHaveLength(0);
+      expect(messages()).toHaveTextContent(
+        reason === "archive" ? "The project is archived." : "You can no longer manage sprints.",
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("region", { name: "Project board" })).toHaveFocus(),
+      );
+    },
+  );
 
   it("counts the done tasks, the unfinished ones and the sub-tasks kept with a done parent", async () => {
     const { dialog } = await openComplete();

@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { ApiFailure } from "@/lib/api-client";
 
-import { sprintRuleSentence } from "./messages";
+import { sprintManagementUnavailable, sprintRuleSentence } from "./messages";
+
+describe("sprint confirmation availability (WS-149)", () => {
+  it("distinguishes archiving from losing permission", () => {
+    expect(sprintManagementUnavailable(true)).toBe("The project is archived.");
+    expect(sprintManagementUnavailable(false)).toBe("You can no longer manage sprints.");
+  });
+});
 
 describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => {
   it("explains each of the four codes in words", () => {
