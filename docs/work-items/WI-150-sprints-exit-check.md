@@ -1,6 +1,6 @@
 # WI-150 — WT-10 end-to-end flow, agents guide and exit check
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-02, with WS-150)
 - Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md) (item G)
 - Depends on: WI-139 to WI-144 (items A to F), WI-145, WI-147, WI-148 and WI-149
 - Work-spec: [WS-150](../work-specs/WS-150-sprints-exit-check.md)

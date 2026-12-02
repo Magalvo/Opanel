@@ -1,6 +1,6 @@
 # WS-150 — WT-10 end-to-end flow, agents guide and exit check
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-02, both recommendations accepted)
 - Work-item: [WI-150](../work-items/WI-150-sprints-exit-check.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md) section 3,
   [0003](../canonical/0003-task-management.md) sections 4, 6 and 13,
@@ -63,12 +63,12 @@ Add one scenario using the existing Playwright sign-in, API and agent fixtures.
 
 ## Files
 
-| Path                                              | Change                                                      |
-| ------------------------------------------------- | ----------------------------------------------------------- |
-| `tests/e2e/sprints-flow.spec.ts`                  | Add the browser and token flow                              |
-| `docs/agents.md`, `scripts/agents-guide.test.ts`  | Document and check the sprint contract                      |
-| Canonical docs 0002, 0003 and 0005, and WT-10     | Apply or verify the proposals and record the exit evidence  |
-| MCP descriptions and colocated tests, if approved | Align the two tool descriptions with task and bug placement |
+| Path                                             | Change                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| `tests/e2e/sprints-flow.spec.ts`                 | Add the browser and token flow                              |
+| `docs/agents.md`, `scripts/agents-guide.test.ts` | Document and check the sprint contract                      |
+| Canonical docs 0002, 0003 and 0005, and WT-10    | Apply or verify the proposals and record the exit evidence  |
+| MCP descriptions and colocated tests             | Align the two tool descriptions with task and bug placement |
 
 ## Data model changes
 
@@ -80,19 +80,26 @@ No contract change. The tests use existing versioned REST endpoints and permissi
 
 ## Test plan (written first, in this order)
 
-| #   | Level             | Test                                                                                                             | Covers                                         |
-| --- | ----------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 1   | Unit              | Guide check rejects missing sprint guidance and an incorrect endpoint, scope, state or placement claim           | Guide and P1 to P4                             |
-| 2   | E2E               | Worker assigns sprint and points, the open board and history follow, and both permission boundaries return `403` | Sprint placement, points, live sync and access |
-| 3   | E2E               | The triage requests create bugs in the correct ranked location in each project                                   | Bug placement                                  |
-| 4   | Unit, if approved | Tool descriptions name the sprint-project placement rules for tasks and bugs                                     | MCP text                                       |
-| 5   | Gate              | Three quality commands and both generators, with no generated diff                                               | WT-10 exit                                     |
+| #   | Level | Test                                                                                                             | Covers                                         |
+| --- | ----- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | Unit  | Guide check rejects missing sprint guidance and an incorrect endpoint, scope, state or placement claim           | Guide and P1 to P4                             |
+| 2   | E2E   | Worker assigns sprint and points, the open board and history follow, and both permission boundaries return `403` | Sprint placement, points, live sync and access |
+| 3   | E2E   | The triage requests create bugs in the correct ranked location in each project                                   | Bug placement                                  |
+| 4   | Unit  | Tool descriptions name the sprint-project placement rules for tasks and bugs                                     | MCP text                                       |
+| 5   | Gate  | Three quality commands and both generators, with no generated diff                                               | WT-10 exit                                     |
 
-## Risks and open questions
+## Risks and owner decisions
 
-1. **MCP wording.** The bug-report tool promises the first column even in a sprint project,
-   and the create-task tool also describes the default first column. Both conflict with
-   sprint placement. Recommend correcting both descriptions and testing the wording in
-   this item, alongside the guide. The tool inputs and behaviour stay as shipped.
-2. **Scope of the exit check.** Recommend opening a follow-up for any new application logic
-   gap. Keep the audit work already deferred after G in its own work-items.
+1. **MCP wording.** The owner approved correcting both tool descriptions and testing their
+   wording alongside the guide, instead of leaving them for a follow-up. The changes cover
+   `opanel_create_task` and `opanel_submit_bug_report`. Tool inputs and behaviour stay as
+   shipped.
+2. **Scope of the exit check.** The owner approved opening follow-ups for newly found gaps
+   that need application logic changes, instead of expanding this item. Audit work already
+   deferred after G stays in its own work-items.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
