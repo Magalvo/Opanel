@@ -15,14 +15,13 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-149 (a confirmation does what it said), approved on 2026-12-01 on branch
-  `claude/wi-149-sprint-confirmations`, then WT-10 item G, the last one, then WT-14 (app
-  tour, approved on 2026-12-01). WI-148 (the open sprints follow every change) is done. The
-  rest of the audits of 2026-11-28 and 2026-11-30 waits under
-  [Follow-ups](#follow-ups), after item G. From the audit of 2026-11-28, WI-145 (task
-  families stay in one sprint), WI-146 (safe upgrades) and WI-147 (a restored sub-task
-  follows the sub-task rules) are done. Items A to F of WT-10 (WI-139 to WI-144) are done. WT-09 (sub-tasks and links) is
-  done (WI-133 to WI-138).
+- **Next:** WI-150 (item G, the WT-10 exit check). Its work-spec awaits owner approval on
+  `codex/wi-150-sprints-exit-check`. WT-14 (app tour, approved on 2026-12-01) follows WT-10.
+  The remaining audits of 2026-11-28 and 2026-11-30 wait under [Follow-ups](#follow-ups)
+  after item G. WT-14 also follows the audit work that changes the screens shown in the tour.
+- **Done:** WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
+  WI-146 (safe upgrades), WI-145 (sprint families), items A to F of WT-10 (WI-139 to WI-144),
+  and WT-09 (sub-tasks and links, WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
 - **Done, from the project audit of 2026-11-23:** WI-112 (production refuses the example

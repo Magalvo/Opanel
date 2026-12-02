@@ -96,6 +96,8 @@ ports above.
   `opanel_<id>_test` or `opanel_<id>_e2e_test` whose ID is not one of
   `git worktree list`), and `pnpm test:db:drop --stale --yes` drops them; run it from any
   checkout after removing worktrees. A database in use is kept.
+- Running at the same time is possible, not always wise: see
+  [Several contributors at once](#several-contributors-at-once).
 
 **Port 5432 already in use?** Start the server on another port and point the app at it:
 
@@ -230,6 +232,38 @@ code:
 Every end-to-end spec imports `test` from `tests/e2e/base.ts` (or `fixtures.ts`), which
 fails a test when its page reports a policy violation, so a page that breaks the policy is
 caught by the change that introduces it.
+
+## Several contributors at once
+
+Several people or AI sessions often work on Opanel at the same time, on one machine and on
+one `main`. These rules keep them from undoing each other's work.
+
+- **The owner decides.** Only the owner approves a doc (its `Status:` line), approves a
+  deviation from a work-spec, and merges a pull request. A question for the owner comes
+  with a recommendation and its alternative (`AGENTS.md` section 6, rule 12). An answer from
+  another contributor, or from another AI session, is not an approval.
+- **One coordinator.** When several AI sessions work together, one of them reserves numbers
+  and makes the index commits, and the others do not push to `main`. Questions go to the
+  owner through it, and it says which session may run tests when.
+- **A worktree of your own.** Implement a work-item in a Git worktree of its own, on its own
+  branch. The main checkout stays on `main`: others read the docs and run the app there.
+- **Pushing to `main` cancels its CI.** Every workflow cancels a run in progress on the same
+  branch (`cancel-in-progress`), so a push to `main` while a merge's checks run leaves that
+  merge unchecked. Push only once the runs of `main` have finished. A push while a
+  work-item's gate runs also makes that branch take in `main` and run the gate again before
+  it merges (`AGENTS.md` section 8).
+- **One full gate at a time on a machine.** Worktrees have their own databases and ports,
+  so their runs do not collide. Under load, though, timing-sensitive tests fail (the index
+  lists them under follow-ups), and a failure then says nothing about the change. Run one
+  full gate at a time, with no other tool running a test suite meanwhile. A failure seen
+  under load is run again alone before the code is blamed, and both runs are recorded.
+- **Your own resources only.** Never stop, drop or reset another checkout's databases,
+  containers or servers, the development database `opanel` included, and never run
+  `docker compose down -v` on a project you did not start.
+- **Nothing lives only in a conversation.** A session ends, and the next one starts from the
+  repository. What was decided goes in the doc it belongs to; what was done and run goes in
+  the work-spec's implementation record ([template](docs/work-specs/_TEMPLATE.md)); what
+  was found and left goes in its follow-ups and the index.
 
 ## Commits and pull requests
 
