@@ -238,7 +238,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
       expect(messages()).toHaveTextContent("Sprint 4 is no longer active.");
       expect(next).toBeVisible();
       await waitFor(() =>
-        expect(screen.getByRole("region", { name: "Project board" })).toHaveFocus(),
+        expect(screen.getByRole("group", { name: "Project board" })).toHaveFocus(),
       );
     },
   );
@@ -357,7 +357,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(messages()).toHaveTextContent("Sprint 4 is no longer active.");
     await waitFor(() =>
-      expect(screen.getByRole("region", { name: "Project board" })).toHaveFocus(),
+      expect(screen.getByRole("group", { name: "Project board" })).toHaveFocus(),
     );
   });
 
@@ -386,7 +386,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
         reason === "archive" ? "The project is archived." : "You can no longer manage sprints.",
       );
       await waitFor(() =>
-        expect(screen.getByRole("region", { name: "Project board" })).toHaveFocus(),
+        expect(screen.getByRole("group", { name: "Project board" })).toHaveFocus(),
       );
     },
   );

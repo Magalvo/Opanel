@@ -378,7 +378,7 @@ export function Board({
   return (
     <div
       ref={boardRegion}
-      role="region"
+      role="group"
       aria-label="Project board"
       tabIndex={-1}
       className="grid min-w-0 gap-3"
