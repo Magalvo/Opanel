@@ -1,0 +1,98 @@
+# WS-150 — WT-10 end-to-end flow, agents guide and exit check
+
+- Status: Proposed
+- Work-item: [WI-150](../work-items/WI-150-sprints-exit-check.md)
+- Canonical docs: [0002](../canonical/0002-realtime-sync.md) section 3,
+  [0003](../canonical/0003-task-management.md) sections 4, 6 and 13,
+  [0005](../canonical/0005-mcp-server.md) section 4
+- Work-track: [WT-10](../work-tracks/WT-10-sprints-and-story-points.md), proposals P1 to P4
+  and exit criteria
+
+## Approach
+
+### 1. Check what already shipped
+
+| WT-10 criterion                                                                       | Existing evidence                                                                                                                       |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Story points, edits, history, ranges and epic totals                                  | `task-story-points.integration.test.ts`, `story-points.spec.ts`, OpenAPI document tests                                                 |
+| Enable sprints, start Sprint 1, manage and complete sprints, preserve frozen progress | `sprints.integration.test.ts`, `sprint-start-complete.integration.test.ts`, the sprint route tests and `sprints-ui.spec.ts`             |
+| Active board, moves, history and sub-task placement                                   | `task-sprints.integration.test.ts`, `sprint-families.integration.test.ts`, `sprint-fields.spec.ts`, existing board and backlog specs    |
+| Agent bug placement and sprint access                                                 | `bug-reports.integration.test.ts`, the sprint route tests and the MCP sprint-tool tests. The HTTP flow in section 2 joins the coverage. |
+| Viewer permissions and live updates                                                   | `viewer-writes.integration.test.ts`, the sprint route tests, `sprints-ui.spec.ts` and the WS-148 component tests                        |
+| Guide, generated contracts, canonical proposals and gate                              | Sections 3 and 4                                                                                                                        |
+
+Check each clause against the named tests before ticking it in WT-10. Add missing assertions
+through the public entry point and demonstrate that each assertion catches the wrong
+behaviour. Raise a gap needing an application change with the owner before changing it.
+
+### 2. Browser and API flow
+
+Add one scenario using the existing Playwright sign-in, API and agent fixtures.
+
+1. An Admin creates two projects. A Manager enables sprints, creates a planned sprint and
+   starts it in the first project, leaving a second sprint planned. Keep sprints off in the
+   second project. Seed a task in the first project's backlog for the worker assignment,
+   plus a separate task in each ranked location used for the bug placement assertions.
+2. A Member opens the first project's board. A worker token with `tasks:read` and
+   `tasks:write` changes the backlog task's `sprintId` to the active sprint and sets
+   `storyPoints` to 3.5 in the same versioned task update.
+3. Assert that the project's board list filtered with `sprintId=active` contains that task
+   and its points. The open board receives the card without reload, and the task history
+   shows the worker as actor. With valid inputs and versions, the worker receives `403`
+   when creating a sprint, starting the planned sprint or completing the active sprint.
+   A second worker restricted to the other project receives `403` when listing the first
+   project's sprints.
+4. A QA agent files one valid report in each project. Read the resulting task and the
+   corresponding ranked list. The sprint project's bug is unscheduled at the top of the
+   backlog, and the ordinary project's bug is first in its first column.
+
+### 3. Guide and canonical docs
+
+- Add a Sprints section to `docs/agents.md` with `GET /api/v1/projects/{projectId}/sprints`,
+  `tasks:read`, the states and pagination, `sprintId` placement and filtering, `sprintId=active`,
+  completion's frozen totals, the existing restrictions on sub-tasks and sprint management,
+  and the relevant error codes. Keep the existing story point rules and correct the guide's
+  bug placement for sprint projects.
+- Extend `scripts/agents-guide.test.ts` to require the section and check its endpoint, scope,
+  states, filter, points and placement text against the existing contracts and decisions.
+- Apply P1 and P2 to doc 0003. Verify P3 and P4 in docs 0002 and 0005, where the event row and
+  MCP tool are already present. Preserve the WI-145 and WI-147 family rules. Use the existing
+  OpenAPI document tests for the sprint operations, task fields, permissions and event.
+- Record the actual test links next to the WT-10 exit criteria. Run the full gate and both
+  generators, checking that the generated files have no diff.
+
+## Files
+
+| Path                                              | Change                                                      |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| `tests/e2e/sprints-flow.spec.ts`                  | Add the browser and token flow                              |
+| `docs/agents.md`, `scripts/agents-guide.test.ts`  | Document and check the sprint contract                      |
+| Canonical docs 0002, 0003 and 0005, and WT-10     | Apply or verify the proposals and record the exit evidence  |
+| MCP descriptions and colocated tests, if approved | Align the two tool descriptions with task and bug placement |
+
+## Data model changes
+
+None.
+
+## API contract
+
+No contract change. The tests use existing versioned REST endpoints and permissions.
+
+## Test plan (written first, in this order)
+
+| #   | Level             | Test                                                                                                             | Covers                                         |
+| --- | ----------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | Unit              | Guide check rejects missing sprint guidance and an incorrect endpoint, scope, state or placement claim           | Guide and P1 to P4                             |
+| 2   | E2E               | Worker assigns sprint and points, the open board and history follow, and both permission boundaries return `403` | Sprint placement, points, live sync and access |
+| 3   | E2E               | The triage requests create bugs in the correct ranked location in each project                                   | Bug placement                                  |
+| 4   | Unit, if approved | Tool descriptions name the sprint-project placement rules for tasks and bugs                                     | MCP text                                       |
+| 5   | Gate              | Three quality commands and both generators, with no generated diff                                               | WT-10 exit                                     |
+
+## Risks and open questions
+
+1. **MCP wording.** The bug-report tool promises the first column even in a sprint project,
+   and the create-task tool also describes the default first column. Both conflict with
+   sprint placement. Recommend correcting both descriptions and testing the wording in
+   this item, alongside the guide. The tool inputs and behaviour stay as shipped.
+2. **Scope of the exit check.** Recommend opening a follow-up for any new application logic
+   gap. Keep the audit work already deferred after G in its own work-items.
