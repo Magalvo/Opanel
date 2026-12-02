@@ -1,7 +1,8 @@
 # WT-10 — Sprints and story points
 
-- Status: Approved by the owner on 2026-11-27: decisions 1 to 16, proposals P1 to P4
-  and questions 1 to 10 as recommended.
+- Status: Done (2026-12-02, items A to G: WI-139 to WI-144 and WI-150, with WI-145 and
+  WI-147 to WI-149 from the audits). Approved by the owner on 2026-11-27: decisions 1 to 16,
+  proposals P1 to P4 and questions 1 to 10 as recommended.
 - Canonical docs: [0003](../canonical/0003-task-management.md) (section 3: "put tasks into,
   or take them out of, a sprint or the backlog", "create, start, complete sprints; enable
   sprints on a project", "set … points"; section 4: the `Story points` and `Sprint` fields,
@@ -280,10 +281,13 @@ applies to each.
       describes them; docs 0002, 0003 and 0005 carry the approved proposals.
       [Agent guide check](../../scripts/agents-guide.test.ts) and
       [OpenAPI document tests](../../src/lib/openapi/document.test.ts).
-- [ ] The full quality gate passes on `main`, with `pnpm db:generate` and
+- [x] The full quality gate passes on `main`, with `pnpm db:generate` and
       `pnpm openapi:generate` leaving no diff.
       [WS-150](../work-specs/WS-150-sprints-exit-check.md) records the branch gate and
-      generator results. Confirm the `main` gate after the owner's merge.
+      generator results. On `main`, CI passed on the merge of WI-150, `e3d67da`
+      ([run 46921592334](https://github.com/Magalvo/Opanel/actions/runs/46921592334)),
+      where "Migrations match the schema" runs `pnpm db:generate` and fails on a diff, and
+      `document.test.ts` fails when the committed OpenAPI document is out of date.
 
 ## Risks and open questions
 

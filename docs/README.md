@@ -15,11 +15,13 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-150 (item G, the WT-10 exit check). Its work-spec awaits owner approval on
-  `codex/wi-150-sprints-exit-check`. WT-14 (app tour, approved on 2026-12-01) follows WT-10.
-  The remaining audits of 2026-11-28 and 2026-11-30 wait under [Follow-ups](#follow-ups)
-  after item G. WT-14 also follows the audit work that changes the screens shown in the tour.
-- **Done:** WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
+- **Next, for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
+  2026-11-30, under [Follow-ups](#follow-ups); WT-14 (app tour, approved on 2026-12-01),
+  which follows the audit work that changes the screens shown in the tour; and a first
+  tagged release, which has no work-track yet (no tag, no versioning policy, `package.json`
+  at `0.0.0`).
+- **Done:** WT-10 (sprints and story points, WI-139 to WI-150), with WI-150 (the exit
+  check), WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
   WI-146 (safe upgrades), WI-145 (sprint families), items A to F of WT-10 (WI-139 to WI-144),
   and WT-09 (sub-tasks and links, WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
@@ -569,9 +571,9 @@ G unless marked:
   just added, every event reads all loaded pages, and the comments-only empty state shows
   before older pages are read. A health probe's database query outlives its deadline, so
   probes pile up during a slow database.
-- **The MCP and agents' texts** (for item G, if the owner agrees). `opanel_submit_bug_report`
-  and `docs/agents.md` say a new bug goes to the first column; with sprints it goes to the
-  backlog. `opanel_create_task`'s description needs the same check.
+- **Answered by WI-150 (2026-12-02): the MCP and agents' texts.** `opanel_submit_bug_report`,
+  `opanel_create_task` and `docs/agents.md` say where a new task or bug goes with sprints
+  and without.
 - **Accepted for now:** completed sprints read whole (A4, WS-144 question 3), the backlog's
   menus computed for every row (A5, 7 ms for 1 000 tasks in Node), boards and backlogs read
   whole (A7, WT-03 decision 11), and writes between the stop and the check after `up -d`
