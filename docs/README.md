@@ -15,11 +15,13 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-148 (the open sprints follow every change) and WI-149 (a confirmation does
-  what it said), from the independent audit of 2026-11-30 and its check, then WT-10 item G,
-  the last one, then WT-14 (app tour, approved on 2026-12-01). From the audit of 2026-11-28, WI-145 (task families stay in one sprint),
-  WI-146 (safe upgrades) and WI-147 (a restored sub-task follows the sub-task rules) are
-  done. Items A to F of WT-10 (WI-139 to WI-144) are done. WT-09 (sub-tasks and links) is
+- **Next:** WI-149 (a confirmation does what it said), approved on 2026-12-01 on branch
+  `claude/wi-149-sprint-confirmations`, then WT-10 item G, the last one, then WT-14 (app
+  tour, approved on 2026-12-01). WI-148 (the open sprints follow every change) is done. The
+  rest of the audits of 2026-11-28 and 2026-11-30 waits under
+  [Follow-ups](#follow-ups), after item G. From the audit of 2026-11-28, WI-145 (task
+  families stay in one sprint), WI-146 (safe upgrades) and WI-147 (a restored sub-task
+  follows the sub-task rules) are done. Items A to F of WT-10 (WI-139 to WI-144) are done. WT-09 (sub-tasks and links) is
   done (WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
@@ -520,6 +522,60 @@ py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the s
   `migrate` and a new version that "has started". When `migrate` succeeded and the app then
   does not start, the database is migrated, so going back is the second case, the restore.
   Needs a sentence in the guide and a step in `scripts/rehearse-upgrade.sh`.
+
+- **A board or backlog may keep its events held after a drag it never ends** (found in
+  WI-148, 2026-12-01; WS-148 "Follow-ups"; read, not run). `useBoard` and `useBacklog` keep
+  their own `hold` on when the drag's `DndContext` unmounts during it, for example when
+  someone archives the project. The sprints' hold is released since WI-148.
+
+The rest of the independent audits of 2026-11-28 and 2026-11-30 (reports kept by the
+owner, not in the repo), as checked on 2026-12-01 against `448c2c5`. A2, A3 and N3 were
+answered by WI-148, and N1, N2 and N6 are WI-149. Each needs a work-item, after WT-10 item
+G unless marked:
+
+- **Failures that show nothing, or the wrong thing** (A6, N4, N5, N7, N9). A failed filter
+  read keeps the previous results under the new filter, with no notice and no Retry
+  (reproduced). A keyboard drag interrupted by a failed read or a completion keeps events
+  held until Escape. Typing a sprint's name before its defaults arrive leaves the dates
+  empty, and a failed read proposes "Sprint 1" with no notice. With no active sprint and a
+  failed sprints read, the board shows columns and "Add task" (WS-144 question 1 wants the
+  opposite). WI-148 answered the part of N4 for a later sprints read. Owner decision: a
+  failed filter empties the list with Retry (recommended), or keeps the old one with a
+  notice.
+- **Sprints of thousands of tasks.** A start or a completion that moves about 5 600 tasks
+  exceeds the driver's 65 534 bound parameters in one history insert and rolls back
+  (reproduced). Frozen point totals are `numeric(7,1)` and overflow at 1 000 000 points
+  (reproduced, error 22003). Completion copies family arrays as it appends, under the
+  project lock (read). Owner decision: before item G if sprints of thousands of tasks are
+  expected; widening the column is a migration.
+- **Operations** (D1, D2, D4, N10). Development and production Compose both default to
+  project `opanel` and volume `db-data`, so one Docker host can attach either to the
+  other's data; owner decision: the new default name, and how existing installs keep their
+  volume. The smoke and rehearsal scripts share project names, ports and the
+  `opanel-app:local` tag, so two runs at once collide. `pg_isready` checks the socket, which
+  PostgreSQL's first-volume initialisation server also answers, before `migrate` connects
+  over TCP. "Updating PostgreSQL" in `docs/operations.md` backs up while the app runs and,
+  on failure, restores that backup, losing the writes accepted meanwhile.
+- **CI** (D5 to D9). `main` is not protected, so a green gate is advisory; owner decision.
+  CI accepts an edit to an applied migration's SQL when the journal and snapshot do not
+  change. A flaky pass uploads no report. The PostHog add-on job installs a browser it does
+  not use. The image workflow's paths omit `postcss.config.mjs`, and the audit workflow's omit itself, its script and the MCP manifest.
+- **Small, read-only screens** (A1, N8, A10, and the 2026-11-28 audit's viewer name). The
+  completed-sprints panel reopens after being closed when a late answer arrives, and does
+  not follow a new completion. An open task's sprint options have no guard against an older
+  answer and are not read again on reconnect. A Viewer's open task keeps the old sprint name
+  after a rename.
+- **Activity and health.** An older activity read can replace a newer one or a comment
+  just added, every event reads all loaded pages, and the comments-only empty state shows
+  before older pages are read. A health probe's database query outlives its deadline, so
+  probes pile up during a slow database.
+- **The MCP and agents' texts** (for item G, if the owner agrees). `opanel_submit_bug_report`
+  and `docs/agents.md` say a new bug goes to the first column; with sprints it goes to the
+  backlog. `opanel_create_task`'s description needs the same check.
+- **Accepted for now:** completed sprints read whole (A4, WS-144 question 3), the backlog's
+  menus computed for every row (A5, 7 ms for 1 000 tasks in Node), boards and backlogs read
+  whole (A7, WT-03 decision 11), and writes between the stop and the check after `up -d`
+  (A8, WS-146 section 4). The ESLint part of A9 is B12; its Prettier part was wrong.
 
 From the review of the board UI of 2026-11-23 (WI-111, WS-111 section 4), none urgent:
 
