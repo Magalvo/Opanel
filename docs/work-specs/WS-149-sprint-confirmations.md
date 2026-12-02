@@ -1,6 +1,7 @@
 # WS-149 — A sprint confirmation does what it said
 
-- Status: Approved (approved by the owner on 2026-12-01, questions 1 to 3 as recommended)
+- Status: Done (approved by the owner on 2026-12-01, questions 1 to 3 as recommended, and
+  done on 2026-12-02)
 - Work-item: [WI-149](../work-items/WI-149-sprint-confirmations.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) sections 3 and 6;
   [0004](../canonical/0004-api-conventions.md) (versions and conflicts);
@@ -146,6 +147,22 @@ Risks:
   cases passed on the first run. The new message unit test also failed before implementation.
 - Green: 179 tests passed across the affected component and unit suites. After refactor and
   additional coverage of an in-flight read and settings write, 181 passed.
+- Playwright found that the fallback focus target shared the board's region name. Using a
+  named group keeps the focus target and the original scrollable region. The phone-width
+  board test and all four sprint UI tests passed after the fix.
+- `pnpm check` passed in a clean worktree at `ebc2df2`. The usual checkout contains an
+  untracked audit report that Prettier flags.
+- On local PostgreSQL at port 55432, `pnpm test:e2e --workers=2 --retries=1` covered all
+  151 tests. The known priority-sort race in `search-flow.spec.ts` passed on retry.
+- The first parallel Vitest run was stopped after PostgreSQL reported deadlocks. The next
+  run in series passed 3 262 tests and failed 15 in `sprint-families.integration.test.ts`
+  with timeouts and database cleanup errors. The same 56 cases then passed in isolation
+  with their existing timeouts, using a fresh test database.
+- The final `pnpm test --maxWorkers=2` at `ebc2df2` ran without the other suites in parallel
+  and passed all 261 files and 3 277 tests on Node 22.17.0 and pnpm 10.28.0.
+- The [CI quality gate](https://github.com/Magalvo/Opanel/actions/runs/46881574186)
+  and the [production image checks](https://github.com/Magalvo/Opanel/actions/runs/46881574509)
+  passed at `ebc2df2`.
 
 ## Deviations
 
