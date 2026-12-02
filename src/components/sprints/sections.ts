@@ -40,18 +40,42 @@ export function activeSprintOf(sprints: readonly Sprint[]): Sprint | null {
   return sprints.find((item) => item.state === "active") ?? null;
 }
 
-/** The section a backlog task is in: its planned sprint's, else the unscheduled one. */
-export function sectionOf(task: TaskSummary, planned: readonly Sprint[]): string {
-  const id = task.sprint?.id;
-  return id !== undefined && planned.some((item) => item.id === id) ? id : UNSCHEDULED;
+/** The section a backlog task is in: its sprint's, known or not, else the unscheduled one. */
+export function sectionOf(task: TaskSummary): string {
+  return task.sprint?.id ?? UNSCHEDULED;
 }
 
-/** The ranking grouped into sections: the planned sprints in order, then the unscheduled. */
+/** Whether tasks may move out of, within and into a section: not one of an unknown sprint. */
+function isKnown(sectionId: string, planned: readonly Sprint[]): boolean {
+  return sectionId === UNSCHEDULED || planned.some((item) => item.id === sectionId);
+}
+
+/**
+ * The sprints of the tasks that are not among the planned ones the page knows (WS-148
+ * section 4), with the name the tasks carry, in the order of their first tasks.
+ */
+export function unknownSprintsOf(
+  tasks: readonly TaskSummary[],
+  planned: readonly Sprint[],
+): { id: string; name: string }[] {
+  const unknown = new Map<string, { id: string; name: string }>();
+  for (const { sprint } of tasks) {
+    if (sprint === null || isKnown(sprint.id, planned) || unknown.has(sprint.id)) continue;
+    unknown.set(sprint.id, { id: sprint.id, name: sprint.name });
+  }
+  return [...unknown.values()];
+}
+
+/**
+ * The ranking grouped into sections: the planned sprints in order, those the page does not
+ * know, then the unscheduled.
+ */
 export function groupSections(tasks: readonly TaskSummary[], planned: readonly Sprint[]): Sections {
   const sections: Record<string, TaskSummary[]> = {};
   for (const item of planned) sections[item.id] = [];
+  for (const item of unknownSprintsOf(tasks, planned)) sections[item.id] = [];
   sections[UNSCHEDULED] = [];
-  for (const task of tasks) sections[sectionOf(task, planned)]?.push(task);
+  for (const task of tasks) sections[sectionOf(task)]?.push(task);
   return sections;
 }
 
@@ -113,7 +137,8 @@ export function positionText(
  * A move of a task to `index` of a section (WS-141 section 5): the ranking as it is once
  * moved, and the one request that makes it, `columnId: null` with the section's sprint
  * (`null` for the unscheduled one) and the task next to it as the anchor. `null` when the
- * task stays where it is or is unknown.
+ * task stays where it is or is unknown, and when its section or the target's is of a sprint
+ * the page does not know (WS-148 section 4).
  */
 export function sectionMove(
   tasks: readonly TaskSummary[],
@@ -123,6 +148,10 @@ export function sectionMove(
   index: number,
 ): { after: TaskSummary[]; request: MoveTaskRequest } | null {
   const before = groupSections(tasks, planned);
+  const from = placeOf(before, taskId);
+  if (from === null || !isKnown(from.columnId, planned) || !isKnown(sectionId, planned)) {
+    return null;
+  }
   const moved = dropInSection(before, planned, taskId, sectionId, index);
   const anchors = moveRequest(before, moved, taskId);
   const task = moved[sectionId]?.find((item) => item.id === taskId);
@@ -166,7 +195,7 @@ export interface RowMove {
 /**
  * A row's "Move to" menu (section 5): the top and bottom of its section, then each other
  * planned sprint's end, the end of the backlog, and the active sprint while one is active.
- * A sub-task only moves within its section.
+ * A sub-task only moves within its section, and a task of an unknown sprint nowhere.
  */
 export function rowMoves(
   sections: Sections,
@@ -177,6 +206,7 @@ export function rowMoves(
   const from = placeOf(sections, taskId);
   if (from === null) return [];
   const { columnId: sectionId, index } = from;
+  if (!isKnown(sectionId, planned)) return [];
   const last = (sections[sectionId]?.length ?? 1) - 1;
   const within: RowMove[] = [
     { label: "Move to top", sectionId, index: 0, disabled: index === 0 },
@@ -185,7 +215,7 @@ export function rowMoves(
   const task = sections[sectionId]?.[index];
   if (task?.parent !== null) return within;
   const others: RowMove[] = Object.keys(sections)
-    .filter((id) => id !== sectionId)
+    .filter((id) => id !== sectionId && isKnown(id, planned))
     .map((id) => ({
       label: sectionName(id, planned),
       sectionId: id,

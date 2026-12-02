@@ -130,7 +130,8 @@ describe("ProjectEventsProvider (WS-049 section 2)", () => {
 
     send("project.changed", opa.version);
 
-    expect(calls("GET")).toEqual([]);
+    // Only the first open's read.
+    expect(calls("GET")).toHaveLength(1);
     expect(setProject).not.toHaveBeenCalled();
   });
 
@@ -142,7 +143,7 @@ describe("ProjectEventsProvider (WS-049 section 2)", () => {
     act(() => {
       FakeSource.latest().open();
     });
-    expect(calls("GET")).toEqual([]);
+    expect(calls("GET")).toHaveLength(1);
 
     act(() => {
       FakeSource.latest().drop();
@@ -152,5 +153,27 @@ describe("ProjectEventsProvider (WS-049 section 2)", () => {
     await waitFor(() => {
       expect(setProject).toHaveBeenCalledWith(renamed);
     });
+  });
+
+  it.each([
+    ["turned on", true],
+    ["turned off", false],
+  ])("follows sprints %s before the first open (WS-148 test 12)", async (_, to) => {
+    const changed = { ...opa, sprintsEnabled: to, version: 2 };
+    on(PROJECT, json(changed));
+    const setProject = vi.fn<(project: Project) => void>();
+    renderHook(() => useProjectEventListener({}), {
+      wrapper: wrapperFor(setProject, { ...opa, sprintsEnabled: !to }),
+    });
+    expect(calls("GET")).toEqual([]);
+
+    act(() => {
+      FakeSource.latest().open();
+    });
+
+    await waitFor(() => {
+      expect(setProject).toHaveBeenCalledWith(changed);
+    });
+    expect(calls("GET")).toHaveLength(1);
   });
 });
