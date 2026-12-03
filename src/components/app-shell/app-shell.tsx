@@ -14,6 +14,8 @@ interface AppShellProps {
   defaultSidebarOpen: boolean;
   /** The signed-in account, shown in the account menu. */
   account: AccountSummary;
+  /** Opanel's version, shown in the account menu (WS-153). */
+  version: string;
   /** Whether to show the People page in the navigation (`accounts:manage`). */
   canManageAccounts: boolean;
   /** Whether to show the Agents page in the navigation (`agents:manage`, WS-077). */
@@ -25,6 +27,7 @@ export function AppShell({
   children,
   defaultSidebarOpen,
   account,
+  version,
   canManageAccounts,
   canManageAgents,
 }: Readonly<AppShellProps>) {
@@ -37,7 +40,7 @@ export function AppShell({
             <SidebarTrigger />
             <div className="flex items-center gap-1">
               <ThemeToggle />
-              <AccountMenu account={account} />
+              <AccountMenu account={account} version={version} />
             </div>
           </header>
           <main className="min-w-0 flex-1 p-6">{children}</main>

@@ -19,8 +19,14 @@ function roleLabel(role: string): string {
   return `${role.charAt(0).toUpperCase()}${role.slice(1)}`;
 }
 
-/** Who is signed in, their profile, and how to sign out. Lives in the app shell's top bar. */
-export function AccountMenu({ account }: Readonly<{ account: AccountSummary }>) {
+/**
+ * Who is signed in, their profile, and how to sign out, with the version of Opanel that
+ * runs (WS-153). Lives in the app shell's top bar.
+ */
+export function AccountMenu({
+  account,
+  version,
+}: Readonly<{ account: AccountSummary; version: string }>) {
   const router = useRouter();
 
   // A page render cannot set cookies, so Better Auth's cookie refresh is lost when only
@@ -65,6 +71,10 @@ export function AccountMenu({ account }: Readonly<{ account: AccountSummary }>) 
         >
           Sign out
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          Opanel {version}
+        </DropdownMenuLabel>
       </DropdownMenuContent>
     </DropdownMenu>
   );

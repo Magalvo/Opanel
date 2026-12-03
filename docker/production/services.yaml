@@ -15,7 +15,11 @@ x-logging: &logging
     max-file: "5"
 
 x-app: &app
-  build: .
+  build:
+    context: .
+    # The image's version label (WS-153): set OPANEL_VERSION to package.json's version.
+    args:
+      OPANEL_VERSION: ${OPANEL_VERSION:-}
   image: opanel-app:local
   logging: *logging
 

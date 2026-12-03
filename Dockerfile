@@ -31,6 +31,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
 FROM base AS runtime
+# The version of package.json (WS-153, doc 0007 section 3). The image workflow and the
+# release workflow pass it; a build without it gets an empty label.
+ARG OPANEL_VERSION
+LABEL org.opencontainers.image.version=${OPANEL_VERSION}
 ENV NODE_ENV=production
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json /app/next.config.ts ./
