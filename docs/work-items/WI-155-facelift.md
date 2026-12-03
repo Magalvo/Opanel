@@ -1,7 +1,7 @@
 # WI-155 — A calmer, more colourful facelift
 
-- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
-  its open questions)
+- Status: Done (approved by the owner on 2026-12-03, with the recommended answers to its
+  open questions; done on 2026-12-03)
 - Work-track: none: a visual refresh asked for by the owner on 2026-12-03
 - Depends on: none
 - Work-spec: [WS-155](../work-specs/WS-155-facelift.md)
@@ -31,22 +31,22 @@ label colours (WS-108 already has its palette), a dark-mode default.
 
 ## Acceptance criteria
 
-- [ ] No neutral token in `globals.css` (`background`, `foreground`, `card`, `muted`,
+- [x] No neutral token in `globals.css` (`background`, `foreground`, `card`, `muted`,
       `border`, `sidebar` and their pairs) has chroma 0 except pure white; each tinted one
       keeps its WS-008 lightness within 0.01.
-- [ ] `success`, `warning` and `info`, each with `-strong`, exist in light and dark mode
+- [x] `success`, `warning` and `info`, each with `-strong`, exist in light and dark mode
       and are mapped in `@theme inline`; a `-strong` text on its token at 10 % reads at
       4.5:1 or more (unit test, both themes).
-- [ ] A board column shows its category accent and dot; the dot is `aria-hidden`.
-- [ ] A card's type icon and a High priority icon use the colours above; their accessible
+- [x] A board column shows its category accent and dot; the dot is `aria-hidden`.
+- [x] A card's type icon and a High priority icon use the colours above; their accessible
       names are unchanged.
-- [ ] The current page's sidebar link has `aria-current="page"` and the active style; no
+- [x] The current page's sidebar link has `aria-current="page"` and the active style; no
       other link has either.
-- [ ] No component outside `src/components/ui/` and `label-chip.tsx` uses a raw Tailwind
+- [x] No component outside `src/components/ui/` and `label-chip.tsx` uses a raw Tailwind
       palette colour (`red-600`, `blue-100`, …): a unit test scans `src/`.
-- [ ] axe (WCAG 2.2 AA) reports no violation, in both themes, on the board with one
+- [x] axe (WCAG 2.2 AA) reports no violation, in both themes, on the board with one
       column of each category and cards of each type and priority, and on the sidebar.
-- [ ] Every existing accessibility check still passes in both themes.
+- [x] Every existing accessibility check still passes in both themes.
 
 ## Notes
 

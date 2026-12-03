@@ -1,7 +1,7 @@
 # WS-155 — A calmer, more colourful facelift
 
-- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
-  its open questions)
+- Status: Done (approved by the owner on 2026-12-03, with the recommended answers to its
+  open questions; done on 2026-12-03)
 - Work-item: [WI-155](../work-items/WI-155-facelift.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) (column
   categories, priority, task types)
@@ -52,7 +52,7 @@ and get 4.5:1. The values above are the starting point; the unit test decides.
 | `task-card.tsx`    | Type icon: `text-info-strong` (Task), `text-destructive-strong` (Bug), `text-success-strong` (Story). Badge text stays muted.                                                                         |
 | `task-meta.tsx`    | `high` priority: `text-warning-strong` instead of `text-foreground`.                                                                                                                                  |
 | `app-sidebar.tsx`  | `isActive` on `SidebarMenuButton` (it sets `data-active` and its style) from `usePathname()`: active when the path is the link or below it; `aria-current="page"` on the `Link`.                      |
-| `globals.css`      | Sidebar active style: `sidebar-accent` takes a primary tint (`oklch(0.955 0.02 262)` light, `oklch(0.28 0.04 262)` dark) so the current page reads as the brand colour, quietly.                      |
+| `globals.css`      | Sidebar active style: `sidebar-accent` takes a primary tint (`oklch(0.955 0.02 262)` light, `oklch(0.275 0.04 262)` dark) so the current page reads as the brand colour, quietly.                     |
 
 ## Files
 
@@ -115,6 +115,41 @@ linear sRGB → WCAG luminance), about 30 lines, no dependency.
 
 ## Deviations
 
+1. **Dark `sidebar-accent` is `oklch(0.275 0.04 262)`, not `0.28`.** The text above asked
+   for 0.28, which is 0.011 from the WS-008 lightness (0.269) and so broke this spec's own
+   rule of 0.01 (test 1). 0.275 keeps the rule; the look does not change. The text above is
+   corrected.
+2. **The sidebar became a client component** (`"use client"` in `app-sidebar.tsx`), since
+   `usePathname()` needs one. Its links are now one `NavLink` each; the links, their order
+   and who sees them are unchanged (the existing `app-shell.test.tsx` tests pass as they
+   were).
+
 ## Implementation record
+
+- **Reproduced first:** the neutrals were pure greys (`oklch(L 0 0)`), there were no
+  `success`, `warning` or `info` tokens, columns had no accent, type icons and High
+  priority had no colour, and no sidebar link was ever marked current.
+- **Red:** `f72e22b`, 47 failing tests: 32 neutral-token, 7 status-token, 4 card, 2
+  sidebar and 1 column test, and the raw palette scan, which failed only by its 5 s time
+  limit under the full run. That scan passes on the old code: it guards a rule the code
+  already kept (only `label-chip.tsx` and `components/ui/` use raw palette colours), so it
+  is kept as a guardrail, with a 30 s limit. "No link current outside the navigation"
+  passed on the old code too, as expected.
+- **Green:** `769e38d`.
+- **Existing tests changed:** none. `app-shell.test.tsx` gained a `usePathname` in its
+  `next/navigation` mock.
+- **Quality gate:** `pnpm check` on `769e38d`: first run failed (a `string` href against
+  typed routes; a `type` instead of an `interface` in the test; Prettier on this spec), all
+  three fixed before the commit, then typecheck, lint and format pass. `pnpm test` (unit
+  and ui) on the green code: 2048 passed, 1 failed, `scripts/docs-index.test.ts`, by its
+  10 s limit under load; it passes alone and is not touched here.
+  `tests/e2e/accessibility.spec.ts` with 4 workers: 14 failed by timeouts, a different set
+  on each run, with the pages rendered; with `--workers=2`: 41 passed (4.5 min), the two
+  WS-155 checks included. Full gate on `769e38d`: `pnpm test` 3451 passed, 1 failed
+  (`scripts/docs-index.test.ts`, 5 s timeout under load, as above); `pnpm test:e2e
+--workers=2` 159 passed (6.9 min).
+- **Screenshots:** the board in both themes, before (`origin/main`'s styling files) and
+  after, taken by a temporary Playwright script against the end-to-end database, not
+  committed.
 
 ## Follow-ups
