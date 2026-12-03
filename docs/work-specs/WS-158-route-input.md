@@ -197,3 +197,8 @@ by the derived one.
   `POST /api/v1/agents`, `POST /api/v1/me/password`) do not say that a query parameter is
   refused. Their descriptions could add it, or the generator could append the sentence to
   a listed `400` as it appends the token's to a listed `429`. Found by the code review.
+- Retro: `/code-review main` resolved to the local `main`, three commits behind
+  `origin/main`, so the diff held WI-155 to WI-157 too; caught by hand. The `code-review`
+  skill's step 1 could fetch and use `origin/<ref>` when the remote is ahead.
+- Retro: `pnpm test:e2e` ran while the two review agents ran, and `live-board.spec.ts`
+  failed from load once. The build flow could run e2e only after review agents finish.
