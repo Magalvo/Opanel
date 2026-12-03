@@ -1,6 +1,7 @@
 # WS-155 — A calmer, more colourful facelift
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
+  its open questions)
 - Work-item: [WI-155](../work-items/WI-155-facelift.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) (column
   categories, priority, task types)

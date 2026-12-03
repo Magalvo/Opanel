@@ -1,6 +1,7 @@
 # WI-155 — A calmer, more colourful facelift
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
+  its open questions)
 - Work-track: none: a visual refresh asked for by the owner on 2026-12-03
 - Depends on: none
 - Work-spec: [WS-155](../work-specs/WS-155-facelift.md)
