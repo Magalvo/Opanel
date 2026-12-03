@@ -15,7 +15,9 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
+- **Next:** WT-17 (one contract client for the web UI and the MCP server, approved on
+  2026-12-03): WI-159 first, then WI-160 and WI-161 in parallel.
+- **Also next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
   release tags) and C (one version), which depend on nothing; then D and E. Item A is
   WI-152, done.
 - **Also for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
