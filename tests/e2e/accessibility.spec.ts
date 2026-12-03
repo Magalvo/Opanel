@@ -659,7 +659,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       // A task's details.
       await page.goto(`/projects/${key}/tasks/${key}-1`);
-      await expect(page.getByRole("region", { name: "Activity" })).toBeVisible();
+      // The first load of a task can be slow while the other workers start too.
+      await expect(page.getByRole("heading", { level: 2, name: "A task with help" })).toBeVisible({
+        timeout: 15_000,
+      });
       await checkHelpOpen(
         page,
         page.getByRole("button", { name: "About story points" }),
