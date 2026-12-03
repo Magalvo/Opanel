@@ -1,7 +1,7 @@
 # WS-156 — The task page in two columns
 
-- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
-  its open questions)
+- Status: Done (approved by the owner on 2026-12-03, with the recommended answers to its
+  open questions; done on 2026-12-03)
 - Work-item: [WI-156](../work-items/WI-156-task-page-layout.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md)
 
@@ -116,6 +116,43 @@ None.
 
 ## Deviations
 
+1. **The rest is outside the "Details" region, through a subgrid.** The text above put
+   sub-tasks, links, bug reports and activity in the same grid as the details. Inside the
+   region, existing tests that look within "Details" found a second "Preview" button (the
+   comment editor's) and a second "Severity" (the bug section's). `DetailsSection` now
+   renders an outer grid: the "Details" section spans both columns and both rows as a
+   CSS subgrid (content, then the "Properties" aside), and the rest follows it, placed in
+   the first column's second row. The DOM order is unchanged: content, properties, rest.
+   The layout is still chosen by `DetailsSection`, from a `rest` prop, not a `layout`
+   render prop.
+2. **The panel scrolls with the page; only Save is pinned.** A panel pinned to the top
+   (`sticky`) is about 770 px tall with every field, more than a 1280 × 800 screen shows
+   below the header, so its lower fields (story points, labels, person) stayed out of
+   reach until the end of the page. The panel scrolls with the page, and "Save changes" is
+   pinned to the foot of the screen (or of the dialog) while the panel is on it. Further
+   down a long activity, once the panel has scrolled away, Save goes with it. Criterion 4
+   of WI-156 and test 5 say so now: Save is in view at the top of the page and after
+   scrolling to Story points. This changes behaviour against the approved text and is
+   reported to the owner with the pull request.
+3. **Enter submits through a key handler.** The two text fields outside the form keep
+   the `form` attribute, and also call `form.requestSubmit()` on Enter: not every browser
+   and test library finds a submit button outside its form for implicit submission.
+
 ## Implementation record
+
+- **Reproduced first:** the task page was one column; no "Properties" region existed.
+- **Red:** `104b6db`: 4 ui tests (WS-156 tests 1 to 4) and 4 e2e tests (tests 5 and 6, and
+  test 7 in both themes) failed, each for the missing "Properties" region.
+- **Green:** `5ac96f4`.
+- **Existing tests changed:** none. The new e2e test 5 was changed before green, for
+  deviation 2.
+- **Quality gate** on `5ac96f4`: `pnpm check` passes. `pnpm test`: 3413 passed, 2 failed,
+  both in `scripts/agent-skills.test.ts` (WS-154 tests 2 and 3), because this worktree is
+  a sparse checkout without `.claude/skills` (Windows refused its links); not touched here,
+  and CI checks out in full. `pnpm test:e2e --workers=2`: 161 passed (6.4 min). Run before
+  `main` gained `25e6cf1` (a docs-only reservation of WI-157); the branch was rebased on it.
+- **Screenshots:** the task page in both themes, the dialog and the phone width, before
+  (`origin/main`'s three task files) and after, by a temporary Playwright script against
+  the end-to-end database, not committed.
 
 ## Follow-ups
