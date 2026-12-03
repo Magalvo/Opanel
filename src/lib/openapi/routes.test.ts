@@ -210,20 +210,33 @@ describe("API routes and OpenAPI contracts", () => {
       expect(declaredPublic).toEqual([...PUBLIC_OPERATIONS].sort());
     });
   });
-  it("documents 413 on every operation that documents 415, and the reverse (WS-044)", () => {
-    const unpaired = contracts
-      .filter((contract) => 415 in contract.responses !== 413 in contract.responses)
-      .map(operationOf);
 
-    expect(unpaired).toEqual([]);
-    expect(contracts.filter((contract) => 413 in contract.responses).length).toBeGreaterThan(0);
-  });
+  // The 413, 415 and 400 that follow from the request's shape are derived by the document
+  // (WS-158), and route() validates the request from the contract, so these are the
+  // contract's own consistency rules.
+  describe("a contract's request matches its path (WS-158)", () => {
+    function placeholders(contract: EndpointContract): string[] {
+      return [...contract.path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1] ?? "").sort();
+    }
 
-  it("documents 400 on every operation that takes no query, which refuses one (WS-083)", () => {
-    const missing = contracts
-      .filter((contract) => contract.request?.query === undefined && !(400 in contract.responses))
-      .map(operationOf);
+    it("names each path placeholder in its params schema, and nothing more", () => {
+      const problems = contracts.flatMap((contract) => {
+        const declared = Object.keys(contract.request?.params?.shape ?? {}).sort();
+        const inPath = placeholders(contract);
+        if (inPath.length === 0 && contract.request?.params !== undefined) {
+          return [`${operationOf(contract)}: has a params schema but no placeholder.`];
+        }
+        return declared.join(",") === inPath.join(",")
+          ? []
+          : [
+              `${operationOf(contract)}: placeholders {${inPath.join(", ")}}, params {${declared.join(", ")}}.`,
+            ];
+      });
 
-    expect(missing).toEqual([]);
+      expect(problems).toEqual([]);
+      expect(
+        contracts.filter((contract) => placeholders(contract).length > 0).length,
+      ).toBeGreaterThan(0);
+    });
   });
 });

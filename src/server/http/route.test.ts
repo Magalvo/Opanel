@@ -1,19 +1,18 @@
 import { DrizzleQueryError } from "drizzle-orm/errors";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
 import { problemSchema } from "@/lib/schemas/problem";
 
 import { ApiError, notFound, rateLimited, versionConflict } from "./errors";
+import * as routeModule from "./route";
 import {
   json,
   MAX_JSON_BODY_BYTES,
   noContent,
-  readJson,
-  readParams,
-  readQuery,
   route,
+  type RouteInput,
   unknownPathRoute,
 } from "./route";
 
@@ -49,23 +48,25 @@ async function problemOf(response: Response): Promise<z.infer<typeof problemSche
   return problemSchema.parse(await response.json());
 }
 
-/** Runs `action` inside a wrapped handler and returns the resulting response. */
-async function throughRoute(
-  request: Request,
-  action: (request: Request) => Promise<unknown>,
-  contract: EndpointContract = publicThing,
-): Promise<Response> {
-  const handler = route(contract, async (incoming: Request) => json(await action(incoming)), {
-    logError: () => undefined,
-    appUrl: APP_URL,
-  });
-  return handler(request, undefined);
-}
-
 const thingSchema = z.strictObject({
   title: z.string().min(1),
   evidence: z.strictObject({ http: z.strictObject({ status: z.int() }) }).optional(),
 });
+
+const quiet = { logError: () => undefined, appUrl: APP_URL };
+
+/**
+ * Sends `request` to a public operation whose contract takes `schema` as its body (WS-158),
+ * and answers with the body route() handed the handler.
+ */
+async function bodyThrough(request: Request, schema: z.ZodType = thingSchema): Promise<Response> {
+  const postThing = {
+    ...publicThing,
+    method: "post",
+    request: { body: schema },
+  } satisfies EndpointContract;
+  return route(postThing, ({ body }) => json(body), quiet)(request, undefined);
+}
 
 describe("route", () => {
   it("turns a thrown ApiError into its problem response", async () => {
@@ -232,15 +233,12 @@ describe("route", () => {
     expect(first.headers.get("X-Request-Id")).not.toBe(second.headers.get("X-Request-Id"));
   });
 
-  it("passes the request and the route context to the handler", async () => {
-    const context = { params: Promise.resolve({ id: "abc" }) };
-    const handler = route(publicThing, async (request: Request, received: typeof context) =>
-      json({ method: request.method, id: (await received.params).id }),
-    );
+  it("passes the request to the handler", async () => {
+    const handler = route(publicThing, ({ request }) => json({ method: request.method }));
 
-    const response = await handler(get(), context);
+    const response = await handler(get(), undefined);
 
-    expect(await response.json()).toEqual({ method: "GET", id: "abc" });
+    expect(await response.json()).toEqual({ method: "GET" });
   });
 });
 
@@ -303,7 +301,7 @@ describe("route with a public contract", () => {
 
   it("needs no Origin on GET, and hands the handler no authentication", async () => {
     const received: unknown[] = [];
-    const handler = vi.fn((_request: Request, _context: unknown, auth: undefined) => {
+    const handler = vi.fn((_input: unknown, auth: undefined) => {
       received.push(auth);
       return json({ ok: true });
     });
@@ -355,20 +353,23 @@ describe("route and the query string (WS-083)", () => {
     }
   });
 
-  it("leaves the query of a contract that declares one to its handler", async () => {
+  it("leaves a contract's declared query to its own schema", async () => {
     const listThings = {
       ...publicThing,
       request: { query: z.strictObject({ limit: z.string().optional() }) },
     } satisfies EndpointContract;
     const handler = vi.fn(() => noContent());
 
-    const response = await route(
-      listThings,
-      handler,
-      options,
-    )(new Request(`${URL_BASE}?limit=5&other=1`), undefined);
+    const wrapped = route(listThings, handler, options);
 
-    expect(response.status).toBe(204);
+    const declared = await wrapped(new Request(`${URL_BASE}?limit=5`), undefined);
+    const unknown = await wrapped(new Request(`${URL_BASE}?limit=5&other=1`), undefined);
+
+    expect(declared.status).toBe(204);
+    expect(unknown.status).toBe(400);
+    expect((await problemOf(unknown)).errors).toEqual([
+      { path: "other", message: "Unknown field" },
+    ]);
     expect(handler).toHaveBeenCalledOnce();
   });
 });
@@ -393,29 +394,22 @@ describe("unknownPathRoute", () => {
   }
 });
 
-describe("readJson", () => {
+describe("route and the body (WS-158)", () => {
   it("returns the typed, validated body", async () => {
-    const response = await throughRoute(post('{"title":"A"}'), (request) =>
-      readJson(request, thingSchema),
-    );
+    const response = await bodyThrough(post('{"title":"A"}'));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ title: "A" });
   });
 
   it("accepts a JSON content type with a charset", async () => {
-    const response = await throughRoute(
-      post('{"title":"A"}', "application/json; charset=utf-8"),
-      (request) => readJson(request, thingSchema),
-    );
+    const response = await bodyThrough(post('{"title":"A"}', "application/json; charset=utf-8"));
 
     expect(response.status).toBe(200);
   });
 
   it("rejects malformed JSON with invalid_request", async () => {
-    const response = await throughRoute(post('{"title":'), (request) =>
-      readJson(request, thingSchema),
-    );
+    const response = await bodyThrough(post('{"title":'));
 
     expect(response.status).toBe(400);
     const problem = await problemOf(response);
@@ -424,9 +418,8 @@ describe("readJson", () => {
   });
 
   it("reports one entry per failing field, with dotted paths", async () => {
-    const response = await throughRoute(
+    const response = await bodyThrough(
       post(JSON.stringify({ title: "", evidence: { http: { status: "500" } } })),
-      (request) => readJson(request, thingSchema),
     );
 
     expect(response.status).toBe(400);
@@ -442,9 +435,8 @@ describe("readJson", () => {
   });
 
   it("reports each unknown field by name", async () => {
-    const response = await throughRoute(
+    const response = await bodyThrough(
       post(JSON.stringify({ title: "A", titel: "B", evidence: { http: { status: 1, x: 2 } } })),
-      (request) => readJson(request, thingSchema),
     );
 
     const problem = await problemOf(response);
@@ -452,7 +444,7 @@ describe("readJson", () => {
   });
 
   it("reports a body of the wrong shape at the root", async () => {
-    const response = await throughRoute(post("[1,2]"), (request) => readJson(request, thingSchema));
+    const response = await bodyThrough(post("[1,2]"));
 
     const problem = await problemOf(response);
     expect(problem.errors).toHaveLength(1);
@@ -462,7 +454,7 @@ describe("readJson", () => {
   // Field names are reported (see above); the values sent for them never are.
   it("never echoes a rejected value", async () => {
     const marker = "MARKER-hunter2-MARKER";
-    const response = await throughRoute(
+    const response = await bodyThrough(
       post(
         JSON.stringify({
           title: 12345678,
@@ -471,7 +463,7 @@ describe("readJson", () => {
           evidence: { http: { status: marker } },
         }),
       ),
-      (request) => readJson(request, z.strictObject({ ...thingSchema.shape, kind: z.enum(["a"]) })),
+      z.strictObject({ ...thingSchema.shape, kind: z.enum(["a"]) }),
     );
     const text = await response.text();
 
@@ -483,9 +475,7 @@ describe("readJson", () => {
   it.each([["text/plain"], ["application/x-www-form-urlencoded"], [null]])(
     "rejects content type %s with 415",
     async (contentType) => {
-      const response = await throughRoute(post('{"title":"A"}', contentType), (request) =>
-        readJson(request, thingSchema),
-      );
+      const response = await bodyThrough(post('{"title":"A"}', contentType));
 
       expect(response.status).toBe(415);
       expect((await problemOf(response)).code).toBe("unsupported_media_type");
@@ -493,7 +483,7 @@ describe("readJson", () => {
   );
 });
 
-describe("readJson: the body budget (WS-044)", () => {
+describe("route and the body budget (WS-044)", () => {
   const anything = z.unknown();
   const encoder = new TextEncoder();
 
@@ -541,7 +531,7 @@ describe("readJson: the body budget (WS-044)", () => {
     for (const size of [MAX_JSON_BODY_BYTES, MAX_JSON_BODY_BYTES - 1]) {
       const body = jsonOfSize(size);
       expect(encoder.encode(body).byteLength).toBe(size);
-      const response = await throughRoute(post(body), (request) => readJson(request, anything));
+      const response = await bodyThrough(post(body), anything);
       expect(response.status, String(size)).toBe(200);
       expect(await response.json()).toBe(JSON.parse(body));
     }
@@ -551,7 +541,7 @@ describe("readJson: the body budget (WS-044)", () => {
     const chunk = encoder.encode(jsonOfSize(MAX_JSON_BODY_BYTES + 1));
     const sent = streamed([chunk], { "Content-Length": String(chunk.byteLength) });
 
-    const response = await throughRoute(sent.request, (request) => readJson(request, anything));
+    const response = await bodyThrough(sent.request, anything);
 
     expect(response.status).toBe(413);
     expect(await codeOf(response)).toBe("payload_too_large");
@@ -564,7 +554,7 @@ describe("readJson: the body budget (WS-044)", () => {
     const chunks = Array.from({ length: 40 }, () => encoder.encode("a".repeat(chunkSize)));
     const sent = streamed(chunks);
 
-    const response = await throughRoute(sent.request, (request) => readJson(request, anything));
+    const response = await bodyThrough(sent.request, anything);
 
     expect(response.status).toBe(413);
     expect(await codeOf(response)).toBe("payload_too_large");
@@ -576,24 +566,20 @@ describe("readJson: the body budget (WS-044)", () => {
     const chunks = Array.from({ length: 12 }, () => encoder.encode("a".repeat(64 * 1024)));
     const sent = streamed(chunks, { "Content-Length": "10" });
 
-    const response = await throughRoute(sent.request, (request) => readJson(request, anything));
+    const response = await bodyThrough(sent.request, anything);
 
     expect(response.status).toBe(413);
   });
 
   it.each(["abc", "-1", "1e9", ""])("ignores a Content-Length of %j", async (length) => {
     const small = streamed([encoder.encode('{"title":"A"}')], { "Content-Length": length });
-    expect(
-      (await throughRoute(small.request, (request) => readJson(request, anything))).status,
-    ).toBe(200);
+    expect((await bodyThrough(small.request, anything)).status).toBe(200);
 
     const large = streamed(
       Array.from({ length: 12 }, () => encoder.encode("a".repeat(64 * 1024))),
       { "Content-Length": length },
     );
-    expect(
-      (await throughRoute(large.request, (request) => readJson(request, anything))).status,
-    ).toBe(413);
+    expect((await bodyThrough(large.request, anything)).status).toBe(413);
   });
 
   it("counts bytes, not characters: 200 000 three-byte characters are 600 000 bytes", async () => {
@@ -601,15 +587,13 @@ describe("readJson: the body budget (WS-044)", () => {
     expect(body.length).toBeLessThan(MAX_JSON_BODY_BYTES);
     expect(encoder.encode(body).byteLength).toBe(600_002);
 
-    const response = await throughRoute(post(body), (request) => readJson(request, anything));
+    const response = await bodyThrough(post(body), anything);
 
     expect(response.status).toBe(413);
   });
 
   it("keeps 400 for malformed JSON, and makes a body that breaks off 400, not 500", async () => {
-    const malformed = await throughRoute(post('{"title":'), (request) =>
-      readJson(request, anything),
-    );
+    const malformed = await bodyThrough(post('{"title":'), anything);
     expect(malformed.status).toBe(400);
     expect((await problemOf(malformed)).detail).toBe("The request body is not valid JSON.");
 
@@ -629,15 +613,15 @@ describe("readJson: the body budget (WS-044)", () => {
       headers: { Origin: APP_URL, "Content-Type": "application/json" },
       duplex: "half",
     } as RequestInit);
-    const response = await throughRoute(broken, (request) => readJson(request, anything));
+    const response = await bodyThrough(broken, anything);
     expect(response.status).toBe(400);
     expect((await problemOf(response)).code).toBe("invalid_request");
   });
 
   it("checks the content type first: an oversized text/plain body is still 415", async () => {
-    const response = await throughRoute(
+    const response = await bodyThrough(
       post(jsonOfSize(MAX_JSON_BODY_BYTES + 10), "text/plain"),
-      (request) => readJson(request, anything),
+      anything,
     );
 
     expect(response.status).toBe(415);
@@ -646,89 +630,229 @@ describe("readJson: the body budget (WS-044)", () => {
   it("parses a byte order mark and multibyte text as request.json() does", async () => {
     for (const body of ['\uFEFF{"title":"Ação ✓ 東京"}', '{"title":"emoji 😀"}']) {
       const expected: unknown = await new Request(URL_BASE, { method: "POST", body }).json();
-      const response = await throughRoute(post(body), (request) => readJson(request, anything));
+      const response = await bodyThrough(post(body), anything);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(expected);
     }
   });
 });
 
-describe("readQuery", () => {
+describe("route and a declared query (WS-158)", () => {
   const querySchema = z.strictObject({
     limit: z.coerce.number().int().min(1).max(100).default(50),
     cursor: z.string().min(1).optional(),
     label: z.array(z.string()).optional(),
   });
 
-  function withQuery(query: string): Request {
-    return new Request(`${URL_BASE}${query}`);
-  }
-
-  // An operation that declares its query, so route() leaves it to readQuery (WS-083).
+  // An operation that declares its query, so route() validates it with that schema.
   const listThings = {
     ...publicThing,
     request: { query: querySchema },
   } satisfies EndpointContract;
 
-  it("returns typed values and applies defaults", async () => {
-    const response = await throughRoute(
-      withQuery("?cursor=abc"),
-      (request) => Promise.resolve(readQuery(request, querySchema)),
+  function queryThrough(query: string): Promise<Response> {
+    return route(
       listThings,
-    );
+      ({ query: parsed }) => json(parsed),
+      quiet,
+    )(new Request(`${URL_BASE}${query}`), undefined);
+  }
+
+  it("hands the handler typed values with defaults applied", async () => {
+    const response = await queryThrough("?cursor=abc");
 
     expect(await response.json()).toEqual({ limit: 50, cursor: "abc" });
   });
 
   it("gives a repeated parameter as a list", async () => {
-    const response = await throughRoute(
-      withQuery("?label=a&label=b&limit=10"),
-      (request) => Promise.resolve(readQuery(request, querySchema)),
-      listThings,
-    );
+    const response = await queryThrough("?label=a&label=b&limit=10");
 
     expect(await response.json()).toEqual({ limit: 10, label: ["a", "b"] });
   });
 
   it("rejects invalid and unknown parameters with their names", async () => {
-    const response = await throughRoute(
-      withQuery("?limit=500&page=2"),
-      (request) => Promise.resolve(readQuery(request, querySchema)),
-      listThings,
-    );
+    const response = await queryThrough("?limit=500&page=2");
 
     expect(response.status).toBe(400);
     const problem = await problemOf(response);
     expect(problem.code).toBe("invalid_request");
+    expect(problem.detail).toBe("The query string is not valid.");
     expect(problem.errors?.map((error) => error.path).sort()).toEqual(["limit", "page"]);
   });
 });
 
-describe("readParams", () => {
-  const paramsSchema = z.strictObject({ projectId: z.uuid() });
+describe("route and the path (WS-158)", () => {
   const projectId = "0193a1c2-7b6a-7c3e-8f10-2a4b6c8d0e1f";
+  const projectThing = {
+    ...publicThing,
+    path: "/api/v1/things/{projectId}",
+    request: { params: z.strictObject({ projectId: z.uuid() }) },
+  } satisfies EndpointContract;
 
-  it("awaits and returns typed path parameters", async () => {
-    const response = await throughRoute(get(), () =>
-      readParams(Promise.resolve({ projectId }), paramsSchema),
-    );
+  function paramsThrough(params: unknown): Promise<Response> {
+    return route(
+      projectThing,
+      ({ params: parsed }) => json(parsed),
+      quiet,
+    )(get(), {
+      params: Promise.resolve(params),
+    });
+  }
+
+  it("awaits the path parameters Next.js passes and hands them over typed", async () => {
+    const response = await paramsThrough({ projectId });
 
     expect(await response.json()).toEqual({ projectId });
   });
 
   it("rejects an invalid path parameter with its name", async () => {
-    const response = await throughRoute(get(), () =>
-      readParams(Promise.resolve({ projectId: "42" }), paramsSchema),
-    );
+    const response = await paramsThrough({ projectId: "42" });
 
     expect(response.status).toBe(400);
-    expect((await problemOf(response)).errors?.map((error) => error.path)).toEqual(["projectId"]);
+    const problem = await problemOf(response);
+    expect(problem.detail).toBe("The request path is not valid.");
+    expect(problem.errors?.map((error) => error.path)).toEqual(["projectId"]);
   });
 });
 
-describe("ApiError outside the wrapper", () => {
-  it("is what the helpers throw", () => {
-    expect(() => readQuery(new Request(`${URL_BASE}?x=1`), z.strictObject({}))).toThrow(ApiError);
+describe("route hands the handler its input from the contract (WS-158)", () => {
+  const projectId = "0193a1c2-7b6a-7c3e-8f10-2a4b6c8d0e1f";
+  // No real operation takes both a query and a body; route() reads whatever is declared.
+  const everything = {
+    ...publicThing,
+    method: "post",
+    path: "/api/v1/things/{projectId}",
+    request: {
+      params: z.strictObject({ projectId: z.uuid() }),
+      query: z.strictObject({ dryRun: z.enum(["yes", "no"]).default("no") }),
+      body: thingSchema,
+    },
+  } satisfies EndpointContract;
+
+  function send(query: string, body: string | ReadableStream<Uint8Array>): Request {
+    return new Request(`${URL_BASE}/${projectId}${query}`, {
+      method: "POST",
+      body,
+      headers: { Origin: APP_URL, "Content-Type": "application/json" },
+      duplex: "half",
+    } as RequestInit);
+  }
+
+  function context(params: unknown = { projectId }) {
+    return { params: Promise.resolve(params) };
+  }
+
+  it("parses params, query and body with the contract's schemas", async () => {
+    const received: unknown[] = [];
+    const handler = route(
+      everything,
+      ({ params, query, body, request }) => {
+        received.push({ params, query, body, method: request.method });
+        return noContent();
+      },
+      quiet,
+    );
+
+    const response = await handler(send("", '{"title":"A"}'), context());
+
+    expect(response.status).toBe(204);
+    expect(received).toEqual([
+      { params: { projectId }, query: { dryRun: "no" }, body: { title: "A" }, method: "POST" },
+    ]);
+  });
+
+  it("types each part from its schema, and leaves out the parts a contract lacks", () => {
+    expectTypeOf<RouteInput<typeof everything>>().toEqualTypeOf<{
+      request: Request;
+      params: { projectId: string };
+      query: { dryRun: "yes" | "no" };
+      body: z.output<typeof thingSchema>;
+    }>();
+    expectTypeOf<RouteInput<typeof publicThing>>().toEqualTypeOf<{ request: Request }>();
+  });
+
+  it("answers 400 for a bad path before it reads the query or the body", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("not json"));
+        controller.close();
+      },
+    });
+    const request = send("?dryRun=maybe", body);
+
+    const response = await route(
+      everything,
+      () => noContent(),
+      quiet,
+    )(request, context({ projectId: "42" }));
+
+    expect(response.status).toBe(400);
+    const problem = await problemOf(response);
+    expect(problem.detail).toBe("The request path is not valid.");
+    expect(problem.errors?.map((error) => error.path)).toEqual(["projectId"]);
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("answers for the query before it reads the body", async () => {
+    const request = send("?dryRun=maybe", "not json");
+
+    const response = await route(everything, () => noContent(), quiet)(request, context());
+
+    const problem = await problemOf(response);
+    expect(problem.detail).toBe("The query string is not valid.");
+    expect(problem.errors?.map((error) => error.path)).toEqual(["dryRun"]);
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("refuses an undeclared query before it reads the path (WS-083)", async () => {
+    const pathThing = {
+      ...publicThing,
+      path: "/api/v1/things/{projectId}",
+      request: { params: z.strictObject({ projectId: z.uuid() }) },
+    } satisfies EndpointContract;
+
+    const response = await route(
+      pathThing,
+      () => noContent(),
+      quiet,
+    )(new Request(`${URL_BASE}/42?x=1`), context({ projectId: "42" }));
+
+    const problem = await problemOf(response);
+    expect(problem.detail).toBe("The query string is not valid.");
+    expect(problem.errors).toEqual([{ path: "x", message: "Unknown field" }]);
+  });
+
+  it("does not run the handler when any part fails", async () => {
+    const failing: [string, Request, unknown][] = [
+      ["path", send("", '{"title":"A"}'), { projectId: "42" }],
+      ["missing path", send("", '{"title":"A"}'), undefined],
+      ["query", send("?dryRun=maybe", '{"title":"A"}'), { projectId }],
+      ["body", send("", '{"title":""}'), { projectId }],
+      ["JSON", send("", "{"), { projectId }],
+    ];
+    for (const [part, request, params] of failing) {
+      const handler = vi.fn(() => noContent());
+
+      const response = await route(
+        everything,
+        handler,
+        quiet,
+      )(request, params === undefined ? undefined : context(params));
+
+      expect(response.status, part).toBe(400);
+      expect(handler, part).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("the route module (WS-158)", () => {
+  it("exports no reader: handlers take their input from route()", () => {
+    expectTypeOf(routeModule).not.toHaveProperty("readJson");
+    expectTypeOf(routeModule).not.toHaveProperty("readQuery");
+    expectTypeOf(routeModule).not.toHaveProperty("readParams");
+    expect(Object.keys(routeModule)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^read(Json|Query|Params)$/)]),
+    );
   });
 });
 
