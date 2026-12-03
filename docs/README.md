@@ -630,3 +630,13 @@ per-task column cleanup.
 - C06: answered by WI-124 (2026-11-25): a heartbeat counts against the 64 KiB a reader may
   leave unread, as events do (no chunk is queued past it), and one heartbeat check runs at
   a time.
+
+From WI-158 (route input from the endpoint contract, 2026-12-03; WS-158 "Follow-ups"):
+
+- Type a handler's response against its contract's declared responses (WS-158 decision 11).
+- The six operations that list their own `400` and declare no query do not say that a
+  query parameter is refused; their descriptions, or the generator, could add it.
+- Retro: `/code-review main` used a stale local `main`; the `code-review` skill could fetch
+  and use `origin/<ref>` when the remote is ahead.
+- Retro: e2e run alongside review agents failed `live-board.spec.ts` from load; the build
+  flow could run e2e only after review agents finish.
