@@ -1,6 +1,7 @@
 # WS-152 — Separate development and production Compose projects
 
-- Status: Approved (approved by the owner on 2026-12-03, with questions 1 to 3 as recommended)
+- Status: Done (approved by the owner on 2026-12-03, questions 1 to 3 as recommended; done on
+  2026-12-03)
 - Work-item: [WI-152](../work-items/WI-152-compose-projects.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) (section 3);
   work-track [WT-15](../work-tracks/WT-15-releases.md) (decision 10, question 5)
@@ -156,6 +157,41 @@ touches the real `opanel_db-data` of this machine.
 
 ## Deviations
 
+None.
+
 ## Implementation record
 
+- **Reproduced first:** `docker compose config` on `main`'s files both resolve to project
+  `opanel` and volume `opanel_db-data`. The tests that require them to differ failed before
+  the change.
+- **Red:** `8061148`. `scripts/compose-projects.test.ts`, 8 failed: the helper threw "not
+  implemented", so the name parser, both files' projects, and the two docs checks all
+  failed.
+- **Green:** `9a99770`. The helper, `name: opanel-dev` in `compose.yaml`, and the three
+  docs. The production file stays `name: opanel`; only its comment changed.
+- **Existing tests changed:** none.
+- **Test 7** (`docker compose config --format json`): `compose.yaml` resolves to
+  `opanel-dev` and `opanel-dev_db-data`. `compose.production.yaml` resolves to `opanel` and
+  `opanel_db-data` when `OPANEL_ENV_FILE` is `.env.production.example` (this worktree has
+  no `.env.production`, which Compose warns about and then prints no JSON).
+- **Test 8**, on throwaway projects `wi152old` and `wi152new`, port `54152`, never the
+  machine's `opanel_db-data`. A row written in the old project (`152`) was read back after
+  the copy, with the three databases the init scripts create. `down` without `-v` kept the
+  old volume; `docker volume rm` was the step that removed it. Both throwaway volumes were
+  then removed. The owner's `opanel-db-1` and `opanel_db-data` were not stopped or moved
+  (question 1: that waits for the owner's OK after this merges).
+- **Quality gate** on `9a99770` (Docker PostgreSQL on 127.0.0.1:5433, this worktree's own
+  databases). `.github/workflows/ci.yml` is unchanged.
+  - `pnpm check` passed.
+  - `pnpm test`: 3353 passed, 1 failed. `scripts/docs-index.test.ts`, "docs/README.md
+    (WS-096) lists every doc once, and every doc has a status of its own", timed out at
+    5 s. Run again alone: 10 passed in 537 ms. The same timeout on a busy machine is
+    already a follow-up (found in WI-146).
+  - `pnpm test:e2e`: 156 passed, 1 failed. `live-board.spec.ts:96` waited out its 2 s for
+    the card on the other board. Run again alone: `live-board.spec.ts`, 10 passed in
+    1.3 min, including that test. The same miss under load is already a follow-up (found
+    while WI-145's gate ran).
+
 ## Follow-ups
+
+None.

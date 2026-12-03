@@ -1,6 +1,6 @@
 # WI-152 — Separate development and production Compose projects
 
-- Status: Approved (approved by the owner on 2026-12-03, with WS-152)
+- Status: Done (approved by the owner on 2026-12-03, with WS-152; done on 2026-12-03)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item A (decision 10, question 5);
   audit finding D1 of 2026-11-30
 - Depends on: none
@@ -24,20 +24,20 @@ drop it.
 
 ## Acceptance criteria
 
-- [ ] `compose.yaml` names the project `opanel-dev`, and `compose.production.yaml` still
+- [x] `compose.yaml` names the project `opanel-dev`, and `compose.production.yaml` still
       names it `opanel`; a test fails if either changes or if the two are the same.
-- [ ] `CONTRIBUTING.md` names the development volume `opanel-dev_db-data`, and a test fails
+- [x] `CONTRIBUTING.md` names the development volume `opanel-dev_db-data`, and a test fails
       if the name it gives is not the one `compose.yaml` resolves to.
-- [ ] `CONTRIBUTING.md` says how to move a development database from `opanel_db-data` to
+- [x] `CONTRIBUTING.md` says how to move a development database from `opanel_db-data` to
       `opanel-dev_db-data`, or drop it, and warns that on a host that also runs the example
       install `opanel_db-data` is production's data and must not be touched. The commands
       are rehearsed on throwaway volumes, and the run is recorded in WS-152.
-- [ ] `docs/operations.md` names the example install's project and volume (`opanel`,
+- [x] `docs/operations.md` names the example install's project and volume (`opanel`,
       `opanel_db-data`), says that a development checkout uses `opanel-dev`, and tells an
       operator to check the volume first on a host that ran development before this item.
-- [ ] Doc 0006 section 3 says that the two files are separate Compose projects.
-- [ ] CI's jobs that start `compose.yaml` pass unchanged.
-- [ ] The full quality gate passes.
+- [x] Doc 0006 section 3 says that the two files are separate Compose projects.
+- [x] CI's jobs that start `compose.yaml` pass unchanged.
+- [x] The full quality gate passes.
 
 ## Notes
 
