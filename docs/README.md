@@ -69,6 +69,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-10](work-tracks/WT-10-sprints-and-story-points.md)          | Sprints and story points                                |
 | [WT-14](work-tracks/WT-14-app-tour.md)                          | App tour                                                |
 | [WT-15](work-tracks/WT-15-releases.md)                          | Releases                                                |
+| [WT-16](work-tracks/WT-16-ui-polish.md)                         | UI polish: home, task page, colour and consistency      |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -233,6 +234,7 @@ operations (doc 0006), are done.
 | [WI-153](work-items/WI-153-one-version.md)                      | One version, and the release notes                                | [WS-153](work-specs/WS-153-one-version.md)                      |
 | [WI-154](work-items/WI-154-claude-setup.md)                     | One Claude Code setup on every device                             | [WS-154](work-specs/WS-154-claude-setup.md)                     |
 | [WI-155](work-items/WI-155-facelift.md)                         | A calmer, more colourful facelift                                 | [WS-155](work-specs/WS-155-facelift.md)                         |
+| [WI-156](work-items/WI-156-task-page-layout.md)                 | The task page in two columns                                      | [WS-156](work-specs/WS-156-task-page-layout.md)                 |
 
 ## Follow-ups
 
