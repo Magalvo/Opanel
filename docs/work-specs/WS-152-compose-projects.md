@@ -180,6 +180,12 @@ None.
   old volume; `docker volume rm` was the step that removed it. Both throwaway volumes were
   then removed. The owner's `opanel-db-1` and `opanel_db-data` were not stopped or moved
   (question 1: that waits for the owner's OK after this merges).
+- **Question 1, after the merge** (the owner's OK given on 2026-12-03): the move steps of
+  `CONTRIBUTING.md` were run on the owner's machine, with `OPANEL_DB_PORT=5433`, from a
+  checkout of `main` at `3d006da`. Nothing was connected to `opanel-db-1` first, and no
+  example install runs on that host. Before and after: 83 databases, and in `opanel` 3
+  accounts, 3 projects and 1 task. `route.integration.test.ts` of the health route passed
+  against `opanel-dev-db-1` on port 5433. `opanel_db-data` was then removed.
 - **Quality gate** on `9a99770` (Docker PostgreSQL on 127.0.0.1:5433, this worktree's own
   databases). `.github/workflows/ci.yml` is unchanged.
   - `pnpm check` passed.
