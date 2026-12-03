@@ -44,7 +44,8 @@ implements it.
   and the operator commands (`migrate`, Admin recovery, maintenance).
 - `compose.production.yaml` is an **example**, not the only supported setup: the app, a
   one-shot `migrate` service, and PostgreSQL with a named volume. `compose.yaml` stays the
-  development and CI file. The operator fills in one env file; each service receives only
+  development and CI file. The two are separate Compose projects, `opanel-dev` and `opanel`,
+  so on one host they never share a volume or a container (WS-152). The operator fills in one env file; each service receives only
   its own variables from it (section 5, amended by WS-079).
 - Every image the example install pulls, and the base of the `Dockerfile`, is pinned by
   digest (`repository:tag@sha256:…`; WS-062, WS-067, WS-126), so a revision always installs

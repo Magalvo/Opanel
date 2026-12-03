@@ -13,6 +13,9 @@
 # no owner credential, `migrate` only the owner's connection, the database no app secret.
 # OPANEL_ENV_FILE names another env file; the proxy's OPANEL_SITE may live in either that
 # file or a `.env` beside this one.
+#
+# The project stays opanel, so every install keeps its data in the volume opanel_db-data;
+# development, compose.yaml, is the project opanel-dev (WS-152).
 name: opanel
 
 include:

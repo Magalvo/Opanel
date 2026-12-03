@@ -1,5 +1,8 @@
 # Local development and CI only. The credentials below are local defaults, not secrets.
-name: opanel
+# The project is opanel-dev, its data in the volume opanel-dev_db-data (WS-152): the example
+# install, compose.production.yaml, is the project opanel, so on one Docker host the two never
+# share a volume or a container.
+name: opanel-dev
 
 services:
   db:

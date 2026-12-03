@@ -54,7 +54,10 @@ pnpm exec playwright install chromium
 
 ## Local database
 
-`docker compose up -d` starts one PostgreSQL server holding three databases:
+`docker compose up -d` starts one PostgreSQL server, the Compose project `opanel-dev`, its
+data in the volume `opanel-dev_db-data`. The example production install is the project
+`opanel` (`compose.production.yaml`), so the two never share data on one host (WS-152). The
+server holds three databases:
 
 | Database          | Used by           | Notes                                |
 | ----------------- | ----------------- | ------------------------------------ |
@@ -116,6 +119,39 @@ shell to the same port, for example
 docker compose down -v
 docker compose up -d
 ```
+
+### Development data from before WI-152
+
+Until WI-152, `compose.yaml` was the project `opanel`, like the example install, and kept
+its data in the volume `opanel_db-data`. A machine that ran it then still has that volume:
+`docker volume ls` lists it, and `docker compose up -d` now either fails because the old
+container, `opanel-db-1`, holds the port, or starts an empty database. Nothing is lost
+until you remove the old volume.
+
+**If this machine also runs the example install** (`compose.production.yaml`),
+`opanel_db-data` may be that install's data: stop here, and touch neither its container
+nor its volume.
+
+To keep your data, stop and remove the old container (`down` without `-v` keeps its
+volume), create the new project's volume without starting it, copy the stopped server's
+files across with the same PostgreSQL image, start the new project, check your data, and
+only then remove the old volume:
+
+```bash
+docker compose -p opanel -f compose.yaml down
+docker compose create db
+docker run --rm -v opanel_db-data:/from:ro -v opanel-dev_db-data:/to postgres:18-alpine sh -c 'cp -a /from/. /to/'
+docker compose up -d --wait
+docker compose exec -T db psql -U opanel -d opanel -c 'select count(*) from tasks'
+docker volume rm opanel_db-data
+```
+
+Set `OPANEL_DB_PORT` for these commands too if you use another port. To drop the old
+data instead, run `docker compose -p opanel -f compose.yaml down -v`, then
+`docker compose up -d` and `pnpm db:migrate`; the tests create their own databases.
+
+A worktree on a branch that has not taken in WI-152 still says `name: opanel`, and its
+`docker compose up -d` starts the old project again. Take in `main` first.
 
 ## Database roles and migrations
 
