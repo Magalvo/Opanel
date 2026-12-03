@@ -206,7 +206,7 @@ None.
   must have it. Found by `/code-review`; test added.
 - **`AGENTS.md` is 275 lines, 27 more than before** (248): criterion 4 asked for it to get
   shorter. Moving the layering rules and test levels saved 10 lines; section 4's flow
-  added more. Raised with the owner.
+  added more. Accepted by the owner on 2026-12-03: the flow is what every agent must see.
 
 ## Implementation record
 
