@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { contracts } from "@/lib/openapi/contracts";
+import { buildOpenApiDocument } from "@/lib/openapi/document";
 
 import {
   accountLinkSchema,
@@ -9,6 +11,12 @@ import {
   managedAccountSchema,
   updateAccountRequestSchema,
 } from "./accounts";
+
+/** The status codes the OpenAPI document gives an operation, derived ones included (WS-158). */
+function documented(method: string, path: string): string[] {
+  const item = z.record(z.string(), z.unknown()).parse(buildOpenApiDocument().paths?.[path]);
+  return Object.keys(z.object({ responses: z.object({}).loose() }).parse(item[method]).responses);
+}
 
 describe("accountNameSchema", () => {
   it("trims, and accepts 1 to 100 characters", () => {
@@ -119,7 +127,7 @@ describe("account contracts", () => {
     );
 
     expect(revoke?.access).toEqual({ kind: "permission", permission: "accounts:manage" });
-    expect(Object.keys(revoke?.responses ?? {})).toEqual(
+    expect(documented("delete", "/api/v1/accounts/{accountId}/invitation")).toEqual(
       expect.arrayContaining(["204", "400", "404", "409"]),
     );
   });
