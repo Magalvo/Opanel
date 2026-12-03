@@ -39,7 +39,7 @@ export function FieldHelp({
           aria-label={label}
           data-slot="field-help"
           className={cn(
-            "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:text-foreground",
+            "inline-flex size-[24px] shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:text-foreground",
             className,
           )}
         >
