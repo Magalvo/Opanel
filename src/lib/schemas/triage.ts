@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { BAD_PATH, PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { projectParamsSchema } from "./projects";
 import { versionSchema } from "./version";
@@ -50,7 +50,6 @@ export const getTriageContract = {
   request: { params: projectParamsSchema },
   responses: {
     200: { description: "The settings.", schema: triageSettingsSchema },
-    400: BAD_PATH,
     404: NO_PROJECT,
   },
 } satisfies EndpointContract;
@@ -73,7 +72,5 @@ export const updateTriageContract = {
     },
     404: NO_PROJECT,
     409: versionConflictResponse(triageSettingsSchema, ["project_archived"]),
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;

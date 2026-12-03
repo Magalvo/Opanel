@@ -1,22 +1,13 @@
-import {
-  createProjectContract,
-  createProjectRequestSchema,
-  listProjectsContract,
-  projectQuerySchema,
-} from "@/lib/schemas/projects";
-import { json, readJson, readQuery, route } from "@/server/http/route";
+import { createProjectContract, listProjectsContract } from "@/lib/schemas/projects";
+import { json, route } from "@/server/http/route";
 import { createProject, listProjects } from "@/server/services/projects";
 
 export const dynamic = "force-dynamic";
 
-export const GET = route(listProjectsContract, async (request, _context, { actor }) => {
-  const query = readQuery(request, projectQuerySchema);
-
+export const GET = route(listProjectsContract, async ({ query }, { actor }) => {
   return json(await listProjects(actor, query));
 });
 
-export const POST = route(createProjectContract, async (request, _context, { actor }) => {
-  const body = await readJson(request, createProjectRequestSchema);
-
+export const POST = route(createProjectContract, async ({ body }, { actor }) => {
   return json(await createProject(actor, body), 201);
 });

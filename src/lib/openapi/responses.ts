@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import type { ProblemCode } from "@/lib/schemas/problem";
 
-import type { ProblemResponseContract, VersionConflictResponseContract } from "./contract";
+import type { VersionConflictResponseContract } from "./contract";
 
 /** What each other `409` of a versioned write means (WS-083). */
 const OTHER_CONFLICTS: Partial<Record<ProblemCode, string>> = {
@@ -40,24 +40,3 @@ export function versionConflictResponse(
     otherCodes,
   };
 }
-
-/**
- * The `400` of an operation that takes no query parameter: `route()` refuses any (WS-083,
- * canonical doc 0004 section 3).
- */
-export const UNKNOWN_QUERY = {
-  description: "The query string names a parameter this operation does not take.",
-  problem: true,
-} as const satisfies ProblemResponseContract;
-
-/** The `400` of an operation whose path names a project (WS-083). */
-export const BAD_PATH = {
-  description: "The path is not valid.",
-  problem: true,
-} as const satisfies ProblemResponseContract;
-
-/** The `413` of every operation that takes a JSON body (WS-044). */
-export const PAYLOAD_TOO_LARGE = {
-  description: "The request body is larger than 512 KiB (code `payload_too_large`).",
-  problem: true,
-} as const satisfies ProblemResponseContract;

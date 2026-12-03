@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { accountNameSchema } from "./accounts";
 import { projectParamsSchema } from "./projects";
@@ -78,7 +78,6 @@ export const columnParamsSchema = z.strictObject({ columnId: z.uuid() });
 
 const MANAGE = { kind: "permission", permission: "projects:manage" } as const;
 const NO_COLUMN = { description: "There is no such column.", problem: true } as const;
-const NOT_JSON = { description: "The body is not JSON.", problem: true } as const;
 
 export const listColumnsContract = {
   method: "get",
@@ -89,7 +88,6 @@ export const listColumnsContract = {
   request: { params: projectParamsSchema },
   responses: {
     200: { description: "The columns.", schema: columnListSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -102,11 +100,8 @@ export const createColumnContract = {
   request: { params: projectParamsSchema, body: createColumnRequestSchema },
   responses: {
     201: { description: "The new column.", schema: columnSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
     409: { description: "The project is archived (code `project_archived`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -122,11 +117,8 @@ export const updateColumnContract = {
   request: { params: columnParamsSchema, body: updateColumnRequestSchema },
   responses: {
     200: { description: "The column after the change.", schema: columnSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_COLUMN,
     409: versionConflictResponse(columnSchema, ["project_archived", "last_done_column"]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -139,11 +131,8 @@ export const moveColumnContract = {
   request: { params: columnParamsSchema, body: moveColumnRequestSchema },
   responses: {
     200: { description: "The column after the move.", schema: columnSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_COLUMN,
     409: versionConflictResponse(columnSchema, ["project_archived"]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -156,7 +145,6 @@ export const deleteColumnContract = {
   request: { params: columnParamsSchema },
   responses: {
     204: { description: "The column was deleted.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_COLUMN,
     409: {
       description:

@@ -75,7 +75,7 @@ describe("route() enforces the access its contract declares", () => {
   });
 
   it("answers 403 to an account without the permission, and hands an Admin to the handler", async () => {
-    const handler = vi.fn((_request: Request, _context: unknown, auth: Authenticated) =>
+    const handler = vi.fn((_input: unknown, auth: Authenticated) =>
       json({ role: auth.actor.role, accountId: auth.account.id }),
     );
     const wrapped = route(readThing, handler);
@@ -115,7 +115,7 @@ describe("route() enforces the access its contract declares", () => {
   });
 
   it("lets any signed-in account through an authentication-only operation", async () => {
-    const handler = vi.fn((_request: Request, _context: unknown, auth: Authenticated) =>
+    const handler = vi.fn((_input: unknown, auth: Authenticated) =>
       json({ role: auth.actor.role }),
     );
 
@@ -188,9 +188,7 @@ describe("route() with an API token (WS-072)", () => {
 
   it("lets a token through to what its scopes allow, with no Origin on a POST", async () => {
     const token = await agentToken(["tasks:read", "tasks:write"]);
-    const handler = vi.fn((_request: Request, _context: unknown, auth: Authenticated) =>
-      json({ via: auth.via }),
-    );
+    const handler = vi.fn((_input: unknown, auth: Authenticated) => json({ via: auth.via }));
 
     const read = await route(readTasks, handler)(bearerRequest("/api/v1/read-tasks", token), {});
     const write = await route(writeTasks, () => noContent())(

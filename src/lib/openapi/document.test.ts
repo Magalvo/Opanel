@@ -1119,7 +1119,7 @@ describe("buildOpenApiDocument", () => {
 
       expect(responses["204"]?.description).toBe("Ended.");
       expect(responses["204"]?.content).toBeUndefined();
-      expect(Object.keys(responses).sort()).toEqual(["204", "401", "403", "429"]);
+      expect(Object.keys(responses).sort()).toEqual(["204", "400", "401", "403", "429"]);
     });
 
     it("accepts a session or a token on the protected one and nothing on the public one", () => {

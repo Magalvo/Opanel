@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { EndpointContract } from "@/lib/openapi/contract";
 import { problemSchema } from "@/lib/schemas/problem";
 
-import { ApiError, notFound, rateLimited, versionConflict } from "./errors";
+import { notFound, rateLimited, versionConflict } from "./errors";
 import * as routeModule from "./route";
 import {
   json,

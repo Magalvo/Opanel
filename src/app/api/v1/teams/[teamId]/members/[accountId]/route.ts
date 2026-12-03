@@ -1,14 +1,12 @@
-import { removeTeamMemberContract, teamMemberParamsSchema } from "@/lib/schemas/teams";
-import { noContent, readParams, route } from "@/server/http/route";
+import { removeTeamMemberContract } from "@/lib/schemas/teams";
+import { noContent, route } from "@/server/http/route";
 import { removeTeamMember } from "@/server/services/teams";
 
 export const dynamic = "force-dynamic";
 
 export const DELETE = route(
   removeTeamMemberContract,
-  async (_request, context: { params: Promise<unknown> }, { actor }) => {
-    const { teamId, accountId } = await readParams(context.params, teamMemberParamsSchema);
-
+  async ({ params: { teamId, accountId } }, { actor }) => {
     await removeTeamMember(actor, teamId, accountId);
     return noContent();
   },

@@ -90,7 +90,6 @@ export const listActivityContract = {
   request: { params: taskParamsSchema, query: activityQuerySchema },
   responses: {
     200: { description: "A page of the task's activity.", schema: activityPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: { description: "There is no such task.", problem: true },
   },
 } satisfies EndpointContract;

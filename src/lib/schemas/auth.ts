@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE, UNKNOWN_QUERY } from "@/lib/openapi/responses";
 
 import { accountKindSchema } from "./account-ref";
 import { accountNameSchema } from "./accounts";
@@ -129,11 +128,8 @@ export const signInContract = {
   request: { body: signInRequestSchema },
   responses: {
     200: { description: "Signed in. The session cookie is set.", schema: accountSummarySchema },
-    400: { description: "The body is not valid.", problem: true },
     401: { description: "Invalid email or password.", problem: true },
     403: { description: "The request does not come from the app's own origin.", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
     429: {
       description:
         "Too many attempts (code `rate_limited`), or the server is busy hashing passwords " +
@@ -149,7 +145,7 @@ export const signOutContract = {
   summary: "Sign out",
   description: "Ends the current session and clears its cookie. Needs a session, no permission.",
   access: { kind: "session" },
-  responses: { 204: { description: "Signed out.", noContent: true }, 400: UNKNOWN_QUERY },
+  responses: { 204: { description: "Signed out.", noContent: true } },
 } satisfies EndpointContract;
 
 /** Body of `PATCH /api/v1/me`: the caller's new name. */
@@ -182,7 +178,7 @@ export const meContract = {
     '`kind: "human"` and an email; an agent gets `kind: "agent"`, its agent role and scopes, ' +
     "and `projectIds` (null for all projects). Needs a session or an API token, no permission.",
   access: { kind: "authenticated" },
-  responses: { 200: { description: "The caller.", schema: meResponseSchema }, 400: UNKNOWN_QUERY },
+  responses: { 200: { description: "The caller.", schema: meResponseSchema } },
 } satisfies EndpointContract;
 
 export const setupContract = {
@@ -200,7 +196,6 @@ export const setupContract = {
       description: "The Admin was created. The session cookie is set when `signedIn` is true.",
       schema: setupResponseSchema,
     },
-    400: { description: "The body is not valid.", problem: true },
     403: {
       description:
         "The request does not come from the app's own origin (code `forbidden`), or the " +
@@ -210,12 +205,10 @@ export const setupContract = {
       problem: true,
     },
     404: { description: "The installation is already set up.", problem: true },
-    413: PAYLOAD_TOO_LARGE,
     429: {
       description: "The server is busy hashing passwords (code `server_busy`). See Retry-After.",
       problem: true,
     },
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -235,11 +228,8 @@ export const acceptLinkContract = {
       description: "The password was set. The session cookie is set when `signedIn` is true.",
       schema: acceptLinkResponseSchema,
     },
-    400: { description: "The body is not valid.", problem: true },
     403: { description: "The request does not come from the app's own origin.", problem: true },
     404: { description: "The link is not valid (code `invalid_link`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
     429: {
       description:
         "Too many attempts from this address (code `rate_limited`), or the server is busy " +
@@ -260,10 +250,7 @@ export const updateMeContract = {
   request: { body: updateMeRequestSchema },
   responses: {
     200: { description: "The name was changed.", schema: humanMeSchema },
-    400: { description: "The body is not valid.", problem: true },
     403: { description: "The request does not come from the app's own origin.", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -285,8 +272,6 @@ export const changePasswordContract = {
       problem: true,
     },
     403: { description: "The request does not come from the app's own origin.", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
     429: {
       description:
         "Too many attempts for this account (code `rate_limited`), or the server is busy " +

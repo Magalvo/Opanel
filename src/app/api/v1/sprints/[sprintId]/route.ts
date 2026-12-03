@@ -1,34 +1,25 @@
 import {
   deleteSprintContract,
   getSprintContract,
-  sprintParamsSchema,
   updateSprintContract,
-  updateSprintRequestSchema,
 } from "@/lib/schemas/sprints";
-import { json, noContent, readJson, readParams, route } from "@/server/http/route";
+import { json, noContent, route } from "@/server/http/route";
 import { deleteSprint, getSprint, updateSprint } from "@/server/services/sprints";
 
 export const dynamic = "force-dynamic";
 
-interface Context {
-  params: Promise<unknown>;
-}
-
-export const GET = route(getSprintContract, async (_request, context: Context, { actor }) => {
-  const { sprintId } = await readParams(context.params, sprintParamsSchema);
-
+export const GET = route(getSprintContract, async ({ params: { sprintId } }, { actor }) => {
   return json(await getSprint(actor, sprintId));
 });
 
-export const PATCH = route(updateSprintContract, async (request, context: Context, { actor }) => {
-  const { sprintId } = await readParams(context.params, sprintParamsSchema);
-  const body = await readJson(request, updateSprintRequestSchema);
+export const PATCH = route(
+  updateSprintContract,
+  async ({ params: { sprintId }, body }, { actor }) => {
+    return json(await updateSprint(actor, sprintId, body));
+  },
+);
 
-  return json(await updateSprint(actor, sprintId, body));
-});
-
-export const DELETE = route(deleteSprintContract, async (_request, context: Context, { actor }) => {
-  const { sprintId } = await readParams(context.params, sprintParamsSchema);
+export const DELETE = route(deleteSprintContract, async ({ params: { sprintId } }, { actor }) => {
   await deleteSprint(actor, sprintId);
 
   return noContent();

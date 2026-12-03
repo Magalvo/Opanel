@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { calendarDateSchema } from "./dates";
 import { MAX_FILTER_VALUES, pageSchema, paginationQuerySchema } from "./pagination";
@@ -169,7 +169,6 @@ export const sprintParamsSchema = z.strictObject({ sprintId: z.uuid() });
 
 const READ = { kind: "permission", permission: "tasks:read" } as const;
 const MANAGE = { kind: "permission", permission: "sprints:manage" } as const;
-const NOT_JSON = { description: "The body is not JSON.", problem: true } as const;
 const NO_SPRINT = { description: "There is no such sprint.", problem: true } as const;
 
 export const listSprintsContract = {
@@ -183,7 +182,6 @@ export const listSprintsContract = {
   request: { params: projectParamsSchema, query: sprintQuerySchema },
   responses: {
     200: { description: "A page of sprints.", schema: sprintPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -197,7 +195,6 @@ export const createSprintContract = {
   request: { params: projectParamsSchema, body: createSprintRequestSchema },
   responses: {
     201: { description: "The new sprint, planned.", schema: sprintSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
     409: {
       description:
@@ -205,8 +202,6 @@ export const createSprintContract = {
         "(code `project_archived`).",
       problem: true,
     },
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -218,7 +213,6 @@ export const getSprintContract = {
   request: { params: sprintParamsSchema },
   responses: {
     200: { description: "The sprint.", schema: sprintSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_SPRINT,
   },
 } satisfies EndpointContract;
@@ -234,15 +228,12 @@ export const updateSprintContract = {
   request: { params: sprintParamsSchema, body: updateSprintRequestSchema },
   responses: {
     200: { description: "The sprint after the change.", schema: sprintSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_SPRINT,
     409: versionConflictResponse(sprintSchema, [
       "project_archived",
       "sprint_completed",
       "sprints_disabled",
     ]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -255,7 +246,6 @@ export const deleteSprintContract = {
   request: { params: sprintParamsSchema },
   responses: {
     204: { description: "The sprint is deleted.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_SPRINT,
     409: {
       description:
@@ -277,7 +267,6 @@ export const startSprintContract = {
   request: { params: sprintParamsSchema, body: startSprintRequestSchema },
   responses: {
     200: { description: "The sprint, active.", schema: sprintSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_SPRINT,
     409: versionConflictResponse(sprintSchema, [
       "project_archived",
@@ -285,8 +274,6 @@ export const startSprintContract = {
       "sprint_not_planned",
       "sprint_active",
     ]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -315,7 +302,5 @@ export const completeSprintContract = {
       "sprints_disabled",
       "sprint_not_active",
     ]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;

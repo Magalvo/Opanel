@@ -43,15 +43,40 @@ export type AuthFor<Contract extends EndpointContract> = Contract["access"] exte
     ? SessionAuthenticated
     : Authenticated;
 
-export type ContractHandler<Contract extends EndpointContract, Context> = (
-  request: Request,
-  context: Context,
+/** The output of one part of a contract's request, or no key when the contract lacks it. */
+type PartOf<
+  Contract extends EndpointContract,
+  Part extends "params" | "query" | "body",
+> = Contract extends { request: Record<Part, infer Schema extends z.ZodType> }
+  ? Record<Part, z.output<Schema>>
+  : unknown;
+
+/**
+ * What a handler is given about the request (WS-158): the path parameters, query and body,
+ * each parsed with its contract's schema and present only when the contract declares it,
+ * and the request itself, for its headers.
+ */
+export type RouteInput<Contract extends EndpointContract> = Simplify<
+  { request: Request } & PartOf<Contract, "params"> &
+    PartOf<Contract, "query"> &
+    PartOf<Contract, "body">
+>;
+
+type Simplify<T> = { [Key in keyof T]: T[Key] } & {};
+
+export type ContractHandler<Contract extends EndpointContract> = (
+  input: RouteInput<Contract>,
   auth: AuthFor<Contract>,
 ) => Response | Promise<Response>;
 
+/** What Next.js passes a route handler besides the request: the path parameters, awaited. */
+export interface RouteContext {
+  params?: Promise<unknown>;
+}
+
 /** A wrapped handler, carrying the contract it enforces (read by the guard-rail test). */
-export interface ContractRoute<Context> {
-  (request: Request, context: Context): Promise<Response>;
+export interface ContractRoute {
+  (request: Request, context?: RouteContext): Promise<Response>;
   readonly contract: EndpointContract;
 }
 
@@ -142,17 +167,19 @@ function withSharedBehaviour<Context>(
  * Wraps the handler of one API operation (WS-025). Before the handler runs, and in this
  * order: a state-changing request must come from the app's own origin (`403`); unless the
  * contract is public, the caller is authenticated (`401`); if the contract names a
- * permission, the caller must hold it (`403`); an operation whose contract declares no
- * query refuses any query parameter (`400`, WS-083). The handler then receives the
- * authenticated caller, or `undefined` for a public operation. Object-level rules stay in
- * the services.
+ * permission, the caller must hold it (`403`); then the request is validated from the
+ * contract (WS-158), the first failure answering: an operation that declares no query
+ * refuses any query parameter (`400`, WS-083), then the path parameters (`400`), the
+ * declared query (`400`) and the body (`415`, `413`, then `400`, WS-044). The handler then
+ * receives the parsed input and the authenticated caller, or `undefined` for a public
+ * operation. Object-level rules stay in the services.
  *
  * When authentication produced `Set-Cookie` headers (an extended session), they are added
  * to the handler's response, unless the handler set cookies of its own.
  */
-export function route<const Contract extends EndpointContract, Context = unknown>(
+export function route<const Contract extends EndpointContract>(
   contract: Contract,
-  handler: ContractHandler<Contract, Context>,
+  handler: ContractHandler<Contract>,
   {
     logError = console.error,
     appUrl,
@@ -160,17 +187,17 @@ export function route<const Contract extends EndpointContract, Context = unknown
     failedTokenLimiter,
     clientIpHeader,
   }: RouteOptions = {},
-): ContractRoute<Context> {
-  const wrapped = withSharedBehaviour<Context>(
+): ContractRoute {
+  const wrapped = withSharedBehaviour<RouteContext | undefined>(
     async (request, context) => {
       if (STATE_CHANGING_METHODS.has(request.method)) {
         assertSameOrigin(request, appUrl ?? getEnv().APP_URL);
       }
 
       if (contract.access.kind === "public") {
-        refuseUndeclaredQuery(contract, request);
+        const input = await readInput(contract, request, context);
         // AuthFor<Contract> is undefined exactly when the access is public.
-        return handler(request, context, undefined as AuthFor<Contract>);
+        return handler(input, undefined as AuthFor<Contract>);
       }
 
       const auth = await authenticateLimited(request, {
@@ -187,9 +214,9 @@ export function route<const Contract extends EndpointContract, Context = unknown
       if (contract.access.kind === "permission") {
         requirePermission(auth.actor, contract.access.permission);
       }
-      refuseUndeclaredQuery(contract, request);
+      const input = await readInput(contract, request, context);
 
-      const response = await handler(request, context, auth as AuthFor<Contract>);
+      const response = await handler(input, auth as AuthFor<Contract>);
       if (response.headers.getSetCookie().length > 0) {
         return response;
       }
@@ -247,9 +274,28 @@ async function authenticateLimited(
 }
 
 /**
+ * The handler's input, validated from the contract (WS-158), first failure wins: an
+ * undeclared query, then the path, the declared query and the body. A part the contract
+ * does not declare is not read.
+ */
+async function readInput<Contract extends EndpointContract>(
+  contract: Contract,
+  request: Request,
+  context: RouteContext | undefined,
+): Promise<RouteInput<Contract>> {
+  refuseUndeclaredQuery(contract, request);
+  const { params, query, body } = contract.request ?? {};
+  const input: Record<string, unknown> = { request };
+  if (params !== undefined) input.params = await readParams(context?.params, params);
+  if (query !== undefined) input.query = readQuery(request, query);
+  if (body !== undefined) input.body = await readJson(request, body);
+  // Each key above is set exactly when the contract declares its part, as RouteInput says.
+  return input as RouteInput<Contract>;
+}
+
+/**
  * An operation that declares no query takes none (canonical doc 0004 section 3, WS-083):
- * any parameter is a `400` naming it. Operations that declare one validate it themselves
- * with `readQuery`.
+ * any parameter is a `400` naming it. A declared query is validated by its own schema.
  */
 function refuseUndeclaredQuery(contract: EndpointContract, request: Request): void {
   if (contract.request?.query !== undefined) return;
@@ -386,7 +432,7 @@ async function readBounded(request: Request): Promise<Uint8Array> {
  * Reads and validates a JSON request body, within the budget of WS-044. Throws `415`, `413`
  * or `400` (`ApiError`), in that order of checks.
  */
-export async function readJson<Schema extends z.ZodType>(
+async function readJson<Schema extends z.ZodType>(
   request: Request,
   schema: Schema,
 ): Promise<z.output<Schema>> {
@@ -409,10 +455,7 @@ export async function readJson<Schema extends z.ZodType>(
  * Validates the query string. A parameter given once is a string, a repeated one is a
  * list of strings; the schema coerces from there. Throws `400` (`ApiError`).
  */
-export function readQuery<Schema extends z.ZodType>(
-  request: Request,
-  schema: Schema,
-): z.output<Schema> {
+function readQuery<Schema extends z.ZodType>(request: Request, schema: Schema): z.output<Schema> {
   const { searchParams } = new URL(request.url);
   const query: Record<string, string | string[]> = {};
   for (const name of new Set(searchParams.keys())) {
@@ -422,10 +465,13 @@ export function readQuery<Schema extends z.ZodType>(
   return validate(query, schema, "The query string is not valid.");
 }
 
-/** Validates the path parameters Next.js passes to a route handler. Throws `400`. */
-export async function readParams<Schema extends z.ZodType>(
-  params: Promise<unknown>,
+/**
+ * Validates the path parameters Next.js passes to a route handler; none at all are treated
+ * as an empty set, which the schema refuses. Throws `400`.
+ */
+async function readParams<Schema extends z.ZodType>(
+  params: Promise<unknown> | undefined,
   schema: Schema,
 ): Promise<z.output<Schema>> {
-  return validate(await params, schema, "The request path is not valid.");
+  return validate((await params) ?? {}, schema, "The request path is not valid.");
 }

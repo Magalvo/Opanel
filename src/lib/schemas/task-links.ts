@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE } from "@/lib/openapi/responses";
 
 import { TASK_LINK_TYPES, type TaskLinkType } from "./bug-reports";
 import { taskParamsSchema, taskRefSchema, taskSchema } from "./tasks";
@@ -72,8 +71,6 @@ export const addTaskLinkContract = {
         "(`too_many_links`), or either project is archived (`project_archived`).",
       problem: true,
     },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
