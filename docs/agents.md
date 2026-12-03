@@ -399,8 +399,9 @@ files reports this way from PostHog's error-tracking alerts.
   (`bearerAuth`) and each operation's permission.
 - **What may change.** Within `/api/v1`, responses may gain fields: ignore the ones you do
   not know. Removing or renaming anything needs a new version, `/api/v2` (doc
-  [0004](canonical/0004-api-conventions.md), section 8). Until Opanel's first tagged
-  release, v1 is still being built.
+  [0004](canonical/0004-api-conventions.md), section 8). From Opanel `1.0.0` on, doc
+  [0007](canonical/0007-releases-and-versioning.md) section 8 is the promise; before it, v1
+  is still being built. The OpenAPI document's `info.version` is Opanel's version.
 
 ## What comes next
 

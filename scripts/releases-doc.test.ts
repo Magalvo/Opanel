@@ -21,7 +21,7 @@ describe("doc 0007, releases and versioning (WS-153)", () => {
     "Releasing",
     "Reporting a vulnerability",
   ])("has a section for %s", (title) => {
-    expect(doc()).toMatch(new RegExp(`^## \d+\. ${title}$`, "m"));
+    expect(doc()).toMatch(new RegExp(String.raw`^## \d+\. ${title}$`, "m"));
   });
 
   it("is what doc 0004 section 8 points to, from 1.0.0", () => {

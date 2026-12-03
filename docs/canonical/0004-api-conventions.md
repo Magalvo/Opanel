@@ -277,8 +277,10 @@ and version = $expected`; no row means `404` if the entity is gone, otherwise th
 - The OpenAPI document generated from the Zod schemas is the contract of record. It is
   never edited by hand (`AGENTS.md` hard rule 9).
 
-Until the first tagged release of Opanel, v1 is still being built and may change between
-commits. The breaking-change rule applies from that release on.
+From Opanel `1.0.0` on, `/api/v1` changes only as this section allows, and a breaking change
+is a new major version of Opanel as well as `/api/v2`. Canonical doc
+[0007](0007-releases-and-versioning.md), section 8, is the whole promise (WS-153). Before
+`1.0.0`, v1 is still being built and may change between commits.
 
 ## 9. Out of scope (v1)
 

@@ -82,6 +82,16 @@ describe("changelogProblems (WS-153)", () => {
     expect(changelogProblems(text)).toContainEqual(expect.stringMatching(/Something with no item/));
   });
 
+  it("reads a line that wraps onto the next as one item", () => {
+    const text = changelog(
+      section("Unreleased", {
+        Added: "- Something long that wraps\n  onto a second line (WI-153).",
+      }),
+    );
+
+    expect(changelogProblems(text)).toEqual([]);
+  });
+
   it('wants "Before you upgrade" to say "Nothing." or list steps', () => {
     const text = changelog(section("Unreleased", { "Before you upgrade": "Read the guide." }));
 

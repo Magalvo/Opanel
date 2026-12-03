@@ -160,6 +160,10 @@ WI-143 the sprints of WT-10 (proposal P4):
   under the same strict rules, importing the shared schemas from `src/lib/schemas/`.
 - It is built to plain JavaScript and started with Node.js (`node mcp/dist/index.js`).
   Publishing it to npm (for `npx`) is a release decision, outside this doc (question 3).
+- Its version is Opanel's: `mcp/package.json` repeats the version of the root
+  `package.json`, and a test fails when they differ (doc
+  [0007](0007-releases-and-versioning.md) section 2, WS-153). Within one major version of
+  Opanel, tool names and inputs change only by adding (doc 0007 section 8).
 - One dependency is added: the official MCP TypeScript SDK (question 1). It is a runtime
   dependency of the MCP package only, never of the web app.
 

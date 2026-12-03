@@ -1,0 +1,69 @@
+# Changelog
+
+What changes in each version of Opanel, newest first. The rules, and what each part of a
+version number promises, are in canonical doc
+[0007](docs/canonical/0007-releases-and-versioning.md). A work-item's pull request adds its
+line to "Unreleased"; a release moves that section under its version.
+
+## Unreleased
+
+### Before you upgrade
+
+Nothing.
+
+### Added
+
+- The Next.js app, PostgreSQL, the quality gate and CI (WT-01).
+- Accounts, email and password sign-in, invitations, roles and the permission layer (WT-02).
+- Projects, teams, kanban columns, epics and tasks, assigned to teams and people (WT-03).
+- Boards that follow every change live, through Server-Sent Events (WT-04).
+- Agent accounts with scoped API tokens, shown once and stored hashed (WT-05).
+- Bug reports from QA agents, triaged to the team that owns the layer at fault, with
+  fingerprints, repeats and regressions (WT-06).
+- The backlog, priority, due dates and labels (WT-07).
+- Search, filters, the list view and each task's activity timeline (WT-08).
+- Sub-tasks and links between tasks (WT-09).
+- Sprints and story points (WT-10).
+- The MCP server, which gives AI assistants the API as tools (WT-11).
+- The production image, the example install, and the operations guide: install, upgrade,
+  going back, backup and restore, Admin recovery, maintenance (WT-12).
+- Optional add-ons outside the app, starting with PostHog error-tracking alerts (WT-13).
+- Help next to the fields people fill in (WI-151).
+- Opanel's version in the account menu and the image's label, this changelog and
+  `SECURITY.md` (WI-153).
+
+### Changed
+
+- Development runs as the Compose project `opanel-dev`, so it never shares data with the
+  example install (WI-152).
+- The development and test tooling: dependency triage, parallel test databases and
+  worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
+  (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).
+
+### Fixed
+
+- Cursors refuse impossible dates, and name cursors fit the longest name (WI-051, WI-081,
+  WI-121).
+- A set password is never reported as a failure, and an account has one unused link at a
+  time (WI-057, WI-059).
+- Paged lists never show a row twice, and every response the API sends is documented
+  (WI-080, WI-083).
+- The live board applies only the latest load and keeps the newest state, and a reorder
+  within one column reaches it (WI-082, WI-113, WI-123).
+- An epic dated in the year `0000` is refused, and task lists stop reading descriptions
+  (WI-114, WI-122).
+- Board moves without dragging, contrast, dialog focus and reduced motion (WI-111,
+  WI-129).
+
+### Security
+
+- Production setup requires a setup token, and production refuses the example session
+  secret (WI-055, WI-112).
+- Password hashing cannot starve the server, and a session change and its audit entry
+  stand or fall together (WI-056, WI-058).
+- Each production service gets only the secrets it needs (WI-079).
+- No vulnerable esbuild in the dependency tree (WI-053).
+- Failed API token attempts are limited per address, and stream heartbeats renew no
+  session (WI-124, WI-125).
+- Every image the example install pulls, and the image's base, is pinned by digest
+  (WI-126, WI-127).

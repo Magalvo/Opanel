@@ -36,6 +36,8 @@ function sectionProblems({ title, lines }: Section): string[] {
   const problems: string[] = [];
   const headings: string[] = [];
   const bodies = new Map<string, string[]>();
+  // A list item, with the lines it wraps onto (indented by two spaces).
+  const items: string[] = [];
   for (const line of lines) {
     const heading = /^### (.*)$/.exec(line)?.[1];
     if (heading !== undefined) {
@@ -50,8 +52,15 @@ function sectionProblems({ title, lines }: Section): string[] {
       continue;
     }
     bodies.get(current)?.push(line);
-    if (line.startsWith("- ") && !ITEM.test(line)) {
-      problems.push(`${title}: a line names no work-item or work-track: ${line}`);
+    if (line.startsWith("- ")) {
+      items.push(line);
+    } else if (line.startsWith("  ") && items.length > 0) {
+      items[items.length - 1] = `${items.at(-1) ?? ""} ${line.trim()}`;
+    }
+  }
+  for (const item of items) {
+    if (!ITEM.test(item)) {
+      problems.push(`${title}: a line names no work-item or work-track: ${item}`);
     }
   }
   if (headings.join("|") !== CHANGELOG_HEADINGS.join("|")) {
