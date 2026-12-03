@@ -14,6 +14,7 @@ import {
   todo,
 } from "@/components/board/test-data";
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Project } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
@@ -369,6 +370,37 @@ describe("Backlog with sprints: creating and editing (WS-144 section 6, test 6)"
     expect(await screen.findByRole("region", { name: "Hardening" })).toBeVisible();
     expect(messages()).toHaveTextContent("Hardening was created.");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  // WS-151 test 4: help next to a sprint's goal and dates.
+  it("has help next to the goal and dates, and creates the same sprint with a box open (WS-151)", async () => {
+    on(ALL_SPRINTS, page([s3, s4, s5, s6]));
+    const created = sprint(8, "planned", "2027-01-12", "2027-01-26", { name: "Hardening" });
+    on("POST /api/v1/projects/OPA/sprints", json(created, 201));
+    const user = await renderBacklog();
+
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint 5");
+    });
+    expectFieldHelp(dialog, [
+      ["Goal", "goal"],
+      ["Start date", "start date"],
+      ["End date", "end date"],
+    ]);
+    await user.click(within(dialog).getByRole("button", { name: "About goal" }));
+    await user.type(within(dialog).getByLabelText("Goal"), "Fix what hurts");
+    await user.click(within(dialog).getByRole("button", { name: "About end date" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create sprint" }));
+
+    expect(calls("POST")).toHaveLength(1);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+      name: "Sprint 5",
+      goal: "Fix what hurts",
+      startDate: "2027-01-12",
+      endDate: "2027-01-26",
+    });
   });
 
   it("shows each field's 400 under it", async () => {

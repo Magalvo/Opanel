@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { taskHref } from "@/components/board/task-card";
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -123,7 +124,10 @@ export function ParentField({
 
   return (
     <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 text-sm">
-      <span className="text-muted-foreground">Parent</span>
+      <span className="flex items-center gap-1 text-muted-foreground">
+        <span>Parent</span>
+        {editable && <FieldHelp field="parent" />}
+      </span>
       <div className="min-w-0 break-words">{value}</div>
       {choosing && (
         <ParentDialog

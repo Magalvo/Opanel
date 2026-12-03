@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
+import type { HelpField } from "@/components/field-help/texts";
 import { listAllTeams } from "@/components/teams/api";
 import { Button } from "@/components/ui/button";
 import { ApiFailure } from "@/lib/api-client";
@@ -23,11 +25,12 @@ const CHANGED_WHILE_EDITING =
 /** The four choices, each a team id or "" for no team. */
 type Draft = Readonly<{ triageTeamId: string; frontend: string; api: string; backend: string }>;
 
-const FIELDS: readonly (readonly [keyof Draft, string])[] = [
-  ["triageTeamId", "Triage team"],
-  ["frontend", "Frontend"],
-  ["api", "API"],
-  ["backend", "Backend"],
+/** Each choice: its field, its label and its help (WS-151). */
+const FIELDS: readonly (readonly [keyof Draft, string, HelpField])[] = [
+  ["triageTeamId", "Triage team", "triageTeam"],
+  ["frontend", "Frontend", "frontendTeam"],
+  ["api", "API", "apiTeam"],
+  ["backend", "Backend", "backendTeam"],
 ];
 
 function draftOf(settings: TriageSettings): Draft {
@@ -217,14 +220,17 @@ export function TriageSection({
       {teams !== null && draft !== null && (
         <form onSubmit={(event) => void save(event)} className="grid gap-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
-            {FIELDS.map(([field, label]) => {
+            {FIELDS.map(([field, label, help]) => {
               const value = draft[field];
               const known = value === "" || teams.some((team) => team.id === value);
               return (
                 <div key={field} className="grid gap-1.5">
-                  <label htmlFor={`${id}-${field}`} className="text-sm font-medium">
-                    {label}
-                  </label>
+                  <div className="flex items-center gap-1">
+                    <label htmlFor={`${id}-${field}`} className="text-sm font-medium">
+                      {label}
+                    </label>
+                    <FieldHelp field={help} />
+                  </div>
                   <select
                     id={`${id}-${field}`}
                     className={SELECT}

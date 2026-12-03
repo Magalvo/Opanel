@@ -597,3 +597,116 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     );
   });
 }
+
+/** Signs `page` in as a new Admin, who may also create agents. */
+async function signInAsAdmin(page: Page): Promise<void> {
+  const email = `a11y-help-${crypto.randomUUID()}@example.com`;
+  const password = "an e2e accessibility password";
+  await seedAccount({ email, password, role: "admin", name: "Axe Admin" });
+  expect(
+    (
+      await page.request.post("/api/v1/auth/sign-in", {
+        headers: { Origin: E2E_BASE_URL },
+        data: { email, password },
+      })
+    ).status(),
+  ).toBe(200);
+}
+
+/** The help button is at least 24 by 24 pixels, and its open box fits the viewport. */
+async function checkHelpOpen(page: Page, button: Locator, name: string): Promise<void> {
+  const size = await button.boundingBox();
+  expect(size?.width ?? 0).toBeGreaterThanOrEqual(24);
+  expect(size?.height ?? 0).toBeGreaterThanOrEqual(24);
+  await button.click();
+  const box = page.getByRole("dialog", { name });
+  await expect(box).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const shown = await box.boundingBox();
+  const viewport = page.viewportSize();
+  expect(shown).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  if (shown !== null && viewport !== null) {
+    expect(shown.x).toBeGreaterThanOrEqual(0);
+    expect(shown.x + shown.width).toBeLessThanOrEqual(viewport.width);
+  }
+}
+
+// WS-151 test 5: a help box open, in both themes, at 320 pixels and at full width.
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const width of [320, 1280] as const) {
+    test(`a field's help box has no accessibility violations in ${colorScheme} mode at ${String(width)} pixels (WS-151)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await signInAsAdmin(page);
+      const key = `H${crypto.randomUUID().replace(/-/g, "").slice(0, 7).toUpperCase()}`;
+      const headers = { Origin: E2E_BASE_URL };
+      expect(
+        (
+          await page.request.post("/api/v1/projects", { headers, data: { key, name: key } })
+        ).status(),
+      ).toBe(201);
+      expect(
+        (
+          await page.request.post(`/api/v1/projects/${key}/tasks`, {
+            headers,
+            data: { title: "A task with help" },
+          })
+        ).status(),
+      ).toBe(201);
+      await page.emulateMedia({ colorScheme });
+
+      // A task's details.
+      await page.goto(`/projects/${key}/tasks/${key}-1`);
+      // The first load of a task can be slow while the other workers start too.
+      await expect(page.getByRole("heading", { level: 2, name: "A task with help" })).toBeVisible({
+        timeout: 15_000,
+      });
+      await checkHelpOpen(
+        page,
+        page.getByRole("button", { name: "About story points" }),
+        "About story points",
+      );
+      expect(await violations(page), "task details, box open").toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "About story points" })).toBeFocused();
+
+      // The agent form.
+      await page.goto("/agents");
+      await page.getByRole("button", { name: "New agent" }).click();
+      const form = page.getByRole("dialog", { name: "New agent" });
+      await expect(form).toBeVisible();
+      await checkHelpOpen(page, form.getByRole("button", { name: "About scopes" }), "About scopes");
+      expect(await violations(page), "agent form, box open").toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(form).toBeVisible();
+    });
+  }
+}
+
+// WS-151 test 6: on a touch device, a tap opens a box and a tap outside closes it.
+test.describe("a field's help on a touch device (WS-151)", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+  test("opens with a tap and closes with a tap outside", async ({ page }) => {
+    await signInAsAdmin(page);
+    await page.goto("/agents");
+    await page.getByRole("button", { name: "New agent" }).tap();
+    const form = page.getByRole("dialog", { name: "New agent" });
+    const button = form.getByRole("button", { name: "About role" });
+
+    await button.tap();
+    const box = page.getByRole("dialog", { name: "About role" });
+    await expect(box).toBeVisible();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+
+    const heading = await form.getByRole("heading", { name: "New agent" }).boundingBox();
+    expect(heading).not.toBeNull();
+    if (heading !== null) await page.touchscreen.tap(heading.x + 4, heading.y + 4);
+
+    await expect(box).toBeHidden();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(form).toBeVisible();
+  });
+});

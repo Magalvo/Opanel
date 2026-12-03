@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -108,9 +109,12 @@ export function TokenDialog({
             </DialogHeader>
             <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
               <div className="grid gap-1.5">
-                <label htmlFor="token-name" className="text-sm font-medium">
-                  Token name
-                </label>
+                <div className="flex items-center gap-1">
+                  <label htmlFor="token-name" className="text-sm font-medium">
+                    Token name
+                  </label>
+                  <FieldHelp field="tokenName" />
+                </div>
                 <Input
                   id="token-name"
                   value={name}
@@ -124,8 +128,12 @@ export function TokenDialog({
                 />
                 {nameError !== null && <p className="text-sm text-destructive">{nameError}</p>}
               </div>
-              <fieldset className="grid gap-2">
-                <legend className="mb-1 text-sm font-medium">Expires after</legend>
+              {/* Named by the label's text alone, not the help button's (WS-151). */}
+              <fieldset className="grid gap-2" aria-labelledby="token-expiry-legend">
+                <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
+                  <span id="token-expiry-legend">Expires after</span>
+                  <FieldHelp field="tokenExpiry" />
+                </legend>
                 {EXPIRY_OPTIONS.map((option) => (
                   <div key={option.value} className="flex items-center gap-2">
                     <input

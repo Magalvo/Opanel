@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import type { Agent, ApiToken } from "@/lib/schemas/agents";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -231,6 +232,36 @@ describe("the agent form (WS-077 test 4)", () => {
     });
   });
 
+  // WS-151 test 4: help next to the role, scopes and projects.
+  it("has help next to the role, scopes and projects, and sends the same with a box open (WS-151)", async () => {
+    on("POST /api/v1/agents", () => Response.json(agent(), { status: 201 }));
+    const dialog = await openCreate();
+
+    expectFieldHelp(dialog, [
+      ["Role", "role"],
+      ["Scopes", "scopes"],
+      ["Projects", "projects"],
+    ]);
+    expect(within(dialog).getByRole("group", { name: "Role" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "Scopes" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "Projects" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "About scopes" }));
+    await userEvent.type(within(dialog).getByLabelText("Name"), "QA Bot");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create agent" }));
+
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/agents/${AGENT_ID}`);
+    });
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "QA Bot",
+      description: null,
+      role: "qa_agent",
+      scopes: ["comments:write", "projects:read", "reports:write", "tasks:read"],
+      projectIds: null,
+    });
+  });
+
   it("shows a worker's extra scope unchecked, and drops it again for a QA agent", async () => {
     const dialog = await openCreate();
 
@@ -416,6 +447,30 @@ describe("the token dialog (WS-077 test 6)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     await userEvent.click(await screen.findByRole("button", { name: "Create token" }));
     expect(screen.queryByDisplayValue(TOKEN)).not.toBeInTheDocument();
+  });
+
+  // WS-151 test 4: help next to the token's name and expiry.
+  it("has help next to the name and expiry, and sends the same with a box open (WS-151)", async () => {
+    on(`POST /api/v1/agents/${AGENT_ID}/tokens`, () =>
+      Response.json({ token: TOKEN, apiToken: token({ id: ONE, name: "CI" }) }, { status: 201 }),
+    );
+    const dialog = await openDialog();
+
+    expectFieldHelp(dialog, [
+      ["Token name", "token name"],
+      ["Expires after", "expiry"],
+    ]);
+    expect(within(dialog).getByRole("group", { name: "Expires after" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "About expiry" }));
+    await userEvent.type(within(dialog).getByLabelText("Token name"), "CI");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create token" }));
+
+    expect(await within(dialog).findByDisplayValue(TOKEN)).toBeInTheDocument();
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "CI",
+      expiresInDays: 90,
+    });
   });
 
   it("explains too many tokens", async () => {

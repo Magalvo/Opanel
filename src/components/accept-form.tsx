@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState, useSyncExternalStore } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { problemSchema } from "@/lib/schemas/problem";
@@ -139,9 +140,12 @@ export function AcceptForm() {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="grid gap-4" noValidate>
       <div className="grid gap-1.5">
-        <label htmlFor="accept-password" className="text-sm font-medium">
-          Password
-        </label>
+        <div className="flex items-center gap-1">
+          <label htmlFor="accept-password" className="text-sm font-medium">
+            Password
+          </label>
+          <FieldHelp field="password" />
+        </div>
         <Input
           id="accept-password"
           name="password"

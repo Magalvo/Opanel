@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 
 import type { Board } from "@/components/board/moves";
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -204,9 +205,12 @@ export function CompleteSprintDialog({
               {counts.kept > 0 && <li>{`${keptText(counts.kept)}, as part of the record.`}</li>}
             </ul>
             <div className="grid gap-1.5">
-              <label htmlFor={`${id}-target`} className="text-sm font-medium">
-                Move the unfinished work to
-              </label>
+              <div className="flex items-center gap-1">
+                <label htmlFor={`${id}-target`} className="text-sm font-medium">
+                  Move the unfinished work to
+                </label>
+                <FieldHelp field="unfinishedWork" />
+              </div>
               <select
                 id={`${id}-target`}
                 value={destination?.id ?? BACKLOG}

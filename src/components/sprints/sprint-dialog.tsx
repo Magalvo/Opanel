@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
+import type { HelpField } from "@/components/field-help/texts";
 import { localDate } from "@/components/task/due-date";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +34,13 @@ const LABELS: Record<Field, string> = {
   goal: "Goal",
   startDate: "Start date",
   endDate: "End date",
+};
+
+/** The help next to each field but the name (WS-151). */
+const HELP: Record<Exclude<Field, "name">, HelpField> = {
+  goal: "sprintGoal",
+  startDate: "sprintStart",
+  endDate: "sprintEnd",
 };
 
 type Values = Record<Field, string>;
@@ -180,9 +189,12 @@ export function SprintDialog({
     };
     return (
       <div className="grid gap-1.5">
-        <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
-          {LABELS[name]}
-        </label>
+        <div className="flex items-center gap-1">
+          <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
+            {LABELS[name]}
+          </label>
+          {name !== "name" && <FieldHelp field={HELP[name]} />}
+        </div>
         {name === "goal" ? (
           <Textarea {...common} />
         ) : (

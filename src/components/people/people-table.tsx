@@ -2,6 +2,7 @@
 
 import { MoreHorizontalIcon } from "lucide-react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,7 +63,13 @@ export function PeopleTable({
       <TableHeader>
         <TableRow>
           <TableHead>Person</TableHead>
-          <TableHead>Role</TableHead>
+          {/* Named "Role", not by the help button's name too (WS-151). */}
+          <TableHead aria-label="Role">
+            <span className="inline-flex items-center gap-1">
+              <span>Role</span>
+              <FieldHelp field="personRole" />
+            </span>
+          </TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Last seen</TableHead>
           <TableHead>

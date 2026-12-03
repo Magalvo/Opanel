@@ -16,6 +16,7 @@ import {
   todo,
 } from "@/components/board/test-data";
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Project } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
@@ -242,6 +243,23 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
       );
     },
   );
+
+  // WS-151 test 4: help next to where the unfinished work goes.
+  it("has help next to the destination, and completes the same with its box open (WS-151)", async () => {
+    const { user, dialog } = await openComplete();
+    on(`POST ${completePath}`, json(completed));
+
+    expectFieldHelp(dialog, [["Move the unfinished work to", "unfinished work"]]);
+    await user.click(within(dialog).getByRole("button", { name: "About unfinished work" }));
+    const before = target(dialog).value;
+    await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
+
+    expect(calls("POST").map(([url]) => url)).toEqual([completePath]);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+      moveUnfinishedTo: before,
+      version: s4.version,
+    });
+  });
 
   it("uses the renamed sprint and latest version, keeping the same id (WS-149)", async () => {
     const { user } = await openComplete();

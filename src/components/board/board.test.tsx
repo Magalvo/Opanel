@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { sprint } from "@/components/sprints/test-data";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Project } from "@/lib/schemas/projects";
@@ -665,5 +666,31 @@ describe("Board: no Sprint filter (WS-143 test 7, question 1)", () => {
     const bar = await screen.findByRole("search", { name: "Filter tasks" });
     expect(within(bar).getByRole("button", { name: "Epic" })).toBeVisible();
     expect(within(bar).queryByRole("button", { name: "Sprint" })).not.toBeInTheDocument();
+  });
+});
+
+// WS-151 test 4: help next to the type of a new task.
+describe("Board: field help (WS-151)", () => {
+  it("has help next to the type only, and sends the same task with its box open", async () => {
+    on(
+      "POST /api/v1/projects/OPA/tasks",
+      json(full(task(4, doing.id, { title: "New one", type: "bug" })), 201),
+    );
+    const user = await renderBoard();
+
+    await user.click(within(columnRegion("In progress")).getByRole("button", { name: "Add task" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a task to In progress" });
+    expectFieldHelp(dialog, [["Type", "type"]]);
+    await user.type(within(dialog).getByLabelText("Title"), "New one");
+    await user.click(within(dialog).getByRole("button", { name: "About type" }));
+    await user.selectOptions(within(dialog).getByLabelText("Type"), "Bug");
+    await user.click(within(dialog).getByRole("button", { name: "Add task" }));
+
+    expect(calls("POST")).toHaveLength(1);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+      title: "New one",
+      type: "bug",
+      columnId: doing.id,
+    });
   });
 });

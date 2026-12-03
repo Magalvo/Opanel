@@ -27,11 +27,13 @@ export type Priority = z.infer<typeof prioritySchema>;
 
 /** A task's story points (WT-10 decision 1 and question 1, WS-139): 0 to 999.5, steps of 0.5. */
 export const STORY_POINTS_MAX = 999.5;
+/** The step between story point values (WS-151 deviation 3). */
+export const STORY_POINTS_STEP = 0.5;
 export const storyPointsSchema = z
   .number()
   .min(0)
   .max(STORY_POINTS_MAX)
-  .multipleOf(0.5)
+  .multipleOf(STORY_POINTS_STEP)
   .meta({ description: "Story points: from 0 to 999.5, in steps of 0.5." });
 
 /** Trimmed, 1 to 200 characters. */

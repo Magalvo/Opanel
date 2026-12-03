@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { boardHasTasks } from "@/components/sprints/api";
 import { SPRINT_ACTIVE, sprintManagementUnavailable } from "@/components/sprints/messages";
 import {
@@ -138,9 +139,12 @@ export function SprintsSection({
           aria-describedby={`${id}-hint`}
           onCheckedChange={ask}
         />
-        <label htmlFor={`${id}-switch`} className="text-sm font-medium">
-          Use sprints
-        </label>
+        <div className="flex items-center gap-1">
+          <label htmlFor={`${id}-switch`} className="text-sm font-medium">
+            Use sprints
+          </label>
+          <FieldHelp field="useSprints" />
+        </div>
       </div>
       {blocked && (
         <p role="alert" className="text-sm text-destructive">

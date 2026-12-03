@@ -7,10 +7,19 @@ import { accountNameSchema } from "./accounts";
 import { pageSchema, paginationQuerySchema } from "./pagination";
 import { versionSchema } from "./version";
 
+/** A project key's shortest and longest length (WS-151 deviation 3). */
+export const PROJECT_KEY_MIN_LENGTH = 2;
+export const PROJECT_KEY_MAX_LENGTH = 10;
+
 /** 2 to 10 uppercase letters and digits, starting with a letter. Never changes (WT-03 d. 2). */
 export const projectKeySchema = z
   .string()
-  .regex(/^[A-Z][A-Z0-9]{1,9}$/, "2 to 10 uppercase letters and digits, starting with a letter.");
+  .regex(
+    new RegExp(
+      `^[A-Z][A-Z0-9]{${String(PROJECT_KEY_MIN_LENGTH - 1)},${String(PROJECT_KEY_MAX_LENGTH - 1)}}$`,
+    ),
+    `${String(PROJECT_KEY_MIN_LENGTH)} to ${String(PROJECT_KEY_MAX_LENGTH)} uppercase letters and digits, starting with a letter.`,
+  );
 
 /** A project's name: trimmed, 1 to 100 characters. Not unique; the key is. */
 export const projectNameSchema = accountNameSchema;
