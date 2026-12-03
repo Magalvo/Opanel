@@ -36,8 +36,9 @@ One component, `FieldHelp`, with a `field` key:
   "About" and the field's name ("About story points"); `aria-expanded` says whether its box
   is open.
 - **The box.** A Radix popover, not a tooltip (question 2): it opens on click, tap, Enter
-  and Space, and closes on Escape, a click outside or the button again, with the focus back
-  on the button. It is not modal: the form stays usable and nothing behind it is hidden from
+  and Space, and closes on Escape, a click outside or the button again. Escape and the
+  button put the focus back on the button, and so does a click on blank space; a click on
+  another field or control leaves the focus there (deviation 2). It is not modal: the form stays usable and nothing behind it is hidden from
   a screen reader. Its text is announced when it opens. Inside a dialog it closes with Escape
   without closing the dialog, and it does not move the focus out of it.
 - **Layout.** At most 20 rem wide, beside the button where there is room and below it
@@ -55,7 +56,7 @@ label. Each box says what the field is for, then its rule.
 | ----------------------------------------------------- | -------------------------------------------------------------------- |
 | A task's details, and "New task" where it has them    | Type, Severity, Priority, Story points, Sprint, Epic, Team, Due date |
 | A task's parent and links                             | Parent, Link type                                                    |
-| New project and project details                       | Key                                                                  |
+| New project (deviation 1)                             | Key                                                                  |
 | A column                                              | Category                                                             |
 | Project settings                                      | Use sprints; Triage team and each layer's team                       |
 | A sprint                                              | Goal, Start date, End date                                           |
@@ -85,7 +86,7 @@ uses or a field that has no text.
 | `src/components/field-help/field-help.tsx`, `field-help.test.tsx`                                                                              | create: section 2, tests 1 and 2 |
 | `src/components/field-help/texts.ts`, `texts.test.ts`                                                                                          | create: section 4, test 3        |
 | `src/components/task/details-section.tsx`, `parent-field.tsx`, `links-section.tsx`, `src/components/board/new-task-dialog.tsx`                 | modify: section 3, test 4        |
-| `src/components/projects/new-project-dialog.tsx`, `details-section.tsx`, `column-dialog.tsx`, `sprints-section.tsx`, `triage-section.tsx`      | modify: section 3, test 4        |
+| `src/components/projects/new-project-dialog.tsx`, `column-dialog.tsx`, `sprints-section.tsx`, `triage-section.tsx`                             | modify: section 3, test 4        |
 | `src/components/sprints/sprint-dialog.tsx`, `complete-sprint-dialog.tsx`                                                                       | modify: section 3, test 4        |
 | `src/components/agents/agent-form.tsx`, `token-dialog.tsx`, `src/components/people/invite-dialog.tsx`, `people-table.tsx` (its "Role" heading) | modify: section 3, test 4        |
 | `src/components/setup-form.tsx`, `accept-form.tsx`                                                                                             | modify: section 3, test 4        |
@@ -140,3 +141,22 @@ Risks:
   accessibility checks at 320 pixels cover the task details and the agent form, not every
   form.
 - **Not covered:** a real screen reader's speech, which axe does not check.
+
+## Deviations
+
+1. **No Key help in project details** (approved by the owner on 2026-12-03). Section 3 listed
+   "New project and project details: Key", but the project details form has only Name and
+   Description: the key is not a field there. The Key help is only in the New project
+   dialog; section 3 and the Files table are corrected.
+2. **The focus after a click outside** (approved by the owner on 2026-12-03). The text said a
+   click outside closes the box "with the focus back on the button". Escape and the button
+   put the focus back on the button, and so does a click on blank space; a click on another
+   field or control leaves the focus there, so the click is not undone. Section 2 and WI-151's
+   second criterion are corrected; test 1 covers the three cases.
+3. **Constants for the rules** (recorded, no change of behaviour). `STORY_POINTS_STEP` (0.5)
+   is exported from `src/lib/schemas/tasks.ts`, and `PROJECT_KEY_MIN_LENGTH` and
+   `PROJECT_KEY_MAX_LENGTH` from `src/lib/schemas/projects.ts`; the schemas and the story
+   points input use them, with the same validation as before, so the help texts can state
+   the rules from them (section 4).
+4. **Only in editable forms** (recorded). The help buttons are in the forms people fill in;
+   the read-only views of the same fields (a task's details without write access) get none.

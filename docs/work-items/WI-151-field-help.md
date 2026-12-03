@@ -18,7 +18,8 @@ reader, and changes nothing that is sent.
 - [ ] The fields of WS-151 section 3, and only those, have the help icon next to their
       label.
 - [ ] Clicking, tapping, Enter or Space on the icon opens its box; Escape, a click outside
-      or the icon again closes it, and the focus goes back to the icon.
+      or the icon again closes it. The focus goes back to the icon, except after a click on
+      another field or control, where it stays (WS-151 deviation 2).
 - [ ] The icon's accessible name names its field ("About story points"), it says whether
       its box is open, and a screen reader reads the box when it opens.
 - [ ] Opening a box neither submits nor changes the form, and does not move the focus out
