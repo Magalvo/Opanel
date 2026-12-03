@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
+import { documentedStatuses as documented } from "@/lib/openapi/document-testing";
 
 import { commentKindSchema, commentQuerySchema, createCommentRequestSchema } from "./comments";
 
@@ -58,14 +59,24 @@ describe("comment contracts", () => {
 
     expect(list?.access).toEqual({ kind: "permission", permission: "tasks:read" });
     expect(create?.access).toEqual({ kind: "permission", permission: "comments:write" });
-    expect(Object.keys(list?.responses ?? {}).sort()).toEqual(["200", "400", "404"]);
-    expect(Object.keys(create?.responses ?? {}).sort()).toEqual([
+    expect(documented("get", "/api/v1/tasks/{taskId}/comments").sort()).toEqual([
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "429",
+    ]);
+    expect(documented("post", "/api/v1/tasks/{taskId}/comments").sort()).toEqual([
       "201",
       "400",
+      "401",
+      "403",
       "404",
       "409",
       "413",
       "415",
+      "429",
     ]);
   });
 });

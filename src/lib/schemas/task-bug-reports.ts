@@ -65,7 +65,6 @@ export const listBugReportsContract = {
   request: { params: taskParamsSchema, query: bugReportListQuerySchema },
   responses: {
     200: { description: "A page of reports.", schema: bugReportPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: { description: "There is no such task.", problem: true },
   },
 } satisfies EndpointContract;

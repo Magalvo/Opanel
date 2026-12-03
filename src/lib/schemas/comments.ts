@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE } from "@/lib/openapi/responses";
 
 import { accountRefSchema } from "./account-ref";
 import { pageSchema, paginationQuerySchema } from "./pagination";
@@ -58,7 +57,6 @@ export const listCommentsContract = {
   request: { params: taskParamsSchema, query: commentQuerySchema },
   responses: {
     200: { description: "A page of comments.", schema: commentPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: NO_TASK,
   },
 } satisfies EndpointContract;
@@ -74,10 +72,7 @@ export const createCommentContract = {
   request: { params: taskParamsSchema, body: createCommentRequestSchema },
   responses: {
     201: { description: "The new comment.", schema: commentSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_TASK,
     409: { description: "The project is archived (code `project_archived`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;

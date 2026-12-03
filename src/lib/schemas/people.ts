@@ -46,6 +46,5 @@ export const listPeopleContract = {
   request: { query: peopleQuerySchema },
   responses: {
     200: { description: "A page of people.", schema: personPageSchema },
-    400: { description: "The query string is not valid.", problem: true },
   },
 } satisfies EndpointContract;

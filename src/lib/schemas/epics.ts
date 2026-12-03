@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { calendarDateSchema } from "./dates";
 import { pageSchema, paginationQuerySchema } from "./pagination";
@@ -126,7 +126,6 @@ export const epicParamsSchema = z.strictObject({ epicId: z.uuid() });
 
 const READ = { kind: "permission", permission: "tasks:read" } as const;
 const MANAGE = { kind: "permission", permission: "epics:manage" } as const;
-const NOT_JSON = { description: "The body is not JSON.", problem: true } as const;
 
 export const listEpicsContract = {
   method: "get",
@@ -137,7 +136,6 @@ export const listEpicsContract = {
   request: { params: projectParamsSchema, query: epicQuerySchema },
   responses: {
     200: { description: "A page of epics.", schema: epicPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -150,11 +148,8 @@ export const createEpicContract = {
   request: { params: projectParamsSchema, body: createEpicRequestSchema },
   responses: {
     201: { description: "The new epic, open.", schema: epicSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
     409: { description: "The project is archived (code `project_archived`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -166,7 +161,6 @@ export const getEpicContract = {
   request: { params: epicParamsSchema },
   responses: {
     200: { description: "The epic.", schema: epicSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "There is no such epic.", problem: true },
   },
 } satisfies EndpointContract;
@@ -182,10 +176,7 @@ export const updateEpicContract = {
   request: { params: epicParamsSchema, body: updateEpicRequestSchema },
   responses: {
     200: { description: "The epic after the change.", schema: epicSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such epic.", problem: true },
     409: versionConflictResponse(epicSchema, ["project_archived"]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;

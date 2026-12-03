@@ -4,11 +4,10 @@ import {
   meContract,
   type MeResponse,
   updateMeContract,
-  updateMeRequestSchema,
 } from "@/lib/schemas/auth";
 import { agentScopeSchema } from "@/lib/schemas/permissions";
 import type { Actor, AgentActor, HumanActor } from "@/server/auth/actor";
-import { json, readJson, route } from "@/server/http/route";
+import { json, route } from "@/server/http/route";
 import type { AccountRow } from "@/server/services/accounts";
 import { renameSelf } from "@/server/services/profile";
 
@@ -50,13 +49,9 @@ function me(actor: Actor, account: AccountRow): MeResponse {
   return actor.kind === "human" ? humanMe(actor, account) : agentMe(actor, account);
 }
 
-export const GET = route(meContract, (_request, _context, { actor, account }) =>
-  json(me(actor, account)),
-);
+export const GET = route(meContract, (_input, { actor, account }) => json(me(actor, account)));
 
 // `session` access admits only people (WS-072), so the actor is a `HumanActor`.
-export const PATCH = route(updateMeContract, async (request, _context, { actor }) => {
-  const { name } = await readJson(request, updateMeRequestSchema);
-
+export const PATCH = route(updateMeContract, async ({ body: { name } }, { actor }) => {
   return json(humanMe(actor, await renameSelf(actor, name)));
 });

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE } from "@/lib/openapi/responses";
 
 import { pageSchema, paginationQuerySchema } from "./pagination";
 import {
@@ -168,7 +167,6 @@ export const listAgentsContract = {
   request: { query: paginationQuerySchema },
   responses: {
     200: { description: "A page of agents.", schema: agentPageSchema },
-    400: { description: "The query string is not valid.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -185,8 +183,6 @@ export const createAgentContract = {
     201: { description: "The agent.", schema: agentSchema },
     400: { description: "The body is not valid, or names an unknown project.", problem: true },
     409: { description: "Another agent has this name (code `agent_name_taken`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -198,7 +194,6 @@ export const getAgentContract = {
   request: { params: agentIdParamsSchema },
   responses: {
     200: { description: "The agent.", schema: agentSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_AGENT,
   },
 } satisfies EndpointContract;
@@ -215,11 +210,8 @@ export const updateAgentContract = {
   request: { params: agentIdParamsSchema, body: updateAgentRequestSchema },
   responses: {
     200: { description: "The agent after the change.", schema: agentSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_AGENT,
     409: { description: "Another agent has this name (code `agent_name_taken`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -232,7 +224,6 @@ export const listApiTokensContract = {
   request: { params: agentIdParamsSchema },
   responses: {
     200: { description: "The tokens. Never their secret.", schema: apiTokenListSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_AGENT,
   },
 } satisfies EndpointContract;
@@ -248,7 +239,6 @@ export const createApiTokenContract = {
   request: { params: agentIdParamsSchema, body: createApiTokenRequestSchema },
   responses: {
     201: { description: "The token and its details.", schema: createdApiTokenSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_AGENT,
     409: {
       description:
@@ -256,8 +246,6 @@ export const createApiTokenContract = {
         "(code `agent_disabled`).",
       problem: true,
     },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -270,7 +258,6 @@ export const revokeApiTokenContract = {
   request: { params: apiTokenParamsSchema },
   responses: {
     204: { description: "The token is revoked.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "The agent has no such token.", problem: true },
   },
 } satisfies EndpointContract;

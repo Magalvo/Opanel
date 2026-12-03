@@ -53,7 +53,10 @@ export type ResponseContract =
   | NoContentResponseContract
   | VersionConflictResponseContract;
 
-/** What the operation accepts. Each part is the strict Zod schema the handler validates with. */
+/**
+ * What the operation accepts. Each part is a strict Zod schema; `route()` validates the
+ * request with them and hands the handler the parsed result (WS-158).
+ */
 export interface RequestContract {
   /** Path parameters, e.g. `z.strictObject({ taskId: z.uuid() })`. */
   params?: z.ZodObject;
@@ -98,6 +101,13 @@ export interface EndpointContract {
    * automatically, and `429 rate_limited` to every operation a token may call (WS-083);
    * list them only to give a more specific description. An operation's own `429` keeps
    * its description, and the token's sentence is added to it.
+   *
+   * The request's shape gives the rest (WS-158): a `400` on every operation, described
+   * from its parts, and `413` and `415` on every operation with a body. List a `400` only
+   * when the operation answers one for another reason too; never list `413` or `415`.
    */
-  responses: Readonly<Record<number, ResponseContract>>;
+  responses: Readonly<Record<number, ResponseContract>> & {
+    readonly 413?: never;
+    readonly 415?: never;
+  };
 }

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE } from "@/lib/openapi/responses";
 
 import { accountNameSchema } from "./accounts";
 import { pageSchema, paginationQuerySchema } from "./pagination";
@@ -64,7 +63,6 @@ const NAME_TAKEN = {
   description: "Another team has this name, ignoring case (code `team_name_taken`).",
   problem: true,
 } as const;
-const NOT_JSON = { description: "The body is not JSON.", problem: true } as const;
 
 export const listTeamsContract = {
   method: "get",
@@ -75,7 +73,6 @@ export const listTeamsContract = {
   request: { query: paginationQuerySchema },
   responses: {
     200: { description: "A page of teams.", schema: teamPageSchema },
-    400: { description: "The query string is not valid.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -87,10 +84,7 @@ export const createTeamContract = {
   request: { body: createTeamRequestSchema },
   responses: {
     201: { description: "The new team, with no members.", schema: teamSchema },
-    400: { description: "The body is not valid.", problem: true },
     409: NAME_TAKEN,
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -102,7 +96,6 @@ export const getTeamContract = {
   request: { params: teamIdParamsSchema },
   responses: {
     200: { description: "The team.", schema: teamSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_TEAM,
   },
 } satisfies EndpointContract;
@@ -115,11 +108,8 @@ export const updateTeamContract = {
   request: { params: teamIdParamsSchema, body: updateTeamRequestSchema },
   responses: {
     200: { description: "The team after the change.", schema: teamSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_TEAM,
     409: NAME_TAKEN,
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -132,7 +122,6 @@ export const deleteTeamContract = {
   request: { params: teamIdParamsSchema },
   responses: {
     204: { description: "The team was deleted.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_TEAM,
     409: {
       description: "Tasks are assigned to this team (code `team_in_use`).",
@@ -158,8 +147,6 @@ export const addTeamMemberContract = {
     },
     404: NO_TEAM,
     409: { description: "The person is deactivated (code `account_inactive`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -171,7 +158,6 @@ export const removeTeamMemberContract = {
   request: { params: teamMemberParamsSchema },
   responses: {
     204: { description: "The person is no longer a member.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "There is no such team, or the person is not a member.", problem: true },
   },
 } satisfies EndpointContract;

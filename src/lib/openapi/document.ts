@@ -5,7 +5,7 @@ import { PROBLEM_CONTENT_TYPE, problemSchema } from "@/lib/schemas/problem";
 import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
 import { OPANEL_VERSION } from "@/lib/version";
 
-import type { EndpointContract, ResponseContract } from "./contract";
+import type { EndpointContract, RequestContract, ResponseContract } from "./contract";
 import { contracts } from "./contracts";
 
 type OpenApiDocument = ReturnType<typeof createDocument>;
@@ -21,6 +21,71 @@ const CREDENTIAL_RESPONSES: Readonly<Record<number, ResponseContract>> = {
   401: { description: "No valid credentials were sent.", problem: true },
   403: { description: "The actor lacks the permission or scope.", problem: true },
 };
+
+/** The `413` of every operation that takes a JSON body (WS-044), derived (WS-158). */
+const PAYLOAD_TOO_LARGE: ResponseContract = {
+  description: "The request body is larger than 512 KiB (code `payload_too_large`).",
+  problem: true,
+};
+
+/** The `415` of every operation that takes a JSON body, derived (WS-158). */
+const UNSUPPORTED_MEDIA_TYPE: ResponseContract = {
+  description: "The body is not JSON.",
+  problem: true,
+};
+
+/** What `route()` refuses when an operation declares no query (WS-083). */
+const UNKNOWN_QUERY = "the query string names a parameter this operation does not take";
+
+/** "the path", "the path or the body", "the path, the query string or the body". */
+function listOf(parts: readonly string[]): string {
+  const last = parts.at(-1) ?? "";
+  return parts.length < 2 ? last : `${parts.slice(0, -1).join(", ")} or ${last}`;
+}
+
+function sentence(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
+/**
+ * The `400` that `route()` answers for the request's shape (WS-158): each part it validates
+ * may be invalid, and an operation that declares no query refuses any.
+ */
+function invalidRequestResponse({ params, query, body }: RequestContract): ResponseContract {
+  const parts: string[] = [];
+  if (params !== undefined) parts.push("the path");
+  if (query !== undefined) parts.push("the query string");
+  if (body !== undefined) parts.push("the body");
+
+  const invalid = `${listOf(parts)} is not valid`;
+  let description: string;
+  if (query !== undefined) description = sentence(invalid);
+  else if (parts.length === 0) description = sentence(UNKNOWN_QUERY);
+  else description = sentence(`${invalid}, or ${UNKNOWN_QUERY}`);
+  return { description, problem: true };
+}
+
+/**
+ * The responses that follow from the request's shape (WS-158): `400` for every operation,
+ * and `413` and `415` for one with a body. A contract may list its own `400`, whose
+ * description wins, because services answer `400` for domain reasons too; never `413` or
+ * `415`.
+ */
+function derivedRequestResponses(contract: EndpointContract): Record<number, ResponseContract> {
+  for (const status of [413, 415]) {
+    if (status in contract.responses) {
+      throw new Error(
+        `${contract.method.toUpperCase()} ${contract.path} lists ${String(status)}: ` +
+          `${String(status)} is derived from the request (WS-158); remove it from the contract.`,
+      );
+    }
+  }
+  const request = contract.request ?? {};
+  return {
+    400: invalidRequestResponse(request),
+    ...(request.body === undefined ? {} : { 413: PAYLOAD_TOO_LARGE, 415: UNSUPPORTED_MEDIA_TYPE }),
+  };
+}
 
 /**
  * The per-token rate limit, which `route()` applies before any other check to every
@@ -105,9 +170,11 @@ function withTokenLimit(own: ResponseContract | undefined): ResponseContract {
 function toOperation(contract: EndpointContract): Operation {
   const isPublic = contract.access.kind === "public";
   const byToken = !isPublic && contract.access.kind !== "session";
-  const all: Record<number, ResponseContract> = isPublic
-    ? { ...contract.responses }
-    : { ...CREDENTIAL_RESPONSES, ...contract.responses };
+  const all: Record<number, ResponseContract> = {
+    ...(isPublic ? {} : CREDENTIAL_RESPONSES),
+    ...derivedRequestResponses(contract),
+    ...contract.responses,
+  };
   if (byToken) all[429] = withTokenLimit(contract.responses[429]);
   const responses: Responses = {};
   for (const [status, response] of Object.entries(all)) {

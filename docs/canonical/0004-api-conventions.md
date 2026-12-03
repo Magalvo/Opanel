@@ -4,7 +4,9 @@
 - Date: 2026-11-12
 - Supersedes: none
 - Amended by: [WT-08](../work-tracks/WT-08-search-filters-list-timeline.md) proposal P1
-  (section 5: the rules of filters; applied 2026-11-26 by WI-131)
+  (section 5: the rules of filters; applied 2026-11-26 by WI-131);
+  [WS-158](../work-specs/WS-158-route-input.md) (sections 3 and 7: `route()` validates the
+  request from the contract; 2026-12-03)
 - Relates to: [0001](0001-ai-qa-agents-and-triage.md) (authentication, bug report contract),
   [0002](0002-realtime-sync.md) (events, version conflicts)
 
@@ -48,6 +50,17 @@ Agreed with the owner in WS-005: this doc is written at the start of WT-02.
   or query parameter is an error, not ignored. A typo in a field name therefore fails
   loudly instead of silently doing nothing. An operation that takes no query parameter
   refuses any, in `route()`, after its access checks (WS-083).
+- **The request is validated once, from the endpoint contract (WS-158).** The contract's
+  `request` names the schemas of the path parameters, the query and the body; `route()`
+  validates them after its access checks and hands the handler the parsed result. The
+  first failure answers, in this order: an undeclared query (`400`), the path (`400`), the
+  declared query (`400`), then the body (`415`, `413`, then `400`). Handlers never
+  validate the request themselves.
+- The OpenAPI document derives the responses that follow from the request's shape, as it
+  derives `401`, `403` and `429` (section 7): a `400` on every operation, described from
+  its parts, and `413` and `415` on every operation with a body. A contract lists a `400`
+  only when a service also answers one for its own reasons, and then its description
+  wins; it never lists `413` or `415`.
 - Responses may gain new fields in v1 at any time. Clients must ignore fields they do not
   know.
 - Every response carries `Cache-Control: no-store`.
@@ -244,8 +257,9 @@ and version = $expected`; no row means `404` if the entity is gone, otherwise th
 - **Where this is declared (WS-025).** Each operation's contract states its `access`:
   `public`, `authenticated` or `permission` with one permission name. The `route()`
   wrapper enforces it before the handler runs (origin, then authentication, then
-  permission) and hands the handler the authenticated caller; handlers never make these
-  checks themselves. The OpenAPI document shows the permission as `x-opanel-permission`.
+  permission), then validates the request from the same contract (section 3, WS-158), and
+  hands the handler the parsed input and the authenticated caller; handlers never make
+  these checks themselves. The OpenAPI document shows the permission as `x-opanel-permission`.
   A test checks that every handler is built from the contract of its own operation, and
   that the public and authentication-only operations are exactly the approved lists.
 - **Cross-site request protection.** For cookie-authenticated requests with a method

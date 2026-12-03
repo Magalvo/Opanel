@@ -9,8 +9,10 @@ reads `AGENTS.md`; this file is read at review.
 
 ## Layering
 
-- Route handlers and server components are thin: authenticate, validate with Zod, call a
-  service, shape the response. No business logic, no direct DB access.
+- Route handlers and server components are thin: call a service, shape the response. A
+  route handler takes its parsed input and its caller from `route()`, which authenticates,
+  checks access and validates the request from the endpoint contract (WS-158); a handler
+  never validates the request itself. No business logic, no direct DB access.
 - Services own business rules and are the only code that imports the DB client.
 - The web UI consumes the same `/api/v1` endpoints agents use. No private side-channel API.
 - `mcp/` and `addons/` are clients of `/api/v1`, with no DB access (`AGENTS.md` section 3).

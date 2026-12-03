@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
+import { documentedStatuses as documented } from "@/lib/openapi/document-testing";
 
 import {
   acceptLinkRequestSchema,
@@ -229,7 +230,7 @@ describe("setupRequestSchema", () => {
     const setup = contracts.find((c) => c.method === "post" && c.path === "/api/v1/setup");
 
     expect(setup?.access).toEqual({ kind: "public" });
-    expect(Object.keys(setup?.responses ?? {})).toEqual(
+    expect(documented("post", "/api/v1/setup")).toEqual(
       expect.arrayContaining(["201", "400", "403", "404", "415"]),
     );
   });
@@ -271,7 +272,7 @@ describe("acceptLinkRequestSchema", () => {
     );
 
     expect(accept?.access).toEqual({ kind: "public" });
-    expect(Object.keys(accept?.responses ?? {})).toEqual(
+    expect(documented("post", "/api/v1/account-links/accept")).toEqual(
       expect.arrayContaining(["200", "400", "403", "404", "415", "429"]),
     );
   });
@@ -346,11 +347,11 @@ describe("own profile contracts", () => {
     const password = byOperation.get("post /api/v1/me/password");
 
     expect(rename?.access).toEqual({ kind: "session" });
-    expect(Object.keys(rename?.responses ?? {})).toEqual(
+    expect(documented("patch", "/api/v1/me")).toEqual(
       expect.arrayContaining(["200", "400", "403", "415"]),
     );
     expect(password?.access).toEqual({ kind: "session" });
-    expect(Object.keys(password?.responses ?? {})).toEqual(
+    expect(documented("post", "/api/v1/me/password")).toEqual(
       expect.arrayContaining(["204", "400", "403", "415", "429"]),
     );
   });

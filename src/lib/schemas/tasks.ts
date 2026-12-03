@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { accountKindSchema, accountRefSchema } from "./account-ref";
 import { severitySchema, TASK_LINK_TYPES } from "./bug-reports";
@@ -523,7 +523,6 @@ export type MoveTaskRequest = z.infer<typeof moveTaskRequestSchema>;
 const READ = { kind: "permission", permission: "tasks:read" } as const;
 const WRITE = { kind: "permission", permission: "tasks:write" } as const;
 const NO_TASK = { description: "There is no such task.", problem: true } as const;
-const NOT_JSON = { description: "The body is not JSON.", problem: true } as const;
 
 const FILTERS_DESCRIPTION =
   "Filters only leave tasks out: a repeated parameter keeps tasks matching any of its " +
@@ -545,7 +544,6 @@ export const listTasksContract = {
   request: { params: projectParamsSchema, query: taskListQuerySchema },
   responses: {
     200: { description: "A page of tasks.", schema: taskPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -564,7 +562,6 @@ export const listAllTasksContract = {
   request: { query: allTasksQuerySchema },
   responses: {
     200: { description: "A page of tasks.", schema: taskListItemPageSchema },
-    400: { description: "The query string is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -581,7 +578,6 @@ export const listBacklogContract = {
   request: { params: projectParamsSchema, query: backlogQuerySchema },
   responses: {
     200: { description: "A page of tasks.", schema: taskPageSchema },
-    400: { description: "The path or the query string is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -598,7 +594,6 @@ export const createTaskContract = {
   request: { params: projectParamsSchema, body: createTaskRequestSchema },
   responses: {
     201: { description: "The new task.", schema: taskSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
     409: {
       description:
@@ -611,8 +606,6 @@ export const createTaskContract = {
         "`sprints_disabled`).",
       problem: true,
     },
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -624,7 +617,6 @@ export const getTaskContract = {
   request: { params: taskParamsSchema },
   responses: {
     200: { description: "The task.", schema: taskSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_TASK,
   },
 } satisfies EndpointContract;
@@ -640,7 +632,6 @@ export const updateTaskContract = {
   request: { params: taskParamsSchema, body: updateTaskRequestSchema },
   responses: {
     200: { description: "The task after the change.", schema: taskSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_TASK,
     409: versionConflictResponse(taskSchema, [
       "project_archived",
@@ -651,8 +642,6 @@ export const updateTaskContract = {
       "sprint_completed",
       "sprints_disabled",
     ]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -670,7 +659,6 @@ export const moveTaskContract = {
   request: { params: taskParamsSchema, body: moveTaskRequestSchema },
   responses: {
     200: { description: "The task after the move.", schema: taskSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_TASK,
     409: versionConflictResponse(taskSchema, [
       "project_archived",
@@ -678,8 +666,6 @@ export const moveTaskContract = {
       "subtask_follows_parent",
       "sprints_disabled",
     ]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -694,7 +680,6 @@ export const deleteTaskContract = {
   request: { params: taskParamsSchema },
   responses: {
     204: { description: "The task was deleted.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     403: {
       description: "The actor may not delete this task, or lacks the permission.",
       problem: true,
@@ -723,7 +708,6 @@ export const restoreTaskContract = {
   request: { params: taskParamsSchema },
   responses: {
     200: { description: "The task.", schema: taskSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_TASK,
     409: { description: "The project is archived (code `project_archived`).", problem: true },
   },

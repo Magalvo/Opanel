@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { BAD_PATH, PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { accountNameSchema } from "./accounts";
 import { pageSchema, paginationQuerySchema } from "./pagination";
@@ -116,7 +116,6 @@ export const listProjectsContract = {
   request: { query: projectQuerySchema },
   responses: {
     200: { description: "A page of projects.", schema: projectPageSchema },
-    400: { description: "The query string is not valid.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -129,10 +128,7 @@ export const createProjectContract = {
   request: { body: createProjectRequestSchema },
   responses: {
     201: { description: "The new project.", schema: projectSchema },
-    400: { description: "The body is not valid.", problem: true },
     409: { description: "The key is taken (code `project_key_taken`).", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -144,7 +140,6 @@ export const getProjectContract = {
   request: { params: projectParamsSchema },
   responses: {
     200: { description: "The project.", schema: projectSchema },
-    400: BAD_PATH,
     404: NO_PROJECT,
   },
 } satisfies EndpointContract;
@@ -161,11 +156,8 @@ export const updateProjectContract = {
   request: { params: projectParamsSchema, body: updateProjectRequestSchema },
   responses: {
     200: { description: "The project after the change.", schema: projectSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_PROJECT,
     409: versionConflictResponse(projectSchema, ["project_archived", "sprint_active"]),
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -178,7 +170,6 @@ export const archiveProjectContract = {
   request: { params: projectParamsSchema },
   responses: {
     200: { description: "The archived project.", schema: projectSchema },
-    400: BAD_PATH,
     404: NO_PROJECT,
   },
 } satisfies EndpointContract;
@@ -192,7 +183,6 @@ export const unarchiveProjectContract = {
   request: { params: projectParamsSchema },
   responses: {
     200: { description: "The active project.", schema: projectSchema },
-    400: BAD_PATH,
     404: NO_PROJECT,
   },
 } satisfies EndpointContract;

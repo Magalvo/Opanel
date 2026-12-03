@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
+import { documentedStatuses as documented } from "@/lib/openapi/document-testing";
 
 import {
   accountLinkSchema,
@@ -119,7 +120,7 @@ describe("account contracts", () => {
     );
 
     expect(revoke?.access).toEqual({ kind: "permission", permission: "accounts:manage" });
-    expect(Object.keys(revoke?.responses ?? {})).toEqual(
+    expect(documented("delete", "/api/v1/accounts/{accountId}/invitation")).toEqual(
       expect.arrayContaining(["204", "400", "404", "409"]),
     );
   });

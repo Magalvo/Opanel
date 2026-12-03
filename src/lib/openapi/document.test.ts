@@ -1100,7 +1100,15 @@ describe("buildOpenApiDocument", () => {
     it("adds 401 and 403 to operations that need credentials", () => {
       const { responses } = operation(createThing.path, "post");
 
-      expect(Object.keys(responses).sort()).toEqual(["201", "400", "401", "403", "429"]);
+      expect(Object.keys(responses).sort()).toEqual([
+        "201",
+        "400",
+        "401",
+        "403",
+        "413",
+        "415",
+        "429",
+      ]);
       expect(Object.keys(responses["401"]?.content ?? {})).toEqual(["application/problem+json"]);
       // A description written in the contract wins over the generic one.
       expect(responses["403"]?.description).toBe("The actor may not create things here.");
@@ -1111,7 +1119,7 @@ describe("buildOpenApiDocument", () => {
 
       expect(responses["204"]?.description).toBe("Ended.");
       expect(responses["204"]?.content).toBeUndefined();
-      expect(Object.keys(responses).sort()).toEqual(["204", "401", "403", "429"]);
+      expect(Object.keys(responses).sort()).toEqual(["204", "400", "401", "403", "429"]);
     });
 
     it("accepts a session or a token on the protected one and nothing on the public one", () => {
@@ -1281,7 +1289,8 @@ describe("buildOpenApiDocument", () => {
     it("adds neither to public operations", () => {
       const { responses } = operation(publicThing.path, "get");
 
-      expect(Object.keys(responses)).toEqual(["200"]);
+      // Only the 400 of a query it does not take (WS-158).
+      expect(Object.keys(responses).sort()).toEqual(["200", "400"]);
     });
 
     it("describes path and query parameters and the request body", () => {
@@ -1305,6 +1314,105 @@ describe("buildOpenApiDocument", () => {
 
       expect(result.errors ?? []).toEqual([]);
       expect(result.valid).toBe(true);
+    });
+  });
+
+  describe("derives the responses of the request's shape (WS-158)", () => {
+    const projectParams = z.strictObject({ projectId: z.uuid() });
+    const pageQuery = z.strictObject({ limit: z.string().optional() });
+    const titleBody = z.strictObject({ title: z.string() });
+
+    function contractWith(
+      request: EndpointContract["request"],
+      responses: EndpointContract["responses"] = {},
+    ): EndpointContract {
+      return {
+        method: "post",
+        path: request?.params === undefined ? "/api/v1/things" : "/api/v1/things/{projectId}",
+        summary: "A thing",
+        access: { kind: "public" },
+        ...(request === undefined ? {} : { request }),
+        responses: { 204: { description: "Done.", noContent: true }, ...responses },
+      };
+    }
+
+    function responsesOf(contract: EndpointContract) {
+      const document = documentSchema.parse(
+        JSON.parse(JSON.stringify(buildOpenApiDocument([contract]))),
+      );
+      const responses = document.paths[contract.path]?.[contract.method]?.responses;
+      if (responses === undefined) throw new Error("no operation");
+      return responses;
+    }
+
+    it("adds 413 and 415 to an operation with a body, and to no other", () => {
+      const withBody = responsesOf(contractWith({ body: titleBody }));
+      const without = responsesOf(contractWith({ params: projectParams }));
+
+      expect(withBody["413"]).toEqual({
+        description: "The request body is larger than 512 KiB (code `payload_too_large`).",
+        content: {
+          "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } },
+        },
+      });
+      expect(withBody["415"]?.description).toBe("The body is not JSON.");
+      expect(withBody["415"]?.content?.["application/problem+json"]?.schema.$ref).toBe(
+        "#/components/schemas/Problem",
+      );
+      expect(Object.keys(without)).not.toContain("413");
+      expect(Object.keys(without)).not.toContain("415");
+    });
+
+    it.each([
+      [undefined, "The query string names a parameter this operation does not take."],
+      [
+        { params: projectParams },
+        "The path is not valid, or the query string names a parameter this operation does not take.",
+      ],
+      [
+        { body: titleBody },
+        "The body is not valid, or the query string names a parameter this operation does not take.",
+      ],
+      [
+        { params: projectParams, body: titleBody },
+        "The path or the body is not valid, or the query string names a parameter this " +
+          "operation does not take.",
+      ],
+      [{ query: pageQuery }, "The query string is not valid."],
+      [{ params: projectParams, query: pageQuery }, "The path or the query string is not valid."],
+      [
+        { params: projectParams, query: pageQuery, body: titleBody },
+        "The path, the query string or the body is not valid.",
+      ],
+    ])("adds a 400 built from the parts of %o", (request, description) => {
+      const responses = responsesOf(contractWith(request));
+
+      expect(responses["400"]?.description).toBe(description);
+      expect(responses["400"]?.content?.["application/problem+json"]?.schema.$ref).toBe(
+        "#/components/schemas/Problem",
+      );
+    });
+
+    it("keeps the description of a 400 the contract lists, as services answer 400 too", () => {
+      const own = "The body is not valid, or names an unknown project.";
+      const responses = responsesOf(
+        contractWith({ body: titleBody }, { 400: { description: own, problem: true } }),
+      );
+
+      expect(responses["400"]?.description).toBe(own);
+    });
+
+    it("refuses a contract that lists 413 or 415, which are derived", () => {
+      for (const status of [413, 415]) {
+        const listed = contractWith(
+          { body: titleBody },
+          { [status]: { description: "Listed.", problem: true } },
+        );
+
+        expect(() => buildOpenApiDocument([listed]), String(status)).toThrow(
+          `${String(status)} is derived`,
+        );
+      }
     });
   });
 

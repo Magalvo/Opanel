@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE } from "@/lib/openapi/responses";
 
 import { pageSchema, paginationQuerySchema } from "./pagination";
 import { humanRoleSchema } from "./permissions";
@@ -88,7 +87,6 @@ export const listAccountsContract = {
   request: { query: paginationQuerySchema },
   responses: {
     200: { description: "A page of accounts.", schema: accountPageSchema },
-    400: { description: "The query string is not valid.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -103,10 +101,7 @@ export const inviteAccountContract = {
   request: { body: inviteRequestSchema },
   responses: {
     201: { description: "The account and its link.", schema: inviteResponseSchema },
-    400: { description: "The body is not valid.", problem: true },
     409: { description: "An account with this email already exists.", problem: true },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -122,14 +117,11 @@ export const updateAccountContract = {
   request: { params: accountIdParamsSchema, body: updateAccountRequestSchema },
   responses: {
     200: { description: "The account after the change.", schema: managedAccountSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such human account.", problem: true },
     409: {
       description: "The change would leave no active Admin (code `last_admin`).",
       problem: true,
     },
-    413: PAYLOAD_TOO_LARGE,
-    415: { description: "The body is not JSON.", problem: true },
   },
 } satisfies EndpointContract;
 
@@ -145,7 +137,6 @@ export const resetLinkContract = {
   request: { params: accountIdParamsSchema },
   responses: {
     201: { description: "The link.", schema: resetLinkResponseSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "There is no such human account.", problem: true },
     409: { description: "The account is deactivated.", problem: true },
   },
@@ -163,7 +154,6 @@ export const revokeInvitationContract = {
   request: { params: accountIdParamsSchema },
   responses: {
     204: { description: "The invitation was revoked.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "There is no such human account.", problem: true },
     409: { description: "The invitation was already accepted.", problem: true },
   },

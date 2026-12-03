@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { PAYLOAD_TOO_LARGE, versionConflictResponse } from "@/lib/openapi/responses";
+import { versionConflictResponse } from "@/lib/openapi/responses";
 
 import { projectParamsSchema } from "./projects";
 import { versionSchema } from "./version";
@@ -91,7 +91,6 @@ export type UpdateLabelRequest = z.infer<typeof updateLabelRequestSchema>;
 export const labelParamsSchema = z.strictObject({ labelId: z.uuid() });
 
 const NO_LABEL = { description: "There is no such label.", problem: true } as const;
-const NOT_JSON = { description: "The body is not JSON.", problem: true } as const;
 const MANAGE = { kind: "permission", permission: "labels:manage" } as const;
 
 export const listLabelsContract = {
@@ -103,7 +102,6 @@ export const listLabelsContract = {
   request: { params: projectParamsSchema },
   responses: {
     200: { description: "The labels.", schema: labelListSchema },
-    400: { description: "The path is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
   },
 } satisfies EndpointContract;
@@ -117,7 +115,6 @@ export const createLabelContract = {
   request: { params: projectParamsSchema, body: createLabelRequestSchema },
   responses: {
     201: { description: "The new label.", schema: labelSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: { description: "There is no such project.", problem: true },
     409: {
       description:
@@ -126,8 +123,6 @@ export const createLabelContract = {
         "(code `project_archived`).",
       problem: true,
     },
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -142,11 +137,8 @@ export const updateLabelContract = {
   request: { params: labelParamsSchema, body: updateLabelRequestSchema },
   responses: {
     200: { description: "The label after the change.", schema: labelSchema },
-    400: { description: "The path or the body is not valid.", problem: true },
     404: NO_LABEL,
     409: versionConflictResponse(labelSchema, ["label_name_taken", "project_archived"]),
-    413: PAYLOAD_TOO_LARGE,
-    415: NOT_JSON,
   },
 } satisfies EndpointContract;
 
@@ -159,7 +151,6 @@ export const deleteLabelContract = {
   request: { params: labelParamsSchema },
   responses: {
     204: { description: "The label was deleted.", noContent: true },
-    400: { description: "The path is not valid.", problem: true },
     404: NO_LABEL,
     409: { description: "The project is archived (code `project_archived`).", problem: true },
   },
