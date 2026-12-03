@@ -1,5 +1,16 @@
-import { BotIcon, FolderKanbanIcon, ListTodoIcon, UsersIcon, UsersRoundIcon } from "lucide-react";
+"use client";
+
+import {
+  BotIcon,
+  FolderKanbanIcon,
+  ListTodoIcon,
+  type LucideIcon,
+  UsersIcon,
+  UsersRoundIcon,
+} from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import {
   Sidebar,
@@ -9,6 +20,26 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+
+/** A main link, marked as the current page on its own path and below it (WS-155). */
+function NavLink({
+  href,
+  icon: Icon,
+  label,
+}: Readonly<{ href: Route; icon: LucideIcon; label: string }>) {
+  const pathname = usePathname();
+  const current = pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={current}>
+        <Link href={href} aria-current={current ? "page" : undefined}>
+          <Icon aria-hidden="true" />
+          {label}
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
 
 export function AppSidebar({
   canManageAccounts,
@@ -34,50 +65,11 @@ export function AppSidebar({
         {/* More items arrive with the first screens of WT-03. */}
         <nav aria-label="Main" className="flex-1">
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <Link href="/projects">
-                  <FolderKanbanIcon aria-hidden="true" />
-                  Projects
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <Link href="/tasks">
-                  <ListTodoIcon aria-hidden="true" />
-                  Tasks
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <Link href="/teams">
-                  <UsersRoundIcon aria-hidden="true" />
-                  Teams
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            {canManageAccounts && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/people">
-                    <UsersIcon aria-hidden="true" />
-                    People
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
-            {canManageAgents && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/agents">
-                    <BotIcon aria-hidden="true" />
-                    Agents
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
+            <NavLink href="/projects" icon={FolderKanbanIcon} label="Projects" />
+            <NavLink href="/tasks" icon={ListTodoIcon} label="Tasks" />
+            <NavLink href="/teams" icon={UsersRoundIcon} label="Teams" />
+            {canManageAccounts && <NavLink href="/people" icon={UsersIcon} label="People" />}
+            {canManageAgents && <NavLink href="/agents" icon={BotIcon} label="Agents" />}
           </SidebarMenu>
         </nav>
       </SidebarContent>

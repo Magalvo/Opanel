@@ -10,9 +10,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Column } from "@/lib/schemas/columns";
 import type { TaskSummary } from "@/lib/schemas/tasks";
+import { cn } from "@/lib/utils";
 
 import { columnDroppableId, type MenuMove } from "./moves";
 import { SortableCard, StaticCard } from "./task-card";
+
+/** A column's category as a top accent and a dot; its badge names it in words (WS-155). */
+const CATEGORY_ACCENTS: Record<Column["category"], { border: string; dot: string }> = {
+  todo: { border: "border-t-muted-foreground/40", dot: "bg-muted-foreground/60" },
+  in_progress: { border: "border-t-info", dot: "bg-info" },
+  done: { border: "border-t-success", dot: "bg-success" },
+};
 
 function count(tasks: number): string {
   return tasks === 1 ? "1 task" : `${String(tasks)} tasks`;
@@ -33,9 +41,17 @@ function ColumnFrame({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="flex w-72 shrink-0 flex-col gap-2 rounded-xl bg-muted/50 p-2"
+      className={cn(
+        "flex w-72 shrink-0 flex-col gap-2 rounded-xl border-t-2 bg-muted/50 p-2",
+        CATEGORY_ACCENTS[column.category].border,
+      )}
     >
       <header className="flex flex-wrap items-center gap-2 px-1">
+        <span
+          aria-hidden="true"
+          data-category-dot
+          className={cn("size-2 shrink-0 rounded-full", CATEGORY_ACCENTS[column.category].dot)}
+        />
         <h2 id={`${id}-heading`} className="min-w-0 font-medium break-words">
           {column.name}
         </h2>

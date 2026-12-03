@@ -128,3 +128,34 @@ describe("a card's story points (WS-139)", () => {
     expect(screen.queryByLabelText(/story point/)).not.toBeInTheDocument();
   });
 });
+
+// A card's colours (WS-155 test 5): the type icon and the High priority icon, tinted.
+
+describe("a card's colours (WS-155)", () => {
+  function typeIcon(name: string) {
+    const badge = screen.getByText(name, { selector: "[data-slot=badge]" });
+    const icon = badge.querySelector("svg");
+    if (icon === null) throw new Error(`no icon in the ${name} badge`);
+    return icon;
+  }
+
+  it.each([
+    ["task", "Task", "text-info-strong"],
+    ["bug", "Bug", "text-destructive-strong"],
+    ["story", "Story", "text-success-strong"],
+  ] as const)("tints the %s icon and keeps its name", (type, name, colour) => {
+    render(<CardBody task={task(1, todo.id, { type })} />);
+
+    expect(typeIcon(name)).toHaveClass(colour);
+    expect(typeIcon(name)).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("shows High priority in the warning colour, and Urgent in the destructive one", () => {
+    const { unmount } = render(<CardBody task={task(1, todo.id, { priority: "high" })} />);
+    expect(screen.getByRole("img", { name: "Priority: High" })).toHaveClass("text-warning-strong");
+    unmount();
+
+    render(<CardBody task={task(1, todo.id, { priority: "urgent" })} />);
+    expect(screen.getByRole("img", { name: "Priority: Urgent" })).toHaveClass("text-destructive");
+  });
+});

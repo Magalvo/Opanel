@@ -150,7 +150,13 @@ None.
   both in `scripts/agent-skills.test.ts` (WS-154 tests 2 and 3), because this worktree is
   a sparse checkout without `.claude/skills` (Windows refused its links); not touched here,
   and CI checks out in full. `pnpm test:e2e --workers=2`: 161 passed (6.4 min). Run before
-  `main` gained `25e6cf1` (a docs-only reservation of WI-157); the branch was rebased on it.
+  `main` gained `25e6cf1` (a docs-only reservation of WI-157), on which the branch was
+  rebased before it was pushed, and then the merge of WI-155 (`8289cb5`), which was merged
+  into the branch, keeping both sides of the two conflicts (each item's new test in
+  `tests/e2e/accessibility.spec.ts`, and each line in `CHANGELOG.md`). The merge result
+  holds the same files as a rebase on `8289cb5` that ran the gate: `pnpm check` passes;
+  `pnpm test` 3464 passed, the same 2 `agent-skills` failures; `pnpm test:e2e
+--workers=2` 163 passed (6.4 min).
 - **Screenshots:** the task page in both themes, the dialog and the phone width, before
   (`origin/main`'s three task files) and after, by a temporary Playwright script against
   the end-to-end database, not committed.
