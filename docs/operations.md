@@ -23,11 +23,18 @@ commands from this page: the blocks after a `<!-- rehearsed: … -->` line.
   [0002](canonical/0002-realtime-sync.md)). Do not run two app containers against the same
   database, and do not deploy Opanel to serverless or edge hosting: it must be a
   long-lived Node.js server.
+- **A host where Opanel was developed?** Before WI-152, a development checkout's
+  `docker compose up -d` kept its data in the volume `opanel_db-data`, the volume of the
+  example install, which would then start on that development data. Run `docker volume ls`
+  first; if `opanel_db-data` is listed and is not an install's, move or drop it as
+  `CONTRIBUTING.md` says ("Development data from before WI-152"). Development now uses the
+  project `opanel-dev`, so a development checkout and an install can share a host.
 
 The example install, [`compose.production.yaml`](../compose.production.yaml), is an
 example, not the only supported setup. It runs:
 
-- `db`: PostgreSQL 18 (the `postgres:18-alpine` image), its data in the `db-data` volume;
+- `db`: PostgreSQL 18 (the `postgres:18-alpine` image), its data in the `db-data` volume,
+  which Docker names `opanel_db-data`: the example's Compose project is `opanel`;
 - `migrate`: applies pending migrations once, then exits;
 - `app`: Opanel, started only after `migrate` succeeded, published on `127.0.0.1:3000`;
 - `proxy`: the example HTTPS proxy (Caddy), only with `--profile proxy`.
