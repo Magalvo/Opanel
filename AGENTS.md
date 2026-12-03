@@ -228,3 +228,21 @@ Triage roles map to work-item `Status:` lines; skills never set `Approved`. See
 
 Single-context: `GLOSSARY.md` at the root, decisions in `docs/canonical/`. See
 `docs/agents/domain.md`.
+
+### Which skill, when
+
+Claude Code loads these 18 from `.claude/skills/`, copies of `.agents/skills/` made by
+`pnpm skills:sync` from the list in `scripts/agent-skills.ts` (WS-154). To change the set,
+edit that list and run the command; `pnpm test` fails until the two agree.
+
+| Step (section 4)       | Skills                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| 2. Find or propose     | `grilling`, `grill-with-docs`, `to-spec`, `to-tickets`, `triage`, `wayfinder` |
+| 3. Draft the work-spec | `research`, `prototype`, `codebase-design`, `domain-modeling`                 |
+| 5. Implement           | `tdd`, `diagnosing-bugs`                                                      |
+| Review and ship        | `code-review`, `pr`, `improve-codebase-architecture`                          |
+| Sessions and setup     | `handoff`, `setup-matt-pocock-skills`, `writing-for-agents`                   |
+
+A skill never overrides this file: `tdd` follows section 5, and `code-review` reviews
+against sections 5 to 7. This repository's `code-review` takes the place of Claude Code's
+built-in one.

@@ -27,3 +27,6 @@ dist
 # misc
 .DS_Store
 *.log
+
+# Personal Claude Code settings; the shared ones are .claude/settings.json (WS-154).
+.claude/settings.local.json

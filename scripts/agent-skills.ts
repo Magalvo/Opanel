@@ -1,0 +1,96 @@
+// The agent skills Claude Code loads in this repository (WS-154). `npx skills add` installs
+// every skill into `.agents/skills/`, pinned by `skills-lock.json`; Claude Code reads
+// `.claude/skills/`, which holds real copies of the curated ones only, so a checkout works
+// without symlink rights. `pnpm skills:sync` makes the copies.
+import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { z } from "zod";
+
+import { ROOT } from "./doc-checks";
+
+export interface AgentSkill {
+  readonly name: string;
+  /** The step of AGENTS.md section 4 the skill serves. */
+  readonly step: string;
+  readonly why: string;
+}
+
+/** The curated skills, grouped as in WS-154 section 2 and AGENTS.md. */
+export const AGENT_SKILLS: readonly AgentSkill[] = [
+  { name: "grilling", step: "propose", why: "stress-test a plan before it is written down" },
+  { name: "grill-with-docs", step: "propose", why: "grill, recording terms and decisions" },
+  { name: "to-spec", step: "propose", why: "a conversation becomes a work-track" },
+  { name: "to-tickets", step: "propose", why: "a plan becomes work-items" },
+  { name: "triage", step: "propose", why: "move work-items through the triage statuses" },
+  { name: "wayfinder", step: "propose", why: "chart work too big for one session" },
+  { name: "research", step: "spec", why: "facts from primary sources, rule 13" },
+  { name: "prototype", step: "spec", why: "a throwaway answer to a design question" },
+  { name: "codebase-design", step: "spec", why: "deep-module vocabulary for a work-spec" },
+  { name: "domain-modeling", step: "spec", why: "the glossary and canonical docs" },
+  { name: "tdd", step: "implement", why: "red, green, refactor (section 5)" },
+  { name: "diagnosing-bugs", step: "implement", why: "a loop for hard bugs" },
+  { name: "code-review", step: "ship", why: "review against standards and the work-spec" },
+  { name: "pr", step: "ship", why: "the pull request body" },
+  { name: "improve-codebase-architecture", step: "ship", why: "find deepening opportunities" },
+  { name: "handoff", step: "session", why: "pass a session on to the next" },
+  { name: "setup-matt-pocock-skills", step: "session", why: "re-run the docs/agents/ setup" },
+  { name: "writing-for-agents", step: "session", why: "editing AGENTS.md and skills" },
+];
+
+/** The files of a skill directory, relative to it with `/`, sorted. */
+export function skillFiles(directory: string): string[] {
+  return readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .sort();
+}
+
+/** Replaces `target` with copies of the named skills of `source`, and nothing else. */
+export function syncSkills(source: string, target: string, names: readonly string[]): void {
+  mkdirSync(target, { recursive: true });
+  for (const entry of readdirSync(target)) {
+    rmSync(join(target, entry), { recursive: true, force: true });
+  }
+  for (const name of names) {
+    cpSync(join(source, name), join(target, name), { recursive: true, dereference: true });
+  }
+}
+
+/** The skills of `known` that markdown names, as a slash command or a code span. */
+export function skillReferences(markdown: string, known: readonly string[]): string[] {
+  return known.filter((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`[/\`]${escaped}(?![\\w-])`).test(markdown);
+  });
+}
+
+const lockSchema = z.object({ skills: z.record(z.string(), z.unknown()) });
+
+/** The skill names skills-lock.json pins. */
+export function lockedSkills(json: string): string[] {
+  return Object.keys(lockSchema.parse(JSON.parse(json)).skills);
+}
+
+const settingsSchema = z.object({
+  permissions: z.object({
+    allow: z.array(z.string()),
+    deny: z.array(z.string()),
+  }),
+});
+
+/** The parts of `.claude/settings.json` this repository relies on. */
+export function claudeSettings(json: string): z.infer<typeof settingsSchema> {
+  return settingsSchema.parse(JSON.parse(json));
+}
+
+function main(): void {
+  const names = AGENT_SKILLS.map((skill) => skill.name);
+  syncSkills(join(ROOT, ".agents", "skills"), join(ROOT, ".claude", "skills"), names);
+  process.stdout.write(`Copied ${String(names.length)} skills into .claude/skills/.\n`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

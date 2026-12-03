@@ -4,8 +4,10 @@ out
 coverage
 next-env.d.ts
 docs/api/openapi.json
-# Local tool state and Claude Code worktrees, never source (WS-060).
-.claude/
+# Local tool state, Claude Code worktrees and vendored skills, never source (WS-060); the
+# shared Claude Code settings are formatted like the rest (WS-154).
+.claude/*
+!.claude/settings.json
 # Vendored agent skills installed by `npx skills add`, pinned by skills-lock.json.
 .agents/
 skills-lock.json
