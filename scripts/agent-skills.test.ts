@@ -143,10 +143,10 @@ describe("AGENTS.md (WS-154 test 6)", () => {
 });
 
 describe(".claude/settings.json (WS-154 test 7)", () => {
-  const settings = claudeSettings(read(".claude/settings.json"));
+  const settings = () => claudeSettings(read(".claude/settings.json"));
 
   it("denies reading the secret env files and the destructive git commands", () => {
-    expect(settings.permissions.deny).toEqual(
+    expect(settings().permissions.deny).toEqual(
       expect.arrayContaining([
         "Read(.env)",
         "Read(.env.local)",
@@ -161,7 +161,7 @@ describe(".claude/settings.json (WS-154 test 7)", () => {
   });
 
   it("allows the quality gate, and nothing that commits, pushes or runs any command", () => {
-    const allow = settings.permissions.allow;
+    const allow = settings().permissions.allow;
     expect(allow).toEqual(
       expect.arrayContaining([
         "Bash(pnpm check)",
