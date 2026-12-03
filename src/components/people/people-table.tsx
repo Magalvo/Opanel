@@ -66,7 +66,7 @@ export function PeopleTable({
           {/* Named "Role", not by the help button's name too (WS-151). */}
           <TableHead aria-label="Role">
             <span className="inline-flex items-center gap-1">
-              Role
+              <span>Role</span>
               <FieldHelp field="personRole" />
             </span>
           </TableHead>

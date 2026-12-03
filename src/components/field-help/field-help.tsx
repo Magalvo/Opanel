@@ -36,7 +36,6 @@ export function FieldHelp({
         <button
           ref={trigger}
           type="button"
-          aria-label={label}
           data-slot="field-help"
           className={cn(
             "inline-flex size-[24px] shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:text-foreground",
@@ -44,6 +43,9 @@ export function FieldHelp({
           )}
         >
           <CircleHelp aria-hidden="true" className="size-4" />
+          {/* Named by hidden text, not aria-label, so a lookup of the field by its label
+              ("Story points") never finds the button too (WS-151 deviation 9). */}
+          <span className="sr-only">{label}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent

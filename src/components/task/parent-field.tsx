@@ -125,7 +125,7 @@ export function ParentField({
   return (
     <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 text-sm">
       <span className="flex items-center gap-1 text-muted-foreground">
-        Parent
+        <span>Parent</span>
         {editable && <FieldHelp field="parent" />}
       </span>
       <div className="min-w-0 break-words">{value}</div>

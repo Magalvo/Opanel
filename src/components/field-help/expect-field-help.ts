@@ -11,7 +11,7 @@ export function expectFieldHelp(
   fields: readonly (readonly [label: string, name: string])[],
 ): void {
   const buttons = within(scope).queryAllByRole("button", { name: /^About / });
-  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(
+  expect(buttons.map((button) => button.textContent)).toEqual(
     fields.map(([, name]) => `About ${name}`),
   );
   fields.forEach(([label], index) => {
