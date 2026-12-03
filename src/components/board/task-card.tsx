@@ -39,6 +39,13 @@ export const TYPE_LABELS: Record<TaskType, string> = { task: "Task", bug: "Bug",
 
 const TYPE_ICONS = { task: SquareCheckIcon, bug: BugIcon, story: BookmarkIcon } as const;
 
+/** Each type's icon colour, so the type reads before its name (WS-155). */
+const TYPE_COLOURS: Record<TaskType, string> = {
+  task: "text-info-strong",
+  bug: "text-destructive-strong",
+  story: "text-success-strong",
+};
+
 function assigneeName(task: TaskSummary): string | null {
   if (task.assignee === null) return null;
   return task.assignee.active ? task.assignee.name : `${task.assignee.name} (inactive)`;
@@ -93,7 +100,7 @@ export function CardBody({
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <PriorityIcon priority={task.priority} />
         <Badge variant="outline">
-          <Icon aria-hidden="true" />
+          <Icon aria-hidden="true" className={TYPE_COLOURS[task.type]} />
           {TYPE_LABELS[task.type]}
         </Badge>
         {task.severity !== null && (

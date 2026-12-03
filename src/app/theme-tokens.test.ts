@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 
-type Oklch = { l: number; c: number; h: number; alpha: number };
+interface Oklch {
+  l: number;
+  c: number;
+  h: number;
+  alpha: number;
+}
 
 /** The custom properties declared in the first block that opens with `selector {`. */
 function block(selector: string): Map<string, string> {
