@@ -144,6 +144,48 @@ result goes in the implementation record.
 
 ## Deviations
 
+- **Deny rules beyond the list in section 4**, none changing behaviour asked for: bare
+  forms next to the `*` forms (`Bash(git reset --hard)`), `--force-with-lease`, and
+  `Bash(git push * --force*)` / `Bash(git push * -f*)` for a force flag after the remote.
+  The settings documentation (read on 2026-12-03) says deny is checked before allow at
+  every scope, so an extra deny can only ask less of an allow.
+- **Allow rules in two forms** (`Bash(pnpm test)` and `Bash(pnpm test *)`), since the
+  documentation does not say whether `cmd *` also matches `cmd` with no arguments.
+
 ## Implementation record
 
+- **Docs read first (hard rule 13):** code.claude.com settings, permissions, memory and
+  skills pages, on 2026-12-03. `CLAUDE.md` takes `@path` imports; Claude Code reads
+  `AGENTS.md` by itself only when there is no `CLAUDE.md`, so the import is needed;
+  `Read(.env)` matches at any depth; skills load from `.claude/skills/<name>/SKILL.md`.
+- **Reproduced first:** on 2026-12-03 `git worktree add` on this Windows checkout failed
+  with "unable to create symlink .claude/skills/…: Permission denied" for all 41 skills.
+- **Red:** `8a98b51`, the suite failing to load (no `scripts/agent-skills.ts`). With the
+  module written and nothing synced, 6 of 10 tests failed: tests 2, 5, 6, 7 (both) and 8.
+  Tests 3 and 4 passed: the symlinks still resolved on this checkout, and the list of 18
+  was already closed.
+- **Green:** `e97141d`; refactor (lint, format) `163991a`. 10 of 10.
+- **Existing tests changed:** none.
+- **Quality gate**, on `163991a`:
+  - `pnpm lint`: passed. `pnpm format:check`: passed for every tracked file (it also
+    flags an untracked local audit file, not part of the repository).
+  - `pnpm typecheck`: 7 errors, all in `out/wi-150/`, a Git-ignored local checkout of
+    another branch; none in tracked files. CI has no `out/`.
+  - `pnpm test`: 3410 of 3411; `scripts/docs-index.test.ts` timed out (5 s) under the full
+    suite's load, and passes alone in under a second (20 of 20 with the new tests).
+  - `pnpm test:e2e`: 26 of 157 failed on this machine; 4 of the 19 in `task-detail`,
+    `board` and `backlog` still fail alone. The branch changes no file the app or the e2e
+    tests read (only `.claude/`, docs, ignore files, `package.json`'s `skills:sync` and
+    `scripts/agent-skills*`), and CI passed on `main` at `c38bef0`, the commit this branch
+    starts from. The pull request's CI is the gate of record.
+- **Criterion 8:** `git -c core.symlinks=false clone` of the branch gives 18 directories
+  under `.claude/skills/`, each with its `SKILL.md`, no stub files, and `CLAUDE.md` and
+  `.claude/settings.json`. A Claude Code session started in that clone was not run.
+
 ## Follow-ups
+
+- `scripts/docs-index.test.ts` times out under the full suite on this machine
+  (`thisRepositoryDocs` reads every doc); a longer timeout for that test, or a cheaper
+  read. Run.
+- The e2e suite fails on this Windows machine on code identical to a green `main` (above);
+  worth a look apart from this item. Run.
