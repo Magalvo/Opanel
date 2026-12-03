@@ -2674,3 +2674,83 @@ describe("TaskDetail: field help (WS-151)", () => {
     ]);
   });
 });
+
+// The task page in two columns (WS-156 tests 1 to 4).
+
+describe("TaskDetail: the two columns (WS-156)", () => {
+  function properties() {
+    return screen.getByRole("complementary", { name: "Properties" });
+  }
+
+  function before(first: Element, second: Element) {
+    return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+
+  it("puts every property, the reporter and the times in a Properties region, and not the title or description", async () => {
+    await renderTask();
+
+    const side = properties();
+    for (const name of ["Type", "Column", "Team", "Epic", "Priority", "Due date", "Story points"]) {
+      expect(within(side).getByLabelText(name)).toBeInTheDocument();
+    }
+    expect(within(side).getByRole("button", { name: "Set parent" })).toBeInTheDocument();
+    expect(within(side).getByText("Labels")).toBeInTheDocument();
+    expect(within(side).getByText("Person")).toBeInTheDocument();
+    for (const term of ["Reporter", "Created", "Updated"]) {
+      expect(within(side).getByText(term)).toBeInTheDocument();
+    }
+    expect(within(side).queryByLabelText("Title")).not.toBeInTheDocument();
+    expect(within(side).queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
+  });
+
+  it("reads title, description, properties, Save, sub-tasks, links, activity, in that order", async () => {
+    await renderTask();
+
+    const order = [
+      screen.getByLabelText("Title"),
+      screen.getByRole("textbox", { name: "Description" }),
+      properties(),
+      screen.getByRole("button", { name: "Save changes" }),
+      screen.getByRole("region", { name: "Sub-tasks" }),
+      screen.getByRole("region", { name: "Links" }),
+      comments(),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      const [first, second] = [order[i - 1], order[i]];
+      if (first === undefined || second === undefined) throw new Error("missing element");
+      expect(before(first, second), `item ${String(i)} follows item ${String(i - 1)}`).toBe(true);
+    }
+  });
+
+  it("saves the title and a property together, and saves on Enter in Story points", async () => {
+    on("PATCH /api/v1/tasks/OPA-1", json({ ...base, title: "New", priority: "high", version: 4 }));
+    const user = await renderTask();
+
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "New");
+    await user.selectOptions(within(properties()).getByLabelText("Priority"), "High");
+    await user.click(within(properties()).getByRole("button", { name: "Save changes" }));
+
+    expect(calls("PATCH")).toHaveLength(1);
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ title: "New", priority: "high", version: 3 });
+
+    on("PATCH /api/v1/tasks/OPA-1", json({ ...base, storyPoints: 5, version: 5 }));
+    await user.type(within(properties()).getByLabelText("Story points"), "5{Enter}");
+
+    await waitFor(() => {
+      expect(calls("PATCH")).toHaveLength(2);
+    });
+    expect(bodyOf(calls("PATCH")[1]?.[1])).toEqual({ storyPoints: 5, version: 4 });
+  });
+
+  it("gives a Viewer the same Properties region, read-only and with no Save", async () => {
+    await renderTask({ canWriteTasks: false });
+
+    const side = properties();
+    for (const term of ["Column", "Team", "Person", "Reporter", "Created", "Updated"]) {
+      expect(within(side).getByText(term)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+    expect(within(side).queryByText("bold", { selector: "strong" })).not.toBeInTheDocument();
+  });
+});

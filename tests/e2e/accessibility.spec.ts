@@ -448,6 +448,40 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the task page in two columns, editable and read-only, has no accessibility violations in ${colorScheme} mode (WS-156)`, async ({
+    page,
+    browser,
+  }) => {
+    const key = await projectWithATask(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto(`/projects/${key}/tasks/${key}-1`);
+    await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();
+    expect(await violations(page), "editable page").toEqual([]);
+
+    const viewer = await browser.newPage({ baseURL: E2E_BASE_URL });
+    const email = `a11y-viewer-${crypto.randomUUID()}@example.com`;
+    const password = "an e2e accessibility password";
+    await seedAccount({ email, password, role: "viewer", name: "Axe Viewer" });
+    expect(
+      (
+        await viewer.request.post("/api/v1/auth/sign-in", {
+          headers: { Origin: E2E_BASE_URL },
+          data: { email, password },
+        })
+      ).status(),
+    ).toBe(200);
+    await viewer.setViewportSize({ width: 1280, height: 800 });
+    await viewer.emulateMedia({ colorScheme });
+    await viewer.goto(`/projects/${key}/tasks/${key}-1`);
+    await expect(viewer.getByRole("complementary", { name: "Properties" })).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+    expect(await violations(viewer), "read-only page").toEqual([]);
+    await viewer.close();
+  });
+}
+
 /** axe on the page as it is, then again with the pointer over `hovered` (WS-129, test 7). */
 async function checkAtRestAndHovered(page: Page, hovered: Locator, where: string) {
   await expect(hovered).toBeVisible();
