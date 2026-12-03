@@ -240,8 +240,11 @@ None. `info.version` already comes from `package.json`; `GET /api/v1/health` is 
     alone: 3 passed.
   - The image label (test 7) is checked by `smoke-production.sh` in the pull request's
     `Production image` workflow, not run locally.
-- **Question 3:** private vulnerability reporting must be on before this merges; the
-  owner turns it on (not checked by this session).
+- **Test 7** in CI: the pull request's `Production image smoke test` passed, with the step
+  "the image carries version 0.0.0" (run 47148386061).
+- **Question 3:** the owner turned on private vulnerability reporting on 2026-12-03;
+  `gh api repos/Magalvo/Opanel/private-vulnerability-reporting` answers
+  `{"enabled":true}`.
 
 ## Follow-ups
 
