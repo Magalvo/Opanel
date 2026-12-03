@@ -48,6 +48,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [0004](canonical/0004-api-conventions.md)         | API conventions                                             |
 | [0005](canonical/0005-mcp-server.md)              | MCP server: Opanel as tools for AI assistants               |
 | [0006](canonical/0006-operations.md)              | Operations: deployment, database roles, backup and recovery |
+| [0007](canonical/0007-releases-and-versioning.md) | Releases and versioning                                     |
 
 ## Work-tracks (`work-tracks/`)
 
@@ -229,6 +230,7 @@ operations (doc 0006), are done.
 | [WI-150](work-items/WI-150-sprints-exit-check.md)               | WT-10 end-to-end flow, agents guide and exit check                | [WS-150](work-specs/WS-150-sprints-exit-check.md)               |
 | [WI-151](work-items/WI-151-field-help.md)                       | Help next to the fields people fill in                            | [WS-151](work-specs/WS-151-field-help.md)                       |
 | [WI-152](work-items/WI-152-compose-projects.md)                 | Separate development and production Compose projects              | [WS-152](work-specs/WS-152-compose-projects.md)                 |
+| [WI-153](work-items/WI-153-one-version.md)                      | One version, and the release notes                                | [WS-153](work-specs/WS-153-one-version.md)                      |
 
 ## Follow-ups
 
