@@ -132,8 +132,8 @@ None.
    pinned to the foot of the screen (or of the dialog) while the panel is on it. Further
    down a long activity, once the panel has scrolled away, Save goes with it. Criterion 4
    of WI-156 and test 5 say so now: Save is in view at the top of the page and after
-   scrolling to Story points. This changes behaviour against the approved text and is
-   reported to the owner with the pull request.
+   scrolling to Story points. This changes behaviour against the approved text: accepted
+   by the owner on 2026-12-03.
 3. **Enter submits through a key handler.** The two text fields outside the form keep
    the `form` attribute, and also call `form.requestSubmit()` on Enter: not every browser
    and test library finds a submit button outside its form for implicit submission.
