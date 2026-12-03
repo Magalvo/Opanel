@@ -25,8 +25,32 @@ Each new doc starts from the `_TEMPLATE.md` in its directory.
    in `docs/README.md`. Ask the owner before pushing to `main`.
 2. Fill in the doc on a branch that starts from that commit. A work-item branch never
    edits `docs/README.md`.
-3. A spec becomes one work-track; its tickets become work-items that name it on their
-   `Work-track:` line, published blockers first so `Depends on:` can name real numbers.
+3. `/to-spec` writes one work-track from `docs/work-tracks/_TEMPLATE.md`. `/to-tickets`
+   writes its work-items from theirs, `Proposed`, each naming the track on its
+   `Work-track:` line, published blockers first so `Depends on:` names real numbers. The
+   track and its items may be reserved in one index commit.
+4. Nothing is built until the owner approves the track and its items at once (`AGENTS.md`
+   section 4 step 5): the track becomes `Approved`, each item `Approved (with WT-NN)`.
+
+## The frontier
+
+The work-items ready to build: `Approved` items whose `Depends on:` items are all `Done`.
+A session takes one, sets it `In progress`, writes its work-spec and builds it
+(`/implement WI-NNN`). An item is closed when its pull request is merged: its work-item
+and work-spec become `Done`.
+
+## `/implement-spec` here
+
+`/implement-spec` builds a whole track, but hard rule 10 holds: one work-item per branch
+and pull request. So here `main` is the integration branch:
+
+- one implementer session per frontier item, each in its own worktree and branch from
+  `main`, each opening its own pull request;
+- an item whose `Depends on:` items are not yet merged waits; the frontier grows as pull
+  requests merge;
+- `/code-review` runs on each item's branch before its pull request, not once at the end;
+- only the coordinating session reserves numbers and pushes index commits, and every
+  question for the owner goes through it.
 
 ## When a skill says "fetch the relevant ticket"
 

@@ -1,13 +1,16 @@
 # WS-NNN — Title
 
-- Status: Draft (must be `Approved` by the owner before any code is written; the approval
-  is recorded here: `Approved (approved by the owner on YYYY-MM-DD, ...)`)
+- Status: Draft (must be `Approved` before any code is written, recorded here: for an item
+  of an approved track, `Approved (within WT-NN)` by the session that writes it, unless it
+  needs what the track did not decide (`AGENTS.md` section 4 step 6); otherwise
+  `Approved (approved by the owner on YYYY-MM-DD, ...)`)
 - Work-item: WI-NNN
 - Canonical docs: links
 
 ## Approach
 
-How the work-item will be implemented and why this way.
+How the work-item will be implemented and why this way. Point at the track's decisions
+rather than repeating them.
 
 ## Files
 
@@ -22,6 +25,11 @@ Tables, columns, indexes, migration name. "None" if none.
 ## API contract
 
 Endpoints, Zod schemas, status codes, required scopes. "None" if none.
+
+## Seams
+
+The public interfaces the tests go through, from the track's testing decisions or agreed
+with the owner: for each, what it catches and what it misses. No test at any other seam.
 
 ## Test plan (written first, in this order)
 

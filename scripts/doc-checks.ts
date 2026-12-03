@@ -194,10 +194,14 @@ export function indexProblems(index: string, docs: readonly DocFile[]): string[]
   }
   for (const path of rows.keys()) {
     if (byPath.has(path)) continue;
-    // A reserved item links to its work-spec before the work-spec is written.
+    // A reserved item links to its work-spec before the work-spec is written, and so does an
+    // item approved with its work-track, until its session writes one (WS-157).
     const number = numberOf(path);
     const status = number ? itemStatus.get(number.slice(3)) : undefined;
-    if (directoryOf(path) === "work-specs" && (status === "Draft" || status === "Proposed")) {
+    if (
+      directoryOf(path) === "work-specs" &&
+      (status === "Draft" || status === "Proposed" || status === "Approved")
+    ) {
       continue;
     }
     problems.push(`the index links to ${path}, which does not exist`);

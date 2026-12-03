@@ -7,14 +7,17 @@ import { describe, expect, it } from "vitest";
 
 import { read, ROOT } from "./doc-checks";
 
-/** The text of a markdown section, from its heading to the next heading of its level. */
+/**
+ * The text of a markdown section, from its heading to the next heading of its level, with
+ * each run of whitespace as one space, so a phrase is found however Prettier wraps it.
+ */
 function section(markdown: string, heading: string): string {
   const start = markdown.indexOf(`\n${heading}`);
   if (start === -1) throw new Error(`no section "${heading}"`);
   const level = /^#+/.exec(heading)?.[0] ?? "##";
   const rest = markdown.slice(start + 1 + heading.length);
   const next = new RegExp(`\\n${level} `).exec(rest);
-  return heading + (next ? rest.slice(0, next.index) : rest);
+  return (heading + (next ? rest.slice(0, next.index) : rest)).replace(/\s+/g, " ");
 }
 
 /** The `## ` headings of a markdown file, in order. */
