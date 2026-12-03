@@ -1,6 +1,6 @@
 # WI-158 — Operations take their input from the endpoint contract
 
-- Status: Approved (approved by the owner on 2026-12-03, with WS-158)
+- Status: Done (approved by the owner on 2026-12-03, with WS-158; done on 2026-12-03)
 - Work-track: none (small change)
 - Depends on: none
 - Work-spec: [WS-158](../work-specs/WS-158-route-input.md)
@@ -25,20 +25,20 @@ owner the same day (WS-158 decisions 1–11).
 
 ## Acceptance criteria
 
-- [ ] `route()` validates path parameters, then query, then body, from the contract,
+- [x] `route()` validates path parameters, then query, then body, from the contract,
       after its access checks, and the first failure answers as today (`400`, `413`, `415`
       with today's details and field errors).
-- [ ] A handler receives `{ params, query, body, request }` typed from its contract and the
+- [x] A handler receives `{ params, query, body, request }` typed from its contract and the
       caller's `auth`; no route file names a request schema or calls a reader.
-- [ ] `readParams`, `readQuery` and `readJson` are no longer exported from
+- [x] `readParams`, `readQuery` and `readJson` are no longer exported from
       `src/server/http/route.ts`.
-- [ ] The OpenAPI document gives every operation with a body `413` and `415`, and every
+- [x] The OpenAPI document gives every operation with a body `413` and `415`, and every
       operation with a path, a query, a body or no declared query a `400`, unless the
       contract lists its own `400` description; contracts never list `413` or `415`.
-- [ ] A test checks that each contract's path placeholders and its params schema keys are
+- [x] A test checks that each contract's path placeholders and its params schema keys are
       the same set.
-- [ ] `docs/api/openapi.json` changes only in response descriptions.
-- [ ] Doc 0004 sections 3 and 7 and `CODING_STANDARDS.md` describe the new handler shape.
+- [x] `docs/api/openapi.json` changes only in response descriptions.
+- [x] Doc 0004 sections 3 and 7 and `CODING_STANDARDS.md` describe the new handler shape.
 
 ## Notes
 

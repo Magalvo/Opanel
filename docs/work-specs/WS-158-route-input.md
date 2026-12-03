@@ -1,6 +1,7 @@
 # WS-158 — Operations take their input from the endpoint contract
 
-- Status: Approved (approved by the owner on 2026-12-03, with decisions 1 to 11 as written)
+- Status: Done (approved by the owner on 2026-12-03, with decisions 1 to 11 as written;
+  done on 2026-12-03)
 - Work-item: [WI-158](../work-items/WI-158-route-input.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 3, 4 and 7
 
@@ -125,8 +126,74 @@ by the derived one.
 
 ## Deviations
 
+1. **The derived `400` sentence.** Decision 3 sketches the wording of an operation without
+   a declared query as "… or names a query parameter this operation does not take". The
+   generator writes "The path or the body is not valid, or the query string names a
+   parameter this operation does not take.", reusing the sentence of the retired
+   `UNKNOWN_QUERY`. An operation with no part says only "The query string names a
+   parameter this operation does not take."; three parts read "The path, the query string
+   or the body is not valid.". Description text only (decision 10).
+2. **A listed `413` or `415` is refused twice.** The type forbids them (`413?: never`,
+   `415?: never`), and `buildOpenApiDocument` also throws, naming the operation, for a
+   contract built without `satisfies`. Decision 3 says a contract "may not list them"; the
+   throw is how a contract typed as plain `EndpointContract` is held to it.
+3. **No path parameters at all are an empty set.** The exported route takes Next.js's
+   `(request, context?)`. When `context` or its `params` is missing, `route()` validates `{}`,
+   which a params schema refuses with `400`. Next.js always passes them on a dynamic path,
+   so no real response changes; tests that call a route without a context get a problem,
+   not a crash.
+4. **Tests changed besides the two retired rules (decision 6).**
+   - `route.test.ts`: the `readJson`, `readQuery` and `readParams` tests now go through
+     `route()` with a contract (test plan 3, 4). "passes the request and the route context
+     to the handler" became "passes the request to the handler", because the context is
+     no longer handed over (decision 1). "leaves the query of a contract that declares
+     one to its handler" now shows a declared query validated by its own schema: an
+     unknown parameter is refused by `route()`, as the handler's `readQuery` did before.
+     "ApiError outside the wrapper: is what the helpers throw" was removed: it called the
+     exported `readQuery`, which no longer exists (decision 4); the same behaviour (an
+     `ApiError` that becomes a problem response) is what every `route()` test checks.
+   - `document.test.ts`: three existing tests now count the derived `400`, `413` and `415`.
+   - `src/lib/schemas/{accounts,auth,comments}.test.ts`: five assertions that read a
+     contract's listed status codes now read the documented ones, derived included,
+     through a new helper, `src/lib/openapi/document-testing.ts`.
+   - `route-access.integration.test.ts`: three handlers take the new `(input, auth)`.
+5. **Files beyond the table:** the test files above, and the new test helper.
+
 ## Implementation record
+
+- **Red:** `4e71905`. `route.test.ts`: 33 failed, 25 passed (the handler got no input; the
+  readers were still exported). `document.test.ts`: 11 failed (no derived responses, a
+  listed `413` not refused). The placeholder rule (test 8) passed at once: every contract
+  already agreed with its path; it is a guard for the next one.
+- **Green:** `40d2a0a` (`route()`, the generator, the contracts, 47 route files, by a
+  script and reviewed by hand) and `94a1f53` (the schema tests of deviation 4).
+- **Docs:** `55f6899`: doc 0004 sections 3 and 7, `CODING_STANDARDS.md`, the changelog.
+- **`docs/api/openapi.json`** (test 11): compared field by field with `origin/main`'s, the
+  only changes are 50 `400` descriptions (23 "The path is not valid.", 20 "The path or the
+  body is not valid.", 7 "The body is not valid.", each now adding the refused query). No
+  response, status, code or schema changed (acceptance criterion 6).
+- **Code review** (`/code-review` against `origin/main`). Standards: no hard violation;
+  four judgement calls. Three fixed in `9dcf9a0`: the `400` wording logic had a nested
+  ternary and a fallback that could never run (now plain `if`s); `NOT_JSON`,
+  `invalidRequest` and `requestResponses` renamed `UNSUPPORTED_MEDIA_TYPE`,
+  `invalidRequestResponse` and `derivedRequestResponses`; the helper copied into three
+  schema tests is now one, in `document-testing.ts`. Answered, not changed: "the runtime
+  `400` details (`route.ts`) and the documented descriptions (`document.ts`) have no
+  shared source". They answer different readers: the detail names the one part that
+  failed, the description lists every part that may; a shared map would tie a response
+  body to the API reference's prose. Spec: nothing missing or wrong; it noted deviation 1
+  and 3, and that an operation listing its own `400` without a declared query does not
+  mention the refused query (unchanged from before, as decision 3 keeps a listed
+  description; follow-up below).
+- **Quality gate** on `9dcf9a0`, on top of `origin/main` `62d9d63`: `pnpm check` passes;
+  `pnpm test` 3492 passed; `pnpm test:e2e` 163 passed (6.4 min). An earlier e2e run on
+  `55f6899`, while the two review agents ran, had `live-board.spec.ts` fail once (162
+  passed), the spec known to fail under load; the run alone above passed it.
 
 ## Follow-ups
 
 - Type a handler's response against the contract's declared responses (decision 11).
+- The six operations that list their own `400` and declare no query (for example
+  `POST /api/v1/agents`, `POST /api/v1/me/password`) do not say that a query parameter is
+  refused. Their descriptions could add it, or the generator could append the sentence to
+  a listed `400` as it appends the token's to a listed `429`. Found by the code review.
