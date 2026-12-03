@@ -15,14 +15,13 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-151 (help next to the fields people fill in), approved on 2026-12-02 on
-  branch `claude/wi-151-field-help`; its implementation waits for the owner's go-ahead.
-- **Then, for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
+- **Next, for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
   2026-11-30, under [Follow-ups](#follow-ups); WT-14 (app tour, approved on 2026-12-01),
   which follows the audit work that changes the screens shown in the tour; and a first
   tagged release, which has no work-track yet (no tag, no versioning policy, `package.json`
   at `0.0.0`).
-- **Done:** WT-10 (sprints and story points, WI-139 to WI-150), with WI-150 (the exit
+- **Done:** WI-151 (help next to the fields people fill in). WT-10 (sprints and story
+  points, WI-139 to WI-150), with WI-150 (the exit
   check), WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
   WI-146 (safe upgrades), WI-145 (sprint families), items A to F of WT-10 (WI-139 to WI-144),
   and WT-09 (sub-tasks and links, WI-133 to WI-138).
@@ -246,13 +245,15 @@ Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 Other follow-ups:
 
-- **Help next to the fields people fill in** (asked by the owner, 2026-12-02; now WI-151). Each form
-  field whose meaning or rules are not obvious gets the usual help icon, a circle with a
-  question mark (`CircleHelp` in the installed `lucide-react`), next to its label; opening
-  it shows a short box that says what the field is for and its rules (story points' range
-  and steps, a sprint's dates, an agent's scopes). Needs a work-item: which fields, the
-  words, and how the box opens by pointer, keyboard and touch and is read by a screen
-  reader (a tooltip is not reachable on touch; a toggle button with a popover is).
+- **Answered by WI-151 (2026-12-03): help next to the fields people fill in** (asked by the
+  owner, 2026-12-02). The fields of WS-151 section 3 have a question-mark button that opens
+  a popover saying what the field is for and its rule, built from the validation's own
+  constants.
+- **The New project dialog's key rule is still written as text** (found in WI-151,
+  2026-12-03; WS-151 "Follow-ups"; read, not run). The line under the key ("2 to 10 letters
+  and digits, starting with a letter. It never changes.") and the key's error message do not
+  use `PROJECT_KEY_MIN_LENGTH` and `PROJECT_KEY_MAX_LENGTH`, so a changed rule would leave
+  them wrong. Needs a small work-item.
 
 - **The board can load too slowly after a reload on a cold test server** (WI-098, WS-098
   section 4). Locally, with 4 workers on a freshly started `next start`, `board.spec.ts`'s
