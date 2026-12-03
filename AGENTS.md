@@ -212,3 +212,19 @@ and `pnpm format:check` (Prettier). `test` and `test:e2e` need the database:
   migration and `main` gained one meanwhile, it deletes its own migration and snapshot
   and runs `pnpm db:generate` again; it runs `pnpm openapi:generate` if it changes the
   API; and it runs the full quality gate again on the result.
+
+## Agent skills
+
+### Issue tracker
+
+Work-item docs in `docs/` (section 4), not GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Triage roles map to work-item `Status:` lines; skills never set `Approved`. See
+`docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root, decisions in `docs/canonical/`. See
+`docs/agents/domain.md`.
