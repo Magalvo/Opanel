@@ -1,6 +1,7 @@
 # WT-15 — Releases
 
-- Status: Proposed
+- Status: Approved by the owner on 2026-12-03: decisions 1 to 12, proposal P1 and questions
+  1 to 7 as recommended.
 - Canonical docs: a new doc 0007, "Releases and versioning" (proposal P1),
   [0004](../canonical/0004-api-conventions.md) (section 8: versioning),
   [0005](../canonical/0005-mcp-server.md) (the package's version),
@@ -180,7 +181,7 @@ action in GitHub's settings; its work-item records the rules and updates the doc
 
 ## Risks and open questions
 
-Each question has a recommendation; the owner answers them when approving.
+Each question had a recommendation; the owner accepted all of them on 2026-12-03.
 
 1. **What must land before `1.0.0`?** WT-14 (app tour, approved, not started) and the audit
    follow-ups are open. Recommendation: only this work-track. `1.0.0` is a promise about
