@@ -615,6 +615,15 @@ async function signInAsAdmin(page: Page): Promise<void> {
 
 /** The help button is at least 24 by 24 pixels, and its open box fits the viewport. */
 async function checkHelpOpen(page: Page, button: Locator, name: string): Promise<void> {
+  // A dialog opens with a zoom from 95 %: measured before it ends, the button is smaller
+  // than it is. Wait for the animations of the button and of what contains it.
+  await button.evaluate(async (element) => {
+    const running = element.ownerDocument.getAnimations().filter((animation) => {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      return target?.contains(element) ?? false;
+    });
+    await Promise.allSettled(running.map((animation) => animation.finished));
+  });
   const size = await button.boundingBox();
   expect(size?.width ?? 0).toBeGreaterThanOrEqual(24);
   expect(size?.height ?? 0).toBeGreaterThanOrEqual(24);
