@@ -23,7 +23,7 @@ import {
   skillReferences,
   syncSkills,
 } from "./agent-skills";
-import { ROOT, read } from "./doc-checks";
+import { read, ROOT } from "./doc-checks";
 
 const CURATED = AGENT_SKILLS.map((skill) => skill.name);
 const VENDORED = join(ROOT, ".agents", "skills");

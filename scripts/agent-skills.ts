@@ -88,7 +88,7 @@ export function claudeSettings(json: string): z.infer<typeof settingsSchema> {
 function main(): void {
   const names = AGENT_SKILLS.map((skill) => skill.name);
   syncSkills(join(ROOT, ".agents", "skills"), join(ROOT, ".claude", "skills"), names);
-  console.log(`Copied ${names.length} skills into .claude/skills/.`);
+  process.stdout.write(`Copied ${String(names.length)} skills into .claude/skills/.\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
