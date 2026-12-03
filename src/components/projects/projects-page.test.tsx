@@ -232,6 +232,6 @@ describe("ProjectsPage: field help (WS-151)", () => {
       expect(router.push).toHaveBeenCalledWith("/projects/API");
     });
     expect(calls("POST")).toHaveLength(1);
-    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ key: "API", name: "The API", description: "" });
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ key: "API", name: "The API" });
   });
 });

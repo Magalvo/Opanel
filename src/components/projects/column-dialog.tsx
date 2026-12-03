@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -101,9 +102,12 @@ export function ColumnDialog({
             )}
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor={`${id}-category`} className="text-sm font-medium">
-              Category
-            </label>
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-category`} className="text-sm font-medium">
+                Category
+              </label>
+              <FieldHelp field="columnCategory" />
+            </div>
             <select
               id={`${id}-category`}
               value={category}

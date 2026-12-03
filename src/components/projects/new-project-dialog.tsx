@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -116,9 +117,12 @@ export function NewProjectDialog() {
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
-            <label htmlFor={`${id}-key`} className="text-sm font-medium">
-              Key
-            </label>
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-key`} className="text-sm font-medium">
+                Key
+              </label>
+              <FieldHelp field="projectKey" />
+            </div>
             <Input
               {...field("key")}
               value={key}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { problemSchema } from "@/lib/schemas/problem";
@@ -127,9 +128,12 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
         const error = errors[field.name];
         return (
           <div key={field.name} className="grid gap-1.5">
-            <label htmlFor={`setup-${field.name}`} className="text-sm font-medium">
-              {field.label}
-            </label>
+            <div className="flex items-center gap-1">
+              <label htmlFor={`setup-${field.name}`} className="text-sm font-medium">
+                {field.label}
+              </label>
+              {field.name === "password" && <FieldHelp field="password" />}
+            </div>
             <Input
               id={`setup-${field.name}`}
               name={field.name}

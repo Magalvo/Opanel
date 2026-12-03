@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -143,9 +144,12 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
             )}
           </div>
           <div className="grid gap-1.5">
-            <span id="invite-role-label" className="text-sm font-medium">
-              Role
-            </span>
+            <div className="flex items-center gap-1">
+              <span id="invite-role-label" className="text-sm font-medium">
+                Role
+              </span>
+              <FieldHelp field="personRole" />
+            </div>
             <Select value={role} onValueChange={setRole}>
               <SelectTrigger aria-labelledby="invite-role-label">
                 <SelectValue />

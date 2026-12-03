@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { taskHref } from "@/components/board/task-card";
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -245,9 +246,12 @@ function LinkForm({
       </DialogHeader>
       <div className="grid gap-3">
         <div className="grid gap-2">
-          <label htmlFor={`${id}-type`} className="text-sm font-medium">
-            Link type
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-type`} className="text-sm font-medium">
+              Link type
+            </label>
+            <FieldHelp field="linkType" />
+          </div>
           <select
             id={`${id}-type`}
             value={readingIndex}

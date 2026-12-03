@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -134,9 +135,12 @@ export function NewTaskDialog({
             )}
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor={`${id}-type`} className="text-sm font-medium">
-              Type
-            </label>
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-type`} className="text-sm font-medium">
+                Type
+              </label>
+              <FieldHelp field="taskType" />
+            </div>
             <select
               id={`${id}-type`}
               value={type}

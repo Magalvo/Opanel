@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -230,8 +231,12 @@ export function AgentFormDialog({
             )}
           </div>
 
-          <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">Role</legend>
+          {/* Named by the label's text alone, not the help button's (WS-151). */}
+          <fieldset className="grid gap-2" aria-labelledby={`${prefix}-role-legend`}>
+            <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
+              <span id={`${prefix}-role-legend`}>Role</span>
+              <FieldHelp field="agentRole" />
+            </legend>
             {AGENT_ROLES.map((role) => (
               <div key={role} className="flex items-start gap-2">
                 <input
@@ -260,8 +265,11 @@ export function AgentFormDialog({
             ))}
           </fieldset>
 
-          <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">Scopes</legend>
+          <fieldset className="grid gap-2" aria-labelledby={`${prefix}-scopes-legend`}>
+            <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
+              <span id={`${prefix}-scopes-legend`}>Scopes</span>
+              <FieldHelp field="agentScopes" />
+            </legend>
             {offered.map((scope) => {
               const id = `${prefix}-scope-${scope.replace(":", "-")}`;
               return (
@@ -291,8 +299,11 @@ export function AgentFormDialog({
             )}
           </fieldset>
 
-          <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">Projects</legend>
+          <fieldset className="grid gap-2" aria-labelledby={`${prefix}-projects-legend`}>
+            <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
+              <span id={`${prefix}-projects-legend`}>Projects</span>
+              <FieldHelp field="agentProjects" />
+            </legend>
             {(
               [
                 [true, "All projects"],

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
 import { TYPE_LABELS } from "@/components/board/task-card";
+import { FieldHelp } from "@/components/field-help/field-help";
 import { LabelChips } from "@/components/labels/label-chip";
 import { LabelPicker } from "@/components/labels/label-picker";
 import { Markdown } from "@/components/markdown";
@@ -24,6 +25,7 @@ import {
   type Priority,
   prioritySchema,
   STORY_POINTS_MAX,
+  STORY_POINTS_STEP,
   type Task,
   taskSchema,
   taskTitleSchema,
@@ -411,9 +413,12 @@ function DetailsForm({
           {errorText("title")}
         </div>
         <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-type`} className="text-sm font-medium">
-            Type
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-type`} className="text-sm font-medium">
+              Type
+            </label>
+            <FieldHelp field="taskType" />
+          </div>
           <select
             id={`${id}-type`}
             value={draft.type}
@@ -431,9 +436,12 @@ function DetailsForm({
         </div>
         {draft.type === "bug" && (
           <div className="grid min-w-0 gap-1.5">
-            <label htmlFor={`${id}-severity`} className="text-sm font-medium">
-              Severity
-            </label>
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-severity`} className="text-sm font-medium">
+                Severity
+              </label>
+              <FieldHelp field="severity" />
+            </div>
             <select
               id={`${id}-severity`}
               value={draft.severity ?? ""}
@@ -478,9 +486,12 @@ function DetailsForm({
           </select>
         </div>
         <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-team`} className="text-sm font-medium">
-            Team
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-team`} className="text-sm font-medium">
+              Team
+            </label>
+            <FieldHelp field="team" />
+          </div>
           <select
             id={`${id}-team`}
             value={draft.teamId}
@@ -498,9 +509,12 @@ function DetailsForm({
           </select>
         </div>
         <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-epic`} className="text-sm font-medium">
-            Epic
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-epic`} className="text-sm font-medium">
+              Epic
+            </label>
+            <FieldHelp field="epic" />
+          </div>
           <select
             id={`${id}-epic`}
             value={draft.epicId}
@@ -538,9 +552,12 @@ function DetailsForm({
           />
         )}
         <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-priority`} className="text-sm font-medium">
-            Priority
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-priority`} className="text-sm font-medium">
+              Priority
+            </label>
+            <FieldHelp field="priority" />
+          </div>
           <select
             id={`${id}-priority`}
             value={draft.priority}
@@ -559,9 +576,12 @@ function DetailsForm({
           {errorText("priority")}
         </div>
         <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-due-date`} className="text-sm font-medium">
-            Due date
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-due-date`} className="text-sm font-medium">
+              Due date
+            </label>
+            <FieldHelp field="dueDate" />
+          </div>
           <div className="flex min-w-0 items-center gap-2">
             <Input
               ref={dueDateInput}
@@ -593,16 +613,19 @@ function DetailsForm({
           {errorText("dueDate")}
         </div>
         <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-story-points`} className="text-sm font-medium">
-            Story points
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor={`${id}-story-points`} className="text-sm font-medium">
+              Story points
+            </label>
+            <FieldHelp field="storyPoints" />
+          </div>
           <Input
             id={`${id}-story-points`}
             type="number"
             inputMode="decimal"
             min={0}
             max={STORY_POINTS_MAX}
-            step={0.5}
+            step={STORY_POINTS_STEP}
             value={draft.storyPoints}
             className="min-w-0"
             onChange={(event) => {
@@ -684,9 +707,12 @@ function SprintField({
   if (own?.state === "completed") {
     return (
       <div className="grid min-w-0 gap-1.5">
-        <span id={`${id}-term`} className="text-sm font-medium">
-          Sprint
-        </span>
+        <div className="flex items-center gap-1">
+          <span id={`${id}-term`} className="text-sm font-medium">
+            Sprint
+          </span>
+          <FieldHelp field="sprint" />
+        </div>
         <p aria-labelledby={`${id}-term`} className="text-sm">
           <SprintName sprint={own} />
         </p>
@@ -700,9 +726,12 @@ function SprintField({
   const ownMissing = own !== null && !sprints.some((sprint) => sprint.id === own.id);
   return (
     <div className="grid min-w-0 gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        Sprint
-      </label>
+      <div className="flex items-center gap-1">
+        <label htmlFor={id} className="text-sm font-medium">
+          Sprint
+        </label>
+        <FieldHelp field="sprint" />
+      </div>
       <select
         id={id}
         value={own?.id ?? ""}
