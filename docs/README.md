@@ -235,6 +235,7 @@ operations (doc 0006), are done.
 | [WI-154](work-items/WI-154-claude-setup.md)                     | One Claude Code setup on every device                             | [WS-154](work-specs/WS-154-claude-setup.md)                     |
 | [WI-155](work-items/WI-155-facelift.md)                         | A calmer, more colourful facelift                                 | [WS-155](work-specs/WS-155-facelift.md)                         |
 | [WI-156](work-items/WI-156-task-page-layout.md)                 | The task page in two columns                                      | [WS-156](work-specs/WS-156-task-page-layout.md)                 |
+| [WI-157](work-items/WI-157-skills-workflow.md)                  | The work method of the agent skills                               | [WS-157](work-specs/WS-157-skills-workflow.md)                  |
 
 ## Follow-ups
 
