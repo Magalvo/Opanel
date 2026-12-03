@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 
 import { contracts } from "@/lib/openapi/contracts";
-import { buildOpenApiDocument } from "@/lib/openapi/document";
+import { documentedStatuses as documented } from "@/lib/openapi/document-testing";
 
 import {
   acceptLinkRequestSchema,
@@ -20,12 +19,6 @@ import {
   signInRequestSchema,
   updateMeRequestSchema,
 } from "./auth";
-
-/** The status codes the OpenAPI document gives an operation, derived ones included (WS-158). */
-function documented(method: string, path: string): string[] {
-  const item = z.record(z.string(), z.unknown()).parse(buildOpenApiDocument().paths?.[path]);
-  return Object.keys(z.object({ responses: z.object({}).loose() }).parse(item[method]).responses);
-}
 
 describe("passwordSchema", () => {
   it("uses the 12 to 128 character range", () => {

@@ -29,33 +29,40 @@ const PAYLOAD_TOO_LARGE: ResponseContract = {
 };
 
 /** The `415` of every operation that takes a JSON body, derived (WS-158). */
-const NOT_JSON: ResponseContract = { description: "The body is not JSON.", problem: true };
+const UNSUPPORTED_MEDIA_TYPE: ResponseContract = {
+  description: "The body is not JSON.",
+  problem: true,
+};
 
 /** What `route()` refuses when an operation declares no query (WS-083). */
 const UNKNOWN_QUERY = "the query string names a parameter this operation does not take";
+
+/** "the path", "the path or the body", "the path, the query string or the body". */
+function listOf(parts: readonly string[]): string {
+  const last = parts.at(-1) ?? "";
+  return parts.length < 2 ? last : `${parts.slice(0, -1).join(", ")} or ${last}`;
+}
+
+function sentence(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
 
 /**
  * The `400` that `route()` answers for the request's shape (WS-158): each part it validates
  * may be invalid, and an operation that declares no query refuses any.
  */
-function invalidRequest({ params, query, body }: RequestContract): ResponseContract {
-  const parts = [
-    params === undefined ? undefined : "the path",
-    query === undefined ? undefined : "the query string",
-    body === undefined ? undefined : "the body",
-  ].filter((part) => part !== undefined);
-  const invalid =
-    parts.length === 0
-      ? undefined
-      : `${[parts.slice(0, -1).join(", "), parts.at(-1)].filter(Boolean).join(" or ")} is not valid`;
-  const sentence =
-    query !== undefined
-      ? invalid
-      : invalid === undefined
-        ? UNKNOWN_QUERY
-        : `${invalid}, or ${UNKNOWN_QUERY}`;
-  const text = sentence ?? UNKNOWN_QUERY;
-  return { description: `${text.charAt(0).toUpperCase()}${text.slice(1)}.`, problem: true };
+function invalidRequestResponse({ params, query, body }: RequestContract): ResponseContract {
+  const parts: string[] = [];
+  if (params !== undefined) parts.push("the path");
+  if (query !== undefined) parts.push("the query string");
+  if (body !== undefined) parts.push("the body");
+
+  const invalid = `${listOf(parts)} is not valid`;
+  let description: string;
+  if (query !== undefined) description = sentence(invalid);
+  else if (parts.length === 0) description = sentence(UNKNOWN_QUERY);
+  else description = sentence(`${invalid}, or ${UNKNOWN_QUERY}`);
+  return { description, problem: true };
 }
 
 /**
@@ -64,7 +71,7 @@ function invalidRequest({ params, query, body }: RequestContract): ResponseContr
  * description wins, because services answer `400` for domain reasons too; never `413` or
  * `415`.
  */
-function requestResponses(contract: EndpointContract): Record<number, ResponseContract> {
+function derivedRequestResponses(contract: EndpointContract): Record<number, ResponseContract> {
   for (const status of [413, 415]) {
     if (status in contract.responses) {
       throw new Error(
@@ -75,8 +82,8 @@ function requestResponses(contract: EndpointContract): Record<number, ResponseCo
   }
   const request = contract.request ?? {};
   return {
-    400: invalidRequest(request),
-    ...(request.body === undefined ? {} : { 413: PAYLOAD_TOO_LARGE, 415: NOT_JSON }),
+    400: invalidRequestResponse(request),
+    ...(request.body === undefined ? {} : { 413: PAYLOAD_TOO_LARGE, 415: UNSUPPORTED_MEDIA_TYPE }),
   };
 }
 
@@ -165,7 +172,7 @@ function toOperation(contract: EndpointContract): Operation {
   const byToken = !isPublic && contract.access.kind !== "session";
   const all: Record<number, ResponseContract> = {
     ...(isPublic ? {} : CREDENTIAL_RESPONSES),
-    ...requestResponses(contract),
+    ...derivedRequestResponses(contract),
     ...contract.responses,
   };
   if (byToken) all[429] = withTokenLimit(contract.responses[429]);
