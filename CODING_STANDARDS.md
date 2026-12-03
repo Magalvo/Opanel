@@ -1,15 +1,11 @@
 # Coding standards
 
 What `/code-review` checks a diff against, on its Standards axis (WS-157). Every agent
-reads `AGENTS.md`; this file is read at review. A rule a tool can check belongs in a check
-(lint, a test, CI), not here.
+reads `AGENTS.md`; this file is read at review.
 
 ## Hard rules
 
-`AGENTS.md` section 6 holds them, and the review checks every one: no `any` and no silenced
-guardrail, Zod at every boundary, a migration with every schema change, authentication and
-an explicit permission on every endpoint, no secrets, the acting account recorded, the
-OpenAPI document generated from the schemas, one work-item per pull request.
+`AGENTS.md` section 6 holds them, and the review checks every one there.
 
 ## Layering
 

@@ -29,7 +29,7 @@ Endpoints, Zod schemas, status codes, required scopes. "None" if none.
 ## Seams
 
 The public interfaces the tests go through, from the track's testing decisions or agreed
-with the owner: for each, what it catches and what it misses. No test at any other seam.
+with the owner: for each, what it catches and what it misses.
 
 ## Test plan (written first, in this order)
 

@@ -13,15 +13,18 @@ approved by the project owner. The full description is in `AGENTS.md`, section 4
 
 1. **Read** `AGENTS.md`, the index in [docs/README.md](docs/README.md), and the canonical
    docs in [docs/canonical/](docs/canonical/) that relate to your change.
-2. **Find or propose a work-item**: one small, independently shippable task
-   ([template](docs/work-items/_TEMPLATE.md)). Do not widen its scope as you go. A new
-   work-item gets its number reserved by a commit on `main` before its branch starts
-   (`AGENTS.md` section 4). If you cannot push to `main`, propose the work-item in an issue
+2. **Plan it.** A feature is a work-track ([template](docs/work-tracks/_TEMPLATE.md)), the
+   spec, split into work-items ([template](docs/work-items/_TEMPLATE.md)): vertical slices
+   that each fit one session. A small change is one work-item with its work-spec
+   ([template](docs/work-specs/_TEMPLATE.md)). Each doc gets its number reserved by a commit
+   on `main` before its branch starts. If you cannot push to `main`, propose it in an issue
    or a pull request, and the owner reserves its number.
-3. **Write the work-spec**: the files you will touch, any data model or API changes, and
-   the tests you will write ([template](docs/work-specs/_TEMPLATE.md)). Mark it `Proposed`.
-4. **Wait for approval.** The owner marks the work-spec `Approved`.
-5. **Implement with TDD** (below).
+3. **Wait for approval.** The owner approves a work-track together with its work-items, or
+   a small change's work-spec. An item of an approved track gets its work-spec written
+   before any code, and goes back to the owner when it needs what the track did not decide.
+4. **Implement with TDD** (below), at the seams the plan agreed. Do not widen the scope.
+5. **Review** the change on two axes, against `CODING_STANDARDS.md` and against its plan,
+   before the pull request.
 6. **Update the docs**: the `Status:` lines of the work-item and work-spec, and any
    canonical doc whose content your change affects. A branch never edits the index,
    `docs/README.md`: it changes only by index commits on `main` (`AGENTS.md` section 4).

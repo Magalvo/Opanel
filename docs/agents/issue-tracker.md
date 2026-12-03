@@ -48,9 +48,7 @@ and pull request. So here `main` is the integration branch:
   `main`, each opening its own pull request;
 - an item whose `Depends on:` items are not yet merged waits; the frontier grows as pull
   requests merge;
-- `/code-review` runs on each item's branch before its pull request, not once at the end;
-- only the coordinating session reserves numbers and pushes index commits, and every
-  question for the owner goes through it.
+- `/code-review` runs on each item's branch before its pull request, not once at the end.
 
 ## When a skill says "fetch the relevant ticket"
 

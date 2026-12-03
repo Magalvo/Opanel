@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { read, ROOT } from "./doc-checks";
+import { read, ROOT, sectionHeadings } from "./doc-checks";
 
 /**
  * The text of a markdown section, from its heading to the next heading of its level, with
@@ -20,13 +20,8 @@ function section(markdown: string, heading: string): string {
   return (heading + (next ? rest.slice(0, next.index) : rest)).replace(/\s+/g, " ");
 }
 
-/** The `## ` headings of a markdown file, in order. */
-function headings(markdown: string): string[] {
-  return [...markdown.matchAll(/^## (.+)$/gm)].map((match) => match[1] ?? "");
-}
-
-/** Whether each needle appears in text, in the order given. */
-function inOrder(text: string, needles: readonly string[]): string[] {
+/** The needles that do not appear in text in the order given; empty when all do. */
+function missingInOrder(text: string, needles: readonly string[]): string[] {
   const missing: string[] = [];
   let from = 0;
   for (const needle of needles) {
@@ -38,8 +33,8 @@ function inOrder(text: string, needles: readonly string[]): string[] {
 }
 
 describe("the doc templates (WS-157)", () => {
-  it("test 3: the work-track template has the /to-spec sections, in order", () => {
-    expect(headings(read("docs/work-tracks/_TEMPLATE.md"))).toEqual([
+  it("WS-157 test 3: the work-track template has the /to-spec sections, in order", () => {
+    expect(sectionHeadings(read("docs/work-tracks/_TEMPLATE.md"))).toEqual([
       "Goal",
       "Problem",
       "Solution",
@@ -53,14 +48,14 @@ describe("the doc templates (WS-157)", () => {
     ]);
   });
 
-  it("test 4: a work-item is a vertical slice for one session; a work-spec has Seams", () => {
+  it("WS-157 test 4: a work-item is a vertical slice for one session; a work-spec has Seams", () => {
     const item = read("docs/work-items/_TEMPLATE.md");
-    expect(headings(item)).toContain("What to build");
+    expect(sectionHeadings(item)).toContain("What to build");
     expect(item).toMatch(/vertical slice/i);
     expect(item).toMatch(/one fresh session/i);
     expect(item).toContain("Approved (with WT-NN)");
 
-    const spec = headings(read("docs/work-specs/_TEMPLATE.md"));
+    const spec = sectionHeadings(read("docs/work-specs/_TEMPLATE.md"));
     expect(spec).toContain("Seams");
     expect(spec.indexOf("Seams")).toBeLessThan(spec.findIndex((h) => h.startsWith("Test plan")));
   });
@@ -69,10 +64,10 @@ describe("the doc templates (WS-157)", () => {
 describe("AGENTS.md (WS-157)", () => {
   const agents = () => read("AGENTS.md");
 
-  it("test 5: section 4 runs the skills' flow, with the owner's stop at the work-track", () => {
+  it("WS-157 test 5: section 4 runs the skills' flow, with the owner's stop at the work-track", () => {
     const flow = section(agents(), "## 4. Spec-driven workflow");
     expect(
-      inOrder(flow, [
+      missingInOrder(flow, [
         "`/grill-with-docs`",
         "`/to-spec`",
         "`/to-tickets`",
@@ -86,9 +81,21 @@ describe("AGENTS.md (WS-157)", () => {
     expect(flow).toContain("**Flow for a small change**");
     expect(flow).toContain("the owner approves the work-spec");
     expect(flow).toContain("`/triage`");
+    expect(
+      missingInOrder(flow, [
+        "a schema change",
+        "an API contract change",
+        "a public endpoint (hard rule 6)",
+        "scope beyond the item",
+        "a departure from a decision of the track",
+      ]),
+    ).toEqual([]);
+    expect(flow).toContain(
+      "Several sessions may work the frontier at once, one item each (hard rule 10)",
+    );
   });
 
-  it("test 6: the layering rules live in CODING_STANDARDS.md, which AGENTS.md points at", () => {
+  it("WS-157 test 6: the layering rules live in CODING_STANDARDS.md, which AGENTS.md points at", () => {
     expect(existsSync(join(ROOT, "CODING_STANDARDS.md"))).toBe(true);
     const standards = read("CODING_STANDARDS.md");
     expect(standards).toContain("Services own business rules");
@@ -97,9 +104,9 @@ describe("AGENTS.md (WS-157)", () => {
     expect(agents()).not.toContain("Services own business rules");
   });
 
-  it("test 7: the definition of done asks for /code-review, /pr and /retro", () => {
+  it("WS-157 test 7: the definition of done asks for /code-review, /pr and /retro", () => {
     const done = section(agents(), "## 7. Definition of done");
-    expect(inOrder(done, ["`/code-review`", "`/pr`", "`/retro`"])).toEqual([]);
+    expect(missingInOrder(done, ["`/code-review`", "`/pr`", "`/retro`"])).toEqual([]);
   });
 
   it("stays under its 300-line limit", () => {
@@ -107,8 +114,8 @@ describe("AGENTS.md (WS-157)", () => {
   });
 });
 
-describe("docs/agents/issue-tracker.md (WS-157 test 9)", () => {
-  it("defines the frontier, and runs /implement-spec one pull request per item", () => {
+describe("docs/agents/issue-tracker.md (WS-157)", () => {
+  it("WS-157 test 9: defines the frontier, and runs /implement-spec one pull request per item", () => {
     const tracker = read("docs/agents/issue-tracker.md");
     expect(tracker).toMatch(/frontier/i);
     expect(tracker).toContain("`/implement-spec`");

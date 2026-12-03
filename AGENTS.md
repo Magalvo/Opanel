@@ -113,12 +113,14 @@ comes next, and follow-ups.
 3. **Write the spec**: `/to-spec` writes the work-track from its template, seams included.
    Keep steps 2 to 4 in one session.
 4. **Split it into tickets**: `/to-tickets` proposes the work-items, each a vertical slice
-   that fits one fresh session, with its `Depends on:`; the owner adjusts the split. The
+   (database, API, UI and tests together) that fits one fresh session, with its
+   `Depends on:`; the owner adjusts the split. The
    track and its items are reserved on `main` in one index commit.
 5. **Stop. The owner approves the work-track and its work-items at once**: the track
    becomes `Approved`, each item `Approved (with WT-NN)`.
 6. **Build each item** in a fresh session, `/implement WI-NNN`, from the frontier (items
-   whose `Depends on:` items are `Done`), one item per session and branch. The session
+   whose `Depends on:` items are `Done`). Several sessions may work the frontier at once, one
+   item each (hard rule 10). The session
    writes the work-spec, marks it `Approved (within WT-NN)` and builds it test-first at
    the track's seams (section 5). It marks the work-spec `Proposed` and stops for the
    owner if it needs what the track did not decide: a schema change, an API contract
@@ -127,14 +129,15 @@ comes next, and follow-ups.
 7. **Review**: `/code-review` against `main`, on `CODING_STANDARDS.md` and on the
    work-spec, work-item and track; findings are fixed in commits on top.
 8. **Ship**: the pull request body follows `/pr`; statuses are updated (section 7).
-9. **Look back**: `/retro`; what it proposes for the environment becomes follow-ups.
+9. **Look back**: `/retro`; what it proposes for the environment (checks, standards,
+   pointers) becomes follow-ups.
 
 **Flow for a small change** (one work-item, no track): steps 1 and 2; the work-item and
 its work-spec drafted together and marked `Proposed`; **stop: the owner approves the
 work-spec**; then steps 6 to 9.
 
 **Incoming work** (audit findings, follow-ups, bug reports) goes through `/triage` into
-`Draft` or `Proposed` work-items; a hard bug through `/diagnosing-bugs`. Upkeep starts
+`Draft` or `Proposed` work-items (`docs/agents/triage-labels.md`); a hard bug through `/diagnosing-bugs`. Upkeep starts
 with `/improve-codebase-architecture`, whose findings enter at step 2.
 
 A new doc first gets its number reserved on `main` (below), and its branch starts from

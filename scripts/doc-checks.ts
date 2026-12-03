@@ -173,10 +173,13 @@ export function indexProblems(index: string, docs: readonly DocFile[]): string[]
   const problems: string[] = [];
   const byPath = new Map(docs.map((doc) => [doc.path, doc]));
   const itemStatus = new Map<string, string | undefined>();
+  const withTrack = new Set<string>();
   for (const doc of docs) {
     const number = numberOf(doc.path);
     if (directoryOf(doc.path) === "work-items" && number) {
       itemStatus.set(number.slice(3), statusOf(doc.content));
+      if (/^- Status: \**Approved\** \(with WT-\d+/m.test(doc.content))
+        withTrack.add(number.slice(3));
     }
   }
 
@@ -196,14 +199,13 @@ export function indexProblems(index: string, docs: readonly DocFile[]): string[]
     if (byPath.has(path)) continue;
     // A reserved item links to its work-spec before the work-spec is written, and so does an
     // item approved with its work-track, until its session writes one (WS-157).
-    const number = numberOf(path);
-    const status = number ? itemStatus.get(number.slice(3)) : undefined;
-    if (
-      directoryOf(path) === "work-specs" &&
-      (status === "Draft" || status === "Proposed" || status === "Approved")
-    ) {
-      continue;
-    }
+    const number = numberOf(path)?.slice(3);
+    const status = number ? itemStatus.get(number) : undefined;
+    const notYetWritten =
+      status === "Draft" ||
+      status === "Proposed" ||
+      (number !== undefined && withTrack.has(number));
+    if (directoryOf(path) === "work-specs" && notYetWritten) continue;
     problems.push(`the index links to ${path}, which does not exist`);
   }
 
