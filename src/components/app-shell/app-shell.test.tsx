@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -20,6 +21,7 @@ function renderShell(canManageAccounts = false, canManageAgents = false) {
     <AppShell
       defaultSidebarOpen
       account={account}
+      version="1.2.3"
       canManageAccounts={canManageAccounts}
       canManageAgents={canManageAgents}
     >
@@ -34,6 +36,15 @@ describe("AppShell", () => {
       "fetch",
       vi.fn(() => Promise.resolve(Response.json({}))),
     );
+  });
+
+  it("passes the version to the account menu (WS-153)", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+
+    expect(screen.getByRole("menu")).toHaveTextContent("Opanel 1.2.3");
   });
 
   it("renders the page inside the main region", () => {

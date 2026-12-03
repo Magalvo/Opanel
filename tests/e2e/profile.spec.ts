@@ -1,5 +1,6 @@
 import { request as playwrightRequest } from "@playwright/test";
 
+import packageJson from "../../package.json";
 import { expect } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { test } from "./fixtures";
@@ -31,6 +32,7 @@ test("a Member renames themselves and changes their password; their other browse
     await expect(page.getByText("Saved.")).toBeVisible();
     await page.getByRole("button", { name: "Account menu" }).click();
     await expect(page.getByRole("menu").getByText("Ada Renamed")).toBeVisible();
+    await expect(page.getByRole("menu")).toContainText(`Opanel ${packageJson.version}`);
     await page.keyboard.press("Escape");
 
     await page.getByLabel("Current password").fill(account.password);
