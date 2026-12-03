@@ -1,6 +1,6 @@
 # WT-16 — UI polish: home, task page, colour and consistency
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md)
 
 ## Goal

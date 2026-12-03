@@ -1,6 +1,7 @@
 # WI-156 — The task page in two columns
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
+  its open questions)
 - Work-track: [WT-16](../work-tracks/WT-16-ui-polish.md) item B
 - Depends on: none
 - Work-spec: [WS-156](../work-specs/WS-156-task-page-layout.md)

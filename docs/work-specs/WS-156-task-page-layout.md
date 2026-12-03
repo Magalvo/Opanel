@@ -1,6 +1,7 @@
 # WS-156 — The task page in two columns
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with the recommended answers to
+  its open questions)
 - Work-item: [WI-156](../work-items/WI-156-task-page-layout.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md)
 
