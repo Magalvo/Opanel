@@ -1,6 +1,7 @@
 # WS-153 — One version, and the release notes
 
-- Status: Approved (approved by the owner on 2026-12-03, with questions 1 to 4 as recommended)
+- Status: Done (approved by the owner on 2026-12-03, with questions 1 to 4 as recommended;
+  done on 2026-12-03)
 - Work-item: [WI-153](../work-items/WI-153-one-version.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (new),
   [0004](../canonical/0004-api-conventions.md) (section 8),
@@ -189,6 +190,54 @@ None. `info.version` already comes from `package.json`; `GET /api/v1/health` is 
 
 ## Deviations
 
+1. **A changelog line names a work-item or work-track only.** Section 3 also allowed a
+   follow-up's audit finding when there is no item; every line of the first notes has an
+   item, so the parser accepts `WI-NNN` and `WT-NN` only. A finding that ships gets a
+   work-item first, as the index already requires. Narrower, not a change of behaviour.
+2. **A list item may wrap.** The parser joins a line indented by two spaces to the item
+   above it before it looks for the item's name, as Prettier wraps long lines; a test
+   covers it (added after the red commit, with the parser change).
+
 ## Implementation record
 
+- **Reproduced first:** on `main` nothing compared `package.json` and `mcp/package.json`,
+  the account menu showed no version, the `Dockerfile` had no `LABEL`, and there was no
+  `CHANGELOG.md`, `SECURITY.md` or doc 0007 text (read; section 1).
+- **Red:** `d17289b`, against stub modules: 45 failed, 18 passed. The passing ones are the
+  existing menu and shell tests and "repeats it in mcp/package.json", which holds on `main`
+  (both `0.0.0`) and guards from now on.
+- **Existing tests changed:** `account-menu.test.tsx` and `app-shell.test.tsx` render with
+  the new `version` prop; `tests/e2e/profile.spec.ts` also checks the menu's version. In
+  `scripts/releases-doc.test.ts`, the section-title pattern lost its backslashes when the
+  file was written, so it could never pass; it was rewritten with `String.raw` in
+  `81d5b22`, before doc 0007 was checked against it. In `scripts/changelog.test.ts` one
+  test was added (deviation 2).
+- **Green:** `f886a8e` (version, menu, label, smoke check) and `81d5b22` (doc 0007,
+  `CHANGELOG.md`, `SECURITY.md`, docs 0004 and 0005, `docs/agents.md`, `AGENTS.md`,
+  `CONTRIBUTING.md`). `1045df7` moved the menu's version into the account label, where
+  section 2 puts it (it had first been written at the menu's foot), and gave the e2e
+  import of `package.json` its `type: "json"` attribute.
+- **Quality gate** (Docker PostgreSQL on 127.0.0.1:5433, this worktree's databases):
+  - `pnpm check` passed on `81d5b22`; on `1045df7`, ESLint, Prettier and `tsc --noEmit`
+    passed on the two files it changed, and the shell's unit tests (19) passed.
+  - `pnpm test` on `81d5b22`: 3401 passed, 268 files.
+  - `pnpm test:e2e` on `81d5b22` loaded no test: Playwright refused the e2e import of
+    `package.json` without `type: "json"` (fixed in `1045df7`).
+  - `pnpm test:e2e` on `1045df7`: 153 passed, 4 failed, with other tools running on the
+    machine: `accessibility.spec.ts:176` and `:194` (the board still loading, and an axe
+    check with a menu opening), `backlog.spec.ts:107` and `links-flow.spec.ts:70` (both
+    timed out). Those four files alone: 38 passed, 5 failed, all in
+    `accessibility.spec.ts`, the web server reporting "database unreachable" once.
+    `accessibility.spec.ts` alone: 37 passed, 2 failed (`:97` timed out, `:176` the board
+    still "Loading the board…"). The same file on `main` (`bab7888`): 39 passed. Then on
+    the branch twice: 39 passed, 39 passed. Then the full suite on the branch: 157
+    passed. None of the failures touched the account menu; they match the follow-up "The
+    board can load too slowly after a reload on a cold test server".
+  - The image label (test 7) is checked by `smoke-production.sh` in the pull request's
+    `Production image` workflow, not run locally.
+- **Question 3:** private vulnerability reporting must be on before this merges; the
+  owner turns it on (not checked by this session).
+
 ## Follow-ups
+
+None.

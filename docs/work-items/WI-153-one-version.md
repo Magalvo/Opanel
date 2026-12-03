@@ -1,6 +1,6 @@
 # WI-153 — One version, and the release notes
 
-- Status: Approved (approved by the owner on 2026-12-03, with WS-153)
+- Status: Done (approved by the owner on 2026-12-03, with WS-153; done on 2026-12-03)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item C (decisions 1 to 3, 5, 8, 9
   and 12; proposal P1)
 - Depends on: none
@@ -26,22 +26,22 @@ stays `0.0.0` until the release pull request of item E.
 
 ## Acceptance criteria
 
-- [ ] `package.json`'s version follows decision 1 (`X.Y.Z` or `X.Y.Z-rc.N`), and a test
+- [x] `package.json`'s version follows decision 1 (`X.Y.Z` or `X.Y.Z-rc.N`), and a test
       fails when `mcp/package.json`'s differs from it.
-- [ ] The OpenAPI document's `info.version` and the MCP server's `User-Agent` are that
+- [x] The OpenAPI document's `info.version` and the MCP server's `User-Agent` are that
       version (both already read it; the tests stay).
-- [ ] A signed-in person sees "Opanel <version>" in the account menu.
-- [ ] The image built by the image workflow carries the version in its
+- [x] A signed-in person sees "Opanel <version>" in the account menu.
+- [x] The image built by the image workflow carries the version in its
       `org.opencontainers.image.version` label, and the smoke test fails when it does not.
-- [ ] `CHANGELOG.md` exists with an "Unreleased" section and the headings of decision 5,
+- [x] `CHANGELOG.md` exists with an "Unreleased" section and the headings of decision 5,
       and a test fails when its structure breaks those rules or a line names no work-item or
       work-track.
-- [ ] Doc 0007 holds decisions 1 to 9 and 12; doc 0004 section 8, doc 0005,
+- [x] Doc 0007 holds decisions 1 to 9 and 12; doc 0004 section 8, doc 0005,
       `docs/agents.md`, `AGENTS.md` section 8 and `CONTRIBUTING.md` say what P1 lists for
       them.
-- [ ] `SECURITY.md` says how to report a vulnerability privately and which versions get
+- [x] `SECURITY.md` says how to report a vulnerability privately and which versions get
       fixes.
-- [ ] The full quality gate passes.
+- [x] The full quality gate passes.
 
 ## Notes
 
