@@ -194,6 +194,45 @@ None.
 
 ## Deviations
 
+- **`CONTRIBUTING.md` changed too**, though the Files table missed it: its "How a change
+  happens" still said the owner approves every work-spec, which contradicted the new
+  section 4 (hard rule 11). Found by `/code-review`.
+- **`triage-labels.md`** says an item `/triage` adds to an approved track stays `Proposed`
+  until the owner approves it: section 6 said `ready-for-agent` is `Approved (with WT-NN)`
+  "for an item of an approved track", which read literally would let a skill approve. No
+  behaviour beyond the approved text: only the owner approves.
+- **The index check** accepts a missing work-spec only for a status line that starts
+  `Approved (with WT-`, not any `Approved`: a small change approved with its work-spec
+  must have it. Found by `/code-review`; test added.
+- **`AGENTS.md` is 275 lines, 27 more than before** (248): criterion 4 asked for it to get
+  shorter. Moving the layering rules and test levels saved 10 lines; section 4's flow
+  added more. Raised with the owner.
+
 ## Implementation record
+
+- **Red:** `5ccba8e`, 8 of 30 tests failing in `workflow-docs`, `docs-index` and
+  `agent-skills`.
+- **Green:** `11fb91f`, 30 of 30.
+- **`/code-review`** against `main` (`25e6cf1`), on `11fb91f`. Standards: 7 findings, the
+  worst `CONTRIBUTING.md` contradicting section 4. Spec: 11 findings, the worst
+  `AGENTS.md` growing instead of shrinking. Fixed in `6798819`, a red test first for the
+  index check: `CONTRIBUTING.md`; the index check; the restored text of section 1 (the
+  parallel frontier under rule 10, the vertical slice, `/retro`'s targets, the triage
+  pointer) and test 5 asserting the five stop cases; `CODING_STANDARDS.md` pointing at
+  the hard rules instead of paraphrasing them; out-of-spec lines removed (a rule in
+  `CODING_STANDARDS.md`, one in the work-spec template, the coordinator line in
+  `issue-tracker.md`); the skill `step` a fixed set matching the `AGENTS.md` table; test
+  helpers reusing `sectionHeadings` and named for what they return. Kept: the
+  `triage-labels.md` line and `AGENTS.md`'s length (Deviations).
+- **Existing tests changed:** none; `docs-index.test.ts` and `agent-skills.test.ts` gained
+  cases.
+- **Quality gate** on `11fb91f`: `pnpm lint` passed; `pnpm typecheck` errors only in the
+  Git-ignored `out/` (as in WS-154); `pnpm format:check` flags only an untracked local
+  audit file; `pnpm test` 3421 of 3422, `agents/permissions.integration.test.ts` timing
+  out under load and passing alone (2 of 2). On `6798819`: lint and typecheck of the
+  changed files, Prettier, and all of `scripts/` (171 of 171). `pnpm test:e2e` not run:
+  no app or test file changes, and on this machine it fails on app code identical to a
+  green `main` (WS-154); the pull request's CI is the gate of record.
+- **`/retro`** is invoked by the owner only (`disable-model-invocation`), so it has not run.
 
 ## Follow-ups
