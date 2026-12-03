@@ -460,7 +460,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();
     expect(await violations(page), "editable page").toEqual([]);
 
-    const viewer = await browser.newPage({ baseURL: E2E_BASE_URL });
+    const context = await browser.newContext({ baseURL: E2E_BASE_URL });
+    const viewer = await context.newPage();
     const email = `a11y-viewer-${crypto.randomUUID()}@example.com`;
     const password = "an e2e accessibility password";
     await seedAccount({ email, password, role: "viewer", name: "Axe Viewer" });
@@ -478,7 +479,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(viewer.getByRole("complementary", { name: "Properties" })).toBeVisible();
     await expect(viewer.getByRole("button", { name: "Save changes" })).toHaveCount(0);
     expect(await violations(viewer), "read-only page").toEqual([]);
-    await viewer.close();
+    await context.close();
   });
 }
 

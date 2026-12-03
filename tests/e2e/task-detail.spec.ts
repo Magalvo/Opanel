@@ -327,7 +327,9 @@ test("on a wide screen the properties sit beside the description, Save in view, 
     if (side === null || main === null) throw new Error(`no layout on the ${where}`);
     expect(side.x, where).toBeGreaterThanOrEqual(main.x + main.width);
 
-    await scope.getByRole("region", { name: "Activity" }).scrollIntoViewIfNeeded();
+    // Save is pinned to the foot of the screen while the panel is on it.
+    await expect(scope.getByRole("button", { name: "Save changes" })).toBeInViewport();
+    await scope.getByLabel("Story points").scrollIntoViewIfNeeded();
     await expect(scope.getByRole("button", { name: "Save changes" })).toBeInViewport();
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
 import { TYPE_LABELS } from "@/components/board/task-card";
@@ -192,6 +192,14 @@ export interface DetailsProps {
   saveVersion?: number | null;
   /** Whether the form has unsaved edits. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** What follows the description in the main column: sub-tasks, links, activity (WS-156). */
+  rest?: ReactNode;
+}
+
+/** The two parts of the details, which the layout places (WS-156 section 1). */
+interface Parts {
+  content: ReactNode;
+  properties: ReactNode;
 }
 
 /**
@@ -207,81 +215,118 @@ export function DetailsSection(props: Readonly<DetailsProps>) {
   // A backlog task has no column, so it is never done (WT-07 decision 7).
   const overdue = isOverdue(task.dueDate, column?.category === "done", today);
 
-  return (
-    <section aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-4">
-      <h3 id={`${id}-heading`} className="sr-only">
-        Details
-      </h3>
-      <ParentField
-        task={task}
-        projectKey={props.projectKey}
-        editable={editable}
-        busy={props.busy}
-        setBusy={props.setBusy}
-        onSaved={props.onSaved}
-        onConflict={props.onConflict}
-        onFailure={props.onFailure}
-        currentOf={currentOf}
-      />
-      {editable ? (
-        <DetailsForm {...props} />
-      ) : (
-        <>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <Row term="Type">
-              <Badge variant="outline">{TYPE_LABELS[task.type]}</Badge>
+  const parent = (
+    <ParentField
+      task={task}
+      projectKey={props.projectKey}
+      editable={editable}
+      busy={props.busy}
+      setBusy={props.setBusy}
+      onSaved={props.onSaved}
+      onConflict={props.onConflict}
+      onFailure={props.onFailure}
+      currentOf={currentOf}
+    />
+  );
+
+  /** The content and the properties, as two items of the section's grid (WS-156). */
+  function frame({ content, properties }: Parts) {
+    return (
+      <>
+        <div className="grid min-w-0 gap-4 @3xl:col-start-1 @3xl:row-start-1">{content}</div>
+        <aside
+          aria-label="Properties"
+          className="grid min-w-0 gap-4 self-start rounded-xl border bg-card p-4 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1"
+        >
+          {parent}
+          {properties}
+        </aside>
+      </>
+    );
+  }
+
+  /** The values as text, for a Viewer, an archived project or a deleted task. */
+  function readOnly() {
+    return frame({
+      content:
+        task.description.trim() === "" ? (
+          <p className="text-sm text-muted-foreground">No description.</p>
+        ) : (
+          <Markdown>{task.description}</Markdown>
+        ),
+      properties: (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+          <Row term="Type">
+            <Badge variant="outline">{TYPE_LABELS[task.type]}</Badge>
+          </Row>
+          {task.type === "bug" && (
+            <Row term="Severity">
+              {task.severity === null ? "None" : SEVERITY_LABELS[task.severity]}
             </Row>
-            {task.type === "bug" && (
-              <Row term="Severity">
-                {task.severity === null ? "None" : SEVERITY_LABELS[task.severity]}
-              </Row>
-            )}
-            <Row term="Column">
-              {task.columnId === null ? "In backlog" : (column?.name ?? "Unknown")}
-            </Row>
-            <Row term="Team">{task.assigneeTeam?.name ?? "No team"}</Row>
-            <Row term="Person">
-              {task.assignee === null ? "No one" : personLabel(task.assignee)}
-            </Row>
-            <Row term="Epic">{task.epic?.title ?? "No epic"}</Row>
-            {props.sprintsEnabled && (
-              <Row term="Sprint">
-                {task.sprint === null ? "No sprint" : <SprintName sprint={task.sprint} />}
-              </Row>
-            )}
-            <Row term="Priority">
-              <span className="inline-flex items-center gap-1.5">
-                <PriorityIcon priority={task.priority} />
-                {PRIORITY_LABELS[task.priority]}
-              </span>
-            </Row>
-            <Row term="Due date">
-              {task.dueDate === null ? (
-                "None"
-              ) : (
-                <DueDateText dueDate={task.dueDate} overdue={overdue} />
-              )}
-            </Row>
-            <Row term="Story points">
-              {task.storyPoints === null ? "None" : formatPoints(task.storyPoints)}
-            </Row>
-            <Row term="Labels">
-              {task.labels.length === 0 ? "None" : <LabelChips labels={task.labels} />}
-            </Row>
-            <Row term="Reporter">
-              <AccountName account={task.reporter} />
-            </Row>
-            <Row term="Created">{formatTime(task.createdAt)}</Row>
-            <Row term="Updated">{formatTime(task.updatedAt)}</Row>
-          </dl>
-          {task.description.trim() === "" ? (
-            <p className="text-sm text-muted-foreground">No description.</p>
-          ) : (
-            <Markdown>{task.description}</Markdown>
           )}
-        </>
+          <Row term="Column">
+            {task.columnId === null ? "In backlog" : (column?.name ?? "Unknown")}
+          </Row>
+          <Row term="Team">{task.assigneeTeam?.name ?? "No team"}</Row>
+          <Row term="Person">{task.assignee === null ? "No one" : personLabel(task.assignee)}</Row>
+          <Row term="Epic">{task.epic?.title ?? "No epic"}</Row>
+          {props.sprintsEnabled && (
+            <Row term="Sprint">
+              {task.sprint === null ? "No sprint" : <SprintName sprint={task.sprint} />}
+            </Row>
+          )}
+          <Row term="Priority">
+            <span className="inline-flex items-center gap-1.5">
+              <PriorityIcon priority={task.priority} />
+              {PRIORITY_LABELS[task.priority]}
+            </span>
+          </Row>
+          <Row term="Due date">
+            {task.dueDate === null ? (
+              "None"
+            ) : (
+              <DueDateText dueDate={task.dueDate} overdue={overdue} />
+            )}
+          </Row>
+          <Row term="Story points">
+            {task.storyPoints === null ? "None" : formatPoints(task.storyPoints)}
+          </Row>
+          <Row term="Labels">
+            {task.labels.length === 0 ? "None" : <LabelChips labels={task.labels} />}
+          </Row>
+          <Row term="Reporter">
+            <AccountName account={task.reporter} />
+          </Row>
+          <Row term="Created">{formatTime(task.createdAt)}</Row>
+          <Row term="Updated">{formatTime(task.updatedAt)}</Row>
+        </dl>
+      ),
+    });
+  }
+
+  /*
+   * Content, properties, then the rest, in this DOM order at every width. On a wide
+   * container the properties take a second column beside both and stay in view: the
+   * section is a subgrid of the outer grid, so the rest sits under the content without
+   * entering the "Details" region (WS-156 section 1).
+   */
+  return (
+    <div className="grid min-w-0 gap-5 @3xl:grid-cols-[minmax(0,1fr)_17rem] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-8">
+      <section
+        aria-labelledby={`${id}-heading`}
+        className="grid min-w-0 gap-5 @3xl:col-span-2 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1 @3xl:grid-cols-subgrid @3xl:grid-rows-subgrid"
+      >
+        <h3 id={`${id}-heading`} className="sr-only">
+          Details
+        </h3>
+        {editable ? <DetailsForm {...props} frame={frame} /> : readOnly()}
+      </section>
+      {props.rest !== undefined && (
+        <div className="grid min-w-0 gap-5 self-start @3xl:col-start-1 @3xl:row-start-2">
+          {props.rest}
+        </div>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -307,8 +352,10 @@ function DetailsForm({
   setBusy,
   saveVersion = null,
   onDirtyChange,
-}: Readonly<DetailsProps>) {
+  frame,
+}: Readonly<DetailsProps & { frame: (parts: Parts) => ReactNode }>) {
   const id = useId();
+  const formId = `${id}-form`;
   const dueDateInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Draft>(() => draftOf(task));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -379,6 +426,16 @@ function DetailsForm({
     }
   }
 
+  /**
+   * Enter in a field that sits outside the form, joined to it by `form`, saves as it did
+   * inside it: browsers do, but not every one finds a submit button outside the form.
+   */
+  function submitOnEnter(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  }
+
   function described(field: string) {
     return errors[field] === undefined
       ? {}
@@ -394,10 +451,15 @@ function DetailsForm({
     );
   }
 
-  return (
-    <form onSubmit={(event) => void save(event)} className="grid min-w-0 gap-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid min-w-0 gap-1.5 sm:col-span-2">
+  return frame({
+    content: (
+      <form
+        id={formId}
+        onSubmit={(event) => void save(event)}
+        className="grid min-w-0 gap-4"
+        noValidate
+      >
+        <div className="grid min-w-0 gap-1.5">
           <label htmlFor={`${id}-title`} className="text-sm font-medium">
             Title
           </label>
@@ -412,277 +474,288 @@ function DetailsForm({
           />
           {errorText("title")}
         </div>
-        <div className="grid min-w-0 gap-1.5">
-          <div className="flex items-center gap-1">
-            <label htmlFor={`${id}-type`} className="text-sm font-medium">
-              Type
-            </label>
-            <FieldHelp field="taskType" />
-          </div>
-          <select
-            id={`${id}-type`}
-            value={draft.type}
-            className={SELECT}
-            onChange={(event) => {
-              set("type", taskTypeSchema.parse(event.target.value));
-            }}
-          >
-            {taskTypeSchema.options.map((option) => (
-              <option key={option} value={option}>
-                {TYPE_LABELS[option]}
-              </option>
-            ))}
-          </select>
-        </div>
-        {draft.type === "bug" && (
+        <MarkdownEditor
+          label="Description"
+          value={draft.description}
+          error={errors.description ?? null}
+          onChange={(value) => {
+            set("description", value);
+          }}
+        />
+      </form>
+    ),
+    properties: (
+      <>
+        <div className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-1">
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
-              <label htmlFor={`${id}-severity`} className="text-sm font-medium">
-                Severity
+              <label htmlFor={`${id}-type`} className="text-sm font-medium">
+                Type
               </label>
-              <FieldHelp field="severity" />
+              <FieldHelp field="taskType" />
             </div>
             <select
-              id={`${id}-severity`}
-              value={draft.severity ?? ""}
+              id={`${id}-type`}
+              value={draft.type}
               className={SELECT}
               onChange={(event) => {
-                const value = event.target.value;
-                set("severity", value === "" ? null : severitySchema.parse(value));
+                set("type", taskTypeSchema.parse(event.target.value));
               }}
-              {...described("severity")}
             >
-              <option value="">No severity</option>
-              {SEVERITIES.map((severity) => (
-                <option key={severity} value={severity}>
-                  {SEVERITY_LABELS[severity]}
+              {taskTypeSchema.options.map((option) => (
+                <option key={option} value={option}>
+                  {TYPE_LABELS[option]}
                 </option>
               ))}
             </select>
-            {errorText("severity")}
           </div>
-        )}
-        <div className="grid min-w-0 gap-1.5">
-          <label htmlFor={`${id}-column`} className="text-sm font-medium">
-            Column
-          </label>
-          <select
-            id={`${id}-column`}
-            value={task.columnId ?? ""}
-            disabled={busy}
-            className={SELECT}
-            onChange={(event) => {
-              const value = event.target.value;
-              onMove(value === "" ? null : value);
-            }}
-          >
-            {/* The backlog first, then the board's columns (WS-109 section 5). */}
-            <option value="">Backlog</option>
-            {columns.map((column) => (
-              <option key={column.id} value={column.id}>
-                {column.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <div className="flex items-center gap-1">
-            <label htmlFor={`${id}-team`} className="text-sm font-medium">
-              Team
-            </label>
-            <FieldHelp field="team" />
-          </div>
-          <select
-            id={`${id}-team`}
-            value={draft.teamId}
-            className={SELECT}
-            onChange={(event) => {
-              set("teamId", event.target.value);
-            }}
-          >
-            <option value="">No team</option>
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <div className="flex items-center gap-1">
-            <label htmlFor={`${id}-epic`} className="text-sm font-medium">
-              Epic
-            </label>
-            <FieldHelp field="epic" />
-          </div>
-          <select
-            id={`${id}-epic`}
-            value={draft.epicId}
-            className={SELECT}
-            // A sub-task's epic is its parent's (WT-09 decision 2, WS-135 section 3).
-            disabled={task.parent !== null}
-            aria-describedby={task.parent !== null ? `${id}-epic-note` : undefined}
-            onChange={(event) => {
-              set("epicId", event.target.value);
-            }}
-          >
-            <option value="">No epic</option>
-            {epics.map((epic) => (
-              <option key={epic.id} value={epic.id}>
-                {epic.title}
-              </option>
-            ))}
-            {ownEpicMissing && task.epic !== null && (
-              <option value={task.epic.id}>{task.epic.title} (closed)</option>
-            )}
-          </select>
-          {task.parent !== null && (
-            <p id={`${id}-epic-note`} className="text-xs text-muted-foreground">
-              Follows its parent.
-            </p>
+          {draft.type === "bug" && (
+            <div className="grid min-w-0 gap-1.5">
+              <div className="flex items-center gap-1">
+                <label htmlFor={`${id}-severity`} className="text-sm font-medium">
+                  Severity
+                </label>
+                <FieldHelp field="severity" />
+              </div>
+              <select
+                id={`${id}-severity`}
+                value={draft.severity ?? ""}
+                className={SELECT}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  set("severity", value === "" ? null : severitySchema.parse(value));
+                }}
+                {...described("severity")}
+              >
+                <option value="">No severity</option>
+                {SEVERITIES.map((severity) => (
+                  <option key={severity} value={severity}>
+                    {SEVERITY_LABELS[severity]}
+                  </option>
+                ))}
+              </select>
+              {errorText("severity")}
+            </div>
           )}
-        </div>
-        {sprintsEnabled && (
-          <SprintField
-            id={`${id}-sprint`}
-            task={task}
-            sprints={sprints}
-            busy={busy}
-            onSprint={onSprint}
-          />
-        )}
-        <div className="grid min-w-0 gap-1.5">
-          <div className="flex items-center gap-1">
-            <label htmlFor={`${id}-priority`} className="text-sm font-medium">
-              Priority
+          <div className="grid min-w-0 gap-1.5">
+            <label htmlFor={`${id}-column`} className="text-sm font-medium">
+              Column
             </label>
-            <FieldHelp field="priority" />
+            <select
+              id={`${id}-column`}
+              value={task.columnId ?? ""}
+              disabled={busy}
+              className={SELECT}
+              onChange={(event) => {
+                const value = event.target.value;
+                onMove(value === "" ? null : value);
+              }}
+            >
+              {/* The backlog first, then the board's columns (WS-109 section 5). */}
+              <option value="">Backlog</option>
+              {columns.map((column) => (
+                <option key={column.id} value={column.id}>
+                  {column.name}
+                </option>
+              ))}
+            </select>
           </div>
-          <select
-            id={`${id}-priority`}
-            value={draft.priority}
-            className={SELECT}
-            onChange={(event) => {
-              set("priority", prioritySchema.parse(event.target.value));
-            }}
-            {...described("priority")}
-          >
-            {PRIORITIES.map((priority) => (
-              <option key={priority} value={priority}>
-                {PRIORITY_LABELS[priority]}
-              </option>
-            ))}
-          </select>
-          {errorText("priority")}
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <div className="flex items-center gap-1">
-            <label htmlFor={`${id}-due-date`} className="text-sm font-medium">
-              Due date
-            </label>
-            <FieldHelp field="dueDate" />
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-team`} className="text-sm font-medium">
+                Team
+              </label>
+              <FieldHelp field="team" />
+            </div>
+            <select
+              id={`${id}-team`}
+              value={draft.teamId}
+              className={SELECT}
+              onChange={(event) => {
+                set("teamId", event.target.value);
+              }}
+            >
+              <option value="">No team</option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-epic`} className="text-sm font-medium">
+                Epic
+              </label>
+              <FieldHelp field="epic" />
+            </div>
+            <select
+              id={`${id}-epic`}
+              value={draft.epicId}
+              className={SELECT}
+              // A sub-task's epic is its parent's (WT-09 decision 2, WS-135 section 3).
+              disabled={task.parent !== null}
+              aria-describedby={task.parent !== null ? `${id}-epic-note` : undefined}
+              onChange={(event) => {
+                set("epicId", event.target.value);
+              }}
+            >
+              <option value="">No epic</option>
+              {epics.map((epic) => (
+                <option key={epic.id} value={epic.id}>
+                  {epic.title}
+                </option>
+              ))}
+              {ownEpicMissing && task.epic !== null && (
+                <option value={task.epic.id}>{task.epic.title} (closed)</option>
+              )}
+            </select>
+            {task.parent !== null && (
+              <p id={`${id}-epic-note`} className="text-xs text-muted-foreground">
+                Follows its parent.
+              </p>
+            )}
+          </div>
+          {sprintsEnabled && (
+            <SprintField
+              id={`${id}-sprint`}
+              task={task}
+              sprints={sprints}
+              busy={busy}
+              onSprint={onSprint}
+            />
+          )}
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-priority`} className="text-sm font-medium">
+                Priority
+              </label>
+              <FieldHelp field="priority" />
+            </div>
+            <select
+              id={`${id}-priority`}
+              value={draft.priority}
+              className={SELECT}
+              onChange={(event) => {
+                set("priority", prioritySchema.parse(event.target.value));
+              }}
+              {...described("priority")}
+            >
+              {PRIORITIES.map((priority) => (
+                <option key={priority} value={priority}>
+                  {PRIORITY_LABELS[priority]}
+                </option>
+              ))}
+            </select>
+            {errorText("priority")}
+          </div>
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-due-date`} className="text-sm font-medium">
+                Due date
+              </label>
+              <FieldHelp field="dueDate" />
+            </div>
+            <div className="flex min-w-0 items-center gap-2">
+              <Input
+                ref={dueDateInput}
+                id={`${id}-due-date`}
+                type="date"
+                form={formId}
+                onKeyDown={submitOnEnter}
+                value={draft.dueDate}
+                className="min-w-0"
+                onChange={(event) => {
+                  set("dueDate", event.target.value);
+                }}
+                {...described("dueDate")}
+              />
+              {draft.dueDate !== "" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    set("dueDate", "");
+                    dueDateInput.current?.focus();
+                  }}
+                >
+                  {/* The visible text starts the name (WCAG 2.5.3). */}
+                  {"Clear "}
+                  <span className="sr-only">due date</span>
+                </Button>
+              )}
+            </div>
+            {errorText("dueDate")}
+          </div>
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex items-center gap-1">
+              <label htmlFor={`${id}-story-points`} className="text-sm font-medium">
+                Story points
+              </label>
+              <FieldHelp field="storyPoints" />
+            </div>
             <Input
-              ref={dueDateInput}
-              id={`${id}-due-date`}
-              type="date"
-              value={draft.dueDate}
+              id={`${id}-story-points`}
+              type="number"
+              form={formId}
+              onKeyDown={submitOnEnter}
+              inputMode="decimal"
+              min={0}
+              max={STORY_POINTS_MAX}
+              step={STORY_POINTS_STEP}
+              value={draft.storyPoints}
               className="min-w-0"
               onChange={(event) => {
-                set("dueDate", event.target.value);
+                set("storyPoints", event.target.value);
               }}
-              {...described("dueDate")}
+              {...described("storyPoints")}
             />
-            {draft.dueDate !== "" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  set("dueDate", "");
-                  dueDateInput.current?.focus();
-                }}
-              >
-                {/* The visible text starts the name (WCAG 2.5.3). */}
-                {"Clear "}
-                <span className="sr-only">due date</span>
-              </Button>
-            )}
+            {errorText("storyPoints")}
           </div>
-          {errorText("dueDate")}
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <div className="flex items-center gap-1">
-            <label htmlFor={`${id}-story-points`} className="text-sm font-medium">
-              Story points
-            </label>
-            <FieldHelp field="storyPoints" />
+          <div className="@md:col-span-2 @3xl:col-span-1">
+            <LabelPicker
+              projectKey={projectKey}
+              labels={labels}
+              held={task.labels}
+              value={draft.labelIds}
+              onChange={(ids) => {
+                set("labelIds", ids);
+              }}
+              canCreate={canWriteLabels}
+              onCreated={onLabelCreated}
+              reloadLabels={reloadLabels}
+              disabled={busy}
+              error={errors.labelIds ?? null}
+            />
           </div>
-          <Input
-            id={`${id}-story-points`}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={STORY_POINTS_MAX}
-            step={STORY_POINTS_STEP}
-            value={draft.storyPoints}
-            className="min-w-0"
-            onChange={(event) => {
-              set("storyPoints", event.target.value);
-            }}
-            {...described("storyPoints")}
-          />
-          {errorText("storyPoints")}
+          <div className="@md:col-span-2 @3xl:col-span-1">
+            <PersonField
+              value={draft.assignee}
+              disabled={busy}
+              onChange={(person) => {
+                set("assignee", person);
+              }}
+            />
+          </div>
         </div>
-        <div className="sm:col-span-2">
-          <LabelPicker
-            projectKey={projectKey}
-            labels={labels}
-            held={task.labels}
-            value={draft.labelIds}
-            onChange={(ids) => {
-              set("labelIds", ids);
-            }}
-            canCreate={canWriteLabels}
-            onCreated={onLabelCreated}
-            reloadLabels={reloadLabels}
-            disabled={busy}
-            error={errors.labelIds ?? null}
-          />
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+          <Row term="Reporter">
+            <AccountName account={task.reporter} />
+          </Row>
+          <Row term="Created">{formatTime(task.createdAt)}</Row>
+          <Row term="Updated">{formatTime(task.updatedAt)}</Row>
+        </dl>
+        {/* Outside the form, joined to it by its id; pinned to the foot of the screen while the panel is on it (WS-156). */}
+        <div className="sticky bottom-0 -mx-4 -mb-4 rounded-b-xl border-t bg-card px-4 py-3">
+          <Button type="submit" form={formId} disabled={!changed || busy}>
+            Save changes
+          </Button>
         </div>
-        <div className="sm:col-span-2">
-          <PersonField
-            value={draft.assignee}
-            disabled={busy}
-            onChange={(person) => {
-              set("assignee", person);
-            }}
-          />
-        </div>
-      </div>
-      <MarkdownEditor
-        label="Description"
-        value={draft.description}
-        error={errors.description ?? null}
-        onChange={(value) => {
-          set("description", value);
-        }}
-      />
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-        <Row term="Reporter">
-          <AccountName account={task.reporter} />
-        </Row>
-        <Row term="Created">{formatTime(task.createdAt)}</Row>
-        <Row term="Updated">{formatTime(task.updatedAt)}</Row>
-      </dl>
-      <div>
-        <Button type="submit" disabled={!changed || busy}>
-          Save changes
-        </Button>
-      </div>
-    </form>
-  );
+      </>
+    ),
+  });
 }
 
 /**

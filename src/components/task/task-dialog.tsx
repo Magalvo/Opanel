@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 /**
  * The dialog a task opens in over the board (WS-038). Closing it goes back, so Back and
- * Forward close and reopen it.
+ * Forward close and reopen it. Wide enough for the task's two columns (WS-156).
  */
 export function TaskDialog({
   taskKey,
@@ -23,7 +23,7 @@ export function TaskDialog({
     >
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+        className="max-h-[90vh] overflow-y-auto sm:max-w-5xl"
       >
         <DialogTitle className="sr-only">Task {taskKey}</DialogTitle>
         {children}
