@@ -160,3 +160,26 @@ Risks:
    the rules from them (section 4).
 4. **Only in editable forms** (recorded). The help buttons are in the forms people fill in;
    the read-only views of the same fields (a task's details without write access) get none.
+5. **Names that stay as they were** (recorded). A button inside a `<legend>` or a table
+   heading would add "About …" to the name of its group or column. The agent form's three
+   fieldsets and the token dialog's "Expires after" are named by the legend's text alone
+   (`aria-labelledby`), and the People table's Role heading by `aria-label="Role"`.
+6. **Disabled and read-only fields in a form keep their help** (recorded). An archived
+   project's settings, a sub-task's epic and sprint, and a task of a completed sprint (its
+   sprint shown as text) still show the button: the box explains why the field is as it is.
+7. **Where the box opens** (recorded). Section 2 says beside the button where there is room
+   and below it where there is not. Radix flips a side only to the opposite side, so the box
+   opens to the right on screens 768 pixels and wider (`useIsMobile`) and below the button,
+   aligned to its start, on narrower ones; at most 20 rem wide and never wider than the
+   screen.
+8. **Where test 4 lives** (recorded). The forms are tested through the pages that hold
+   them, so test 4 is in `task-detail.test.tsx`, `board.test.tsx`, `projects-page.test.tsx`,
+   `project-settings.test.tsx`, `sprints-section.test.tsx`, `sprint-backlog.test.tsx`,
+   `sprint-board.test.tsx`, `agents.test.tsx`, `people-page.test.tsx`, `setup-form.test.tsx`
+   and `accept-form.test.tsx`, with one shared check, `field-help/expect-field-help.ts`.
+
+## Follow-ups
+
+- The New project dialog's line under the key ("2 to 10 letters and digits, starting with a
+  letter. It never changes.") and its key error message are still literals, not built from
+  `PROJECT_KEY_MIN_LENGTH` and `PROJECT_KEY_MAX_LENGTH`. Read, not run.
