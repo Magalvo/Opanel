@@ -1,6 +1,6 @@
 # WI-158 — Operations take their input from the endpoint contract
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with WS-158)
 - Work-track: none (small change)
 - Depends on: none
 - Work-spec: [WS-158](../work-specs/WS-158-route-input.md)

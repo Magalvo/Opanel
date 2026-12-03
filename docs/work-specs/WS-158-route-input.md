@@ -1,6 +1,6 @@
 # WS-158 — Operations take their input from the endpoint contract
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with decisions 1 to 11 as written)
 - Work-item: [WI-158](../work-items/WI-158-route-input.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 3, 4 and 7
 
