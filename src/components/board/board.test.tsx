@@ -107,6 +107,20 @@ describe("Board: showing", () => {
     expect(within(columnRegion("Done")).getByText("No tasks")).toBeInTheDocument();
   });
 
+  it("marks each column's category with a top accent and a hidden dot (WS-155)", async () => {
+    await renderBoard();
+
+    for (const [name, accent] of [
+      ["To do", "border-t-muted-foreground/40"],
+      ["In progress", "border-t-info"],
+      ["Done", "border-t-success"],
+    ] as const) {
+      expect(columnRegion(name)).toHaveClass("border-t-2", accent);
+      const dot = columnRegion(name).querySelector("[data-category-dot]");
+      expect(dot).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
   it("shows each card with key, title, type, assignee and team, in order", async () => {
     await renderBoard();
 

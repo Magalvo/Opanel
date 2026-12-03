@@ -2,8 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => navigation.pathname,
 }));
 
 const { AppShell } = await import("./app-shell");
@@ -32,6 +35,7 @@ function renderShell(canManageAccounts = false, canManageAgents = false) {
 
 describe("AppShell", () => {
   beforeEach(() => {
+    navigation.pathname = "/";
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(Response.json({}))),
@@ -155,5 +159,33 @@ describe("AppShell", () => {
     renderShell();
 
     expect(screen.getByRole("link", { name: "Opanel" })).toHaveAttribute("href", "/");
+  });
+
+  it.each(["/teams", "/teams/frontend"])(
+    "marks Teams as the current page on %s, and no other link (WS-155)",
+    (pathname) => {
+      navigation.pathname = pathname;
+      renderShell(true, true);
+
+      const nav = screen.getByRole("navigation", { name: "Main" });
+      const teams = within(nav).getByRole("link", { name: "Teams" });
+      expect(teams).toHaveAttribute("aria-current", "page");
+      expect(teams).toHaveAttribute("data-active", "true");
+      for (const link of within(nav).getAllByRole("link")) {
+        if (link === teams) continue;
+        expect(link).not.toHaveAttribute("aria-current");
+        expect(link).not.toHaveAttribute("data-active", "true");
+      }
+    },
+  );
+
+  it("marks no link as current on a page outside the navigation (WS-155)", () => {
+    navigation.pathname = "/profile";
+    renderShell(true, true);
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    for (const link of within(nav).getAllByRole("link")) {
+      expect(link).not.toHaveAttribute("aria-current");
+    }
   });
 });
