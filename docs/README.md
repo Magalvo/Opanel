@@ -232,6 +232,7 @@ operations (doc 0006), are done.
 | [WI-152](work-items/WI-152-compose-projects.md)                 | Separate development and production Compose projects              | [WS-152](work-specs/WS-152-compose-projects.md)                 |
 | [WI-153](work-items/WI-153-one-version.md)                      | One version, and the release notes                                | [WS-153](work-specs/WS-153-one-version.md)                      |
 | [WI-154](work-items/WI-154-claude-setup.md)                     | One Claude Code setup on every device                             | [WS-154](work-specs/WS-154-claude-setup.md)                     |
+| [WI-155](work-items/WI-155-facelift.md)                         | A calmer, more colourful facelift                                 | [WS-155](work-specs/WS-155-facelift.md)                         |
 
 ## Follow-ups
 
