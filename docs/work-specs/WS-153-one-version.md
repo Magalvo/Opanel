@@ -233,6 +233,11 @@ None. `info.version` already comes from `package.json`; `GET /api/v1/health` is 
     the branch twice: 39 passed, 39 passed. Then the full suite on the branch: 157
     passed. None of the failures touched the account menu; they match the follow-up "The
     board can load too slowly after a reload on a cold test server".
+  - **With `main` taken in** (`c9f5491`, `e1e21b5`: the skills of #161 and WS-152's record
+    of #162): `pnpm check` passed; `pnpm test` 3401 passed, 268 files; `pnpm test:e2e` 156
+    passed, 1 failed: `search-flow.spec.ts:50` read the URL's `sort` as `null`, the
+    follow-up "`tests/e2e/search-flow.spec.ts` can read the sort too early". That file
+    alone: 3 passed.
   - The image label (test 7) is checked by `smoke-production.sh` in the pull request's
     `Production image` workflow, not run locally.
 - **Question 3:** private vulnerability reporting must be on before this merges; the
