@@ -15,12 +15,14 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next, for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
-  2026-11-30, under [Follow-ups](#follow-ups); WT-14 (app tour, approved on 2026-12-01),
-  which follows the audit work that changes the screens shown in the tour; and a first
-  tagged release, which has no work-track yet (no tag, no versioning policy, `package.json`
-  at `0.0.0`).
-- **Done:** WI-151 (help next to the fields people fill in). WT-10 (sprints and story
+- **Next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
+  release tags) and C (one version), which depend on nothing; then D and E. Item A is
+  WI-152, done.
+- **Also for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
+  2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app tour, approved on
+  2026-12-01), which follows the audit work that changes the screens shown in the tour.
+- **Done:** WI-152 (development runs as the Compose project `opanel-dev`; WT-15 item A).
+  WI-151 (help next to the fields people fill in). WT-10 (sprints and story
   points, WI-139 to WI-150), with WI-150 (the exit
   check), WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
   WI-146 (safe upgrades), WI-145 (sprint families), items A to F of WT-10 (WI-139 to WI-144),
@@ -564,10 +566,9 @@ G unless marked:
   (reproduced, error 22003). Completion copies family arrays as it appends, under the
   project lock (read). Owner decision: before item G if sprints of thousands of tasks are
   expected; widening the column is a migration.
-- **Operations** (D1, D2, D4, N10). Development and production Compose both default to
-  project `opanel` and volume `db-data`, so one Docker host can attach either to the
-  other's data; owner decision: the new default name, and how existing installs keep their
-  volume. The smoke and rehearsal scripts share project names, ports and the
+- **Operations** (D2, D4, N10). D1 is answered by WI-152 (2026-12-03): development is the
+  Compose project `opanel-dev`, the example install keeps `opanel`, and `CONTRIBUTING.md`
+  says how to move or drop a development volume from before. The smoke and rehearsal scripts share project names, ports and the
   `opanel-app:local` tag, so two runs at once collide. `pg_isready` checks the socket, which
   PostgreSQL's first-volume initialisation server also answers, before `migrate` connects
   over TCP. "Updating PostgreSQL" in `docs/operations.md` backs up while the app runs and,
