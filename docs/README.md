@@ -236,6 +236,7 @@ operations (doc 0006), are done.
 | [WI-155](work-items/WI-155-facelift.md)                         | A calmer, more colourful facelift                                 | [WS-155](work-specs/WS-155-facelift.md)                         |
 | [WI-156](work-items/WI-156-task-page-layout.md)                 | The task page in two columns                                      | [WS-156](work-specs/WS-156-task-page-layout.md)                 |
 | [WI-157](work-items/WI-157-skills-workflow.md)                  | The work method of the agent skills                               | [WS-157](work-specs/WS-157-skills-workflow.md)                  |
+| [WI-158](work-items/WI-158-route-input.md)                      | Operations take their input from the endpoint contract            | [WS-158](work-specs/WS-158-route-input.md)                      |
 
 ## Follow-ups
 
