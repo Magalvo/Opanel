@@ -1,6 +1,7 @@
 # WS-151 — Help next to the fields people fill in
 
-- Status: Approved (approved by the owner on 2026-12-02, questions 1 to 4 as recommended)
+- Status: Done (approved by the owner on 2026-12-02, questions 1 to 4 as recommended; done on
+  2026-12-03)
 - Work-item: [WI-151](../work-items/WI-151-field-help.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) sections 3 to 6 (what the
   fields mean); [WS-129](WS-129-a11y-contrast-focus-motion.md) (focus, contrast, motion);
@@ -177,6 +178,43 @@ Risks:
    `project-settings.test.tsx`, `sprints-section.test.tsx`, `sprint-backlog.test.tsx`,
    `sprint-board.test.tsx`, `agents.test.tsx`, `people-page.test.tsx`, `setup-form.test.tsx`
    and `accept-form.test.tsx`, with one shared check, `field-help/expect-field-help.ts`.
+
+9. **The button is named by hidden text** (recorded, same accessible name). Section 2 left
+   open how the button gets its name "About story points". With `aria-label`, Playwright's
+   `getByLabel("Token name")` also found the button, since it matches `aria-label` by
+   substring, and 20 e2e tests of the first gate failed. The name is now visually hidden
+   text inside the button, so a lookup of a field by its label finds only the field, and no
+   e2e test changed. The box keeps `aria-label`, as it exists only while open.
+
+## Implementation record
+
+- **Reproduced first:** nothing to reproduce; the work adds a feature.
+- **Red:** `0a227a6`. Tests 1 to 4: 18 tests failed (no help buttons), and
+  `field-help.test.tsx` and `texts.test.ts` failed to import the modules not yet written.
+  Tests 5 and 6, run against the red source: the first run's two 320-pixel cases waited on
+  the Activity region, which is not shown at that width; the second, waiting on the task's
+  heading, timed out at 5 s while the task loaded. With a 15 s wait (`51e912d`), all five
+  failed on the missing help button, the right reason.
+- **Green:** `66244dd`, then `23e1de3`: the button measured 21 pixels, because the root font
+  size is 14 px and `size-6` is 1.5 rem; it is now `size-[24px]`. `6ee5740`: deviation 9.
+- **Existing tests changed:** `src/components/people/people-page.test.tsx`, "shows a
+  placeholder while loading, then everyone with role, status and last seen": it compared
+  the headers' `textContent`, which now holds the help button's hidden name; it reads the
+  Role heading's `aria-label` instead. My own new test in `projects-page.test.tsx` expected
+  an empty description in the body; the dialog sends none, as before, and the green commit
+  corrected it. Every other change to an existing test file only adds tests.
+- **Quality gate** (Docker PostgreSQL on 127.0.0.1:5433, this worktree's own databases):
+  - `66244dd`: `pnpm check` passed. Unit and UI (`vitest --project unit --project ui`): 12
+    failed under load (mostly 5 s timeouts), all passing when their files were run alone,
+    except my `projects-page.test.tsx` expectation above.
+  - WS-151 e2e on `66244dd`: 4 of 5 failed on the 21-pixel button; on `23e1de3`: all passed.
+  - `8affe36` (`origin/main` `8bca601` merged in): `pnpm check` passed; `pnpm test`: 263
+    files, 3346 tests passed; `pnpm test:e2e`: 137 passed, 20 failed on deviation 9.
+  - `6ee5740`: `pnpm check` passed; `pnpm test`: 263 files, 3346 tests passed;
+    `pnpm test:e2e`: 156 passed, 1 failed: `board.spec.ts` "a Member reorders and moves
+    cards with clicks only" with `ECONNRESET` on an API request. Run again alone:
+    `board.spec.ts`, 18 passed. `pnpm db:generate` and `pnpm openapi:generate`: no diff.
+    `origin/main` still `8bca601`.
 
 ## Follow-ups
 
