@@ -1,6 +1,6 @@
 import { request as playwrightRequest } from "@playwright/test";
 
-import packageJson from "../../package.json";
+import packageJson from "../../package.json" with { type: "json" };
 import { expect } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { test } from "./fixtures";

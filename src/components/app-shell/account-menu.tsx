@@ -59,6 +59,7 @@ export function AccountMenu({
             <span className="text-xs text-muted-foreground">{account.email}</span>
           )}
           <span className="text-xs text-muted-foreground">{roleLabel(account.role)}</span>
+          <span className="text-xs text-muted-foreground">Opanel {version}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
@@ -71,10 +72,6 @@ export function AccountMenu({
         >
           Sign out
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          Opanel {version}
-        </DropdownMenuLabel>
       </DropdownMenuContent>
     </DropdownMenu>
   );
