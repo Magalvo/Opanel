@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, opa, page, PROJECT, task } from "@/components/board/test-data";
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Project } from "@/lib/schemas/projects";
 
@@ -297,5 +298,20 @@ describe("SprintsSection (WS-144 section 3, test 1)", () => {
     await waitFor(() => {
       expect(toggle()).toBeChecked();
     });
+  });
+});
+
+// WS-151 test 4: help next to "Use sprints".
+describe("SprintsSection: field help (WS-151)", () => {
+  it("has help next to Use sprints, and asks the same with its box open", async () => {
+    const user = await renderSection();
+    const region = screen.getByRole("region", { name: "Sprints" });
+
+    expectFieldHelp(region, [["Use sprints", "use sprints"]]);
+    await user.click(within(region).getByRole("button", { name: "About use sprints" }));
+    await user.click(toggle());
+
+    expect(screen.getByRole("alertdialog", { name: "Use sprints?" })).toBeInTheDocument();
+    expect(calls("PATCH")).toHaveLength(0);
   });
 });

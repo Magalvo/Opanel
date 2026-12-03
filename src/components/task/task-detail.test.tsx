@@ -22,6 +22,7 @@ import {
   uiLabel,
 } from "@/components/board/test-data";
 import { bodyOf, calls, fetchMock, hold, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { ActivityEvent } from "@/lib/schemas/activity";
 import type { Comment } from "@/lib/schemas/comments";
@@ -2596,5 +2597,80 @@ describe("TaskDetail: the sprint (WS-143)", () => {
 
       expect(status()).toHaveTextContent(sentence);
     });
+  });
+});
+
+// WS-151 test 4: help next to the fields of a task that need it.
+describe("TaskDetail: field help (WS-151)", () => {
+  const TASK_FIELDS = [
+    ["Parent", "parent"],
+    ["Type", "type"],
+    ["Team", "team"],
+    ["Epic", "epic"],
+    ["Priority", "priority"],
+    ["Due date", "due date"],
+    ["Story points", "story points"],
+  ] as const;
+
+  it("has help next to the fields that need it, and none elsewhere", async () => {
+    await renderTask();
+
+    expectFieldHelp(details(), TASK_FIELDS);
+  });
+
+  it("adds severity for a bug, and sprint in a project with sprints", async () => {
+    on("GET /api/v1/projects/OPA/sprints?limit=100&state=active&state=planned", page([]));
+    await renderTask({
+      project: { ...opa, sprintsEnabled: true },
+      current: { ...base, type: "bug", severity: "high" },
+    });
+
+    expectFieldHelp(details(), [
+      ["Parent", "parent"],
+      ["Type", "type"],
+      ["Severity", "severity"],
+      ["Team", "team"],
+      ["Epic", "epic"],
+      ["Sprint", "sprint"],
+      ["Priority", "priority"],
+      ["Due date", "due date"],
+      ["Story points", "story points"],
+    ]);
+  });
+
+  it("shows no help read-only", async () => {
+    await renderTask({ canWriteTasks: false });
+
+    expectFieldHelp(details(), []);
+  });
+
+  it("sends the same save with a box open", async () => {
+    on("PATCH /api/v1/tasks/OPA-1", json({ ...base, title: "Write the board well", version: 4 }));
+    const user = await renderTask();
+    const form = details();
+
+    await user.click(within(form).getByRole("button", { name: "About story points" }));
+    expect(screen.getByRole("dialog", { name: "About story points" })).toBeInTheDocument();
+    await user.clear(within(form).getByLabelText("Title"));
+    await user.type(within(form).getByLabelText("Title"), "Write the board well");
+    await user.click(within(form).getByRole("button", { name: "About type" }));
+    await user.click(within(form).getByRole("button", { name: "Save changes" }));
+
+    expect(calls("PATCH")).toHaveLength(1);
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ title: "Write the board well", version: 3 });
+  });
+
+  it("has help next to the link type when adding a link", async () => {
+    const user = await renderTask();
+
+    await user.click(
+      within(screen.getByRole("region", { name: "Links" })).getByRole("button", {
+        name: "Add link",
+      }),
+    );
+
+    expectFieldHelp(screen.getByRole("dialog", { name: "Link OPA-1 to another task" }), [
+      ["Link type", "link type"],
+    ]);
   });
 });

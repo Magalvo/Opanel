@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { Column } from "@/lib/schemas/columns";
 import type { ProjectEvent } from "@/lib/schemas/events";
@@ -1284,5 +1285,57 @@ describe("ProjectSettings: the focus returns to the opener (WS-129)", () => {
       expect(status().textContent).not.toBe("");
     });
     expect(screen.getByRole("button", { name: "Archive project" })).toHaveFocus();
+  });
+});
+
+// WS-151 test 4: help next to the column category and the triage teams.
+describe("ProjectSettings: field help (WS-151)", () => {
+  it("has help next to the triage teams, and none in the details", async () => {
+    await renderSettings();
+
+    expectFieldHelp(section("Details"), []);
+    expectFieldHelp(section("Triage"), [
+      ["Triage team", "triage team"],
+      ["Frontend", "Frontend team"],
+      ["API", "API team"],
+      ["Backend", "Backend team"],
+    ]);
+  });
+
+  it("saves the same triage with a box open", async () => {
+    const user = await renderSettings();
+    on(PATCH_TRIAGE, json({ ...noTriage, triageTeamId: qa.id, version: 4 }));
+
+    await user.click(within(section("Triage")).getByRole("button", { name: "About triage team" }));
+    await user.selectOptions(triageSelect("Triage team"), "QA");
+    await user.click(within(section("Triage")).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(calls("PATCH")).toHaveLength(1);
+    });
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({
+      triageTeamId: qa.id,
+      rules: { frontend: null, api: null, backend: null },
+      version: noTriage.version,
+    });
+  });
+
+  it("has help next to a column's category, and adds the same column with its box open", async () => {
+    const review = column("66666666-6666-4666-8666-666666666666", "Review", "in_progress");
+    on("POST /api/v1/projects/OPA/columns", json(review, 201));
+    const user = await renderSettings();
+
+    await user.click(screen.getByRole("button", { name: "Add column" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a column" });
+    expectFieldHelp(dialog, [["Category", "category"]]);
+    await user.type(within(dialog).getByLabelText("Name"), "Review");
+    await user.click(within(dialog).getByRole("button", { name: "About category" }));
+    await user.selectOptions(within(dialog).getByLabelText("Category"), "In progress");
+    await user.click(within(dialog).getByRole("button", { name: "Add column" }));
+
+    await waitFor(() => {
+      expect(calls("POST")).toHaveLength(1);
+    });
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ name: "Review", category: "in_progress" });
   });
 });

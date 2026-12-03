@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import type { ManagedAccount } from "@/lib/schemas/accounts";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -592,5 +593,39 @@ describe("PeoplePage: revoking an invitation", () => {
 
     expect(await screen.findByText("Could not revoke. Try again.")).toBeInTheDocument();
     expect(row("Grace")).toBeInTheDocument();
+  });
+});
+
+// WS-151 test 4: help next to a person's role, in the table and when inviting.
+describe("PeoplePage: field help (WS-151)", () => {
+  it("has help next to the Role heading of the table, and nowhere else on the page", async () => {
+    await renderLoaded([ada]);
+    const table = screen.getByRole("table");
+
+    expectFieldHelp(document.body, [["Role", "role"]]);
+    expect(within(table).getByRole("columnheader", { name: "Role" })).toBeInTheDocument();
+  });
+
+  it("has help next to the role when inviting, and sends the same with its box open", async () => {
+    const user = await renderLoaded([ada]);
+    await user.click(screen.getByRole("button", { name: "Invite person" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a person" });
+    on("POST /api/v1/accounts", () =>
+      Response.json({ account: grace, link: LINK }, { status: 201 }),
+    );
+
+    expectFieldHelp(dialog, [["Role", "role"]]);
+    await user.click(within(dialog).getByRole("button", { name: "About role" }));
+    await user.type(within(dialog).getByLabelText("Name"), "Grace");
+    await user.type(within(dialog).getByLabelText("Email"), "grace@example.com");
+    await user.click(within(dialog).getByRole("button", { name: "Create invitation" }));
+
+    await screen.findByRole("dialog", { name: "Invitation link" });
+    expect(calls("POST")).toHaveLength(1);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+      name: "Grace",
+      email: "grace@example.com",
+      role: "member",
+    });
   });
 });

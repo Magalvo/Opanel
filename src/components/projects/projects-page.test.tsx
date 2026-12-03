@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import type { Project } from "@/lib/schemas/projects";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -210,5 +211,27 @@ describe("ProjectsPage: a new project", () => {
       name: "The API",
       description: "Our *public* API",
     });
+  });
+});
+
+// WS-151 test 4 (deviation 1: the key's help is in this dialog only).
+describe("ProjectsPage: field help (WS-151)", () => {
+  it("has help next to the key only, and creates the same project with its box open", async () => {
+    on("POST /api/v1/projects", () => Response.json(project("API", "The API"), { status: 201 }));
+    const user = await renderLoaded();
+
+    await user.click(screen.getByRole("button", { name: "New project" }));
+    const dialog = screen.getByRole("dialog", { name: "New project" });
+    expectFieldHelp(dialog, [["Key", "key"]]);
+    await user.click(within(dialog).getByRole("button", { name: "About key" }));
+    await user.type(within(dialog).getByLabelText("Key"), "api");
+    await user.type(within(dialog).getByLabelText("Name"), "The API");
+    await user.click(within(dialog).getByRole("button", { name: "Create project" }));
+
+    await vi.waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith("/projects/API");
+    });
+    expect(calls("POST")).toHaveLength(1);
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ key: "API", name: "The API", description: "" });
   });
 });

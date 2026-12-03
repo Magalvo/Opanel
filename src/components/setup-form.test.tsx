@@ -2,6 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
@@ -222,6 +224,32 @@ describe("SetupForm", () => {
         await screen.findByText("Something went wrong. Please try again."),
       ).toBeInTheDocument();
       expect(screen.queryByText("The setup token is not correct.")).not.toBeInTheDocument();
+    });
+  });
+
+  // WS-151 test 4: help next to the password only.
+  it("has help next to the password only, and sends the same with its box open (WS-151)", async () => {
+    fetchMock.mockResolvedValue(Response.json({ id: "x" }, { status: 201 }));
+    const user = userEvent.setup();
+    const { container } = render(<SetupForm tokenRequired={false} />);
+
+    expectFieldHelp(container, [["Password", "password"]]);
+    await user.type(screen.getByLabelText("Name"), "Ada Admin");
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.click(screen.getByRole("button", { name: "About password" }));
+    await user.type(screen.getByLabelText("Password"), password);
+    await user.type(screen.getByLabelText("Confirm password"), password);
+    await user.click(screen.getByRole("button", { name: "Create administrator" }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/");
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(JSON.parse(typeof init?.body === "string" ? init.body : "{}")).toEqual({
+      name: "Ada Admin",
+      email: "ada@example.com",
+      password,
     });
   });
 });
