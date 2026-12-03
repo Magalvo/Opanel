@@ -24,7 +24,7 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 const PRIORITY_ICONS = {
   low: { Icon: SignalLowIcon, className: "text-muted-foreground" },
   medium: { Icon: SignalMediumIcon, className: "text-muted-foreground" },
-  high: { Icon: SignalHighIcon, className: "text-foreground" },
+  high: { Icon: SignalHighIcon, className: "text-warning-strong" },
   urgent: { Icon: CircleAlertIcon, className: "text-destructive" },
 } as const;
 

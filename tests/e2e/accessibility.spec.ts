@@ -448,6 +448,45 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`a board with every column category, type and priority, and the sidebar, have no accessibility violations in ${colorScheme} mode (WS-155)`, async ({
+    page,
+  }) => {
+    const key = await projectWithATask(page);
+    const headers = { Origin: E2E_BASE_URL };
+    const response = await page.request.get(`/api/v1/projects/${key}/columns`);
+    const { items: columns } = (await response.json()) as {
+      items: { id: string; category: string }[];
+    };
+    const [todo, doing, done] = ["todo", "in_progress", "done"].map(
+      (category) => columns.find((column) => column.category === category)?.id,
+    );
+    for (const [title, data] of [
+      ["A story", { type: "story", priority: "low", columnId: todo }],
+      ["A bug", { type: "bug", priority: "high", columnId: doing }],
+      ["A task", { type: "task", priority: "urgent", columnId: doing }],
+      ["A medium story", { type: "story", priority: "medium", columnId: done }],
+    ] as const) {
+      expect(
+        (
+          await page.request.post(`/api/v1/projects/${key}/tasks`, {
+            headers,
+            data: { title, ...data },
+          })
+        ).status(),
+      ).toBe(201);
+    }
+    await page.emulateMedia({ colorScheme });
+
+    await page.goto(`/projects/${key}`);
+    await expect(page.getByRole("link", { name: "A medium story" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(await violations(page), "board").toEqual([]);
+  });
+}
+
 /** axe on the page as it is, then again with the pointer over `hovered` (WS-129, test 7). */
 async function checkAtRestAndHovered(page: Page, hovered: Locator, where: string) {
   await expect(hovered).toBeVisible();
