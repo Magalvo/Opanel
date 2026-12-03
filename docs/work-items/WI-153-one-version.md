@@ -1,6 +1,6 @@
 # WI-153 — One version, and the release notes
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with WS-153)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item C (decisions 1 to 3, 5, 8, 9
   and 12; proposal P1)
 - Depends on: none

@@ -1,6 +1,6 @@
 # WS-153 — One version, and the release notes
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with questions 1 to 4 as recommended)
 - Work-item: [WI-153](../work-items/WI-153-one-version.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (new),
   [0004](../canonical/0004-api-conventions.md) (section 8),
