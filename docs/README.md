@@ -226,6 +226,7 @@ operations (doc 0006), are done.
 | [WI-149](work-items/WI-149-sprint-confirmations.md)             | A sprint confirmation does what it said                           | [WS-149](work-specs/WS-149-sprint-confirmations.md)             |
 | [WI-150](work-items/WI-150-sprints-exit-check.md)               | WT-10 end-to-end flow, agents guide and exit check                | [WS-150](work-specs/WS-150-sprints-exit-check.md)               |
 | [WI-151](work-items/WI-151-field-help.md)                       | Help next to the fields people fill in                            | [WS-151](work-specs/WS-151-field-help.md)                       |
+| [WI-152](work-items/WI-152-compose-projects.md)                 | Separate development and production Compose projects              | [WS-152](work-specs/WS-152-compose-projects.md)                 |
 
 ## Follow-ups
 
