@@ -304,3 +304,66 @@ test("at phone width the task page has no horizontal page scroll", async ({ page
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+// The task page in two columns (WS-156 tests 5 and 6).
+
+test("on a wide screen the properties sit beside the description, Save in view, on the page and in the dialog", async ({
+  page,
+  browser,
+}) => {
+  const { manager, key } = await managerWithProject(browser);
+  await createTask(manager, key, "Two columns");
+  await manager.close();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signInAs(page, "member");
+
+  const check = async (where: string) => {
+    const scope = where === "dialog" ? page.getByRole("dialog") : page.getByRole("main");
+    const properties = scope.getByRole("complementary", { name: "Properties" });
+    const description = scope.getByRole("textbox", { name: "Description" });
+    await expect(properties).toBeVisible();
+    const side = await properties.boundingBox();
+    const main = await description.boundingBox();
+    if (side === null || main === null) throw new Error(`no layout on the ${where}`);
+    expect(side.x, where).toBeGreaterThanOrEqual(main.x + main.width);
+
+    // Save is pinned to the foot of the screen while the panel is on it.
+    await expect(scope.getByRole("button", { name: "Save changes" })).toBeInViewport();
+    await scope.getByLabel("Story points").scrollIntoViewIfNeeded();
+    await expect(scope.getByRole("button", { name: "Save changes" })).toBeInViewport();
+  };
+
+  await page.goto(`/projects/${key}/tasks/${key}-1`);
+  await check("page");
+
+  await page.goto(`/projects/${key}`);
+  await page.getByRole("link", { name: "Two columns" }).click();
+  await check("dialog");
+});
+
+test("at phone width the properties follow the description, before the sub-tasks", async ({
+  page,
+  browser,
+}) => {
+  const { manager, key } = await managerWithProject(browser);
+  await createTask(manager, key, "One column");
+  await manager.close();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAs(page, "member");
+
+  await page.goto(`/projects/${key}/tasks/${key}-1`);
+  const properties = page.getByRole("complementary", { name: "Properties" });
+  await expect(properties).toBeVisible();
+  const [description, side, subtasks] = await Promise.all([
+    page.getByRole("textbox", { name: "Description" }).boundingBox(),
+    properties.boundingBox(),
+    page.getByRole("region", { name: "Sub-tasks" }).boundingBox(),
+  ]);
+  if (description === null || side === null || subtasks === null) throw new Error("no layout");
+  expect(side.y).toBeGreaterThanOrEqual(description.y + description.height);
+  expect(side.y + side.height).toBeLessThanOrEqual(subtasks.y);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -39,6 +39,8 @@ Nothing.
 - A calmer, more colourful look: greys tinted toward the blue accent, success, warning and
   info colours, board columns marked by category, tinted task type icons, and the current
   page highlighted in the sidebar (WI-155).
+- The task page and dialog show the content in a main column and the properties in a
+  panel beside it (WI-156).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

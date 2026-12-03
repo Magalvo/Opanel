@@ -553,7 +553,7 @@ export function TaskDetail({
   const deletable = !archived && (canDeleteAny || (canDeleteOwn && task.reporter.id === accountId));
 
   return (
-    <article className="grid min-w-0 gap-5">
+    <article className="@container grid min-w-0 gap-5">
       <header className="grid min-w-0 gap-1 pr-8">
         <span className="font-mono text-xs text-muted-foreground">{task.key}</span>
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
@@ -617,42 +617,46 @@ export function TaskDetail({
         setBusy={setWriting}
         saveVersion={saveVersion}
         onDirtyChange={setDirty}
-      />
-      <SubtasksSection
-        task={task}
-        columns={data.columns}
-        projectKey={project.key}
-        editable={editable}
-        onCreated={() => {
-          setMessage("Sub-task added.");
-          refreshSubtasks();
-        }}
-        onArchived={() => {
-          setMessage("The project is archived.");
-          getProject(project.key).then(setProject, () => undefined);
-        }}
-      />
-      <LinksSection
-        task={task}
-        editable={editable}
-        busy={busy}
-        setBusy={setWriting}
-        onLinked={linked}
-        onRemoved={linkRemoved}
-        onFailure={failed}
-      />
-      <BugSection key={task.id} task={task} reports={data.reports} />
-      <ActivitySection
-        taskKey={task.key}
-        taskId={task.id}
-        initial={data.activity}
-        canComment={canComment && !archived && !deleted}
-        busy={busy}
-        setBusy={setWriting}
-        onAdded={() => {
-          setMessage("Comment added.");
-        }}
-        onFailure={failed}
+        rest={
+          <>
+            <SubtasksSection
+              task={task}
+              columns={data.columns}
+              projectKey={project.key}
+              editable={editable}
+              onCreated={() => {
+                setMessage("Sub-task added.");
+                refreshSubtasks();
+              }}
+              onArchived={() => {
+                setMessage("The project is archived.");
+                getProject(project.key).then(setProject, () => undefined);
+              }}
+            />
+            <LinksSection
+              task={task}
+              editable={editable}
+              busy={busy}
+              setBusy={setWriting}
+              onLinked={linked}
+              onRemoved={linkRemoved}
+              onFailure={failed}
+            />
+            <BugSection key={task.id} task={task} reports={data.reports} />
+            <ActivitySection
+              taskKey={task.key}
+              taskId={task.id}
+              initial={data.activity}
+              canComment={canComment && !archived && !deleted}
+              busy={busy}
+              setBusy={setWriting}
+              onAdded={() => {
+                setMessage("Comment added.");
+              }}
+              onFailure={failed}
+            />
+          </>
+        }
       />
     </article>
   );
