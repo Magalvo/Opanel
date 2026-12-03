@@ -1,6 +1,6 @@
 # WI-159 — The contract client, proved on the board
 
-- Status: Proposed
+- Status: Approved (with WT-17, approved by the owner on 2026-12-03)
 - Work-track: [WT-17](../work-tracks/WT-17-contract-client.md)
 - Depends on: none
 - Work-spec: WS-159 (once written)

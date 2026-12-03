@@ -1,6 +1,6 @@
 # WI-161 — The MCP server on the contract client
 
-- Status: Proposed
+- Status: Approved (with WT-17, approved by the owner on 2026-12-03)
 - Work-track: [WT-17](../work-tracks/WT-17-contract-client.md)
 - Depends on: WI-159
 - Work-spec: WS-161 (once written)
