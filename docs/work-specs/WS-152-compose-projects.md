@@ -1,6 +1,6 @@
 # WS-152 — Separate development and production Compose projects
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with questions 1 to 3 as recommended)
 - Work-item: [WI-152](../work-items/WI-152-compose-projects.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) (section 3);
   work-track [WT-15](../work-tracks/WT-15-releases.md) (decision 10, question 5)

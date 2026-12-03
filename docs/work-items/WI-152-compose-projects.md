@@ -1,6 +1,6 @@
 # WI-152 — Separate development and production Compose projects
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-03, with WS-152)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item A (decision 10, question 5);
   audit finding D1 of 2026-11-30
 - Depends on: none
