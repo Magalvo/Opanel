@@ -110,6 +110,13 @@ describe("the curated skills (WS-154)", () => {
     }
   });
 
+  it("WS-157 test 8: curates the four skills of the work method, 22 in all", () => {
+    expect(CURATED).toEqual(
+      expect.arrayContaining(["implement", "implement-spec", "retro", "to-questionnaire"]),
+    );
+    expect(CURATED).toHaveLength(22);
+  });
+
   it("finds a skill named in a slash command or a code span, not inside a longer name", () => {
     const known = ["implement", "implement-spec", "tdd"];
     expect(skillReferences("Run `/implement-spec`, then `tdd`.", known).sort()).toEqual([

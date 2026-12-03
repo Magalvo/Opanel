@@ -10,30 +10,36 @@ import { z } from "zod";
 
 import { ROOT } from "./doc-checks";
 
+/** The rows of the skill table in AGENTS.md ("Which skill, when"), by section 4 step. */
+export type SkillStep = "sharpen" | "spec" | "build" | "ship" | "incoming" | "session";
+
 export interface AgentSkill {
   readonly name: string;
-  /** The step of AGENTS.md section 4 the skill serves. */
-  readonly step: string;
+  readonly step: SkillStep;
   readonly why: string;
 }
 
-/** The curated skills, grouped as in WS-154 section 2 and AGENTS.md. */
+/** The curated skills, in the rows of the AGENTS.md skill table (WS-154, WS-157). */
 export const AGENT_SKILLS: readonly AgentSkill[] = [
-  { name: "grilling", step: "propose", why: "stress-test a plan before it is written down" },
-  { name: "grill-with-docs", step: "propose", why: "grill, recording terms and decisions" },
-  { name: "to-spec", step: "propose", why: "a conversation becomes a work-track" },
-  { name: "to-tickets", step: "propose", why: "a plan becomes work-items" },
-  { name: "triage", step: "propose", why: "move work-items through the triage statuses" },
-  { name: "wayfinder", step: "propose", why: "chart work too big for one session" },
-  { name: "research", step: "spec", why: "facts from primary sources, rule 13" },
-  { name: "prototype", step: "spec", why: "a throwaway answer to a design question" },
-  { name: "codebase-design", step: "spec", why: "deep-module vocabulary for a work-spec" },
+  { name: "grill-with-docs", step: "sharpen", why: "grill, recording terms and decisions" },
+  { name: "grilling", step: "sharpen", why: "stress-test a plan before it is written down" },
+  { name: "prototype", step: "sharpen", why: "a throwaway answer to a design question" },
+  { name: "research", step: "sharpen", why: "facts from primary sources, rule 13" },
+  { name: "to-questionnaire", step: "sharpen", why: "questions only someone else can answer" },
+  { name: "wayfinder", step: "sharpen", why: "chart work too big for one session" },
+  { name: "to-spec", step: "spec", why: "a conversation becomes a work-track" },
+  { name: "to-tickets", step: "spec", why: "a work-track becomes work-items" },
+  { name: "codebase-design", step: "spec", why: "deep-module vocabulary for seams" },
   { name: "domain-modeling", step: "spec", why: "the glossary and canonical docs" },
-  { name: "tdd", step: "implement", why: "red, green, refactor (section 5)" },
-  { name: "diagnosing-bugs", step: "implement", why: "a loop for hard bugs" },
+  { name: "implement", step: "build", why: "/implement WI-NNN: one work-item, end to end" },
+  { name: "implement-spec", step: "build", why: "a track's frontier, one session per item" },
+  { name: "tdd", step: "build", why: "red, green, refactor (section 5)" },
+  { name: "diagnosing-bugs", step: "build", why: "a loop for hard bugs" },
   { name: "code-review", step: "ship", why: "review against standards and the work-spec" },
   { name: "pr", step: "ship", why: "the pull request body" },
-  { name: "improve-codebase-architecture", step: "ship", why: "find deepening opportunities" },
+  { name: "retro", step: "ship", why: "after a work-item, improve the environment" },
+  { name: "triage", step: "incoming", why: "incoming work into work-items" },
+  { name: "improve-codebase-architecture", step: "incoming", why: "find deepening opportunities" },
   { name: "handoff", step: "session", why: "pass a session on to the next" },
   { name: "setup-matt-pocock-skills", step: "session", why: "re-run the docs/agents/ setup" },
   { name: "writing-for-agents", step: "session", why: "editing AGENTS.md and skills" },

@@ -59,6 +59,7 @@ Layout (created by the boilerplate work-track, WT-01):
 
 ```
 AGENTS.md               This file
+CODING_STANDARDS.md     The rules /code-review checks
 docs/                   All specs (see section 4)
 src/
   app/                  Next.js routes: pages and /api/v1 route handlers
@@ -80,13 +81,9 @@ addons/                 Optional add-ons (WT-13), one directory each: clients of
                         access, outside the app's build; the app never depends on them
 ```
 
-Layering rules:
-
-- Route handlers and server components are thin: authenticate, validate with Zod, call a
-  service, shape the response. No business logic, no direct DB access.
-- Services own business rules and are the only code that imports the DB client.
-- The web UI consumes the same `/api/v1` endpoints agents use. No private side-channel API.
-- Unit and integration tests are colocated as `*.test.ts(x)` next to the code under test.
+The layering rules (thin route handlers, services own the database, one API for the UI
+and agents) and the test conventions are in `CODING_STANDARDS.md`, which `/code-review`
+checks.
 
 ## 4. Spec-driven workflow (4 layers)
 
@@ -105,18 +102,46 @@ each directory. A doc's status is the `Status:` line at its top, and only there 
 approval is recorded on that line). `docs/README.md` is the index: links and titles, what
 comes next, and follow-ups.
 
-Flow for any change:
+**Flow for a feature** (more than one work-item), each step with its skill:
 
-1. Read `AGENTS.md`, `docs/README.md`, and the canonical docs relevant to the task.
-2. Find the work-item. If none exists, propose one; do not improvise scope. A new
-   work-item (or work-track, or canonical doc) first gets its number reserved on `main`
-   (below), and its branch starts from that commit.
-3. Draft the work-spec: files touched, data model changes, API contract, and the list of
-   tests to write. Mark it `Proposed`.
-4. **Stop. The owner approves the work-spec** (status becomes `Approved`).
-5. Implement with TDD (section 5).
-6. Update the statuses of the work-item and work-spec, and update canonical docs if
-   behavior or architecture changed.
+1. Read `AGENTS.md`, `docs/README.md`, and the canonical docs relevant to the task. Do
+   not improvise scope: a change with no work-item gets one proposed first.
+2. **Sharpen the idea** with `/grill-with-docs` (terms into `GLOSSARY.md`, decisions into
+   canonical docs). Running code answers a question through `/prototype`, primary sources
+   through `/research`, someone else through `/to-questionnaire`. An effort too big for
+   one session starts with `/wayfinder` and returns here when the way is clear.
+3. **Write the spec**: `/to-spec` writes the work-track from its template, seams included.
+   Keep steps 2 to 4 in one session.
+4. **Split it into tickets**: `/to-tickets` proposes the work-items, each a vertical slice
+   (database, API, UI and tests together) that fits one fresh session, with its
+   `Depends on:`; the owner adjusts the split. The
+   track and its items are reserved on `main` in one index commit.
+5. **Stop. The owner approves the work-track and its work-items at once**: the track
+   becomes `Approved`, each item `Approved (with WT-NN)`.
+6. **Build each item** in a fresh session, `/implement WI-NNN`, from the frontier (items
+   whose `Depends on:` items are `Done`). Several sessions may work the frontier at once, one
+   item each (hard rule 10). The session
+   writes the work-spec, marks it `Approved (within WT-NN)` and builds it test-first at
+   the track's seams (section 5). It marks the work-spec `Proposed` and stops for the
+   owner if it needs what the track did not decide: a schema change, an API contract
+   change, a public endpoint (hard rule 6), scope beyond the item, or a departure from a
+   decision of the track.
+7. **Review**: `/code-review` against `main`, on `CODING_STANDARDS.md` and on the
+   work-spec, work-item and track; findings are fixed in commits on top.
+8. **Ship**: the pull request body follows `/pr`; statuses are updated (section 7).
+9. **Look back**: `/retro`; what it proposes for the environment (checks, standards,
+   pointers) becomes follow-ups.
+
+**Flow for a small change** (one work-item, no track): steps 1 and 2; the work-item and
+its work-spec drafted together and marked `Proposed`; **stop: the owner approves the
+work-spec**; then steps 6 to 9.
+
+**Incoming work** (audit findings, follow-ups, bug reports) goes through `/triage` into
+`Draft` or `Proposed` work-items (`docs/agents/triage-labels.md`); a hard bug through `/diagnosing-bugs`. Upkeep starts
+with `/improve-codebase-architecture`, whose findings enter at step 2.
+
+A new doc first gets its number reserved on `main` (below), and its branch starts from
+that commit. Canonical docs are updated when behavior or architecture changes.
 
 **Index commits.** Only small docs-only commits pushed straight to `main` change
 `docs/README.md`; a work-item branch never edits it, so parallel branches never conflict
@@ -127,7 +152,8 @@ there. There are three kinds:
   `origin/main` add the doc from its template (title, `Status: Draft`) and its index row
   (with the work-spec link, for a work-item); commit and push. If the push is refused
   because `main` moved, fetch, rebase, take the number again and retry. A reserved number
-  is never reused or renamed; a dropped item becomes `Superseded`.
+  is never reused or renamed; a dropped item becomes `Superseded`. A track and its
+  work-items may be reserved in one commit.
 - **Record a follow-up** (`docs: follow-up from WI-NNN`), also written in the work-spec.
 - **Move "Where the project stands"** (`docs: next is ...`), when a work-track is approved
   or done, or what comes next changes.
@@ -143,12 +169,8 @@ For every work-item, in this order:
 2. **Green** — write the minimum code that makes it pass.
 3. **Refactor** — clean up with all tests still green.
 
-Test levels:
-
-- **Unit** (Vitest): pure logic, Zod schemas, permission checks.
-- **Integration** (Vitest): services and route handlers against a **real PostgreSQL**
-  database. The database is never mocked.
-- **E2E** (Playwright): critical user and agent flows through the running app.
+Tests sit at the seams the track or work-spec agreed (`/tdd`). The test levels (unit,
+integration against a real PostgreSQL, end-to-end) are in `CODING_STANDARDS.md`.
 
 Quality gate (all must pass locally and in CI before a work-item is done):
 
@@ -192,8 +214,11 @@ and `pnpm format:check` (Prettier). `test` and `test:e2e` need the database:
 
 ## 7. Definition of done
 
-- Work-spec acceptance criteria are met, each covered by a test.
+- The work-item's acceptance criteria are met, each covered by a test.
 - The full quality gate passes.
+- `/code-review` has run, and each finding is fixed or answered in the work-spec.
+- The pull request body follows `/pr`.
+- `/retro` has run, and its proposals are recorded as follow-ups.
 - The work-item and work-spec `Status:` lines are updated (not `docs/README.md`: see the
   index commits in section 4).
 - Canonical docs reflect any new decision.
@@ -231,18 +256,20 @@ Single-context: `GLOSSARY.md` at the root, decisions in `docs/canonical/`. See
 
 ### Which skill, when
 
-Claude Code loads these 18 from `.claude/skills/`, copies of `.agents/skills/` made by
+Claude Code loads these 22 from `.claude/skills/`, copies of `.agents/skills/` made by
 `pnpm skills:sync` from the list in `scripts/agent-skills.ts` (WS-154). To change the set,
 edit that list and run the command; `pnpm test` fails until the two agree.
 
-| Step (section 4)       | Skills                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| 2. Find or propose     | `grilling`, `grill-with-docs`, `to-spec`, `to-tickets`, `triage`, `wayfinder` |
-| 3. Draft the work-spec | `research`, `prototype`, `codebase-design`, `domain-modeling`                 |
-| 5. Implement           | `tdd`, `diagnosing-bugs`                                                      |
-| Review and ship        | `code-review`, `pr`, `improve-codebase-architecture`                          |
-| Sessions and setup     | `handoff`, `setup-matt-pocock-skills`, `writing-for-agents`                   |
+| Step (section 4)   | Skills                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| 2. Sharpen         | `grill-with-docs`, `grilling`, `prototype`, `research`, `to-questionnaire`, `wayfinder` |
+| 3-4. Spec, tickets | `to-spec`, `to-tickets`, `codebase-design`, `domain-modeling`                           |
+| 6. Build           | `implement`, `implement-spec`, `tdd`, `diagnosing-bugs`                                 |
+| 7-9. Review, ship  | `code-review`, `pr`, `retro`                                                            |
+| Incoming, upkeep   | `triage`, `improve-codebase-architecture`                                               |
+| Sessions, setup    | `handoff`, `setup-matt-pocock-skills`, `writing-for-agents`                             |
 
-A skill never overrides this file: `tdd` follows section 5, and `code-review` reviews
-against sections 5 to 7. This repository's `code-review` takes the place of Claude Code's
-built-in one.
+A skill never overrides this file: `tdd` follows section 5, `code-review` reviews against
+`CODING_STANDARDS.md` and section 6, and `implement-spec` keeps hard rule 10 (one
+pull request per item, `docs/agents/issue-tracker.md`). This repository's `code-review`
+takes the place of Claude Code's built-in one.

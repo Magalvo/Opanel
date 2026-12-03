@@ -47,6 +47,34 @@ describe("indexProblems (WS-096)", () => {
     expect(indexProblems(INDEX, proposed)).toEqual([]);
   });
 
+  it("allows the work-spec link of an item approved with its work-track (WS-157)", () => {
+    const approved = DOCS.map((d) =>
+      d.path === "work-items/WI-002-two.md" ? doc(d.path, "Approved (with WT-01)") : d,
+    );
+
+    expect(indexProblems(INDEX, approved)).toEqual([]);
+  });
+
+  it("names a missing work-spec for a small change approved with it (WS-157)", () => {
+    const small = DOCS.map((d) =>
+      d.path === "work-items/WI-002-two.md"
+        ? doc(d.path, "Approved (approved by the owner on 2026-12-03, with WS-002)")
+        : d,
+    );
+
+    expect(indexProblems(INDEX, small)).toEqual([
+      "the index links to work-specs/WS-002-two.md, which does not exist",
+    ]);
+  });
+
+  it("names a work-spec link with no file once its item is Done (WS-157)", () => {
+    const done = DOCS.map((d) => (d.path === "work-items/WI-002-two.md" ? doc(d.path, "Done") : d));
+
+    expect(indexProblems(INDEX, done)).toEqual([
+      "the index links to work-specs/WS-002-two.md, which does not exist",
+    ]);
+  });
+
   it("names a work-spec link with no file once its item is past Proposed", () => {
     const approved = DOCS.map((d) =>
       d.path === "work-items/WI-002-two.md" ? doc(d.path, "In progress") : d,
