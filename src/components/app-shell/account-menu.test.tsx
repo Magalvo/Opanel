@@ -35,14 +35,14 @@ describe("AccountMenu", () => {
   });
 
   it("shows the person's initial on its trigger", () => {
-    render(<AccountMenu account={account} />);
+    render(<AccountMenu account={account} version="1.2.3" />);
 
     expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("A");
   });
 
   it("opens to the name, email and role", async () => {
     const user = userEvent.setup();
-    render(<AccountMenu account={account} />);
+    render(<AccountMenu account={account} version="1.2.3" />);
 
     await user.click(screen.getByRole("button", { name: "Account menu" }));
 
@@ -51,9 +51,18 @@ describe("AccountMenu", () => {
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
 
+  it("says which version of Opanel runs (WS-153)", async () => {
+    const user = userEvent.setup();
+    render(<AccountMenu account={account} version="1.2.3" />);
+
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+
+    expect(screen.getByRole("menu")).toHaveTextContent("Opanel 1.2.3");
+  });
+
   it("links to the person's own profile page", async () => {
     const user = userEvent.setup();
-    render(<AccountMenu account={account} />);
+    render(<AccountMenu account={account} version="1.2.3" />);
 
     await user.click(screen.getByRole("button", { name: "Account menu" }));
 
@@ -62,7 +71,7 @@ describe("AccountMenu", () => {
 
   it("signs out through the API, then replaces the route with /sign-in and refreshes", async () => {
     const user = userEvent.setup();
-    render(<AccountMenu account={account} />);
+    render(<AccountMenu account={account} version="1.2.3" />);
 
     await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
@@ -76,8 +85,8 @@ describe("AccountMenu", () => {
   });
 
   it("asks GET /api/v1/me exactly once when it mounts, to keep the session alive", async () => {
-    const { rerender } = render(<AccountMenu account={account} />);
-    rerender(<AccountMenu account={account} />);
+    const { rerender } = render(<AccountMenu account={account} version="1.2.3" />);
+    rerender(<AccountMenu account={account} version="1.2.3" />);
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);

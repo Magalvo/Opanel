@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
+import { OPANEL_VERSION } from "@/lib/version";
 import { can } from "@/server/auth/actor";
 import { requireAccount } from "@/server/auth/session";
 import { summarize } from "@/server/services/sign-in";
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     <AppShell
       defaultSidebarOpen={defaultSidebarOpen}
       account={summarize(account)}
+      version={OPANEL_VERSION}
       canManageAccounts={can(actor, "accounts:manage")}
       canManageAgents={can(actor, "agents:manage")}
     >

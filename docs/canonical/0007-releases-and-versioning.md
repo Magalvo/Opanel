@@ -1,3 +1,117 @@
 # 0007 — Releases and versioning
 
-- Status: Draft
+- Status: Approved (2026-12-03, by the owner with WT-15 and its proposal P1)
+- Related: [WT-15](../work-tracks/WT-15-releases.md) (decisions 1 to 9 and 12),
+  [0004](0004-api-conventions.md) (section 8), [0005](0005-mcp-server.md),
+  [0006](0006-operations.md) (sections 3 and 6)
+
+Opanel has numbered releases. `main` is where development happens; a release is a tag on a
+commit of `main` that passed every check, with release notes and a published image. This
+doc says what a number means and how a release is made. WI-153 wrote it; items D and E of
+WT-15 build the release workflow and the published image it describes.
+
+## 1. Version numbers
+
+Semantic Versioning, `MAJOR.MINOR.PATCH`, for Opanel as a whole: the app, its API and the
+MCP server. From `1.0.0` on:
+
+- **MAJOR**: a breaking change to `/api/v1` or to the MCP tools (which also needs
+  `/api/v2`, doc 0004 section 8), or an upgrade that the operations guide cannot do from the
+  previous major version's last release.
+- **MINOR**: anything new that keeps the promise of section 8: features, new endpoints and
+  fields, migrations.
+- **PATCH**: fixes only, and never a migration, so going back between two patches of one
+  minor version is starting the other image. A fix that needs a migration ships in the next
+  minor version.
+- A **release candidate** is `X.Y.Z-rc.N`, `N` from 1. It makes no promise.
+
+Numbers have no leading zeros. `0.0.0` is the number before the first release.
+`scripts/versions.ts` holds these rules.
+
+## 2. One number
+
+The app, its OpenAPI document and the MCP package always carry the same version.
+`package.json` holds it; `mcp/package.json` repeats it, and a test fails when they disagree.
+Nothing else stores it: the app reads it through `src/lib/version.ts`, the OpenAPI document
+and the MCP server from their `package.json`.
+
+## 3. Where the version shows
+
+- In the image's `org.opencontainers.image.version` label, from the `OPANEL_VERSION` build
+  argument, which the image workflow and the release workflow pass from `package.json`. A
+  build without it has an empty label.
+- In the OpenAPI document's `info.version`.
+- In the MCP server's `User-Agent`.
+- To signed-in people, at the foot of the account menu.
+
+`GET /api/v1/health` does not show it: it is public, and a public endpoint must not expose
+internal detail (`AGENTS.md` hard rule 6).
+
+## 4. Branches and tags
+
+- `main` is development and is always green.
+- A release is an annotated tag `vX.Y.Z` on a commit of `main`.
+- A branch `release/X.Y` is created from the tag `vX.Y.0` only when a patch must ship while
+  `main` has changes that are not for it (section 10).
+- A fix lands on `main` first and is then cherry-picked onto the release branch, so no fix
+  exists only in an old version.
+
+## 5. Release notes
+
+`CHANGELOG.md` at the root of the repository, newest first, one section per version, with
+an "Unreleased" section at the top. Each section has five headings, in this order:
+
+- **Before you upgrade**: any step beyond the operations guide, as a list, or "Nothing.";
+- **Added**, **Changed**, **Fixed** and **Security**.
+
+Each line names its work-item or work-track. A work-item's pull request adds its line to
+"Unreleased", so the notes are written with the change, not reconstructed at release time;
+docs-only changes, index commits and test fixes add none. A release moves "Unreleased" under
+its version, and the GitHub release's text is that section. `scripts/changelog.ts` checks
+these rules and finds a version's section.
+
+## 6. The release workflow
+
+A manual GitHub Actions workflow, run by the owner with a version. It refuses unless the
+version follows section 1, is not already released, matches `package.json` and has a
+section in `CHANGELOG.md`, and the commit is on `main` (or on `release/X.Y` for a patch of
+`X.Y`) with every check of that commit green.
+
+It then builds the image once, runs the image workflow's checks on that image, including
+the upgrade rehearsal from the previous release, and only then pushes the image, creates
+the tag and creates the GitHub release. A failure leaves no tag, no image and no release.
+
+## 7. The published image
+
+`ghcr.io/magalvo/opanel`, tagged `X.Y.Z` and `X.Y`, never `latest`, for `linux/amd64`, with
+GitHub's build provenance attestation. The example install pulls a release's image by tag
+and digest; building from a checkout stays possible and documented. Going back is starting
+the previous release's image, which the registry keeps.
+
+## 8. The compatibility promise
+
+From `1.0.0`, within one major version:
+
+- the API changes only as doc 0004 section 8 allows;
+- MCP tool names and inputs change only by adding;
+- an install upgrades from any earlier release of the same major version directly to a
+  later one;
+- an operator never needs a step that the version's "Before you upgrade" does not list.
+
+CI rehearses the upgrade from the previous release and from `X.0.0`. Before `1.0.0`
+nothing is promised.
+
+## 9. Releasing
+
+`docs/releasing.md` is the checklist (WT-15 item E): choose the commit, open a release pull
+request (the version and the changelog only), merge it, run the workflow, check the GitHub
+release and the image, install it with the operations guide. Only the owner runs the
+workflow and merges the release pull request; a contributor prepares the pull request and
+the notes.
+
+## 10. Reporting a vulnerability
+
+`SECURITY.md` says how to report one privately, through GitHub's private vulnerability
+reporting, never in a public issue. Only the latest minor release gets fixes. A
+`release/X.Y` branch is created only for a security or data-loss fix when `main` has
+unreleased changes that are not ready to ship.

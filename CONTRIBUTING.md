@@ -306,4 +306,10 @@ one `main`. These rules keep them from undoing each other's work.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) and reference the
   work-item, for example `feat(triage): add bug report endpoint (WI-012)`.
 - One work-item per branch and pull request. Keep unrelated changes out.
+- **Add your line to `CHANGELOG.md`**, under "Unreleased", in the heading it belongs to
+  (Added, Changed, Fixed or Security), naming the work-item, for example
+  `- Agents can apply labels (WI-160).` Say it for the person who runs or uses Opanel, not
+  how it was built. A step an operator must take before upgrading goes under "Before you
+  upgrade". Docs-only changes, index commits and test fixes add no line. `pnpm test` checks
+  the file's structure (canonical doc 0007 section 5).
 - `main` is always green.

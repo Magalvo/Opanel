@@ -3,8 +3,8 @@ import { createDocument } from "zod-openapi";
 
 import { PROBLEM_CONTENT_TYPE, problemSchema } from "@/lib/schemas/problem";
 import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
+import { OPANEL_VERSION } from "@/lib/version";
 
-import packageJson from "../../../package.json";
 import type { EndpointContract, ResponseContract } from "./contract";
 import { contracts } from "./contracts";
 
@@ -166,7 +166,7 @@ export function buildOpenApiDocument(
     openapi: "3.1.0",
     info: {
       title: "Opanel API",
-      version: packageJson.version,
+      version: OPANEL_VERSION,
       description:
         "Opanel is an open-source project management tool for human teams and AI agents. " +
         "Agent authors: see docs/agents.md in the repository.",

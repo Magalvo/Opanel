@@ -204,6 +204,10 @@ and `pnpm format:check` (Prettier). `test` and `test:e2e` need the database:
   referencing the work-item, e.g. `feat(triage): add bug report endpoint (WI-012)`.
 - Small commits that follow the Red, Green, Refactor steps are welcome.
 - `main` is always green.
+- A work-item's pull request adds its line to `CHANGELOG.md`, under "Unreleased"
+  (canonical doc 0007 section 5).
+- A fix for a release branch (`release/X.Y`) lands on `main` first, then is cherry-picked
+  onto it (canonical doc 0007 section 4).
 - Before a branch merges, it takes in `main` (rebase or merge), then: if it adds a
   migration and `main` gained one meanwhile, it deletes its own migration and snapshot
   and runs `pnpm db:generate` again; it runs `pnpm openapi:generate` if it changes the

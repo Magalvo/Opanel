@@ -40,8 +40,15 @@ APP_URL=${URL}
 SETUP_TOKEN=${SETUP_TOKEN}
 EOF
 
+# The image's version label is package.json's version (WS-153).
+export OPANEL_VERSION="$(node -p 'require("./package.json").version')"
+
 echo "== build and start"
 compose up -d --build
+
+echo "== the image carries version ${OPANEL_VERSION}"
+label="$(docker image inspect opanel-app:local --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"
+[[ "$label" == "$OPANEL_VERSION" ]] || fail "the image's org.opencontainers.image.version is '${label}', not '${OPANEL_VERSION}'"
 
 echo "== migrate ran once and succeeded"
 for _ in $(seq 1 60); do
