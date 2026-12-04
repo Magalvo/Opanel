@@ -1,9 +1,9 @@
 # WI-160 — The rest of the web UI on the contract client
 
-- Status: Approved (with WT-17, approved by the owner on 2026-12-03)
+- Status: Done (with WT-17, approved by the owner on 2026-12-03; done on 2026-12-04)
 - Work-track: [WT-17](../work-tracks/WT-17-contract-client.md)
 - Depends on: WI-159
-- Work-spec: WS-160 (once written)
+- Work-spec: [WS-160](../work-specs/WS-160-ui-contract-client.md)
 
 ## What to build
 
@@ -15,17 +15,17 @@ problem codes are type-checked. Every screen behaves as before.
 
 ## Acceptance criteria
 
-- [ ] No web UI file outside tests has a hand-written `/api/v1/` path, and the guard
+- [x] No web UI file outside tests has a hand-written `/api/v1/` path, and the guard
       test's allow-list holds no web UI file.
-- [ ] No web UI client function only fills in a path and a schema.
-- [ ] The three hand-written conflict parsers of the web UI are gone, replaced by the
+- [x] No web UI client function only fills in a path and a schema.
+- [x] The three hand-written conflict parsers of the web UI are gone, replaced by the
       parsed `current`.
-- [ ] Every comparison against a problem code in the web UI compiles against the code
+- [x] Every comparison against a problem code in the web UI compiles against the code
       list.
-- [ ] Component tests that mocked a feature client module use the fake `fetch`.
-- [ ] `CODING_STANDARDS.md` says the web UI and the MCP server call the API only through
+- [x] Component tests that mocked a feature client module use the fake `fetch`.
+- [x] `CODING_STANDARDS.md` says the web UI and the MCP server call the API only through
       the contract client.
-- [ ] The Playwright suite passes unchanged.
+- [x] The Playwright suite passes unchanged.
 
 ## Notes
 

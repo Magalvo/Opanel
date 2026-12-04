@@ -1,6 +1,6 @@
 # WS-160 — The rest of the web UI on the contract client
 
-- Status: Approved (within WT-17)
+- Status: Done (approved within WT-17; done on 2026-12-04)
 - Work-item: [WI-160](../work-items/WI-160-ui-contract-client.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 4 to 6
 
@@ -189,3 +189,10 @@ at review; criterion 4 by `pnpm typecheck`, since `ApiFailure.code` is `ProblemC
   (Deviations), and two files with code above an import; both fixed.
 
 ## Follow-ups
+
+From the work, the review and `/retro`, most severe first:
+
+1. **The forms share their failure handling by copy.** `waitMessage(retryAfter)` is written
+   three times (accept, sign-in, profile), and the four auth forms repeat one status cascade
+   (network, `404`, `429`, `400`, `5xx`). One helper beside `ApiFailure` could hold both.
+   It predates this item.
