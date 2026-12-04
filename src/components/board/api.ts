@@ -1,6 +1,7 @@
 import { everyPage } from "@/lib/api-client";
 import { listTasksContract, type TaskSummary } from "@/lib/schemas/tasks";
 
+import type { BoardPort } from "./board-sync";
 import { uniqueTasks } from "./live";
 
 // The board's two loads that add behaviour to the contract client (WS-159): its other
@@ -20,4 +21,9 @@ export async function listColumnTasks(
   return uniqueTasks(
     await everyPage(listTasksContract, { params: { projectId: projectKey }, query: { columnId } }),
   );
+}
+
+/** The board's API port on the contract client (WS-162). */
+export function boardPort(_projectKey: string): BoardPort {
+  throw new Error("Not built yet (WS-162).");
 }
