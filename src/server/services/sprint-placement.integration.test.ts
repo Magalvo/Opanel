@@ -323,8 +323,8 @@ describe("updateTask sprintId (WS-141 test 5)", () => {
           .map((e) => e.type),
       ).toEqual(["task.moved"]);
       expect((await historyOf(task.id)).slice(1).map((e) => [e.type, e.field])).toEqual([
-        ["field_changed", "sprintId"],
         ["moved", null],
+        ["field_changed", "sprintId"],
       ]);
     } finally {
       await listener.close();
@@ -451,13 +451,13 @@ describe("sub-tasks follow their parent's sprint (WS-141 test 7)", () => {
           .map((e) => e.type),
       ).toEqual(["task.moved"]);
       expect((await historyOf(sub.id)).slice(1)).toMatchObject([
+        { type: "moved", newValue: { columnId: s.todo.id } },
         {
           type: "field_changed",
           field: "sprintId",
           newValue: s.active.id,
           actorAccountId: s.mia.accountId,
         },
-        { type: "moved", newValue: { columnId: s.todo.id } },
       ]);
 
       const back = await moveTask(s.mia, parent.key, { columnId: null, version: updated.version });

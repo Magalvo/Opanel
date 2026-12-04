@@ -222,6 +222,7 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "sign-in.signOut": "sign-in",
   "projects.reachableBy": "internal: the condition the project-filtered lists use",
   "task-events.recordTaskEvent": "internal: called by a service that has checked",
+  "task-events.recordTaskEvents": "internal: called by a service that has checked",
   "sprint-placement.lockFirstColumn": "internal: called by a task write that has checked",
   "sprint-placement.lockSprintContext": "internal: called by a task write that has checked",
   "sprint-placement.placeFor": "internal: called by a task write that has checked (WS-141)",

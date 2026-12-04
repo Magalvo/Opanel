@@ -8,6 +8,7 @@ import type {
   ActivityQuery,
   NamedRef,
 } from "@/lib/schemas/activity";
+import { fieldReference } from "@/lib/schemas/task-fields";
 import {
   type Actor,
   canAccessProject,
@@ -61,15 +62,6 @@ interface Names {
   sprints: Map<string, string>;
 }
 
-const FIELD_KIND: Record<string, "accounts" | "teams" | "epics" | "tasks" | "sprints" | undefined> =
-  {
-    assigneeAccountId: "accounts",
-    assigneeTeamId: "teams",
-    epicId: "epics",
-    parentId: "tasks",
-    sprintId: "sprints",
-  };
-
 function isObject(value: Json): value is Record<string, Json> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -102,7 +94,7 @@ function idsIn(rows: EventRow[]) {
   const columns = new Set<string>();
   const linkedTasks = new Set<string>();
   for (const row of rows) {
-    const kind = row.field === null ? undefined : FIELD_KIND[row.field];
+    const kind = row.field === null ? undefined : fieldReference(row.field);
     for (const value of [row.old_value, row.new_value]) {
       if (row.type === "field_changed" && kind !== undefined && typeof value === "string") {
         ids[kind].add(value);
@@ -181,7 +173,7 @@ function columnRef(id: string | null, names: Names): NamedRef | null {
 function named(row: EventRow, value: Json, names: Names): Json {
   if (value === null) return null;
   if (row.type === "field_changed" && row.field !== null && typeof value === "string") {
-    const kind = FIELD_KIND[row.field];
+    const kind = fieldReference(row.field);
     if (kind === "accounts") {
       return { ...(names.accounts.get(value) ?? { id: value, name: "", kind: "human" }) };
     }

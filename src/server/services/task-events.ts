@@ -1,3 +1,4 @@
+import type { TaskHistoryField } from "@/lib/schemas/task-fields";
 import type { Actor } from "@/server/auth/actor";
 import type { Database } from "@/server/db/client";
 import { taskEvents } from "@/server/db/schema";
@@ -18,26 +19,39 @@ export interface TaskEvent {
   /** Who acted. `null` means "no authenticated actor" and must be written out. */
   actor: Actor | null;
   type: TaskEventType;
-  field?: string;
+  /** The changed field, for `field_changed`: one of the catalogue's (WS-167). */
+  field?: TaskHistoryField;
   oldValue?: unknown;
   newValue?: unknown;
 }
 
 /**
- * Records one event of a task's history (canonical doc 0003 section 9, WS-030). Call it
- * with the transaction that makes the change, so the change and its event commit or roll
- * back together. The table is append-only.
+ * Records events of tasks' history in one insert (canonical doc 0003 section 9, WS-030):
+ * the one writer of the history (WS-167). Call it with the transaction that makes the
+ * change, so the change and its events commit or roll back together. The table is
+ * append-only; the events are recorded in the order given.
  */
+export async function recordTaskEvents(
+  executor: Pick<Database, "insert">,
+  events: readonly TaskEvent[],
+): Promise<void> {
+  if (events.length === 0) return;
+  await executor.insert(taskEvents).values(
+    events.map((event) => ({
+      taskId: event.taskId,
+      actorAccountId: event.actor?.accountId ?? null,
+      type: event.type,
+      field: event.field ?? null,
+      oldValue: event.oldValue ?? null,
+      newValue: event.newValue ?? null,
+    })),
+  );
+}
+
+/** Records one event of a task's history, as `recordTaskEvents`. */
 export async function recordTaskEvent(
   executor: Pick<Database, "insert">,
   event: TaskEvent,
 ): Promise<void> {
-  await executor.insert(taskEvents).values({
-    taskId: event.taskId,
-    actorAccountId: event.actor?.accountId ?? null,
-    type: event.type,
-    field: event.field ?? null,
-    oldValue: event.oldValue ?? null,
-    newValue: event.newValue ?? null,
-  });
+  await recordTaskEvents(executor, [event]);
 }

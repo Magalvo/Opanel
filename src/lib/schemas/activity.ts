@@ -5,6 +5,7 @@ import type { EndpointContract } from "@/lib/openapi/contract";
 import { accountRefSchema } from "./account-ref";
 import { commentSchema } from "./comments";
 import { pageSchema, paginationQuerySchema } from "./pagination";
+import { fieldReference, TASK_HISTORY_FIELDS } from "./task-fields";
 import { taskParamsSchema } from "./tasks";
 
 // A task's activity: its history and its comments in one list (WS-117, WT-08 decision 10).
@@ -31,10 +32,29 @@ export const ACTIVITY_EVENT_TYPES = [
   "unlinked",
 ] as const;
 
+/** "`a`, `b` and `c`", or with "or". */
+function listed(names: readonly string[], conjunction = "and"): string {
+  const quoted = names.map((name) => `\`${name}\``);
+  const last = quoted.pop() ?? "";
+  return quoted.length === 0 ? last : `${quoted.join(", ")} ${conjunction} ${last}`;
+}
+
+/** The history fields whose values are ids, answered by name (built from the catalogue). */
+const NAMED_FIELDS = TASK_HISTORY_FIELDS.filter((field) => {
+  const reference = fieldReference(field);
+  return reference !== undefined && reference !== "accounts";
+});
+const ACCOUNT_FIELDS = TASK_HISTORY_FIELDS.filter((field) => fieldReference(field) === "accounts");
+
+const FIELD_DESCRIPTION =
+  `The changed field, for \`field_changed\`: ${listed(TASK_HISTORY_FIELDS, "or")}. ` +
+  "More may be added: read one you do not know as a change to the task.";
+
 const VALUES_DESCRIPTION =
-  "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, " +
-  "`assigneeTeamId` and `epicId` are `NamedRef`s (an epic's name is its title), `labels` " +
-  "is a list of `{ id, name }`, and every other field is its value. `moved`: " +
+  `Depends on \`type\` and \`field\`. \`field_changed\`: ${listed(ACCOUNT_FIELDS)} is an ` +
+  `\`AccountRef\`, ${listed(NAMED_FIELDS)} are \`NamedRef\`s (an epic's name is its title, ` +
+  "a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its " +
+  "value. `moved`: " +
   "`{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, " +
   "with `column` as for `moved`. `reported_again`: `{ reportId, occurrences }`. `linked` " +
   "(in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as " +
@@ -46,7 +66,7 @@ export const activityEventSchema = z
     kind: z.literal("event"),
     id: z.string().meta({ description: "The history entry's id." }),
     type: z.enum(ACTIVITY_EVENT_TYPES),
-    field: z.string().nullable().meta({ description: "The changed field, for `field_changed`." }),
+    field: z.string().nullable().meta({ description: FIELD_DESCRIPTION }),
     oldValue: z.unknown().meta({ description: VALUES_DESCRIPTION }),
     newValue: z.unknown().meta({ description: VALUES_DESCRIPTION }),
     actor: accountRefSchema

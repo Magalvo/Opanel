@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { accountRefSchema } from "@/lib/schemas/account-ref";
 import type { ActivityEvent } from "@/lib/schemas/activity";
 import { severitySchema, TASK_LINK_TYPES } from "@/lib/schemas/bug-reports";
+import { fieldReference, historyFieldLabel } from "@/lib/schemas/task-fields";
 import { LINK_READINGS } from "@/lib/schemas/task-links";
 import { prioritySchema, taskTypeSchema } from "@/lib/schemas/tasks";
 
@@ -120,17 +121,12 @@ function labelled(field: string, value: unknown): string | null | undefined {
   }
 }
 
-const FIELD_NAMES: Record<string, string> = {
-  type: "type",
-  priority: "priority",
-  severity: "severity",
-  dueDate: "due date",
-  storyPoints: "story points",
-  title: "title",
-};
-
+/**
+ * A field that names no id: title, type, priority, severity, due date or story points (the
+ * description and the labels have sentences of their own, read before this one).
+ */
 function changedValue(field: string, oldValue: unknown, newValue: unknown): ReactNode {
-  const name = FIELD_NAMES[field];
+  const name = fieldReference(field) === undefined ? historyFieldLabel(field) : undefined;
   const before = labelled(field, oldValue);
   const after = labelled(field, newValue);
   if (name === undefined || before === undefined || after === undefined) return undefined;
@@ -174,28 +170,24 @@ function changedRef(field: string, oldValue: unknown, newValue: unknown): ReactN
       ? {
           set: "assigned it to the team",
           clear: "removed the team",
-          noun: "team",
           deleted: "a deleted team",
         }
       : field === "epicId"
         ? {
             set: "put it in the epic",
             clear: "took it out of the epic",
-            noun: "epic",
             deleted: "a deleted epic",
           }
         : field === "sprintId"
           ? {
               set: "put it in the sprint",
               clear: "took it out of the sprint",
-              noun: "sprint",
               deleted: "a deleted sprint",
             }
           : field === "parentId"
             ? {
                 set: "made it a sub-task of",
                 clear: "removed it from",
-                noun: "parent",
                 deleted: "a deleted task",
               }
             : undefined;
@@ -212,7 +204,8 @@ function changedRef(field: string, oldValue: unknown, newValue: unknown): ReactN
   }
   if (before.data === null || after.data === null) return undefined;
   // A parent change moves the task between parents (WS-135 section 6).
-  const change = field === "parentId" ? "moved it" : `changed the ${words.noun}`;
+  const change =
+    field === "parentId" ? "moved it" : `changed the ${historyFieldLabel(field) ?? field}`;
   return `${change} from ${nameOf(before.data, words.deleted)} to ${nameOf(after.data, words.deleted)}`;
 }
 
@@ -315,7 +308,7 @@ function what(event: ActivityEvent): ReactNode {
           ? changedLabels(event.oldValue, event.newValue)
           : (changedValue(field, event.oldValue, event.newValue) ??
             changedRef(field, event.oldValue, event.newValue));
-      return sentence ?? `changed the ${FIELD_NAMES[field] ?? field}`;
+      return sentence ?? `changed the ${historyFieldLabel(field) ?? field}`;
     }
   }
 }

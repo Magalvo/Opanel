@@ -37,3 +37,15 @@ _Avoid_: realtime, auto-refresh, polling
 The time during which a person drags a card or their move is being saved; **Live sync**
 changes to that view wait until it ends, then apply.
 _Avoid_: freeze, lock, pause
+
+## Tasks
+
+**Task history**:
+The record of every change to a task, by whom and when, shown as its activity timeline.
+Actions on anything other than tasks and comments go to the **Audit log** instead.
+_Avoid_: activity log, task events, changelog
+
+**Audit log**:
+The record of state-changing actions on everything other than tasks and comments, each
+with the acting account, human or agent.
+_Avoid_: history, activity

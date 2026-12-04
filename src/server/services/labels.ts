@@ -11,12 +11,12 @@ import {
 import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { hasPostgresCode, UNIQUE_VIOLATION } from "@/server/db/errors";
-import { taskEvents } from "@/server/db/schema";
 import { labelNameTaken, notFound, tooManyLabels, versionConflict } from "@/server/http/errors";
 
 import { recordAudit } from "./audit";
 import { publishEvent, publishEvents } from "./events";
 import { findProjectRef, lockWritableProject } from "./projects";
+import { recordTaskEvents } from "./task-events";
 
 // Labels (doc 0003 section 4, WT-07 decisions 8 to 12, WS-107). Every write locks its
 // project exclusively, so label writes in a project run one at a time, and task writes,
@@ -252,18 +252,17 @@ export async function deleteLabel(
       where t.id in (select task_id from task_labels where label_id = ${label.id})
       returning t.id, t.version, t.deleted_at is not null as deleted`);
     await tx.execute(sql`delete from task_labels where label_id = ${label.id}`);
-    if (affected.length > 0) {
-      await tx.insert(taskEvents).values(
-        affected.map((task) => ({
-          taskId: task.id,
-          actorAccountId: actor.accountId,
-          type: "field_changed",
-          field: "labels",
-          oldValue: task.labels,
-          newValue: task.labels.filter((each) => each.id !== label.id),
-        })),
-      );
-    }
+    await recordTaskEvents(
+      tx,
+      affected.map((task) => ({
+        taskId: task.id,
+        actor,
+        type: "field_changed",
+        field: "labels",
+        oldValue: task.labels,
+        newValue: task.labels.filter((each) => each.id !== label.id),
+      })),
+    );
     await tx.execute(sql`delete from labels where id = ${label.id}`);
 
     await recordAudit(tx, {
