@@ -1,6 +1,6 @@
 # WI-163 — The backlog on the shared live-sync core
 
-- Status: Proposed
+- Status: Approved (with WT-18, approved by the owner on 2026-12-04)
 - Work-track: [WT-18](../work-tracks/WT-18-live-sync.md)
 - Depends on: WI-162
 - Work-spec: WS-163 (once written)

@@ -1,6 +1,6 @@
 # WI-162 — The board on its own live-sync module
 
-- Status: Proposed
+- Status: Approved (with WT-18, approved by the owner on 2026-12-04)
 - Work-track: [WT-18](../work-tracks/WT-18-live-sync.md)
 - Depends on: none
 - Work-spec: WS-162 (once written)

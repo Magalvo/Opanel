@@ -1,6 +1,6 @@
 # WT-18 — Live sync in one module, the board first
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-04)
 - Canonical docs: [0002 real-time sync](../canonical/0002-realtime-sync.md), [0003 task
   management](../canonical/0003-task-management.md)
 
