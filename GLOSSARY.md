@@ -14,3 +14,15 @@ _Avoid_: endpoint, route, action
 The single description of an **Operation**: who may call it, what request it accepts, and
 the responses it can answer. The API reference is generated from the endpoint contracts.
 _Avoid_: spec, route definition, schema
+
+## Boards
+
+**Live sync**:
+An open board or backlog following the changes other people and agents make, as they
+happen, without a reload.
+_Avoid_: realtime, auto-refresh, polling
+
+**Hold**:
+The time during which a person drags a card or their move is being saved; **Live sync**
+changes to that view wait until it ends, then apply.
+_Avoid_: freeze, lock, pause
