@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract, ResponseContract } from "@/lib/openapi/contract";
+import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import {
   type FieldError,
   PROBLEM_CODES,
@@ -73,29 +74,25 @@ type EntityOf<Entry> = [Entry] extends [never]
 export type ItemOf<Contract extends EndpointContract> =
   SuccessOf<Contract> extends { items: readonly (infer Item)[] } ? Item : never;
 
+/** What every problem answered carries (canonical doc 0004 section 6), but its code. */
+interface ProblemFields {
+  status: number;
+  title: string;
+  detail: string;
+  errors?: FieldError[];
+  requestId: string;
+}
+
 /** Why a request did not give the expected answer. Never holds a response body. */
 export type Failure<Current = unknown> =
-  | {
+  | (ProblemFields & {
       kind: "problem";
-      status: number;
       code: ProblemCode;
-      title: string;
-      detail: string;
-      errors?: FieldError[];
-      requestId: string;
       /** Only with `version_conflict`: the entity as it is now, when it matches its schema. */
       current?: Current;
-    }
-  | {
-      /** A problem whose code this client does not know, as from a newer server. */
-      kind: "unknown_problem";
-      status: number;
-      code: string;
-      title: string;
-      detail: string;
-      errors?: FieldError[];
-      requestId: string;
-    }
+    })
+  /** A problem whose code this client does not know, as from a newer server. */
+  | (ProblemFields & { kind: "unknown_problem"; code: string })
   | { kind: "unexpected_response"; status: number; requestId: string | null };
 
 export type Outcome<Value, Error> = { ok: true; value: Value } | { ok: false; error: Error };
@@ -276,10 +273,28 @@ export async function collectPages<Item, Error>(
 }
 
 /**
+ * Every item of the paged list `contract` describes, each page sent with `send`: the largest
+ * page first, then the caller's query, then the cursor (canonical doc 0004 section 5).
+ */
+export function everyPageOf<Contract extends EndpointContract, Error>(
+  contract: Contract,
+  input: ContractInput<Contract> | undefined,
+  send: (input: ContractInput<Contract>) => Promise<Outcome<SuccessOf<Contract>, Error>>,
+): Promise<Outcome<ItemOf<Contract>[], Error>> {
+  return collectPages(
+    (cursor) =>
+      // A paged list's success is a page of its items.
+      send(pageInput<Contract>(input, MAX_PAGE_LIMIT, cursor)) as Promise<
+        Outcome<Page<ItemOf<Contract>>, Error>
+      >,
+  );
+}
+
+/**
  * The input of one page of an every-page load: the largest page first, then the caller's
  * query, then the cursor.
  */
-export function pageInput<Contract extends EndpointContract>(
+function pageInput<Contract extends EndpointContract>(
   input: ContractInput<Contract> | undefined,
   limit: number,
   cursor: string | undefined,

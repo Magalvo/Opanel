@@ -2,19 +2,17 @@ import { z } from "zod";
 
 import {
   answerOf,
-  collectPages,
   type ConflictOf,
   type ContractInput,
+  type ContractRequest,
+  everyPageOf,
   type Failure,
   type InputArgument,
   type ItemOf,
-  type Page,
-  pageInput,
   requestOf,
   type SuccessOf,
 } from "@/lib/contract-client/core";
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import { problemSchema } from "@/lib/schemas/problem";
 
 // The client of /api/v1 the tools use (WS-099). It never throws for an HTTP or network
@@ -101,14 +99,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       "Read the task with opanel_get_task before trying again.",
   };
 
-  /** Sends to `fullPath` (from the origin); `body` is JSON text. */
+  /** Sends to `pathFromOrigin` (`/api/v1` included); `body` is JSON text. */
   async function request(
-    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
-    fullPath: string,
+    method: ContractRequest["method"],
+    pathFromOrigin: string,
     body?: string,
   ): Promise<Response | null> {
     try {
-      return await options.fetch(`${options.baseUrl}${fullPath}`, {
+      return await options.fetch(`${options.baseUrl}${pathFromOrigin}`, {
         method,
         headers: {
           Authorization: `Bearer ${options.token}`,
@@ -175,12 +173,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   return {
     call: (contract, ...[input]) => callContract(contract, input),
     everyPage: (contract, ...[input]) =>
-      collectPages(
-        (cursor) =>
-          callContract(contract, pageInput(input, MAX_PAGE_LIMIT, cursor)) as Promise<
-            ApiResult<Page<ItemOf<typeof contract>>, ConflictOf<typeof contract>>
-          >,
-      ),
+      everyPageOf(contract, input, (paged) => callContract(contract, paged)),
     async get(path, schema) {
       const response = await request("GET", `/api/v1${path}`);
       return response === null ? { ok: false, error: unreachable } : answer(response, schema);

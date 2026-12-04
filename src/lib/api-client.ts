@@ -3,20 +3,17 @@
 // `everyPage` are the browser adapter of the contract client (WT-17, WS-159).
 import {
   answerOf,
-  collectPages,
   type ConflictOf,
   type ContractInput,
+  everyPageOf,
   type Failure,
   type InputArgument,
   type ItemOf,
   type Outcome,
-  type Page,
-  pageInput,
   requestOf,
   type SuccessOf,
 } from "@/lib/contract-client/core";
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import { type FieldError, type ProblemCode, problemSchema } from "@/lib/schemas/problem";
 
 /** A non-2xx answer of the API, reduced to what the screen needs. */
@@ -103,12 +100,7 @@ export async function everyPage<Contract extends EndpointContract>(
   contract: Contract,
   ...[input]: InputArgument<Contract>
 ): Promise<ItemOf<Contract>[]> {
-  const answered = await collectPages(
-    (cursor) =>
-      attempt(contract, pageInput(input, MAX_PAGE_LIMIT, cursor)) as Promise<
-        Outcome<Page<ItemOf<Contract>>, ApiFailure>
-      >,
-  );
+  const answered = await everyPageOf(contract, input, (paged) => attempt(contract, paged));
   if (!answered.ok) throw answered.error;
   return answered.value;
 }
