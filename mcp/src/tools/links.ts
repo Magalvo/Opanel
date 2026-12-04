@@ -1,9 +1,12 @@
 import { z } from "zod";
 
-import { addTaskLinkContract, removeTaskLinkContract } from "@/lib/schemas/task-links";
-import { LINK_READINGS, taskLinkRequestSchema } from "@/lib/schemas/task-links";
-import { getTaskContract } from "@/lib/schemas/tasks";
-import { type Task, taskRefSchema, taskSchema } from "@/lib/schemas/tasks";
+import {
+  addTaskLinkContract,
+  LINK_READINGS,
+  removeTaskLinkContract,
+  taskLinkRequestSchema,
+} from "@/lib/schemas/task-links";
+import { getTaskContract, type Task, taskRefSchema, taskSchema } from "@/lib/schemas/tasks";
 
 import { messageError, toolError } from "../errors";
 import type { ToolDefinition } from "../tools";

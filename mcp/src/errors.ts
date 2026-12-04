@@ -52,7 +52,11 @@ export function conflictError(
   sentVersion: number,
   redact: Redactor,
 ): CallToolResult {
-  if (failure.kind !== "problem" || failure.current === undefined) {
+  if (
+    failure.kind !== "problem" ||
+    failure.code !== "version_conflict" ||
+    failure.current === undefined
+  ) {
     return toolError(failure, redact);
   }
   const task = failure.current;

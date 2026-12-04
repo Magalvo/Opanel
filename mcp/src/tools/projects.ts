@@ -1,5 +1,9 @@
-import { listProjectsContract } from "@/lib/schemas/projects";
-import { type ProjectPage, projectPageSchema, projectQuerySchema } from "@/lib/schemas/projects";
+import {
+  listProjectsContract,
+  type ProjectPage,
+  projectPageSchema,
+  projectQuerySchema,
+} from "@/lib/schemas/projects";
 
 import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";

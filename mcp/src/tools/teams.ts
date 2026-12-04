@@ -1,6 +1,5 @@
 import { paginationQuerySchema } from "@/lib/schemas/pagination";
-import { listTeamsContract } from "@/lib/schemas/teams";
-import { type TeamPage, teamPageSchema } from "@/lib/schemas/teams";
+import { listTeamsContract, type TeamPage, teamPageSchema } from "@/lib/schemas/teams";
 
 import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";

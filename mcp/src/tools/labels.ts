@@ -1,5 +1,4 @@
-import { listLabelsContract } from "@/lib/schemas/labels";
-import { type LabelList, labelListSchema } from "@/lib/schemas/labels";
+import { type LabelList, labelListSchema, listLabelsContract } from "@/lib/schemas/labels";
 import { projectParamsSchema } from "@/lib/schemas/projects";
 
 import { toolError } from "../errors";

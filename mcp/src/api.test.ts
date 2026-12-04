@@ -145,7 +145,9 @@ describe("ApiClient.call", () => {
   });
 
   it("reports a read that got no answer as unreachable", async () => {
-    const fake = fakeFetch(() => Promise.reject(new TypeError("connect ECONNREFUSED 10.0.0.1")));
+    const fake = fakeFetch(() =>
+      Promise.reject(new TypeError(`connect ECONNREFUSED, header Bearer ${TOKEN}`)),
+    );
 
     const result = await client(fake.fetch).call(meContract);
 

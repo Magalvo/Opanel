@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { submitBugReportContract } from "@/lib/schemas/bug-reports";
 import {
   bugReportCreatedSchema,
   bugReportDeduplicatedSchema,
+  submitBugReportContract,
   submitBugReportRequestSchema,
 } from "@/lib/schemas/bug-reports";
 import { projectRefSchema } from "@/lib/schemas/projects";

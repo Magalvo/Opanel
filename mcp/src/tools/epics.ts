@@ -1,5 +1,9 @@
-import { listEpicsContract } from "@/lib/schemas/epics";
-import { type EpicPage, epicPageSchema, epicQuerySchema } from "@/lib/schemas/epics";
+import {
+  type EpicPage,
+  epicPageSchema,
+  epicQuerySchema,
+  listEpicsContract,
+} from "@/lib/schemas/epics";
 import { projectParamsSchema } from "@/lib/schemas/projects";
 
 import { toolError } from "../errors";

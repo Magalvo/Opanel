@@ -1,5 +1,9 @@
-import { listPeopleContract } from "@/lib/schemas/people";
-import { peopleQuerySchema, type PersonPage, personPageSchema } from "@/lib/schemas/people";
+import {
+  listPeopleContract,
+  peopleQuerySchema,
+  type PersonPage,
+  personPageSchema,
+} from "@/lib/schemas/people";
 
 import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { listAllTasksContract } from "@/lib/schemas/tasks";
 import {
   allTasksQuerySchema,
   DUE_ORDER,
   dueInOrder,
+  listAllTasksContract,
   type TaskListItemPage,
   taskListItemPageSchema,
 } from "@/lib/schemas/tasks";

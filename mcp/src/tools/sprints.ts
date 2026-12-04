@@ -1,6 +1,6 @@
 import { projectParamsSchema } from "@/lib/schemas/projects";
-import { listSprintsContract } from "@/lib/schemas/sprints";
 import {
+  listSprintsContract,
   type Sprint,
   type SprintPage,
   sprintPageSchema,

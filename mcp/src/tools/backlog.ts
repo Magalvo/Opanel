@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import { projectParamsSchema } from "@/lib/schemas/projects";
-import { listBacklogContract } from "@/lib/schemas/tasks";
 import {
   backlogQuerySchema,
   DUE_ORDER,
   dueInOrder,
+  listBacklogContract,
   type TaskPage,
   taskPageSchema,
 } from "@/lib/schemas/tasks";
