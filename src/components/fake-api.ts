@@ -1,15 +1,15 @@
-// Test helpers for the pages that call the API: a fake `fetch` that answers by "METHOD url".
+// Test helpers for the pages that call the API: a fake `fetch` that answers by "METHOD url",
+// built on the contract client's shared fake (WS-159).
 import { vi } from "vitest";
+
+import { fakeFetch, urlOf } from "@/lib/contract-client/fake-fetch";
+
+export { urlOf };
 
 export const fetchMock = vi.fn<typeof fetch>();
 
 const responses = new Map<string, () => Response>();
 const held = new Map<string, Promise<Response>>();
-
-export function urlOf(input: Parameters<typeof fetch>[0]): string {
-  if (typeof input === "string") return input;
-  return input instanceof URL ? input.href : input.url;
-}
 
 /** Answers every request for `key` ("GET /api/v1/teams?limit=50") with `response`. */
 export function on(key: string, response: () => Response): void {
@@ -67,13 +67,14 @@ export function installFetch(): void {
   fetchMock.mockReset();
   responses.clear();
   held.clear();
-  fetchMock.mockImplementation((input, init) => {
-    const key = `${init?.method ?? "GET"} ${urlOf(input)}`;
+  const fake = fakeFetch((call) => {
+    const key = `${call.method} ${call.url}`;
     const waiting = held.get(key);
     if (waiting) return waiting;
     const respond = responses.get(key);
     if (!respond) return Promise.reject(new Error(`unexpected request: ${key}`));
-    return Promise.resolve(respond());
+    return respond();
   });
+  fetchMock.mockImplementation(fake.fetch);
   vi.stubGlobal("fetch", fetchMock);
 }
