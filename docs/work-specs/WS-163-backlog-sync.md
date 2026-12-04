@@ -143,7 +143,11 @@ are the track's seams.
 ## Test plan (written first, in this order)
 
 Every one of the backlog hook's 42 cases (39 `it`s, one `it.each` with 4 rows) and where it
-goes (hard rule 3, owner approval in WT-18 decision 6). "Module" is `backlog-sync.test.ts`
+goes (hard rule 3, owner approval in WT-18 decision 6). The describe column is short: in
+the files, "other people" is "other people's changes (WS-109 section 6)", "task detail" is
+"changes made in the task detail", "held" is "events during a drag, a move or a load
+(WS-048, WS-082)", "progress" is "a parent's progress (WS-135 test 7)", and the prefix is
+`backlogSync:` in the module, `backlogPort:` in the adapter. "Module" is `backlog-sync.test.ts`
 under the same name; "adapter" is `backlog/api.test.ts` under the same name; "hook" stays
 in `use-backlog.test.tsx` as it is.
 
@@ -224,6 +228,44 @@ unchanged (AC 8).
 
 ## Deviations
 
+1. **The version rule moved to `src/components/live-sync/version.ts`** (review): the core
+   no longer imports from the board; `board/live.ts` re-exports `isNewer` for its callers
+   (the board, the task page), which do not change.
+2. **Two consequences of the shared read path the Approach did not name** (review; no
+   behaviour the page shows): a read that finds a task the backlog holds at the same
+   version takes its progress, where an ordered one loaded the whole backlog; and a
+   progress read that returns during a hold is read again as a full read, whose failure
+   other than `404` loads the backlog again, as on the board since WS-162.
+
 ## Implementation record
 
+- **Reproduced first:** on the old hook (`origin/main` 58e8788), tests 40, 42, 43 and 44
+  appended to `use-backlog.test.tsx` and run alone, then removed: all four failed (a task
+  read applied under a drag; a row removed by a read older than its task-page change; a
+  load replacing a task-page change made during it; a task-page change applied under a
+  drag).
+- **Red:** a41c46d, 47 tests failing (every module case, against a stub). The core was
+  taken out of the board's module first (b667d29), with the board's tests green and
+  unchanged. Green at adfe992.
+- **Existing tests changed:** `use-backlog.test.tsx` keeps 2 of its cases unchanged and
+  gains 2 wiring cases; the other 37 cases moved as the test plan lists. No other test
+  file changed, the board's and the sprint-board page test included.
+- **Quality gate** on adfe992: `pnpm check` passes; `pnpm test` 3561 passed.
+- **Review** (`/code-review` against `origin/main` 58e8788, both axes):
+  - Spec: nothing missing, no scope creep. Fixed: the empty implementation record (this
+    section), and the test plan's short describe names (spelled out above the table).
+  - Standards, no hard violation. Fixed: the core imported the version rule from the board
+    (deviation 1); `noun` is now `"board" | "backlog"`; a repeated row check is the
+    backlog's `holds`. Answered: `columnChangeLoads` and a no-op `flushStale` are the two
+    places the views differ in what a column change and a hold leave behind; one hook
+    each keeps the core's flush in one place. The board's re-exports (`MAX_HELD`,
+    `BoardPage`, `BoardPhase`) keep its interface, which its tests use, unchanged. Two
+    undocumented consequences are deviation 2. A rejection after detach still starts a
+    load (follow-up 1).
+
 ## Follow-ups
+
+1. **A failed column read or task-page placement after detach starts a load** (review;
+   read, not run). In the core's `apply` (`place(...).catch(() => reload())`) and the
+   board's `flushStale`, the catch does not check `isAttached()`. Inherited from WS-162;
+   the backlog's placement never rejects, so it adds no case. A one-line check in both.

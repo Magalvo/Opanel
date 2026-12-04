@@ -2,12 +2,13 @@
 // its queue, the loads, one read per task and the version rule of doc 0002 section 9, with
 // no React. The board's module and the backlog's each give it a `LiveView`: how they load
 // and how a change lands in what they show.
-import { isNewer } from "@/components/board/live";
 import { sprintRuleSentence } from "@/components/sprints/messages";
 import { ApiFailure } from "@/lib/api-client";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Label } from "@/lib/schemas/labels";
 import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
+
+import { isNewer } from "./version";
 
 export type LivePhase = "loading" | "error" | "ready";
 
@@ -132,7 +133,10 @@ export function summaryOf(task: Task): TaskSummary {
   return summary;
 }
 
-function moveFailure(failure: unknown, key: string, noun: string): string {
+/** What a failed move says was refreshed. */
+export type LiveNoun = "board" | "backlog";
+
+function moveFailure(failure: unknown, key: string, noun: LiveNoun): string {
   // A refusal of the sprint rules reads as on the task page (WS-144 section 9).
   const rule = sprintRuleSentence(failure);
   if (rule !== null) return rule;
@@ -166,8 +170,7 @@ export function createLiveSync<State extends object, Loaded>({
 }: {
   port: LivePort;
   page: LivePage;
-  /** What a failed move says was refreshed: "board" or "backlog". */
-  noun: string;
+  noun: LiveNoun;
   initial: State;
   view: (core: LiveCore<State>) => LiveView<Loaded>;
 }): { core: LiveCore<State>; sync: LiveSync<LiveSnapshot & State> } {

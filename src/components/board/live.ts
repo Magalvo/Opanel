@@ -4,14 +4,8 @@ import type { TaskSummary } from "@/lib/schemas/tasks";
 
 import { type Board, placeOf } from "./moves";
 
-/**
- * The version rule of WT-04 decision 4: an event is worth a refetch only when its version
- * is newer than the one held. An equal or older one is the echo of a write already shown.
- * Nothing held, or an event without a version, always counts as newer.
- */
-export function isNewer(held: number | null, version: number | null): boolean {
-  return held === null || version === null || version > held;
-}
+// The version rule lives with the live-sync core (WS-163); kept here for its callers.
+export { isNewer } from "@/components/live-sync/version";
 
 /** The version of the card on the board, or null when it is not there. */
 export function heldVersion(board: Board, taskId: string): number | null {

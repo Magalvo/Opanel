@@ -1,7 +1,7 @@
 // The backlog's live sync (WT-18, WS-163): its state and its own placement of rows, on the
 // core it shares with the board, with no React. It takes commands and publishes snapshots;
 // `useBacklog` is its adapter.
-import { isNewer, withLabels } from "@/components/board/live";
+import { withLabels } from "@/components/board/live";
 import {
   createLiveSync,
   type LivePage,
@@ -10,6 +10,7 @@ import {
   type LiveSync,
   summaryOf,
 } from "@/components/live-sync/live-sync";
+import { isNewer } from "@/components/live-sync/version";
 import type { Column } from "@/lib/schemas/columns";
 import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
 
@@ -100,7 +101,7 @@ export function createBacklogSync({
           setRows(removeRow(rows(), task.id));
           return;
         }
-        if (heldVersion(rows(), task.id) !== null && !ordered) {
+        if (holds(task.id) && !ordered) {
           setRows(replaceRow(rows(), task));
           return;
         }
@@ -124,7 +125,7 @@ export function createBacklogSync({
       },
       // A task the backlog holds, or one now in it: moved into it, it went to its end
       // (WS-101 section 4), so the backlog loads again.
-      shows: (task) => heldVersion(rows(), task.id) !== null || task.columnId === null,
+      shows: (task) => holds(task.id) || task.columnId === null,
       // The columns only, for "Move to board" (section 6).
       columnChanged: () => void refreshColumns(),
       columnChangeLoads: false,
@@ -134,6 +135,11 @@ export function createBacklogSync({
 
   function rows(): Rows {
     return core.state().tasks;
+  }
+
+  /** Whether the backlog shows the task. */
+  function holds(taskId: string): boolean {
+    return heldVersion(rows(), taskId) !== null;
   }
 
   function setRows(tasks: Rows) {
