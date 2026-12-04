@@ -73,10 +73,14 @@ Settled with the owner on 2026-12-03 (`/improve-codebase-architecture`, candidat
    `ApiFailure`. The MCP adapter returns the existing `ApiResult`, and keeps its timeout,
    its `User-Agent`, and its rule that a write is sent once and, when unanswered, may have
    been made (doc 0005).
-3. **The success response.** The client parses a success with the contract's one `2xx`
-   entry: its schema, or nothing for a `204`. A guard test makes a contract with more than
-   one `2xx` entry fail. Typing a handler's response on the server stays the separate
-   WI-158 follow-up.
+3. **The success response.** The client parses a success with the contract's `2xx` entry
+   for the status answered: its schema, or nothing for a `204`. A `2xx` the contract does
+   not list is an unexpected response, and a success's type is the union of the contract's
+   `2xx` outputs. A guard test makes a contract fail whose `2xx` entries are not all JSON or
+   no content (an event stream is not called through the client). Amended by the owner on
+   2026-12-04 (WI-159 question 1, option A): it was "the contract's one `2xx` entry", which
+   `POST /api/v1/projects/{projectId}/bug-reports` (`200` or `201`) did not fit. Typing a
+   handler's response on the server stays the separate WI-158 follow-up.
 4. **Typed failures.** A failure's code is typed as a problem code. A code the client does
    not know (a newer server) is kept as text and typed as unknown, never an error. The
    `current` of a version conflict is parsed with the contract's conflict entity schema,
@@ -118,7 +122,7 @@ was sent and what was answered, never how the client is built.
   fake `fetch`.
 - **End to end.** The existing Playwright and MCP end-to-end suites, unchanged, check the
   clients against the real server.
-- **Guard tests.** One `2xx` entry per contract; no hand-written `/api/v1/` path outside
+- **Guard tests.** Every `2xx` entry of a callable contract is JSON or no content; no hand-written `/api/v1/` path outside
   the allow-list.
 
 Prior art: the MCP package's fake `fetch` and its client tests; `route.test.ts` for

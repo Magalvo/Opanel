@@ -1,6 +1,6 @@
 # WS-159 — The contract client, proved on the board
 
-- Status: Proposed (was `Approved (within WT-17)`; question 1 departs from WT-17 decision 3)
+- Status: Approved (within WT-17)
 - Work-item: [WI-159](../work-items/WI-159-contract-client-core.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 4 to 6,
   [0005](../canonical/0005-mcp-server.md) section 5
@@ -21,9 +21,10 @@ params)` is the path alone, for the one caller that cannot use `fetch` (the boar
   `EventSource`, WI-160).
 - `answerOf(contract, response)` reads a `Response` into an `Outcome`
   (`{ ok: true, value } | { ok: false, error: Failure }`) and the raw body:
-  - a `2xx` is parsed with the contract's one `2xx` entry (`successResponse(contract)`,
-    which throws for a contract with none or more than one); `null` for a `204`; a body
-    that does not match is `unexpected_response`;
+  - a `2xx` is parsed with the contract's entry for the status answered
+    (`successResponses(contract)`, which throws for a contract with none); `null` for a
+    `204`; a `2xx` the contract does not list, or a body that does not match, is
+    `unexpected_response`;
   - a problem with a code of `PROBLEM_CODES` is `kind: "problem"`, its `code` typed
     `ProblemCode`; with `version_conflict`, its `current` is parsed with the `conflictOf`
     schema of the contract's entry for that status, and left out when it does not match;
@@ -36,7 +37,8 @@ params)` is the path alone, for the one caller that cannot use `fetch` (the boar
 The types come from the contract literal (contracts are written with `satisfies`):
 `ContractInput<C>` is `{ params, query?, body }`, each the `z.input` of its schema and
 present only when the contract declares it (the argument may be left out when nothing is
-required); `SuccessOf<C>` is the `z.output` of the one `2xx` schema, or `null`;
+required); `SuccessOf<C>` is the union of the `z.output` of each `2xx` schema, or `null`
+for a `204`;
 `ConflictOf<C>` is the `z.output` of the contract's `conflictOf` schema.
 `versionConflictResponse` becomes generic so the entity's type survives into the contract
 (a type-only change; nothing in the document changes).
@@ -126,7 +128,8 @@ From the track's testing decisions:
 - **The board's components, at `fetch`.** The existing `board.test.tsx` and
   `use-board.test.tsx` already go through `fake-api.ts`; they stay unchanged and now
   exercise the contract client.
-- **Guard tests.** One `2xx` entry for each contract of `contracts`; no hand-written
+- **Guard tests.** Every contract of `contracts` has `2xx` entries that are all JSON or no
+  content, or all an event stream (not called through the client); no hand-written
   `/api/v1` outside the allow-list.
 
 ## Test plan (written first, in this order)
@@ -134,8 +137,8 @@ From the track's testing decisions:
 | #   | Level | Test                                                                                               | Covers criterion |
 | --- | ----- | -------------------------------------------------------------------------------------------------- | ---------------- |
 | 1   | unit  | browser: method and path, path parameters encoded, list query as repeated parameters, JSON body    | 1                |
-| 2   | unit  | browser: a `2xx` parsed with the contract's schema; `null` for a `204`; a mismatch is a failure    | 2                |
-| 3   | unit  | every contract has one `2xx` entry; a synthetic one with two makes `successResponse` throw         | 2                |
+| 2   | unit  | browser: a `2xx` parsed with its status's schema; `null` for a `204`; unlisted or mismatch fails   | 2                |
+| 3   | unit  | every contract's `2xx` entries are JSON or no content, or all a stream; none makes it throw        | 2                |
 | 4   | unit  | browser: `ApiFailure` with the typed code; unknown code is `null`; `conflictCurrent` parsed/`null` | 3                |
 | 5   | unit  | MCP: `call` sends with the token, `User-Agent` and a timeout signal; typed problem; parsed current | 4                |
 | 6   | unit  | MCP: an unknown code is `unknown_problem` with its text; no answer to a write is `unanswered`      | 4                |
@@ -146,7 +149,7 @@ From the track's testing decisions:
 
 ## Risks and open questions
 
-### Question 1 for the owner: an operation with two successes
+### Question 1 for the owner: an operation with two successes (answered)
 
 The guard of test 3 found one contract with two `2xx` entries, which WT-17 decision 3
 did not foresee: `POST /api/v1/projects/{projectId}/bug-reports` answers `200` when the
@@ -165,6 +168,9 @@ it (WI-161). Changing the operation is an API contract change, which the track e
   guard, and the client parses it with the union of its two schemas. Keeps decision 3 for
   every other operation, but leaves an exception the track would carry.
 
+**Answer (owner, 2026-12-04): option A**, parse a success by the status answered. WT-17
+decision 3 is amended to say so; the approach and test plan above follow it.
+
 - **`query` is typed from the schema's input.** A coerced field such as `limit` has the
   input type `unknown` in Zod 4, so it is not checked at compile time; the server checks
   it. Typing it from the output instead would make defaulted fields required. Settled
@@ -176,6 +182,10 @@ it (WI-161). Changing the operation is an API contract change, which the track e
   is now an `ApiFailure` with code `null`. Every caller catches both alike.
 
 ## Deviations
+
+- **WT-17 decision 3 amended** (owner, 2026-12-04, question 1, option A): a success is
+  parsed with the `2xx` entry of the status answered, not the contract's one `2xx` entry;
+  the guard checks that every `2xx` entry of a callable contract is JSON or no content.
 
 ## Implementation record
 
