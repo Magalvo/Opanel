@@ -148,11 +148,11 @@ contract-client typing of **Problem codes**.
 
 Statuses live in each work-item's own `Status:` line, not here.
 
-| Item   | Title                                                              | Depends on |
-| ------ | ------------------------------------------------------------------ | ---------- |
-| WI-164 | Problem catalogue, derived codes and factories                     | none       |
-| WI-165 | Contracts and OpenAPI list catalogue codes for every multi-code response | WI-164 |
-| WI-166 | Doc 0004 section 4 and agents guide track the catalogue            | WI-164     |
+| Item   | Title                                                                    | Depends on |
+| ------ | ------------------------------------------------------------------------ | ---------- |
+| WI-164 | Problem catalogue, derived codes and factories                           | none       |
+| WI-165 | Contracts and OpenAPI list catalogue codes for every multi-code response | WI-164     |
+| WI-166 | Doc 0004 section 4 and agents guide track the catalogue                  | WI-164     |
 
 ## Exit criteria
 

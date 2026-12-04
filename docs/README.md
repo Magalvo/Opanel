@@ -252,9 +252,9 @@ operations (doc 0006), are done.
 | [WI-161](work-items/WI-161-mcp-contract-client.md)              | The MCP server on the contract client                             | [WS-161](work-specs/WS-161-mcp-contract-client.md)              |
 | [WI-162](work-items/WI-162-board-sync.md)                       | The board on its own live-sync module                             | [WS-162](work-specs/WS-162-board-sync.md)                       |
 | [WI-163](work-items/WI-163-backlog-sync.md)                     | The backlog on the shared live-sync core                          | [WS-163](work-specs/WS-163-backlog-sync.md)                     |
-| [WI-164](work-items/WI-164-problem-catalogue-core.md)            | Problem catalogue, derived codes and factories                    | [WS-164](work-specs/WS-164-problem-catalogue-core.md)           |
+| [WI-164](work-items/WI-164-problem-catalogue-core.md)           | Problem catalogue, derived codes and factories                    | [WS-164](work-specs/WS-164-problem-catalogue-core.md)           |
 | [WI-165](work-items/WI-165-problem-catalogue-contracts.md)      | Contracts and OpenAPI list catalogue codes                        | [WS-165](work-specs/WS-165-problem-catalogue-contracts.md)      |
-| [WI-166](work-items/WI-166-problem-catalogue-docs.md)            | Doc 0004 and agents guide track the catalogue                     | [WS-166](work-specs/WS-166-problem-catalogue-docs.md)           |
+| [WI-166](work-items/WI-166-problem-catalogue-docs.md)           | Doc 0004 and agents guide track the catalogue                     | [WS-166](work-specs/WS-166-problem-catalogue-docs.md)           |
 
 ## Follow-ups
 
