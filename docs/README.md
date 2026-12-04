@@ -23,11 +23,11 @@ an index commit when a work-track is approved or done, or when what comes next c
   and C are done (WI-152, WI-153).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
-  each feature through it, and a task-change module with a typed list of history fields (now WT-20).
-  (Candidate 5 was WT-18, done; candidate 4 is WT-19.) Also the remaining findings of the
-  audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app
-  tour, approved on 2026-12-01), which follows the audit work that changes the screens
-  shown in the tour.
+  each feature through it, and a task-change module with a typed list of history fields
+  (now WT-20). (Candidate 5 was WT-18, done; candidate 4 is WT-19.) Also the remaining
+  findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
+  and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
+  the screens shown in the tour.
 - **Done:** WT-18 (live sync in one module: the board and the backlog on one shared core,
   WI-162 and WI-163, 2026-12-04). WT-17 (one contract client for the web UI and the MCP
   server, WI-159 to WI-161, 2026-12-04), after WI-158 (operations take their input from
