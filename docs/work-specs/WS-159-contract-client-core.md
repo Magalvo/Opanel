@@ -1,6 +1,7 @@
 # WS-159 — The contract client, proved on the board
 
-- Status: Approved (within WT-17)
+- Status: Done (approved within WT-17; question 1 answered by the owner on 2026-12-04,
+  option A; done on 2026-12-04)
 - Work-item: [WI-159](../work-items/WI-159-contract-client-core.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 4 to 6,
   [0005](../canonical/0005-mcp-server.md) section 5
@@ -94,13 +95,14 @@ longer has such a literal also fails, so the list only shrinks.
 | `src/lib/contract-client/core.ts`                    | create                                     |
 | `src/lib/contract-client/fake-fetch.ts`              | create (moved from `mcp/src/testing.ts`)   |
 | `src/lib/contract-client/browser.test.ts`            | create                                     |
-| `src/lib/contract-client/one-success.test.ts`        | create                                     |
+| `src/lib/contract-client/success-responses.test.ts`  | create                                     |
 | `src/lib/contract-client/hand-written-paths.test.ts` | create                                     |
 | `src/lib/api-client.ts`                              | modify: `callApi`, `everyPage`, typed code |
 | `src/lib/openapi/responses.ts`                       | modify: generic `versionConflictResponse`  |
 | `mcp/src/api.ts`, `mcp/src/errors.ts`                | modify: `call`, `everyPage`, `Failure`     |
 | `mcp/src/contract-call.test.ts`                      | create                                     |
 | `mcp/src/testing.ts`                                 | modify: re-export the moved fake           |
+| `mcp/src/boundaries.test.ts`                         | modify: allow the contract client          |
 | `src/components/fake-api.ts`                         | modify: built on `fakeFetch`               |
 | `src/components/board/api.ts`                        | modify                                     |
 | `src/components/board/use-board.ts`                  | modify                                     |
@@ -187,7 +189,49 @@ decision 3 is amended to say so; the approach and test plan above follow it.
 - **WT-17 decision 3 amended** (owner, 2026-12-04, question 1, option A): a success is
   parsed with the `2xx` entry of the status answered, not the contract's one `2xx` entry;
   the guard checks that every `2xx` entry of a callable contract is JSON or no content.
+  Its test is `success-responses.test.ts`, not `one-success.test.ts`.
+- **A query value is encoded with `encodeURIComponent`, not `URLSearchParams`.** The
+  board's unchanged test `follows nextCursor until it is null` keys its second page as
+  `cursor=c%202`: the web UI has always written a space as `%20`, and `URLSearchParams`
+  writes `+`. Both mean a space to the server; the client keeps the web UI's form so every
+  component test keeps its keys.
+- **Two existing tests changed.** `mcp/src/boundaries.test.ts` lets the MCP package import
+  `@/lib/contract-client/` beside the schemas and their OpenAPI helpers (WT-17 decision 2
+  puts the core there; doc 0005's boundary is unchanged: no database, no server code).
+  `src/components/sprints/messages.test.ts` passed a plain string as a code, which
+  `ApiFailure.code` no longer accepts; it now passes a `ProblemCode`.
+- **The path guard also skips `*/test-data.ts`**, the component tests' fixtures, which are
+  test files under another name. The spec named only the test files, `fake-api.ts` and
+  `mcp/src/testing.ts`.
+- **`fake-api.ts` keys a call by the `Request`'s method**, which the Fetch standard
+  upper-cases for `get`, `post`, `put` and `delete` but not `patch`. Every web UI call
+  passes an upper-case method, so every key is as before.
 
 ## Implementation record
+
+- **Shared fake:** `3ac6821` moved the MCP package's fake `fetch` to
+  `src/lib/contract-client/fake-fetch.ts`; every existing test passed unchanged on it.
+- **Red:** `da50893`, 26 failing: the browser adapter, the MCP adapter and both guards (no
+  `callApi`, `everyPage`, `call`; the board's `api.ts` not allow-listed). After question 1,
+  `ab2eff4`, 7 failing: a success parsed by its status, an unlisted `2xx`, the guard of
+  test 3 and `successResponses`.
+- **Green:** `4e87261` (core and both adapters), `0d5e1ea` (parse by status), `6e25a66`
+  (the board, the new-task dialog and the backlog on `callApi` and `everyPage`).
+- **Code review** (`/code-review` against `origin/main` `43f14c1`). Standards: no hard
+  violation; seven judgement calls. Fixed in `c4e59ac`: the paging both adapters repeated
+  is `everyPageOf` in the core; the two problem kinds share one `ProblemFields` type; the
+  MCP `request` takes `ContractRequest["method"]` and names its path `pathFromOrigin`.
+  Answered, not changed: the legacy `call`/`failureOf` (browser) and `get`/`send`/`remove`
+  with `answer` (MCP) still read answers their own way, so an unknown code through them is
+  not `unknown_problem`; WI-160 and WI-161 move their callers and remove them (WT-17).
+  `callApi(listColumnsContract, ...)` and `callApi(moveTaskContract, ...)` repeated at their
+  call sites are what criterion 6 asks ("its pass-through functions are gone"). The
+  `ApiFailure` constructor's six positional parameters keep its existing callers; WI-160
+  can revisit it once they all go through `callApi`. Spec: nothing wrong; it found the files-table and deviation gaps recorded above, and that a caller's own `limit` replaced the largest page in `everyPage`, against decision 5 ("at the largest page size"): fixed test-first (red `a3f82ee`, green `fae4f13`), `limit` now always the largest, still first in the query string.
+- **Quality gate** on `6e25a66`: `pnpm check` passes; `pnpm test` 3527 passed;
+  `pnpm test:e2e` 161 passed, 2 failed: `live-board.spec.ts` (archive message within 2 s)
+  and `search-flow.spec.ts` (the list's sort in the URL), neither touched by this item;
+  both passed when run again alone (11 passed). After the review, on `2f34d1f` with these
+  statuses: see the last line.
 
 ## Follow-ups
