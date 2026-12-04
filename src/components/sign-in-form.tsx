@@ -4,6 +4,8 @@ import { type SubmitEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { signInContract } from "@/lib/schemas/auth";
 
 function waitMessage(retryAfter: string | null): string {
   const seconds = Number(retryAfter);
@@ -27,27 +29,18 @@ export function SignInForm({ next }: Readonly<{ next: string }>) {
     setPending(true);
 
     try {
-      const response = await fetch("/api/v1/auth/sign-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (response.status === 200) {
-        // A full load, not a client navigation: the server must render with the new cookie.
-        // `next` was checked by `safeNextPath` on the server: a path inside the app.
-        window.location.assign(next);
-        return;
-      }
-      if (response.status === 401) {
+      await callApi(signInContract, { body: { email, password } });
+      // A full load, not a client navigation: the server must render with the new cookie.
+      // `next` was checked by `safeNextPath` on the server: a path inside the app.
+      window.location.assign(next);
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 401) {
         setMessage("Invalid email or password.");
-      } else if (response.status === 429) {
-        setMessage(waitMessage(response.headers.get("Retry-After")));
+      } else if (failure instanceof ApiFailure && failure.status === 429) {
+        setMessage(waitMessage(failure.retryAfter));
       } else {
         setMessage("Something went wrong. Please try again.");
       }
-    } catch {
-      setMessage("Something went wrong. Please try again.");
     } finally {
       setPending(false);
     }

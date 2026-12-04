@@ -21,12 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { inviteRequestSchema } from "@/lib/schemas/accounts";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import type { SuccessOf } from "@/lib/contract-client/core";
+import { inviteAccountContract, inviteRequestSchema } from "@/lib/schemas/accounts";
 
-import { ApiFailure, inviteAccount } from "./api";
 import { ROLE_LABELS, ROLE_OPTIONS } from "./roles";
 
-type Invited = Awaited<ReturnType<typeof inviteAccount>>;
+type Invited = SuccessOf<typeof inviteAccountContract>;
 type Field = "name" | "email" | "role";
 
 /** The "Invite person" button and the dialog it opens. */
@@ -65,7 +66,7 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
     setPending(true);
 
     try {
-      const invited = await inviteAccount(parsed.data);
+      const invited = await callApi(inviteAccountContract, { body: parsed.data });
       setOpen(false);
       reset();
       onInvited(invited);

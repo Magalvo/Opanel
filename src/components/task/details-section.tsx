@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
-import { ApiFailure } from "@/lib/api-client";
+import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
 import { SEVERITIES, type Severity, severitySchema } from "@/lib/schemas/bug-reports";
 import type { Column } from "@/lib/schemas/columns";
 import type { Epic } from "@/lib/schemas/epics";
@@ -27,15 +27,14 @@ import {
   STORY_POINTS_MAX,
   STORY_POINTS_STEP,
   type Task,
-  taskSchema,
   taskTitleSchema,
   type TaskType,
   taskTypeSchema,
+  updateTaskContract,
   type UpdateTaskRequest,
 } from "@/lib/schemas/tasks";
 import type { TeamSummary } from "@/lib/schemas/teams";
 
-import { updateTask } from "./api";
 import { SEVERITY_LABELS } from "./bug-labels";
 import { isOverdue } from "./due-date";
 import { ParentField } from "./parent-field";
@@ -150,13 +149,6 @@ function changesOf(task: Task, draft: Draft): Omit<UpdateTaskRequest, "version">
   return changes;
 }
 
-/** A conflict's `current` task, when the problem carries one. */
-export function currentOf(failure: ApiFailure): Task | null {
-  if (typeof failure.body !== "object" || failure.body === null) return null;
-  const parsed = taskSchema.safeParse((failure.body as { current?: unknown }).current);
-  return parsed.success ? parsed.data : null;
-}
-
 export interface DetailsProps {
   task: Task;
   columns: readonly Column[];
@@ -225,7 +217,6 @@ export function DetailsSection(props: Readonly<DetailsProps>) {
       onSaved={props.onSaved}
       onConflict={props.onConflict}
       onFailure={props.onFailure}
-      currentOf={currentOf}
     />
   );
 
@@ -406,12 +397,15 @@ function DetailsForm({
     setBusy(true);
     try {
       onSaved(
-        await updateTask(task.key, { ...changes, version: saveVersion ?? task.version }),
+        await callApi(updateTaskContract, {
+          params: { taskId: task.key },
+          body: { ...changes, version: saveVersion ?? task.version },
+        }),
         "Saved.",
       );
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === "version_conflict") {
-        const current = currentOf(failure);
+        const current = conflictCurrent(updateTaskContract, failure);
         if (current !== null) {
           onConflict(current);
           return;

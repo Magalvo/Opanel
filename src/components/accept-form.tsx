@@ -6,7 +6,8 @@ import { type SubmitEvent, useEffect, useState, useSyncExternalStore } from "rea
 import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { problemSchema } from "@/lib/schemas/problem";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { acceptLinkContract } from "@/lib/schemas/auth";
 
 type Field = "password" | "confirmation";
 
@@ -14,11 +15,6 @@ type Field = "password" | "confirmation";
 const UNCONFIRMED =
   "We could not confirm the change. Your password may already be set: try signing in with " +
   "it. If that does not work, ask an administrator for a new link.";
-
-/** True for a success body that says no session was made (WS-057). */
-function isNotSignedIn(body: unknown): boolean {
-  return typeof body === "object" && body !== null && "signedIn" in body && body.signedIn === false;
-}
 
 function waitMessage(retryAfter: string | null): string {
   const seconds = Number(retryAfter);
@@ -77,6 +73,7 @@ export function AcceptForm() {
   if (token === null) {
     return <p role="alert">This link is not valid.</p>;
   }
+  const linkToken = token;
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,47 +88,37 @@ export function AcceptForm() {
     setPending(true);
 
     try {
-      const response = await fetch("/api/v1/account-links/accept", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
-      });
-
-      if (response.status === 200) {
-        // The password is set either way; without a session, the person signs in (WS-057).
-        const body: unknown = await response.json().catch(() => null);
-        if (isNotSignedIn(body)) {
-          router.push("/sign-in?notice=password-set");
-          return;
-        }
-        router.push("/");
-        router.refresh();
+      const accepted = await callApi(acceptLinkContract, { body: { token: linkToken, password } });
+      // The password is set either way; without a session, the person signs in (WS-057).
+      if (!accepted.signedIn) {
+        router.push("/sign-in?notice=password-set");
         return;
       }
-      if (response.status === 404) {
+      router.push("/");
+      router.refresh();
+    } catch (failure) {
+      if (!(failure instanceof ApiFailure)) {
+        // A lost response may come after the password was saved (WS-057).
+        setFormError(UNCONFIRMED);
+      } else if (failure.status === 404) {
         setFormError(
           "This link is no longer valid. If you just set your password with it, sign in with " +
             "that password; otherwise ask an administrator for a new one.",
         );
-      } else if (response.status === 429) {
-        setFormError(waitMessage(response.headers.get("Retry-After")));
-      } else if (response.status === 400) {
-        const problem = problemSchema.safeParse(await response.json().catch(() => null));
-        const passwordError = problem.success
-          ? problem.data.errors?.find((error) => error.path === "password")
-          : undefined;
+      } else if (failure.status === 429) {
+        setFormError(waitMessage(failure.retryAfter));
+      } else if (failure.status === 400) {
+        const passwordError = failure.errors.find((error) => error.path === "password");
         if (passwordError) {
           setErrors({ password: passwordError.message });
         } else {
           setFormError("Please check the details and try again.");
         }
-      } else if (response.status >= 500) {
+      } else if (failure.status >= 500) {
         setFormError(UNCONFIRMED);
       } else {
         setFormError("Something went wrong. Please try again.");
       }
-    } catch {
-      setFormError(UNCONFIRMED);
     } finally {
       setPending(false);
     }

@@ -64,8 +64,8 @@ describe("readFilter and writeFilter (WS-120 test 1)", () => {
   });
 
   it("makes the API's query, and knows an empty filter", () => {
-    const params = filterParams({ type: ["bug"], q: ["a b"] });
-    expect(params).toEqual({ q: ["a b"], type: ["bug"] });
+    const params = filterParams({ type: ["bug", "story"], q: ["a b"] });
+    expect(params).toEqual({ q: "a b", type: ["bug", "story"] });
     expect(Object.keys(params)).toEqual(["q", "type"]);
     expect(filterParams({})).toEqual({});
     expect(isEmpty({})).toBe(true);

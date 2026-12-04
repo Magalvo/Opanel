@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { getProject } from "@/components/projects/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { Badge } from "@/components/ui/badge";
@@ -18,15 +17,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { ApiFailure } from "@/lib/api-client";
-import type { Epic, EpicPage } from "@/lib/schemas/epics";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { type Epic, type EpicPage, listEpicsContract } from "@/lib/schemas/epics";
+import { getProjectContract } from "@/lib/schemas/projects";
 
-import { type EpicsShow, listEpics } from "./api";
 import { EpicDialog } from "./epic-dialog";
 import { EpicProgress } from "./epic-progress";
 import { NewEpicDialog } from "./new-epic-dialog";
 
-export type { EpicsShow } from "./api";
+/** Which epics the list shows; `open` is the API's default too. */
+export type EpicsShow = "open" | "closed" | "all";
+
+const EPIC_PAGE_SIZE = 50;
+
+function listEpics(projectKey: string, show: EpicsShow, cursor?: string): Promise<EpicPage> {
+  return callApi(listEpicsContract, {
+    params: { projectId: projectKey },
+    query: { limit: EPIC_PAGE_SIZE, status: show, cursor },
+  });
+}
 
 type Phase = "loading" | "error" | "ready";
 
@@ -162,7 +171,10 @@ export function EpicsPage({
   function failed(failure: unknown, fallback: string) {
     if (failure instanceof ApiFailure && failure.code === "project_archived") {
       setMessage("The project is archived.");
-      getProject(projectKey).then(setProject, () => undefined);
+      callApi(getProjectContract, { params: { projectId: projectKey } }).then(
+        setProject,
+        () => undefined,
+      );
       return;
     }
     setMessage(fallback);

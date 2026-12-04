@@ -14,8 +14,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { createApiTokenContract } from "@/lib/schemas/agents";
 
-import { ApiFailure, createToken } from "./api";
 import { EXPIRY_OPTIONS } from "./labels";
 
 type Expiry = (typeof EXPIRY_OPTIONS)[number]["value"];
@@ -66,9 +67,12 @@ export function TokenDialog({
     setNameError(null);
     setPending(true);
     try {
-      const created = await createToken(agentId, {
-        name: name.trim(),
-        expiresInDays: expiry === "never" ? null : (Number(expiry) as 30 | 90 | 365),
+      const created = await callApi(createApiTokenContract, {
+        params: { agentId },
+        body: {
+          name: name.trim(),
+          expiresInDays: expiry === "never" ? null : (Number(expiry) as 30 | 90 | 365),
+        },
       });
       setShown(created.token);
       onCreated();

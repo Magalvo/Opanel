@@ -16,11 +16,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiFailure } from "@/lib/api-client";
-import { LINK_READINGS } from "@/lib/schemas/task-links";
-import type { Task, TaskLink, TaskListItem } from "@/lib/schemas/tasks";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import {
+  addTaskLinkContract,
+  LINK_READINGS,
+  removeTaskLinkContract,
+} from "@/lib/schemas/task-links";
+import { getTaskContract, type Task, type TaskLink, type TaskListItem } from "@/lib/schemas/tasks";
 
-import { addLink, getTask, removeLink, searchTasks } from "./api";
+import { searchTasks } from "./api";
 import { LINK_GROUPS, type LinkReading } from "./link-readings";
 
 /** How long the search waits after the last key, as the filter bar does (WS-120). */
@@ -88,12 +92,15 @@ export function LinksSection({
     try {
       let alreadyRemoved = false;
       try {
-        await removeLink(task.key, named);
+        await callApi(removeTaskLinkContract, {
+          params: { taskId: task.key },
+          query: { type: named.type, direction: named.direction, taskId: named.taskId },
+        });
       } catch (failure) {
         if (!(failure instanceof ApiFailure) || failure.status !== 404) throw failure;
         alreadyRemoved = true;
       }
-      onRemoved(await getTask(task.key), alreadyRemoved);
+      onRemoved(await callApi(getTaskContract, { params: { taskId: task.key } }), alreadyRemoved);
       focusAdd.current = true;
     } catch (failure) {
       onFailure(failure, "Could not remove the link. Try again.");
@@ -105,10 +112,13 @@ export function LinksSection({
   async function add(reading: LinkReading, other: TaskListItem): Promise<string | null> {
     setBusy(true);
     try {
-      const current = await addLink(task.key, {
-        type: reading.type,
-        direction: reading.direction,
-        taskId: other.id,
+      const current = await callApi(addTaskLinkContract, {
+        params: { taskId: task.key },
+        body: {
+          type: reading.type,
+          direction: reading.direction,
+          taskId: other.id,
+        },
       });
       setAdding(false);
       onLinked(current, "Link added.");

@@ -2,15 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { listLabels } from "@/components/labels/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { sprintRuleSentence } from "@/components/sprints/messages";
-import { getTask } from "@/components/task/api";
 import { onTaskEvents } from "@/components/task/events";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import { type Column, listColumnsContract } from "@/lib/schemas/columns";
 import type { ProjectEvent } from "@/lib/schemas/events";
-import { moveTaskContract, type Task, type TaskSummary } from "@/lib/schemas/tasks";
+import { listLabelsContract } from "@/lib/schemas/labels";
+import {
+  getTaskContract,
+  moveTaskContract,
+  type Task,
+  type TaskSummary,
+} from "@/lib/schemas/tasks";
 
 import { listAllTasks, listColumnTasks } from "./api";
 import {
@@ -321,7 +325,7 @@ export function useBoard({
     async (taskId: string, ordered: boolean) => {
       let task: TaskSummary | null;
       try {
-        const loaded = await getTask(taskId);
+        const loaded = await callApi(getTaskContract, { params: { taskId } });
         task = loaded.deletedAt === null ? summaryOf(loaded) : null;
       } catch (failure) {
         if (!(failure instanceof ApiFailure && failure.status === 404)) throw failure;
@@ -351,7 +355,7 @@ export function useBoard({
     async (taskId: string) => {
       let loaded: TaskSummary;
       try {
-        const task = await getTask(taskId);
+        const task = await callApi(getTaskContract, { params: { taskId } });
         if (task.deletedAt !== null) return;
         loaded = summaryOf(task);
       } catch {
@@ -403,7 +407,7 @@ export function useBoard({
   /** Rewrites the cards' labels from the project's labels (WS-108 section 4). */
   const refreshLabels = useCallback(async () => {
     try {
-      const { items } = await listLabels(projectKey);
+      const { items } = await callApi(listLabelsContract, { params: { projectId: projectKey } });
       if (isMounted(mounted)) setBoard(withLabels(current.current, items));
     } catch {
       // The next label event, or a reload, brings them.

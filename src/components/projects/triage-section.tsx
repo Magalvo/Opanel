@@ -4,13 +4,17 @@ import { useEffect, useId, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
 import type { HelpField } from "@/components/field-help/texts";
-import { listAllTeams } from "@/components/teams/api";
 import { Button } from "@/components/ui/button";
-import { ApiFailure } from "@/lib/api-client";
-import type { TeamSummary } from "@/lib/schemas/teams";
-import { type TriageSettings, triageSettingsSchema } from "@/lib/schemas/triage";
+import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
+import { getProjectContract } from "@/lib/schemas/projects";
+import { listTeamsContract, type TeamSummary } from "@/lib/schemas/teams";
+import {
+  getTriageContract,
+  type TriageSettings,
+  triageSettingsSchema,
+  updateTriageContract,
+} from "@/lib/schemas/triage";
 
-import { getProject, getTriage, updateTriage } from "./api";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 
@@ -81,7 +85,10 @@ export function TriageSection({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getTriage(projectKey), listAllTeams()]).then(
+    Promise.all([
+      callApi(getTriageContract, { params: { projectId: projectKey } }),
+      everyPage(listTeamsContract),
+    ]).then(
       ([settings, loadedTeams]) => {
         if (cancelled) return;
         const loaded = draftOf(settings);
@@ -101,7 +108,10 @@ export function TriageSection({
 
   async function load() {
     try {
-      const [settings, loadedTeams] = await Promise.all([getTriage(projectKey), listAllTeams()]);
+      const [settings, loadedTeams] = await Promise.all([
+        callApi(getTriageContract, { params: { projectId: projectKey } }),
+        everyPage(listTeamsContract),
+      ]);
       setTeams(loadedTeams);
       show(settings);
       setFailedToLoad(false);
@@ -112,7 +122,7 @@ export function TriageSection({
 
   async function readTeams() {
     try {
-      setTeams(await listAllTeams());
+      setTeams(await everyPage(listTeamsContract));
     } catch {
       // The list shown stays; the next reconnect or save reads it again.
     }
@@ -121,7 +131,7 @@ export function TriageSection({
   /** Shows the current settings unless there are unsaved choices, which are kept. */
   async function readSettings(keepUnsaved: boolean) {
     try {
-      const settings = await getTriage(projectKey);
+      const settings = await callApi(getTriageContract, { params: { projectId: projectKey } });
       if (!keepUnsaved) show(settings);
     } catch {
       // The project's next change or a reconnect reads them again.
@@ -154,20 +164,26 @@ export function TriageSection({
     setPending(true);
     try {
       show(
-        await updateTriage(projectKey, {
-          triageTeamId: teamOrNull(draft.triageTeamId),
-          rules: {
-            frontend: teamOrNull(draft.frontend),
-            api: teamOrNull(draft.api),
-            backend: teamOrNull(draft.backend),
+        await callApi(updateTriageContract, {
+          params: { projectId: projectKey },
+          body: {
+            triageTeamId: teamOrNull(draft.triageTeamId),
+            rules: {
+              frontend: teamOrNull(draft.frontend),
+              api: teamOrNull(draft.api),
+              backend: teamOrNull(draft.backend),
+            },
+            version,
           },
-          version,
         }),
       );
       announce("Saved.");
       // The save bumped the project's version: bring the frame's project to it, so the
       // Details form saves on it without waiting for the event (WS-092 section 3).
-      getProject(projectKey).then(setProject, () => undefined);
+      callApi(getProjectContract, { params: { projectId: projectKey } }).then(
+        setProject,
+        () => undefined,
+      );
     } catch (failure) {
       const current =
         failure instanceof ApiFailure && failure.code === "version_conflict"

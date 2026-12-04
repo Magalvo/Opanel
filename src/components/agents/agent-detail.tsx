@@ -25,18 +25,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Agent, ApiToken } from "@/lib/schemas/agents";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import {
+  type Agent,
+  type ApiToken,
+  getAgentContract,
+  listApiTokensContract,
+  revokeApiTokenContract,
+  updateAgentContract,
+} from "@/lib/schemas/agents";
 
 import { AgentFormDialog } from "./agent-form";
-import {
-  ApiFailure,
-  getAgent,
-  listAllProjects,
-  listTokens,
-  type ProjectChoice,
-  revokeToken,
-  updateAgent,
-} from "./api";
+import { listAllProjects, type ProjectChoice } from "./api";
 import { dateTime, ROLE_LABELS, SCOPE_LABELS, TOKEN_STATUS_LABELS } from "./labels";
 import { TokenDialog } from "./token-dialog";
 
@@ -79,7 +79,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
   const reloadTokens = useCallback(() => {
-    listTokens(agentId).then(
+    callApi(listApiTokensContract, { params: { agentId } }).then(
       (list) => {
         setTokens(list.items);
       },
@@ -91,7 +91,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
 
   useEffect(() => {
     let cancelled = false;
-    getAgent(agentId).then(
+    callApi(getAgentContract, { params: { agentId } }).then(
       (loaded) => {
         if (!cancelled) setAgent(loaded);
       },
@@ -115,7 +115,9 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
   async function setActive(active: boolean) {
     if (agent === null) return;
     try {
-      setAgent(await updateAgent(agent.id, { active }));
+      setAgent(
+        await callApi(updateAgentContract, { params: { agentId: agent.id }, body: { active } }),
+      );
       setMessage(active ? `${agent.name} was re-enabled.` : `${agent.name} was disabled.`);
     } catch {
       setMessage(active ? "Could not re-enable. Try again." : "Could not disable. Try again.");
@@ -124,7 +126,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
 
   async function revoke(token: ApiToken) {
     try {
-      await revokeToken(agentId, token.id);
+      await callApi(revokeApiTokenContract, { params: { agentId, tokenId: token.id } });
       setMessage(`The token "${token.name}" was revoked.`);
       reloadTokens();
     } catch (error) {

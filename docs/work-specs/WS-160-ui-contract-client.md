@@ -15,24 +15,24 @@ the contract does not hold (decision 7): it combines calls, reshapes the answer,
 a query that several callers share. Every other one is deleted and its callers call
 `callApi` or `everyPage` with the contract:
 
-| Module               | Stays (and why)                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| `agents/api.ts`      | `listAllProjects`: two lists, active then archived, each marked                     |
-| `board/api.ts`       | `listAllTasks`, `listColumnTasks` (WS-159: every page, duplicates removed)          |
-| `sprints/api.ts`     | `boardHasTasks`: one task's page read as a yes or no                                |
-| `task/api.ts`        | `searchParents`, `searchTasks`: the search's size, order and parent rule (WS-135/6) |
-| `labels/api.ts`      | `COLOUR_NAMES` only (no call)                                                       |
-| `projects/api.ts`    | `CATEGORY_LABELS`, `PAGE_SIZE` only (no call)                                       |
-| every other function | deleted: `list*`, `get*`, `create*`, `update*`, `delete*` and the every-page loads  |
+| Module           | Stays (and why)                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `agents/api.ts`  | `listAllProjects`: two lists, active then archived, each marked                        |
+| `board/api.ts`   | `listAllTasks`, `listColumnTasks` (WS-159: every page, duplicates removed)             |
+| `sprints/api.ts` | `boardHasTasks` (one task's page read as a yes or no); `listOpenSprints` (two callers) |
+| `task/api.ts`    | `listActivity` (two callers, one page size); `searchParents`, `searchTasks` (WS-135/6) |
+| `teams/api.ts`   | `searchPeople`: the people search's size, for the team and task pages                  |
+| every other one  | deleted: `list*`, `get*`, `create*`, `update*`, `delete*` and the every-page loads     |
 
-A page size a module exported (`PAGE_SIZE`, `EPIC_PAGE_SIZE`, `LIST_PAGE_SIZE`,
-`ACTIVITY_PAGE_SIZE`, `SEARCH_LIMIT`, `TASK_SEARCH_SIZE`) stays where it is, so every screen
-asks the pages it asked before. The every-page loads (`listAllBacklog`,
-`listCompletedSprints`, `listAllSprints`, `listOpenSprints`, `listSprints`, `listOpenEpics`,
-`listAllTeams`, `listOpenProjects` and the task module's own `everyPage`) become `everyPage`
-with the contract and its query. A module left with no call and no constant is deleted
-(`backlog/api.ts`, `epics/api.ts`, `people/api.ts`, `task-list/api.ts`, `teams/api.ts`
-keep only what they still export; a file with nothing left goes).
+A paged list that one screen reads a page at a time (agents, people, teams, projects,
+epics, deleted tasks, the list across projects) keeps its page size in that screen, with a
+local function that calls `callApi` with the contract, so every screen asks the pages it
+asked before. The every-page loads (`listAllBacklog`, `listCompletedSprints`,
+`listAllSprints`, `listSprints`, `listOpenEpics`, `listAllTeams`, `listOpenProjects` and the
+task module's own `everyPage`) become `everyPage` with the contract and its query. The
+modules left with no call go: `backlog/api.ts`, `epics/api.ts`, `people/api.ts` and
+`task-list/api.ts`; `labels/api.ts` and `projects/api.ts` held constants too, which move to
+`labels/colours.ts` (`COLOUR_NAMES`) and `projects/categories.ts` (`CATEGORY_LABELS`).
 
 **The hand-written `fetch` calls.** The sign-in, setup and accept forms, the profile's
 two forms and the account menu call `callApi` with `signInContract`, `setupContract`,
@@ -48,8 +48,10 @@ browser adapter from the response. The setup form's `invalid_setup_token` is
 (`EventSource`, WS-159).
 
 **The filter.** `filterQuery(filter)` (a hand-written `&…` string) becomes
-`filterParams(filter)`: the filter as a query object, its keys in `FILTER_KEYS` order, each
-a list, which the client sends as repeated parameters (decision 6). The board's and the
+`filterParams(filter)`: the filter as a query object, its keys in `FILTER_KEYS` order, one
+value as itself and several as a list, which the client sends as repeated parameters
+(decision 6). These are the forms `readFilter` already checked with each parameter's own
+API schema (WS-120), so the object is typed as the list queries' input (`FilterQuery`). The board's and the
 backlog's filtered loads (`use-task-filter.ts`) and the list across projects use it.
 `writeFilter`, the page's own URL, is unchanged.
 
@@ -80,12 +82,13 @@ path of their own; `pathOf` only where `fetch` cannot be used (an `EventSource`)
 | `src/lib/contract-client/browser.test.ts`                               | modify: `retryAfter`, the constructor  |
 | `src/lib/contract-client/hand-written-paths.test.ts`                    | modify: the web UI leaves the list     |
 | `src/components/*/api.ts`                                               | modify or delete (table above)         |
+| `src/components/labels/colours.ts`, `projects/categories.ts`            | create (moved constants)               |
 | the components and hooks that called them                               | modify                                 |
 | `src/components/{accept,setup,sign-in}-form.tsx`                        | modify                                 |
 | `src/components/profile/profile-page.tsx`, `app-shell/account-menu.tsx` | modify                                 |
 | `src/components/filters/task-filter.ts`, `use-task-filter.ts`           | modify: `filterParams`                 |
 | `src/hooks/use-project-events.ts`                                       | modify: `pathOf`                       |
-| component tests                                                         | modify only where a key's text changes |
+| component tests                                                         | modify: keys and fixtures (Deviations) |
 | `CODING_STANDARDS.md`, `CHANGELOG.md`                                   | modify                                 |
 
 ## Data model changes
@@ -119,8 +122,8 @@ From the track's testing decisions:
 | 1   | unit  | guard: the allow-list holds no web UI file, so every web UI path literal fails        | 1                |
 | 2   | unit  | browser: `ApiFailure` takes one object; a failure keeps `Retry-After` as `retryAfter` | 1, 3             |
 | 3   | unit  | filter: `filterParams` answers the filter's lists in `FILTER_KEYS` order              | 1                |
-| 4   | ui    | task page, epic dialog, project details: a conflict shows the `current` it carried    | 3                |
-| 5   | ui    | every existing component test, unchanged but for `+` keys, on the contract client     | 2, 4, 5          |
+| 4   | ui    | the existing conflict tests of the task page, epic dialog and project details         | 3                |
+| 5   | ui    | every existing component test on the contract client (changes: Deviations)            | 2, 4, 5          |
 | 6   | e2e   | the Playwright suite, unchanged                                                       | 7                |
 
 Criterion 2 (no pass-through function) and criterion 6 (`CODING_STANDARDS.md`) are checked
@@ -136,6 +139,31 @@ at review; criterion 4 by `pnpm typecheck`, since `ApiFailure.code` is `ProblemC
   removing a link, the filter): a space is `%20`, not `+`. Both mean a space to the server.
 
 ## Deviations
+
+- **Four every-page loads ask `limit=100`, not `limit=50`.** `listAllTeams` and
+  `listOpenProjects` read every page 50 at a time; as `everyPage` they read 100 at a time,
+  the largest page (WT-17 decision 5). The screens show the same lists. Four test keys
+  change from `limit=50` to `limit=100`: `TEAMS` in `project-settings.test.tsx` and
+  `task-detail.test.tsx`, the team list in `task-filter-bar.test.tsx`, and `PROJECTS` in
+  `task-list/test-data.ts`.
+- **Success fixtures corrected to their contract.** The hand-written forms took any `2xx`
+  as a success; through `callApi` a success must match its schema (WS-159). Five tests
+  answered a body the server never sends (`{ id: "x" }`, an empty body, `{}`); they now
+  answer one that matches: `CREATED` in `setup-form.test.tsx`, `ACCEPTED` in
+  `accept-form.test.tsx`, `SIGNED_IN` in `sign-in-form.test.tsx`, `ME` in
+  `profile-page.test.tsx`. What each test checks is unchanged.
+- **Two existing tests changed for the new interface.** `sprints/messages.test.ts` builds
+  `ApiFailure` from one object; `task-filter.test.ts` checks `filterParams` in place of
+  `filterQuery`.
+- **No component test mocked a feature client module.** Criterion 5 held before this item:
+  every component test already faked `fetch` through `fake-api.ts` or its own `fetch` mock.
+- **No `+` key changed.** No component test searches with a space, so the `%20` of the
+  contract client changed no key (Risks).
+- **The parent field lost its `currentOf` prop**: it reads `conflictCurrent` with
+  `updateTaskContract` itself, as the details section does.
+- **Only a version conflict carries `current` now.** The task page's hand-written parser
+  read `current` from any failure; `conflictCurrent` answers it only for `version_conflict`,
+  the one problem that carries it (canonical doc 0004 section 6).
 
 ## Implementation record
 

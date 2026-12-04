@@ -16,10 +16,16 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiFailure } from "@/lib/api-client";
-import { type Sprint, sprintSchema, type UpdateSprintRequest } from "@/lib/schemas/sprints";
+import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
+import {
+  createSprintContract,
+  listSprintsContract,
+  type Sprint,
+  sprintSchema,
+  updateSprintContract,
+  type UpdateSprintRequest,
+} from "@/lib/schemas/sprints";
 
-import { createSprint, listAllSprints, updateSprint } from "./api";
 import { newSprintDefaults } from "./dates";
 
 const CONFLICT =
@@ -99,7 +105,7 @@ export function SprintDialog({
     if (sprint !== null) return;
     let cancelled = false;
     const today = localDate(new Date());
-    void listAllSprints(projectKey)
+    void everyPage(listSprintsContract, { params: { projectId: projectKey } })
       .catch(() => [])
       .then((sprints) => {
         if (cancelled) return;
@@ -118,11 +124,14 @@ export function SprintDialog({
 
   async function save(): Promise<Sprint | null> {
     if (basedOn === null) {
-      return createSprint(projectKey, {
-        name: values.name,
-        ...(values.goal === "" ? {} : { goal: values.goal }),
-        startDate: values.startDate,
-        endDate: values.endDate,
+      return callApi(createSprintContract, {
+        params: { projectId: projectKey },
+        body: {
+          name: values.name,
+          ...(values.goal === "" ? {} : { goal: values.goal }),
+          startDate: values.startDate,
+          endDate: values.endDate,
+        },
       });
     }
     const changes: Omit<UpdateSprintRequest, "version"> = {};
@@ -131,7 +140,10 @@ export function SprintDialog({
       if (values[field] !== held[field]) changes[field] = values[field];
     }
     if (Object.keys(changes).length === 0) return null;
-    return updateSprint(basedOn.id, { ...changes, version: basedOn.version });
+    return callApi(updateSprintContract, {
+      params: { sprintId: basedOn.id },
+      body: { ...changes, version: basedOn.version },
+    });
   }
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {

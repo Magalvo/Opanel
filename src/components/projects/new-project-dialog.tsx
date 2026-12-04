@@ -16,10 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiFailure } from "@/lib/api-client";
-import { createProjectRequestSchema } from "@/lib/schemas/projects";
-
-import { createProject } from "./api";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { createProjectContract, createProjectRequestSchema } from "@/lib/schemas/projects";
 
 type Field = "key" | "name" | "description";
 
@@ -59,7 +57,7 @@ export function NewProjectDialog() {
     setErrors({});
     setPending(true);
     try {
-      const project = await createProject(parsed.data);
+      const project = await callApi(createProjectContract, { body: parsed.data });
       setOpen(false);
       router.push(`/projects/${project.key}`);
     } catch (failure) {

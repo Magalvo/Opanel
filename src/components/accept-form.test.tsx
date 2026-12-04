@@ -16,6 +16,16 @@ const replaceState = vi.fn();
 const fetchMock = vi.fn<typeof fetch>();
 const password = "a long enough password";
 
+/** A `200` as the contract describes it: the person, signed in. */
+const ACCEPTED = {
+  id: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+  kind: "human",
+  name: "Grace",
+  email: "grace@example.com",
+  role: "member",
+  signedIn: true,
+};
+
 function setAddress(hash: string) {
   Object.defineProperty(window, "location", {
     value: { hash, pathname: "/accept", search: "" },
@@ -91,7 +101,7 @@ describe("AcceptForm", () => {
   });
 
   it("posts the token and the password only, then goes to the app and refreshes", async () => {
-    fetchMock.mockResolvedValue(Response.json({ id: "x" }, { status: 200 }));
+    fetchMock.mockResolvedValue(Response.json(ACCEPTED, { status: 200 }));
 
     await fillAndSubmit();
 
@@ -189,7 +199,7 @@ describe("AcceptForm", () => {
 
   // WS-151 test 4: help next to the password only.
   it("has help next to the password only, and sends the same with its box open (WS-151)", async () => {
-    fetchMock.mockResolvedValue(Response.json({ id: "x" }, { status: 200 }));
+    fetchMock.mockResolvedValue(Response.json(ACCEPTED, { status: 200 }));
     const user = userEvent.setup();
     const { container } = render(<AcceptForm />);
     await screen.findByLabelText("Password");

@@ -17,10 +17,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { ApiFailure } from "@/lib/api-client";
-import { projectSchema } from "@/lib/schemas/projects";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { projectSchema, updateProjectContract } from "@/lib/schemas/projects";
 
-import { updateProject } from "./api";
 import { useProject } from "./project-frame";
 
 const CONFLICT =
@@ -96,7 +95,10 @@ export function SprintsSection({
     setBlocked(false);
     try {
       setProject(
-        await updateProject(project.key, { sprintsEnabled: to, version: project.version }),
+        await callApi(updateProjectContract, {
+          params: { projectId: project.key },
+          body: { sprintsEnabled: to, version: project.version },
+        }),
       );
       announce(to ? "Sprints are on." : "Sprints are off.");
     } catch (failure) {

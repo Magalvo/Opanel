@@ -2,11 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { searchPeople } from "@/components/teams/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Person } from "@/lib/schemas/people";
-
-import { searchPeople } from "./api";
 
 /** How long typing must pause before the people directory is asked (as WS-035). */
 const SEARCH_DELAY_MS = 250;

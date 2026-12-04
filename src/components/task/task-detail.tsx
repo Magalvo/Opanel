@@ -4,10 +4,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isNewer } from "@/components/board/live";
-import { listLabels } from "@/components/labels/api";
-import { getProject } from "@/components/projects/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
+import { listOpenSprints } from "@/components/sprints/api";
 import { sprintRuleSentence } from "@/components/sprints/messages";
 import {
   AlertDialog,
@@ -22,32 +21,28 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiFailure } from "@/lib/api-client";
+import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import type { Page } from "@/lib/paged-list";
 import type { ActivityPage } from "@/lib/schemas/activity";
-import type { Column } from "@/lib/schemas/columns";
-import type { Epic } from "@/lib/schemas/epics";
-import type { Label } from "@/lib/schemas/labels";
+import { type Column, listColumnsContract } from "@/lib/schemas/columns";
+import { type Epic, listEpicsContract } from "@/lib/schemas/epics";
+import { type Label, listLabelsContract } from "@/lib/schemas/labels";
+import { getProjectContract } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
-import type { BugReport } from "@/lib/schemas/task-bug-reports";
-import type { Task } from "@/lib/schemas/tasks";
-import type { TeamSummary } from "@/lib/schemas/teams";
+import { type BugReport, listBugReportsContract } from "@/lib/schemas/task-bug-reports";
+import {
+  deleteTaskContract,
+  getTaskContract,
+  moveTaskContract,
+  type Task,
+  updateTaskContract,
+} from "@/lib/schemas/tasks";
+import { listTeamsContract, type TeamSummary } from "@/lib/schemas/teams";
 
 import { ActivitySection } from "./activity-section";
-import {
-  deleteTask,
-  getTask,
-  listActivity,
-  listAllTeams,
-  listBugReports,
-  listColumns,
-  listOpenEpics,
-  listOpenSprints,
-  moveTaskTo,
-  updateTask,
-} from "./api";
+import { listActivity } from "./api";
 import { BugSection } from "./bug-section";
-import { currentOf, DetailsSection } from "./details-section";
+import { DetailsSection } from "./details-section";
 import { announceTaskChanged, announceTaskDeleted } from "./events";
 import { LinksSection } from "./links-section";
 import { SubtasksSection } from "./subtasks-section";
@@ -128,20 +123,28 @@ export function TaskDetail({
   const load = useCallback(async (): Promise<Loaded | "missing"> => {
     let task: Task;
     try {
-      task = await getTask(taskKey);
+      task = await callApi(getTaskContract, { params: { taskId: taskKey } });
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.status === 404) return "missing";
       throw failure;
     }
     if (task.projectId !== project.id) return "missing";
     const [columns, activity, teams, epics, sprints, labels, reports] = await Promise.all([
-      listColumns(project.key),
+      callApi(listColumnsContract, { params: { projectId: project.key } }),
       listActivity(taskKey),
-      canWriteTasks ? listAllTeams() : Promise.resolve([]),
-      canWriteTasks ? listOpenEpics(project.key) : Promise.resolve([]),
+      canWriteTasks ? everyPage(listTeamsContract) : Promise.resolve([]),
+      canWriteTasks
+        ? everyPage(listEpicsContract, { params: { projectId: project.key } })
+        : Promise.resolve([]),
       readsSprints ? listOpenSprints(project.key) : Promise.resolve([]),
-      canWriteTasks ? listLabels(project.key).then((list) => list.items) : Promise.resolve([]),
-      task.occurrences > 0 ? listBugReports(taskKey) : Promise.resolve(null),
+      canWriteTasks
+        ? callApi(listLabelsContract, { params: { projectId: project.key } }).then(
+            (list) => list.items,
+          )
+        : Promise.resolve([]),
+      task.occurrences > 0
+        ? callApi(listBugReportsContract, { params: { taskId: taskKey } })
+        : Promise.resolve(null),
     ]);
     return {
       task,
@@ -246,7 +249,10 @@ export function TaskDetail({
     if (failure instanceof ApiFailure) {
       if (failure.code === "project_archived") {
         setMessage("The project is archived.");
-        getProject(project.key).then(setProject, () => undefined);
+        callApi(getProjectContract, { params: { projectId: project.key } }).then(
+          setProject,
+          () => undefined,
+        );
         return;
       }
       if (failure.code === "account_inactive") {
@@ -293,7 +299,7 @@ export function TaskDetail({
 
   /** The project's labels, read again; the picker shows them at once. */
   async function reloadLabels(): Promise<readonly Label[]> {
-    const { items } = await listLabels(project.key);
+    const { items } = await callApi(listLabelsContract, { params: { projectId: project.key } });
     setData((current) => (current === null ? current : { ...current, labels: items }));
     return items;
   }
@@ -316,7 +322,7 @@ export function TaskDetail({
    * does not change the task's version, so only its labels are taken.
    */
   function refreshLabelsOfTask() {
-    getTask(taskKey).then(
+    callApi(getTaskContract, { params: { taskId: taskKey } }).then(
       (current) => {
         setData((held) =>
           held?.task.id === current.id
@@ -334,7 +340,7 @@ export function TaskDetail({
    * taken, so the form and its unsaved edits are untouched (WS-135 section 5).
    */
   function refreshSubtasks() {
-    getTask(taskKey).then(
+    callApi(getTaskContract, { params: { taskId: taskKey } }).then(
       (current) => {
         setData((held) =>
           held?.task.id === current.id
@@ -355,7 +361,7 @@ export function TaskDetail({
 
   /** Reads the task again after an event or a reconnect, and shows what it finds. */
   function refresh() {
-    getTask(taskKey).then(
+    callApi(getTaskContract, { params: { taskId: taskKey } }).then(
       (current) => {
         if (current.deletedAt !== null) {
           setDeleted(true);
@@ -424,7 +430,7 @@ export function TaskDetail({
           );
           return;
         case "column.changed":
-          listColumns(project.key).then(
+          callApi(listColumnsContract, { params: { projectId: project.key } }).then(
             (columns) => {
               setData((current) =>
                 current === null ? current : { ...current, columns: columns.items },
@@ -440,7 +446,7 @@ export function TaskDetail({
           return;
         case "epic.changed":
           if (!canWriteTasks) return;
-          listOpenEpics(project.key).then(
+          everyPage(listEpicsContract, { params: { projectId: project.key } }).then(
             (epics) => {
               setData((current) => (current === null ? current : { ...current, epics }));
             },
@@ -468,14 +474,17 @@ export function TaskDetail({
   async function move(task: Task, columnId: string | null, columns: readonly Column[]) {
     setWriting(true);
     try {
-      const moved = await moveTaskTo(task.key, columnId, task.version);
+      const moved = await callApi(moveTaskContract, {
+        params: { taskId: task.key },
+        body: { columnId, version: task.version },
+      });
       const name =
         columnId === null
           ? "the backlog"
           : (columns.find((column) => column.id === columnId)?.name ?? "the column");
       saved(moved, `Moved to ${name}.`);
     } catch (failure) {
-      const current = failure instanceof ApiFailure ? currentOf(failure) : null;
+      const current = conflictCurrent(moveTaskContract, failure);
       if (current === null) failed(failure, "Could not move the task. Try again.");
       else conflict(current);
     } finally {
@@ -490,13 +499,16 @@ export function TaskDetail({
   async function changeSprint(task: Task, sprintId: string | null) {
     setWriting(true);
     try {
-      const answer = await updateTask(task.key, { sprintId, version: task.version });
+      const answer = await callApi(updateTaskContract, {
+        params: { taskId: task.key },
+        body: { sprintId, version: task.version },
+      });
       saved(
         answer,
         answer.sprint === null ? "Taken out of the sprint." : `Moved to ${answer.sprint.name}.`,
       );
     } catch (failure) {
-      const current = failure instanceof ApiFailure ? currentOf(failure) : null;
+      const current = conflictCurrent(updateTaskContract, failure);
       if (current === null) failed(failure, "Could not change the sprint. Try again.");
       else conflict(current);
     } finally {
@@ -507,7 +519,7 @@ export function TaskDetail({
   async function remove(task: Task) {
     setWriting(true);
     try {
-      await deleteTask(task.key);
+      await callApi(deleteTaskContract, { params: { taskId: task.key } });
       announceTaskDeleted(task.id);
       if (mode === "dialog") router.back();
       else router.push(`/projects/${project.key}`);
@@ -630,7 +642,10 @@ export function TaskDetail({
               }}
               onArchived={() => {
                 setMessage("The project is archived.");
-                getProject(project.key).then(setProject, () => undefined);
+                callApi(getProjectContract, { params: { projectId: project.key } }).then(
+                  setProject,
+                  () => undefined,
+                );
               }}
             />
             <LinksSection

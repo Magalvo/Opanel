@@ -12,10 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ApiFailure } from "@/lib/api-client";
-import type { CreateEpicRequest, Epic } from "@/lib/schemas/epics";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { createEpicContract, type CreateEpicRequest, type Epic } from "@/lib/schemas/epics";
 
-import { createEpic } from "./api";
 import {
   checkEpic,
   type EpicDraft,
@@ -52,7 +51,10 @@ export function NewEpicDialog({
     if (draft.targetDate !== "") body.targetDate = draft.targetDate;
     setPending(true);
     try {
-      const created = await createEpic(projectKey, body);
+      const created = await callApi(createEpicContract, {
+        params: { projectId: projectKey },
+        body,
+      });
       setOpen(false);
       onCreated(created);
     } catch (failure) {

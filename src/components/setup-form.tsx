@@ -6,7 +6,8 @@ import { type SubmitEvent, useState } from "react";
 import { FieldHelp } from "@/components/field-help/field-help";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { problemSchema } from "@/lib/schemas/problem";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { setupContract } from "@/lib/schemas/auth";
 
 type Field = "setupToken" | "name" | "email" | "password" | "confirmation";
 type FieldErrors = Partial<Record<Field, string>>;
@@ -27,11 +28,6 @@ const FIELDS: readonly { name: Field; label: string; type: string; autoComplete:
 // A server error or a lost response may come after the Admin was created (WS-057).
 const UNCONFIRMED =
   "We could not confirm the setup. The administrator may already exist: try signing in.";
-
-/** True for a success body that says no session was made (WS-057). */
-function isNotSignedIn(body: unknown): boolean {
-  return typeof body === "object" && body !== null && "signedIn" in body && body.signedIn === false;
-}
 
 function isField(path: string): path is "setupToken" | "name" | "email" | "password" {
   return path === "setupToken" || path === "name" || path === "email" || path === "password";
@@ -67,41 +63,32 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
     setPending(true);
 
     try {
-      const response = await fetch("/api/v1/setup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const created = await callApi(setupContract, {
+        body: {
           ...(tokenRequired ? { setupToken: values.setupToken } : {}),
           name: values.name,
           email: values.email,
           password: values.password,
-        }),
+        },
       });
-
-      if (response.status === 201) {
-        // The Admin exists either way; without a session, they sign in (WS-057).
-        const body: unknown = await response.json().catch(() => null);
-        router.push(isNotSignedIn(body) ? "/sign-in?notice=admin-created" : "/");
-        return;
-      }
-
-      const problem =
-        response.status === 400 || response.status === 403
-          ? problemSchema.safeParse(await response.json().catch(() => null))
-          : null;
-
-      if (response.status === 404) {
+      // The Admin exists either way; without a session, they sign in (WS-057).
+      router.push(created.signedIn ? "/" : "/sign-in?notice=admin-created");
+    } catch (failure) {
+      if (!(failure instanceof ApiFailure)) {
+        // A lost response may come after the Admin was created (WS-057).
+        setFormError(UNCONFIRMED);
+      } else if (failure.status === 404) {
         setFormError(
           "This installation is already set up. If you just created the administrator, sign in.",
         );
-      } else if (response.status === 429) {
+      } else if (failure.status === 429) {
         // Setup has no limiter: a 429 means the server is busy hashing (WS-056).
         setFormError("The server is busy. Try again in a moment.");
-      } else if (problem?.success && problem.data.code === "invalid_setup_token") {
+      } else if (failure.code === "invalid_setup_token") {
         setErrors({ setupToken: "The setup token is not correct." });
-      } else if (response.status === 400) {
+      } else if (failure.status === 400) {
         const next: FieldErrors = {};
-        for (const error of problem?.success ? (problem.data.errors ?? []) : []) {
+        for (const error of failure.errors) {
           if (isField(error.path)) {
             next[error.path] = error.message;
           }
@@ -110,13 +97,11 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
         if (Object.keys(next).length === 0) {
           setFormError("Please check the details and try again.");
         }
-      } else if (response.status >= 500) {
+      } else if (failure.status >= 500) {
         setFormError(UNCONFIRMED);
       } else {
         setFormError("Something went wrong. Please try again.");
       }
-    } catch {
-      setFormError(UNCONFIRMED);
     } finally {
       setPending(false);
     }

@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useProjectEventListener } from "@/components/projects/project-events";
-import { call } from "@/lib/api-client";
-import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
-import { taskPageSchema } from "@/lib/schemas/tasks";
+import { everyPage } from "@/lib/api-client";
+import { listBacklogContract, listTasksContract } from "@/lib/schemas/tasks";
 
-import { filterQuery, isEmpty, type TaskFilter, writeFilter } from "./task-filter";
+import { filterParams, isEmpty, type TaskFilter, writeFilter } from "./task-filter";
 
 /** At most one read of the matching tasks a second, after events (WT-08 question 4). */
 export const REFRESH_MS = 1_000;
@@ -18,20 +17,11 @@ async function matchingIds(
   place: "board" | "backlog",
   filter: TaskFilter,
 ): Promise<Set<string>> {
-  const path = place === "board" ? "tasks" : "backlog";
-  const ids = new Set<string>();
-  let cursor: string | null = null;
-  do {
-    const after: string = cursor === null ? "" : `&cursor=${encodeURIComponent(cursor)}`;
-    const page = await call(
-      `/api/v1/projects/${projectKey}/${path}?limit=${String(MAX_PAGE_LIMIT)}${filterQuery(filter)}${after}`,
-      {},
-      taskPageSchema,
-    );
-    for (const task of page.items) ids.add(task.id);
-    cursor = page.nextCursor;
-  } while (cursor !== null);
-  return ids;
+  const input = { params: { projectId: projectKey }, query: filterParams(filter) };
+  const tasks = await (place === "board"
+    ? everyPage(listTasksContract, input)
+    : everyPage(listBacklogContract, input));
+  return new Set(tasks.map((task) => task.id));
 }
 
 export type Matching = "all" | "loading" | ReadonlySet<string>;
