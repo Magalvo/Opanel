@@ -15,8 +15,10 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-19 (problem catalogue, approved on 2026-12-04), frontier WI-164 (catalogue
-  and factories); then WI-165 and WI-166 in parallel. WT-15 (releases), item B (protect
+- **Next:** WT-18 (live sync in one module, approved on 2026-12-04): WI-162 (the board)
+  is done, WI-163 (the backlog on the shared core) is next. WT-19 (problem catalogue,
+  approved on 2026-12-04): WI-164 (catalogue and factories) is done; WI-165 and WI-166
+  can run in parallel. WT-15 (releases), item B (protect
   `main` and the release tags), which depends on nothing; then D and E. Items A and C are
   done (WI-152, WI-153).
 - **Also for the owner to choose:** the other candidates of the architecture review of
@@ -704,3 +706,14 @@ From WI-161 (the MCP server on the contract client, 2026-12-04; WS-161 "Follow-u
 - Retro: a fresh worktree has no `node_modules`, and `npx prettier` then used a global
   Prettier; CONTRIBUTING's "Several worktrees at once" could say to run
   `corepack pnpm install` first.
+
+From WI-162 (the board on its own live-sync module, 2026-12-04; WS-162 "Follow-ups"):
+
+- Retro: a 0 ms timer created inside a fake-timer tick lands 1 ms ahead, which the page
+  tests' `pass(0)` steps do not expect; a note beside `pass`, or a shared helper that
+  advances by 1 ms, would spare the next store-backed hook the diagnosis.
+- Retro: test names in a work-spec's test plan drifted from the tests (six found in
+  review); a check that each test the table names exists in the file it names would
+  catch it.
+- Retro: the whole e2e suite still loses a test to load (`links.spec.ts` here), as WI-160
+  recorded for `pnpm test`.
