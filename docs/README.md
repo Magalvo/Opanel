@@ -18,10 +18,11 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
   release tags) and C (one version), which depend on nothing; then D and E. Item A is
   WI-152, done.
-- **Also for the owner to choose:** the other candidates of the architecture review of
-  2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
-  each feature through it, a problem-code catalogue, the board's sync policy out of its
-  hook, and a task-change module with a typed list of history fields. Also the remaining
+- **Also for the owner to choose:** WT-19 (problem catalogue, Proposed) and the other
+  candidates of the architecture review of 2026-12-03
+  (`/improve-codebase-architecture`): test the OpenAPI generator rather than each feature
+  through it, and a task-change module with a typed list of history fields. (Candidate 5
+  is WT-18.) Also the remaining
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that
   changes the screens shown in the tour.
@@ -78,6 +79,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-16](work-tracks/WT-16-ui-polish.md)                         | UI polish: home, task page, colour and consistency      |
 | [WT-17](work-tracks/WT-17-contract-client.md)                   | One contract client for the web UI and the MCP server   |
 | [WT-18](work-tracks/WT-18-live-sync.md)                         | Live sync in one module, the board first                |
+| [WT-19](work-tracks/WT-19-problem-catalogue.md)                 | Problem catalogue                                       |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
