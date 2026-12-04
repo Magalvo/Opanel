@@ -122,7 +122,7 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
   const listeners = new Set<() => void>();
   // Detached, an answer that lands changes nothing (read through `isAttached` after an
   // `await`, so the check is not narrowed away).
-  const life = { attached: true, loadStarted: false };
+  const life = { attached: true };
   // What waits for a drag, a move or a load to end, whether too many arrived, and whether a
   // reload waits for the drag or the move to end (WS-082).
   const held = {
@@ -132,9 +132,10 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
     overflow: false,
     reload: false,
   };
-  // The loads (WS-082): whether one runs, whether another was asked for meanwhile, the
+  // The loads (WS-082): whether any has started, whether one runs, whether another was asked for meanwhile, the
   // generation whose result may be applied, and the running loop.
   const loader = {
+    started: false,
     running: false,
     again: false,
     generation: 0,
@@ -203,7 +204,7 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
    * while it loads.
    */
   function load(): Promise<void> {
-    life.loadStarted = true;
+    loader.started = true;
     if (loader.running) {
       loader.again = true;
       return loader.promise ?? Promise.resolve();
@@ -570,6 +571,7 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
     held.moving = true;
     try {
       const moved = summaryOf(await port.move(taskId, request));
+      if (!isAttached()) return;
       try {
         // In its own column, whatever the board did meanwhile (WS-082).
         await placeTask(moved, { own: true });
@@ -577,14 +579,17 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
         held.reload = true;
       }
     } catch (failure) {
+      if (!isAttached()) return;
       // This move owns the hold: its reload lands before the announcement.
       await load();
       page.announce(moveFailure(failure, key));
       if (failure instanceof ApiFailure && failure.code === "project_archived") page.onArchived();
     } finally {
-      publish({ moving: false });
       held.moving = false;
-      flush();
+      if (isAttached()) {
+        publish({ moving: false });
+        flush();
+      }
     }
   }
 
@@ -598,7 +603,7 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
     },
     opened: () => void reload(),
     fallback: () => {
-      if (!life.loadStarted) void reload();
+      if (!loader.started) void reload();
     },
     reconnected: () => void reload(),
     event: (event) => {

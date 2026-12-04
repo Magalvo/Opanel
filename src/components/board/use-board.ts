@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { onTaskEvents } from "@/components/task/events";
@@ -12,6 +12,14 @@ export type { BoardPhase } from "./board-sync";
 
 /** How long the first load waits for the events stream to open (WS-048 section 3). */
 const FALLBACK_MS = 3_000;
+
+function makeSync(projectKey: string) {
+  return createBoardSync({
+    port: boardPort(projectKey),
+    announce: () => undefined,
+    onArchived: () => undefined,
+  });
+}
 
 /**
  * The board's state, live (WS-037, WS-048): the adapter of its live-sync module (WS-162),
@@ -29,17 +37,15 @@ export function useBoard({
   onArchived: () => void;
   fallbackMs?: number;
 }) {
-  // One module per project; the page's handlers reach it from an effect, before anything
-  // it does can call them.
-  const sync = useMemo(
-    () =>
-      createBoardSync({
-        port: boardPort(projectKey),
-        announce: () => undefined,
-        onArchived: () => undefined,
-      }),
-    [projectKey],
-  );
+  // One module per project, kept in state (a memo may be dropped); the page's handlers
+  // reach it from an effect, before anything it does can call them.
+  const [made, setMade] = useState(() => ({ projectKey, sync: makeSync(projectKey) }));
+  let sync = made.sync;
+  if (made.projectKey !== projectKey) {
+    const next = { projectKey, sync: makeSync(projectKey) };
+    setMade(next);
+    sync = next.sync;
+  }
   useEffect(() => {
     sync.setPage({ announce, onArchived });
   }, [sync, announce, onArchived]);

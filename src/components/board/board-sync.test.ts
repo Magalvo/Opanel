@@ -937,6 +937,21 @@ describe("boardSync: orderings untested before WT-18 (decision 7)", () => {
     expect(fake.calls()).toEqual(["columns", "allTasks"]);
   });
 
+  it("changes nothing and asks nothing more once detached during a move", async () => {
+    const { fake, sync, announce } = await ready();
+    const drop = sync.drop(t2.id, doing.id, 0);
+    const listener = vi.fn();
+    sync.subscribe(listener);
+
+    sync.detach();
+    await fake.fail(["move", t2.id], failure(500, "internal_error"));
+    await drop;
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(announce).not.toHaveBeenCalled();
+    expect(fake.calls()).toEqual(["columns", "allTasks", `move ${t2.id}`]);
+  });
+
   it("reads a task again when its read returns during a hold with another event queued", async () => {
     const { fake, sync, board } = await ready();
     sync.event(event("task.updated", t2.id, 5));

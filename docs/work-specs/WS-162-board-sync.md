@@ -185,25 +185,27 @@ then lands where the read puts it. Case 15 stays whole in the hook, as the wirin
 task-page events (a malformed one never reaches the module); the module gets "ignores a
 task-page change for a task it does not show".
 
-New tests, in the module:
+New tests, in the module (63–68 under "orderings untested before WT-18 (decision 7)"):
 
-| #   | Test                                                                                       | Covers |
-| --- | ------------------------------------------------------------------------------------------ | ------ |
-| 59  | a task-page change during a drag waits until the drag ends (user story 2)                  | AC 4   |
-| 60  | a task-page change while a move is saved waits until it ends                               | AC 4   |
-| 61  | a task-page delete during a drag waits until it ends                                       | AC 4   |
-| 62  | a task-page change during a load waits for it, then meets the version rule                 | AC 4   |
-| 63  | decision 7: a progress read that returns during a hold is taken after it                   | AC 6   |
-| 64  | decision 7: a column read that fails during the flush reloads the board                    | AC 6   |
-| 65  | decision 7: a failure placing the task after a successful move reloads once the move ends  | AC 6   |
-| 66  | decision 7: a queued `column.changed` reloads the board instead of applying the queue      | AC 6   |
-| 67  | decision 7: detached during a load, its answer changes nothing and asks nothing more       | AC 6   |
-| 68  | decision 7: a task read that returns during a hold, with another event queued, reads again | AC 6   |
-| 69  | publishes a new snapshot for a change and the same one otherwise                           | AC 3   |
+| #   | Test                                                                             | Covers |
+| --- | -------------------------------------------------------------------------------- | ------ |
+| 59  | a task-page change during a drag waits until the drag ends (user story 2)        | AC 4   |
+| 60  | a task-page change while a move is saved waits until it ends                     | AC 4   |
+| 61  | a task-page delete during a drag waits until it ends                             | AC 4   |
+| 62  | a task-page change during a load waits for it, then meets the version rule       | AC 4   |
+| 63  | takes a progress read that returns during a hold after it                        | AC 6   |
+| 64  | reloads the board when a column read fails during the flush                      | AC 6   |
+| 65  | reloads once the move ends when placing its task fails after a successful move   | AC 6   |
+| 66  | reloads the board instead of applying a queue that holds a column change         | AC 6   |
+| 67  | changes nothing and asks nothing more once detached during a load                | AC 6   |
+| 68  | reads a task again when its read returns during a hold with another event queued | AC 6   |
+| 69a | changes nothing and asks nothing more once detached during a move (review)       | AC 6   |
+| 69  | publishes a new snapshot for a change and the same one otherwise                 | AC 3   |
 
 In the hook, two wiring cases: "forwards a drop, a hold, an added task and a reload to the
 module, and shows its snapshot", and "hands a task-page change and delete to the module"
-(AC 2). End to end: the board's Playwright tests,
+(AC 2). In the adapter, two cases for its other calls: "calls the columns, a task, the labels and a
+move by their contracts" and "throws a gone task as the API's 404". End to end: the board's Playwright tests,
 unchanged (AC 8).
 
 ## Risks and open questions
@@ -222,10 +224,10 @@ unchanged (AC 8).
 ## Deviations
 
 1. **The lost progress read is fixed** (owner's decision of 2026-12-04, above; behaviour
-   change). A task read again after a hold that finds the version the board holds takes
-   its progress (`withProgress`), as the first progress read does, instead of being
-   dropped by the version rule. An equal version changes nothing else, so other reads are
-   unaffected. Test 63 covers it.
+   change). Any task read that finds the version the board holds now takes its progress
+   (`withProgress`), as the first progress read does, instead of being dropped by the
+   version rule; the read after a hold is the case that lost it. An equal version changes
+   nothing else, so other reads are unaffected. Test 63 covers it.
 2. **`setPage`.** The page's handlers reach the module by a command from an effect, not a
    ref read during render, which the React lint refuses (Approach, "The hook").
 3. **Two hook wiring cases** instead of one: the forwarding case and "hands a task-page
@@ -243,5 +245,19 @@ unchanged (AC 8).
 - **Existing tests changed:** `use-board.test.tsx` keeps 6 of its cases unchanged and
   gains 2 wiring cases; the other 59 cases moved as the test plan lists. No other test
   file changed.
+
+- **Review** (`/code-review` against `origin/main` 6ee207a, both axes):
+  - Spec: tests 63 to 68 were named differently from the table (table aligned), the
+    adapter's two extra cases were not listed (listed), and deviation 1 was worded
+    narrower than the code (reworded). Nothing missing.
+  - Standards, no hard violation. Fixed: a move answer that lands after `detach()` still
+    placed, loaded and announced, against `detach`'s contract (inherited from the hook;
+    now checked, test 69a); the CHANGELOG line now names the load and the progress fix;
+    `loadStarted` moved into the loader's state; the hook keeps its module in state, not
+    a memo React may drop. Answered: commit dbfcba9 is labelled `refactor:` though it
+    carries decision 5's behaviour change (said in its message and here; history is not
+    rewritten). `refreshOnce` and `refreshProgress` share two blocks; they are kept
+    apart as the hook had them, and WI-163's shared core is where they merge. The no-op
+    handlers at creation are replaced by `setPage` before the module can call them.
 
 ## Follow-ups
