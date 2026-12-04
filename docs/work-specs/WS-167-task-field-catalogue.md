@@ -1,6 +1,6 @@
 # WS-167 — One catalogue of task fields, and one task history writer
 
-- Status: Approved (within WT-20)
+- Status: Done (approved within WT-20; done on 2026-12-04)
 - Work-item: [WI-167](../work-items/WI-167-task-field-catalogue.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9,
   [0004 API conventions](../canonical/0004-api-conventions.md) section 8
@@ -199,9 +199,30 @@ its decision 5.
   - `task-fields.test.ts` imports the server's table to check the columns: a test, not
     shipped code, and the track asks for this check.
   - The track's approval commits ride this branch, as the coordinating session asked.
-- **Quality gate:**
+- **Quality gate** (Docker PostgreSQL on 5433):
+  - bb75206: `pnpm check` passed; `pnpm test` 3575 passed (281 files).
+  - 128ad47 (a comment and docs since): `pnpm check` passed; `pnpm test` 3575 passed;
+    `pnpm test:e2e` 163 passed, alone (lock held). `origin/main` was a83fe43 throughout,
+    nothing new to take in.
 
 ## Follow-ups
 
-- The timeline's sentences per reference field (`changedRef` in `activity-text.tsx`) could
-  come from the catalogue too. Read only.
+1. **The timeline's sentences per reference field** (`changedRef` in `activity-text.tsx`,
+   review; read, not run): its "set", "clear" and "deleted" wording is a second per-field
+   table beside the catalogue. Could move into the catalogue with the label.
+
+From `/retro`, followed by hand (it is user-invoked); proposals for the coordinator, most
+useful first, none run:
+
+2. **Classification lines are not test changes** (coding standards). A new export of a
+   service module adds a line to `project-access.integration.test.ts`'s
+   `NOT_PROJECT_SCOPED`; WS-141, WS-145 and this spec each argued it was not an "existing
+   test change". One sentence in the work-spec template's "Existing tests changed" (or in
+   that test's header) would settle it.
+3. **The one-writer check as a lint rule** (automated checks). Test 8 scans source text; an
+   ESLint `no-restricted-syntax` on `insert(taskEvents)` outside `task-events.ts` would
+   report it in the editor and in `pnpm lint`.
+4. **Check a brief's "every path" claim with a script** (navigation). The brief said two
+   paths recorded the sprint first; `rg movedFirst` found a third
+   (`unscheduleSprintTasks`, moot). The coordinator's instruction to check such claims with
+   a one-off script caught it; worth keeping in its briefs.

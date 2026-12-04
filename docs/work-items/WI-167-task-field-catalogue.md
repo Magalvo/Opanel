@@ -1,6 +1,6 @@
 # WI-167 — One catalogue of task fields, and one task history writer
 
-- Status: Approved (with WT-20, approved by the owner on 2026-12-04)
+- Status: Done (with WT-20, approved by the owner on 2026-12-04; done on 2026-12-04)
 - Work-track: [WT-20](../work-tracks/WT-20-task-changes.md)
 - Depends on: none
 - Work-spec: [WS-167](../work-specs/WS-167-task-field-catalogue.md)
@@ -17,20 +17,20 @@ path.
 
 ## Acceptance criteria
 
-- [ ] Each of today's twelve editable fields has one catalogue entry: API name, column,
+- [x] Each of today's twelve editable fields has one catalogue entry: API name, column,
       recorded or not, comparison, and timeline label.
-- [ ] Removing a catalogue entry's label, or adding an entry without one, fails to
+- [x] Removing a catalogue entry's label, or adding an entry without one, fails to
       compile; a unit test checks the catalogue's columns against the task table.
-- [ ] The history's changed field is a union of the catalogue's names in code, documented
+- [x] The history's changed field is a union of the catalogue's names in code, documented
       with its values in the API, and still a string on the wire.
-- [ ] No module but the shared writer inserts task history; label deletion and the sprint
+- [x] No module but the shared writer inserts task history; label deletion and the sprint
       paths use it.
-- [ ] Updating a task and the sub-task sprint cascade record "moved" before "sprint
+- [x] Updating a task and the sub-task sprint cascade record "moved" before "sprint
       changed"; the integration tests that pinned the old order are listed in the
       work-spec and updated.
-- [ ] Every task change is accepted or refused as today; every other integration test
+- [x] Every task change is accepted or refused as today; every other integration test
       passes unchanged.
-- [ ] Doc 0003 section 9 states the one writer, the catalogue's names and the order;
+- [x] Doc 0003 section 9 states the one writer, the catalogue's names and the order;
       `GLOSSARY.md` defines **Task history**.
 
 ## Notes
