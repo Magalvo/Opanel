@@ -15,17 +15,17 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
-  release tags) and C (one version), which depend on nothing; then D and E. Item A is
-  WI-152, done.
-- **Also for the owner to choose:** WT-19 (problem catalogue, Proposed) and the other
-  candidates of the architecture review of 2026-12-03
-  (`/improve-codebase-architecture`): test the OpenAPI generator rather than each feature
-  through it, and a task-change module with a typed list of history fields. (Candidate 5
-  is WT-18.) Also the remaining
-  findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
-  and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that
-  changes the screens shown in the tour.
+- **Next:** WT-19 (problem catalogue, approved on 2026-12-04), frontier WI-164 (catalogue
+  and factories); then WI-165 and WI-166 in parallel. WT-15 (releases), item B (protect
+  `main` and the release tags), which depends on nothing; then D and E. Items A and C are
+  done (WI-152, WI-153).
+- **Also for the owner to choose:** the other candidates of the architecture review of
+  2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
+  each feature through it, and a task-change module with a typed list of history fields.
+  (Candidate 5 is WT-18; candidate 4 is WT-19.) Also the remaining findings of the audits
+  of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app tour,
+  approved on 2026-12-01), which follows the audit work that changes the screens shown in
+  the tour.
 - **Done:** WT-17 (one contract client for the web UI and the MCP server, WI-159 to
   WI-161, 2026-12-04), after WI-158 (operations take their input from the endpoint
   contract). WI-152 (development runs as the Compose project `opanel-dev`; WT-15 item A).

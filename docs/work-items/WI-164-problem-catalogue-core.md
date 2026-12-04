@@ -1,6 +1,6 @@
 # WI-164 — Problem catalogue, derived codes and factories
 
-- Status: Proposed
+- Status: Approved (with WT-19)
 - Work-track: [WT-19](../work-tracks/WT-19-problem-catalogue.md), item A
 - Depends on: none
 - Work-spec: [WS-164](../work-specs/WS-164-problem-catalogue-core.md)

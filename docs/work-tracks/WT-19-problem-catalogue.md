@@ -1,6 +1,7 @@
 # WT-19 — Problem catalogue
 
-- Status: Proposed
+- Status: Approved by the owner on 2026-12-04: decisions 1 to 8 (grill-with-docs /
+  architecture review candidate 4); work-items WI-164 to WI-166
 - Canonical docs: [0004 API conventions](../canonical/0004-api-conventions.md) (section 4)
 
 ## Goal

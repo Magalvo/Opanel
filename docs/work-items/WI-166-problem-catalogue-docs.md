@@ -1,6 +1,6 @@
 # WI-166 — Doc 0004 and agents guide track the catalogue
 
-- Status: Proposed
+- Status: Approved (with WT-19)
 - Work-track: [WT-19](../work-tracks/WT-19-problem-catalogue.md), item C
 - Depends on: [WI-164](WI-164-problem-catalogue-core.md)
 - Work-spec: [WS-166](../work-specs/WS-166-problem-catalogue-docs.md)
