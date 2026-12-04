@@ -103,8 +103,7 @@ an update's `sprintId` entry after its `labels` entry (no test pins that pair).
 | `src/components/task/activity-text.tsx`                    | modify: labels from the catalogue         |
 | `src/components/task/activity-text.test.tsx`               | modify: add the label test                |
 | `src/server/services/sprint-placement.integration.test.ts` | modify: two tests' order (below)          |
-| `src/server/services/task-sprints.integration.test.ts`     | modify: one test's order (below)          |
-| `src/server/services/task-labels.integration.test.ts`      | modify: add the labels-and-sprint order   |
+| `src/server/services/task-sprints.integration.test.ts`     | modify: one test's order (below), test 9  |
 | `docs/api/openapi.json`                                    | regenerate                                |
 | `docs/canonical/0003-task-management.md`                   | modify: section 9                         |
 | `CHANGELOG.md`                                             | modify                                    |
@@ -133,18 +132,18 @@ nullable string.
 
 ## Test plan (written first, in this order)
 
-| #   | Level       | Test                                                                                                                 | Covers criterion |
-| --- | ----------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | unit        | `task-fields.test.ts` "has today's twelve editable fields, in recording order, each with its column"                 | 1                |
-| 2   | unit        | `task-fields.test.ts` "names columns of the tasks table"                                                             | 2                |
-| 3   | unit        | `task-fields.test.ts` "labels every history field, and requires a label of an entry" (with the type tests)           | 2, 3             |
-| 4   | unit        | `task-fields.test.ts` "compares values exactly, as numbers or as days"                                               | 1                |
-| 5   | unit        | `task-fields.test.ts` "names what the activity resolves each reference field to"                                     | 1                |
-| 6   | unit        | `activity.test.ts` "documents every history field and the reference fields' values"                                  | 3                |
-| 7   | ui          | `activity-text.test.tsx` "names a change it cannot read by the field's label"                                        | 2                |
-| 8   | unit        | `task-events.test.ts` "no module but the shared writer inserts task history"                                         | 4                |
-| 9   | integration | `task-labels.integration.test.ts` "records the labels, then moved, then the sprint when an update changes all three" | 5                |
-| 10  | integration | the three tests under "Existing tests changed", their expected order swapped                                         | 5                |
+| #   | Level       | Test                                                                                                                  | Covers criterion |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit        | `task-fields.test.ts` "has today's twelve editable fields, in recording order, each with its column"                  | 1                |
+| 2   | unit        | `task-fields.test.ts` "names columns of the tasks table"                                                              | 2                |
+| 3   | unit        | `task-fields.test.ts` "labels every history field, and requires a label of an entry" (with the type tests)            | 2, 3             |
+| 4   | unit        | `task-fields.test.ts` "compares values exactly, as numbers or as days"                                                | 1                |
+| 5   | unit        | `task-fields.test.ts` "names what the activity resolves each reference field to"                                      | 1                |
+| 6   | unit        | `activity.test.ts` "documents every history field and the reference fields' values"                                   | 3                |
+| 7   | ui          | `activity-text.test.tsx` "names a change it cannot read by the field's label"                                         | 2                |
+| 8   | unit        | `task-events.test.ts` "no module but the shared writer inserts task history"                                          | 4                |
+| 9   | integration | `task-sprints.integration.test.ts` "records the labels, then moved, then the sprint when an update changes all three" | 5                |
+| 10  | integration | the three tests under "Existing tests changed", their expected order swapped                                          | 5                |
 
 Every other existing test is unchanged and passes (criterion 6); doc 0003 is criterion 7.
 

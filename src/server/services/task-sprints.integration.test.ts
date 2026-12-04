@@ -12,6 +12,7 @@ import { ApiError } from "@/server/http/errors";
 
 import { listColumns } from "./columns";
 import { listenForEvents } from "./events-testing";
+import { createLabel } from "./labels";
 import { createProject, updateProject } from "./projects";
 import { createSprint } from "./sprints";
 import {
@@ -169,8 +170,27 @@ describe("history (WS-141 test 14)", () => {
         .map((e) => [e.type, e.field, e.oldValue, e.newValue, e.actorAccountId]),
     ).toEqual([
       ["field_changed", "sprintId", null, s.planned.id, s.mia.accountId],
-      ["field_changed", "sprintId", s.planned.id, s.active.id, s.manager.accountId],
       ["moved", null, { columnId: null }, { columnId: s.todo.id }, s.manager.accountId],
+      ["field_changed", "sprintId", s.planned.id, s.active.id, s.manager.accountId],
+    ]);
+  });
+
+  it("records the labels, then moved, then the sprint when an update changes all three (WS-167 test 9)", async () => {
+    const s = await setup();
+    const ui = await createLabel(s.mia, "OPA", { name: "ui", colour: "blue" });
+    const task = await createTask(s.mia, "OPA", { title: "T" });
+    await updateTask(s.mia, task.key, {
+      title: "U",
+      labelIds: [ui.id],
+      sprintId: s.active.id,
+      version: 1,
+    });
+
+    expect((await historyOf(task.id)).slice(1).map((e) => [e.type, e.field])).toEqual([
+      ["field_changed", "title"],
+      ["field_changed", "labels"],
+      ["moved", null],
+      ["field_changed", "sprintId"],
     ]);
   });
 });

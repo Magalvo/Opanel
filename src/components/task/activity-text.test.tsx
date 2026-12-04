@@ -143,6 +143,20 @@ describe("ActivityLine: the sentences (WS-119 test 1)", () => {
     },
   );
 
+  it.each([
+    [{ field: "assigneeTeamId", oldValue: 1, newValue: 2 }, "changed the team"],
+    [{ field: "assigneeAccountId", oldValue: 1, newValue: 2 }, "changed the assignee"],
+    [{ field: "epicId", oldValue: 1, newValue: 2 }, "changed the epic"],
+    [{ field: "parentId", oldValue: 1, newValue: 2 }, "changed the parent"],
+    [{ field: "sprintId", oldValue: 1, newValue: 2 }, "changed the sprint"],
+    [{ field: "labels", oldValue: 1, newValue: 2 }, "changed the labels"],
+  ] as [Partial<ActivityEvent>, string][])(
+    "names a change it cannot read by the field's label (WS-167 test 7): %o reads “%s”",
+    (fields, text) => {
+      expect(sentence(fields)).toBe(`Ada Lovelace ${text}`);
+    },
+  );
+
   it("names an agent with its badge, and Opanel when no account acted", () => {
     expect(sentence({ type: "deleted", actor: { ...bot, kind: "agent" } })).toBe(
       "QA BotAgent deleted the task",

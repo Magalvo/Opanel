@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { activityItemSchema } from "./activity";
+import { activityEventSchema, activityItemSchema } from "./activity";
+import { TASK_HISTORY_FIELDS } from "./task-fields";
 
 const createdAt = "2026-11-24T10:00:00.000Z";
 
@@ -46,5 +47,19 @@ describe("activityItemSchema (WS-117)", () => {
         createdAt,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("activityEventSchema descriptions (WS-167 test 6)", () => {
+  it("documents every history field and the reference fields' values", () => {
+    const field = activityEventSchema.shape.field.meta()?.description ?? "";
+    for (const name of TASK_HISTORY_FIELDS) expect(field).toContain(`\`${name}\``);
+    expect(field).toContain("may be added");
+
+    const values = activityEventSchema.shape.oldValue.meta()?.description ?? "";
+    expect(values).toContain("`assigneeAccountId` is an `AccountRef`");
+    expect(values).toContain(
+      "`assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s",
+    );
   });
 });
