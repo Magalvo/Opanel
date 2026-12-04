@@ -298,6 +298,14 @@ describe("everyPage", () => {
     ]);
   });
 
+  it("asks the largest page even when the caller's query names a limit", async () => {
+    answer(() => jsonResponse(200, { items: [THING], nextCursor: null }));
+
+    await everyPage(listThings, { query: { limit: 5, tag: "red" } });
+
+    expect(calls.map(({ url }) => url)).toEqual(["/api/v1/things?limit=100&tag=red"]);
+  });
+
   it("throws the first page's failure", async () => {
     answer(() => problemResponse(404, "not_found", "Gone."));
 
