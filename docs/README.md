@@ -15,13 +15,15 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
+- **Next:** WT-20 (task changes decided in one place, approved on 2026-12-04): WI-167,
+  then WI-168, then WI-169.
+- **Also next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
   factories) is done; WI-165 and WI-166 can run in parallel. WT-15 (releases), item B
   (protect `main` and the release tags), which depends on nothing; then D and E. Items A
   and C are done (WI-152, WI-153).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
-  each feature through it, and a task-change module with a typed list of history fields.
+  each feature through it, and a task-change module with a typed list of history fields (now WT-20).
   (Candidate 5 was WT-18, done; candidate 4 is WT-19.) Also the remaining findings of the
   audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app
   tour, approved on 2026-12-01), which follows the audit work that changes the screens
