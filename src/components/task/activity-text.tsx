@@ -121,7 +121,10 @@ function labelled(field: string, value: unknown): string | null | undefined {
   }
 }
 
-/** Title, type, priority, severity, due date or story points: the fields that name no id. */
+/**
+ * A field that names no id: title, type, priority, severity, due date or story points (the
+ * description and the labels have sentences of their own, read before this one).
+ */
 function changedValue(field: string, oldValue: unknown, newValue: unknown): ReactNode {
   const name = fieldReference(field) === undefined ? historyFieldLabel(field) : undefined;
   const before = labelled(field, oldValue);

@@ -159,8 +159,26 @@ its decision 5.
 
 ## Deviations
 
+- **One more existing test file has a new line.** `recordTaskEvents` is a new export of a
+  service module, so `project-access.integration.test.ts` lists it in `NOT_PROJECT_SCOPED`
+  ("internal: called by a service that has checked", as `recordTaskEvent` beside it). That
+  test requires every exported service function to be classified; no expectation changed,
+  as with `activationPlan` in WS-145 and `sprint-placement.ts` in WS-141.
+- **The MCP server is unchanged.** WT-20 decision 3 puts the catalogue where the MCP server
+  can import it; `rg` over `mcp/src` finds no list of task fields to replace, so nothing
+  there imports it yet.
+- **`TASK_HISTORY_LABELS` is built with one cast** (`Object.fromEntries` cannot be typed);
+  its completeness rests on `TaskFieldEntry` requiring `label` and on test 3, which checks
+  the whole map.
+
 ## Implementation record
 
+- **Reproduced first:** the scratch run above (`Tests 3 failed | 1228 passed (1231)` with
+  "moved" first), and test 7 showed the timeline naming `assigneeTeamId` where it means the
+  team.
+- **Red:** 9f2d0dc. 10 tests failed (test 7's five reference fields, test 8, test 9 and the
+  three order tests), and the files of tests 1 to 6 could not load the catalogue module.
+- **Green:** 991165e; docs bb75206.
 - **Existing tests changed** (owner-approved with WT-20 decision 5): their expected history
   order becomes "moved" then "sprint changed".
   - `sprint-placement.integration.test.ts` › "updateTask sprintId (WS-141 test 5)" › "to the
@@ -169,5 +187,21 @@ its decision 5.
     test 7)" › "follows the parent's sprint when it changes, with history and events".
   - `task-sprints.integration.test.ts` › "history (WS-141 test 14)" › "records sprintId
     changes by the actor, with the moved entry when the column changes".
+  - And the classification line of the first deviation.
+- **Review** (`/code-review` against `origin/main` a83fe43): no hard violation, no spec gap
+  that blocks. Answered:
+  - `changedValue`'s comment said six fields while its guard also lets the description
+    through (its sentence is read earlier): the comment now says so.
+  - `recorded` is `true` for every entry today: kept, since the catalogue's entry is
+    decided by WT-20 decision 2.
+  - `changedRef`'s per-field wording ("put it in the sprint") stays in the timeline: it is
+    sentence text, not a label; moving it into the catalogue is left to a later item.
+  - `task-fields.test.ts` imports the server's table to check the columns: a test, not
+    shipped code, and the track asks for this check.
+  - The track's approval commits ride this branch, as the coordinating session asked.
+- **Quality gate:**
 
 ## Follow-ups
+
+- The timeline's sentences per reference field (`changedRef` in `activity-text.tsx`) could
+  come from the catalogue too. Read only.
