@@ -1,6 +1,6 @@
 # WS-163 — The backlog on the shared live-sync core
 
-- Status: Approved (within WT-18, by the session that wrote it, on 2026-12-04)
+- Status: Done (approved within WT-18; done on 2026-12-04)
 - Work-item: [WI-163](../work-items/WI-163-backlog-sync.md)
 - Canonical docs: [0002 real-time sync](../canonical/0002-realtime-sync.md) section 9
 
@@ -251,6 +251,9 @@ unchanged (AC 8).
   gains 2 wiring cases; the other 37 cases moved as the test plan lists. No other test
   file changed, the board's and the sprint-board page test included.
 - **Quality gate** on adfe992: `pnpm check` passes; `pnpm test` 3561 passed.
+- **Quality gate** on 0f792af (the final code; `origin/main` still 58e8788, nothing to take
+  in): `pnpm check` passes; `pnpm test` 3561 passed; `pnpm test:e2e` 163 passed, run alone
+  under the e2e lock (6.5 min).
 - **Review** (`/code-review` against `origin/main` 58e8788, both axes):
   - Spec: nothing missing, no scope creep. Fixed: the empty implementation record (this
     section), and the test plan's short describe names (spelled out above the table).
@@ -269,3 +272,16 @@ unchanged (AC 8).
    read, not run). In the core's `apply` (`place(...).catch(() => reload())`) and the
    board's `flushStale`, the catch does not check `isAttached()`. Inherited from WS-162;
    the backlog's placement never rejects, so it adds no case. A one-line check in both.
+
+From `/retro`, followed by hand (it is user-invoked); proposals for the coordinator, most
+useful first, none run:
+
+2. **A check that a `Done` work-spec has its implementation record.** Review found this
+   spec's record empty before the PR; `scripts/docs-index.test.ts` already reads every
+   work-spec's status and could refuse a `Done` one whose "Implementation record" section
+   is empty.
+3. **The test-plan names drift again** (WS-162 follow-up 2): here the describe names were
+   short forms. The check WS-162 proposed would catch both.
+4. **Scripts that rewrite files on Windows write CRLF** (Python's text mode turned
+   `board/api.ts` to CRLF here; `.gitattributes` normalised it). A line in the local
+   test-environment notes: write with `newline=''`, or edit with the editor tools.
