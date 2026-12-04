@@ -154,8 +154,7 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
           staleColumns.set(columnId, stale);
           return;
         }
-        const overtaken =
-          epoch !== (epochs.get(columnId) ?? 0) || generation !== core.generation();
+        const overtaken = epoch !== (epochs.get(columnId) ?? 0) || generation !== core.generation();
         if (overtaken || askedAgainOf()) continue;
         let next = current();
         for (const [id, version] of state.triggers) {

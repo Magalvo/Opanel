@@ -54,6 +54,9 @@ Nothing.
 - The board's live sync is one module of its own; a change saved on the task page now waits
   while a card is dragged or moved or the board loads, and a task moved there to another
   column appears at its place in that column, not at its end (WI-162).
+- The backlog follows the board's live-sync rules from a core both share: a change read or
+  saved on the task page during a drag, a move or a load waits until it ends, and a slow read
+  no longer puts an older version of a row back (WI-163).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

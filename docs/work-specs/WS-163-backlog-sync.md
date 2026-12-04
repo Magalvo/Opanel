@@ -97,25 +97,25 @@ its placement differs (criterion 7).
 
 ## Files
 
-| Path                                             | Change                                                     |
-| ------------------------------------------------ | ---------------------------------------------------------- |
-| `src/components/live-sync/live-sync.ts`          | create: the shared core                                    |
-| `src/components/live-sync/api.ts`                | create: `livePort`, the calls common to both ports         |
-| `src/components/live-sync/fake-port.ts`          | create: the shared test fake, `settle`                     |
-| `src/components/live-sync/use-live-sync.ts`      | create: the hooks' shared wiring                           |
-| `src/components/board/board-sync.ts`             | modify: on the core, keeping its own rules                 |
-| `src/components/board/fake-board-port.ts`        | modify: on the shared fake, same interface                 |
-| `src/components/board/api.ts`                    | modify: `boardPort` spreads `livePort`                     |
-| `src/components/board/use-board.ts`              | modify: on `useLiveSync`                                   |
-| `src/components/backlog/backlog-sync.ts`         | create: the backlog's module                               |
-| `src/components/backlog/backlog-sync.test.ts`    | create: the moved policy cases and the new ones            |
-| `src/components/backlog/fake-backlog-port.ts`    | create: the backlog's fake port                            |
-| `src/components/backlog/api.ts`                  | create: `backlogPort`                                      |
-| `src/components/backlog/api.test.ts`             | create: the adapter's moved case                           |
-| `src/components/backlog/use-backlog.ts`          | modify: the module's adapter                               |
-| `src/components/backlog/use-backlog.test.tsx`    | modify: only the wiring cases stay                         |
-| `docs/canonical/0002-realtime-sync.md`           | modify: section 9, the backlog                             |
-| `CHANGELOG.md`                                   | modify: one line under "Unreleased"                        |
+| Path                                          | Change                                             |
+| --------------------------------------------- | -------------------------------------------------- |
+| `src/components/live-sync/live-sync.ts`       | create: the shared core                            |
+| `src/components/live-sync/api.ts`             | create: `livePort`, the calls common to both ports |
+| `src/components/live-sync/fake-port.ts`       | create: the shared test fake, `settle`             |
+| `src/components/live-sync/use-live-sync.ts`   | create: the hooks' shared wiring                   |
+| `src/components/board/board-sync.ts`          | modify: on the core, keeping its own rules         |
+| `src/components/board/fake-board-port.ts`     | modify: on the shared fake, same interface         |
+| `src/components/board/api.ts`                 | modify: `boardPort` spreads `livePort`             |
+| `src/components/board/use-board.ts`           | modify: on `useLiveSync`                           |
+| `src/components/backlog/backlog-sync.ts`      | create: the backlog's module                       |
+| `src/components/backlog/backlog-sync.test.ts` | create: the moved policy cases and the new ones    |
+| `src/components/backlog/fake-backlog-port.ts` | create: the backlog's fake port                    |
+| `src/components/backlog/api.ts`               | create: `backlogPort`                              |
+| `src/components/backlog/api.test.ts`          | create: the adapter's moved case                   |
+| `src/components/backlog/use-backlog.ts`       | modify: the module's adapter                       |
+| `src/components/backlog/use-backlog.test.tsx` | modify: only the wiring cases stay                 |
+| `docs/canonical/0002-realtime-sync.md`        | modify: section 9, the backlog                     |
+| `CHANGELOG.md`                                | modify: one line under "Unreleased"                |
 
 ## Data model changes
 
@@ -147,47 +147,47 @@ goes (hard rule 3, owner approval in WT-18 decision 6). "Module" is `backlog-syn
 under the same name; "adapter" is `backlog/api.test.ts` under the same name; "hook" stays
 in `use-backlog.test.tsx` as it is.
 
-| #   | Case (describe › name)                                                                              | Rows | Goes to |
-| --- | --------------------------------------------------------------------------------------------------- | ---- | ------- |
-| 1   | loading › loads the columns and the backlog in backlog order                                        | 1    | module  |
-| 2   | loading › follows nextCursor until it is null                                                       | 1    | adapter |
-| 3   | loading › reports an error, and loads again on reload                                               | 1    | module  |
-| 4   | loading › loads anyway when the stream has not opened in time, and reloads when it opens            | 1    | hook    |
-| 5   | loading › reloads after a reconnect                                                                 | 1    | hook    |
-| 6   | adding › appends a task created in the backlog at its end                                           | 1    | module  |
-| 7   | adding › shows a task once when its event put it in the backlog before the answer                   | 1    | module  |
-| 8   | adding › does not show a task created on the board                                                  | 1    | module  |
-| 9   | reordering › places the row at once, sends the move to the backlog, and takes the returned version  | 1    | module  |
-| 10  | reordering › sends the task above as afterTaskId                                                    | 1    | module  |
-| 11  | reordering › sends nothing when the row is dropped in its own place                                 | 1    | module  |
-| 12  | reordering › reloads the backlog after a failed move and explains it                                | 4    | module  |
-| 13  | reordering › tells the page when the project turned out to be archived                              | 1    | module  |
-| 14  | moving to the board › sends the first column with no anchor, then removes the row and says where it went | 1 | module |
-| 15  | moving to the board › reloads the backlog and explains a failure                                    | 1    | module  |
-| 16  | other people › ignores the echo of a version it already holds                                       | 1    | module  |
-| 17  | other people › replaces an updated row in place while it stays in the backlog                       | 1    | module  |
-| 18  | other people › reloads the backlog when a task in it was moved, for its new order                   | 1    | module  |
-| 19  | other people › removes a row whose task moved to the board, with no reload                          | 1    | module  |
-| 20  | other people › reloads the backlog when a task arrives in it from the board                         | 1    | module  |
-| 21  | other people › only reads a task that moved on the board, and leaves the backlog alone              | 1    | module  |
-| 22  | other people › reloads the backlog for a task created or restored in it                             | 1    | module  |
-| 23  | other people › removes a deleted row without asking the server                                      | 1    | module  |
-| 24  | other people › removes a row whose task turns out deleted or gone                                   | 1    | module  |
-| 25  | other people › reads the columns again when a column changes, and not the backlog                   | 1    | module  |
-| 26  | other people › leaves project changes to the frame, and ignores comments and epics                  | 1    | module  |
-| 27  | other people › rewrites the rows' labels from one read of the labels (WS-108)                       | 1    | module  |
-| 28  | task detail › replaces a changed task in place while it stays in the backlog                        | 1    | module  |
-| 29  | task detail › removes a task moved to the board                                                     | 1    | module  |
-| 30  | task detail › reloads the backlog for a task moved into it                                          | 1    | module  |
-| 31  | task detail › removes a deleted task, and ignores an older version and tasks on the board           | 1    | module  |
-| 32  | held › holds events while a row is dragged, and applies them once it ends                           | 1    | module  |
-| 33  | held › holds events while a move is being saved                                                     | 1    | module  |
-| 34  | held › holds events while a task is being moved to the board                                        | 1    | module  |
-| 35  | held › reloads once instead of applying more than 200 held events                                   | 1    | module  |
-| 36  | held › drops a load that was in flight when a drag started, and loads once after it                 | 1    | module  |
-| 37  | held › runs one load at a time: a burst during a load costs one more                                | 1    | module  |
-| 38  | held › does not lose an event that arrives during the first load                                    | 1    | module  |
-| 39  | progress › takes a parent's progress from a task.updated with the version it holds                  | 1    | module  |
+| #   | Case (describe › name)                                                                                   | Rows | Goes to |
+| --- | -------------------------------------------------------------------------------------------------------- | ---- | ------- |
+| 1   | loading › loads the columns and the backlog in backlog order                                             | 1    | module  |
+| 2   | loading › follows nextCursor until it is null                                                            | 1    | adapter |
+| 3   | loading › reports an error, and loads again on reload                                                    | 1    | module  |
+| 4   | loading › loads anyway when the stream has not opened in time, and reloads when it opens                 | 1    | hook    |
+| 5   | loading › reloads after a reconnect                                                                      | 1    | hook    |
+| 6   | adding › appends a task created in the backlog at its end                                                | 1    | module  |
+| 7   | adding › shows a task once when its event put it in the backlog before the answer                        | 1    | module  |
+| 8   | adding › does not show a task created on the board                                                       | 1    | module  |
+| 9   | reordering › places the row at once, sends the move to the backlog, and takes the returned version       | 1    | module  |
+| 10  | reordering › sends the task above as afterTaskId                                                         | 1    | module  |
+| 11  | reordering › sends nothing when the row is dropped in its own place                                      | 1    | module  |
+| 12  | reordering › reloads the backlog after a failed move and explains it                                     | 4    | module  |
+| 13  | reordering › tells the page when the project turned out to be archived                                   | 1    | module  |
+| 14  | moving to the board › sends the first column with no anchor, then removes the row and says where it went | 1    | module  |
+| 15  | moving to the board › reloads the backlog and explains a failure                                         | 1    | module  |
+| 16  | other people › ignores the echo of a version it already holds                                            | 1    | module  |
+| 17  | other people › replaces an updated row in place while it stays in the backlog                            | 1    | module  |
+| 18  | other people › reloads the backlog when a task in it was moved, for its new order                        | 1    | module  |
+| 19  | other people › removes a row whose task moved to the board, with no reload                               | 1    | module  |
+| 20  | other people › reloads the backlog when a task arrives in it from the board                              | 1    | module  |
+| 21  | other people › only reads a task that moved on the board, and leaves the backlog alone                   | 1    | module  |
+| 22  | other people › reloads the backlog for a task created or restored in it                                  | 1    | module  |
+| 23  | other people › removes a deleted row without asking the server                                           | 1    | module  |
+| 24  | other people › removes a row whose task turns out deleted or gone                                        | 1    | module  |
+| 25  | other people › reads the columns again when a column changes, and not the backlog                        | 1    | module  |
+| 26  | other people › leaves project changes to the frame, and ignores comments and epics                       | 1    | module  |
+| 27  | other people › rewrites the rows' labels from one read of the labels (WS-108)                            | 1    | module  |
+| 28  | task detail › replaces a changed task in place while it stays in the backlog                             | 1    | module  |
+| 29  | task detail › removes a task moved to the board                                                          | 1    | module  |
+| 30  | task detail › reloads the backlog for a task moved into it                                               | 1    | module  |
+| 31  | task detail › removes a deleted task, and ignores an older version and tasks on the board                | 1    | module  |
+| 32  | held › holds events while a row is dragged, and applies them once it ends                                | 1    | module  |
+| 33  | held › holds events while a move is being saved                                                          | 1    | module  |
+| 34  | held › holds events while a task is being moved to the board                                             | 1    | module  |
+| 35  | held › reloads once instead of applying more than 200 held events                                        | 1    | module  |
+| 36  | held › drops a load that was in flight when a drag started, and loads once after it                      | 1    | module  |
+| 37  | held › runs one load at a time: a burst during a load costs one more                                     | 1    | module  |
+| 38  | held › does not lose an event that arrives during the first load                                         | 1    | module  |
+| 39  | progress › takes a parent's progress from a task.updated with the version it holds                       | 1    | module  |
 
 Totals: 42 rows; 36 `it`s (39 rows) to the module, 1 to the adapter, 2 stay in the hook.
 The adapter's case is a rule of `everyPage`, which the module receives already applied.
@@ -196,16 +196,16 @@ through the fake port.
 
 New tests, in the module, under "what the backlog gains (WT-18 decision 9)":
 
-| #   | Test                                                                               | Covers |
-| --- | ---------------------------------------------------------------------------------- | ------ |
-| 40  | applies no task read under a drag, and reads the task again once it ends           | AC 3   |
-| 41  | applies no task read while a move is saved, and reads the task again once it ends  | AC 3   |
-| 42  | does not remove a row for a task read that a newer change overtook                 | AC 4   |
-| 43  | does not let a load replace a task-page change made during it                      | AC 4   |
-| 44  | a task-page change during a drag waits until the drag ends                         | AC 5   |
-| 45  | a task-page delete while a move is saved waits until it ends                       | AC 5   |
-| 46  | changes nothing and asks nothing more once detached during a move                  | AC 1   |
-| 47  | publishes a new snapshot for a change and the same one otherwise                   | AC 1   |
+| #   | Test                                                                              | Covers |
+| --- | --------------------------------------------------------------------------------- | ------ |
+| 40  | applies no task read under a drag, and reads the task again once it ends          | AC 3   |
+| 41  | applies no task read while a move is saved, and reads the task again once it ends | AC 3   |
+| 42  | does not remove a row for a task read that a newer change overtook                | AC 4   |
+| 43  | does not let a load replace a task-page change made during it                     | AC 4   |
+| 44  | a task-page change during a drag waits until the drag ends                        | AC 5   |
+| 45  | a task-page delete while a move is saved waits until it ends                      | AC 5   |
+| 46  | changes nothing and asks nothing more once detached during a move                 | AC 1   |
+| 47  | publishes a new snapshot for a change and the same one otherwise                  | AC 1   |
 
 In the hook, two wiring cases: "forwards a drop, a hold, an added task, a move to the
 board and a reload to the module, and shows its snapshot", and "hands a task-page change
