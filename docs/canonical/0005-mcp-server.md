@@ -58,7 +58,8 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
 
 - The server is a separate process the assistant starts (its MCP configuration names the
   command, `OPANEL_URL` and `OPANEL_TOKEN`). It holds no state and opens no port.
-- It is **just another API client**. It has no database access and no route of its own,
+- It is **just another API client** (its client is the contract client's MCP adapter,
+  section 7). It has no database access and no route of its own,
   and Opanel's server needs no change for it (`AGENTS.md` section 3: no side channel).
   Authentication, permission checks, project restrictions, validation, rate limits,
   history and the audit log all stay in the API.
@@ -157,7 +158,12 @@ WI-143 the sprints of WT-10 (proposal P4):
 ## 7. Packaging
 
 - A package of its own in this repository, `mcp/` (question 2), written in TypeScript
-  under the same strict rules, importing the shared schemas from `src/lib/schemas/`.
+  under the same strict rules, importing the shared schemas from `src/lib/schemas/` and
+  the contract client from `src/lib/contract-client/` (WT-17). Its only client of
+  `/api/v1` is that client's MCP adapter (`mcp/src/api.ts`, WS-161): every tool names the
+  endpoint contract it calls, never a path, and a test fails on a hand-written `/api/v1`
+  path. The adapter keeps the 30 s timeout and the `User-Agent` of WS-099, and section
+  4's rule for writes: sent once, and reported as possibly made when unanswered.
 - It is built to plain JavaScript and started with Node.js (`node mcp/dist/index.js`).
   Publishing it to npm (for `npx`) is a release decision, outside this doc (question 3).
 - Its version is Opanel's: `mcp/package.json` repeats the version of the root
