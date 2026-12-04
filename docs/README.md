@@ -646,3 +646,20 @@ From WI-158 (route input from the endpoint contract, 2026-12-03; WS-158 "Follow-
   and use `origin/<ref>` when the remote is ahead.
 - Retro: e2e run alongside review agents failed `live-board.spec.ts` from load; the build
   flow could run e2e only after review agents finish.
+
+From WI-159 (the contract client, proved on the board, 2026-12-04; WS-159 "Follow-ups"):
+
+- Retro: a track decision that claims something of every existing contract (WT-17
+  decision 3, "one `2xx` per contract") was false for one operation and stopped the item
+  for the owner; `to-spec` could have such a claim checked by a one-off script over the
+  contracts, its result quoted in the track.
+- Retro: `/code-review` against `main` again reviewed a stale local `main` (34 commits
+  behind), as in WI-158; the `code-review` skill could fetch and use `origin/<branch>`.
+- WI-161: the path guard cannot see the MCP tools' relative paths (`/projects/…`) until
+  WI-161 removes the MCP client's `get`, `send` and `remove`; until then an unknown code
+  through them is `unexpected_response`, not `unknown_problem`. WI-161 also names the
+  contract client in doc 0005's package boundary.
+- WI-160: once every web UI call goes through the contract client, the old client helpers
+  go and `ApiFailure`'s six positional parameters can become one object.
+- `live-board.spec.ts` (the known load failure) and `search-flow.spec.ts` (new: the list's
+  sort in the URL) each failed once in a full end-to-end run and passed alone.
