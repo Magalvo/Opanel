@@ -14,3 +14,14 @@ _Avoid_: endpoint, route, action
 The single description of an **Operation**: who may call it, what request it accepts, and
 the responses it can answer. The API reference is generated from the endpoint contracts.
 _Avoid_: spec, route definition, schema
+
+**Problem code**:
+The stable machine-readable `code` on an API error body. Clients branch on it (with the
+HTTP status), never on `title` or `detail`. Codes are never renamed or reused.
+_Avoid_: error code, status code (for this field)
+
+**Problem catalogue**:
+The single registry of every **Problem code**: its HTTP status, default detail, documentation
+sentence, and any extra body fields or Retry-After rule. Factories, contracts and docs
+derive from it.
+_Avoid_: error registry, PROBLEM_CODES list (as a separate source of truth)
