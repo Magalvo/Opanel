@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiFailure } from "@/lib/api-client";
+import type { ProblemCode } from "@/lib/schemas/problem";
 
 import { sprintManagementUnavailable, sprintRuleSentence } from "./messages";
 
@@ -13,7 +14,7 @@ describe("sprint confirmation availability (WS-149)", () => {
 
 describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => {
   it("explains each of the four codes in words", () => {
-    const sentence = (code: string) => sprintRuleSentence(new ApiFailure(409, code, []));
+    const sentence = (code: ProblemCode) => sprintRuleSentence(new ApiFailure(409, code, []));
 
     expect(sentence("no_active_sprint")).toBe(
       "No sprint is active. Start one from the backlog to put tasks on the board.",

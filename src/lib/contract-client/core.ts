@@ -1,0 +1,287 @@
+import { z } from "zod";
+
+import type {
+  EndpointContract,
+  ResponseContract,
+  VersionConflictResponseContract,
+} from "@/lib/openapi/contract";
+import {
+  problemSchema,
+  PROBLEM_CODES,
+  type FieldError,
+  type ProblemCode,
+} from "@/lib/schemas/problem";
+
+// The core of the contract client (WT-17, WS-159): from an endpoint contract and its typed
+// input to a request, and from a response to a typed outcome. It has no transport of its
+// own; the browser adapter (`@/lib/api-client`) and the MCP adapter (`mcp/src/api.ts`) send.
+
+type Simplify<T> = { [Key in keyof T]: T[Key] } & {};
+
+type RequestOf<Contract> = Contract extends { request: infer Request } ? Request : unknown;
+
+/**
+ * What a call of `Contract` takes, as `route()` receives it: `params`, `query` and `body`,
+ * each the input of its schema and present only when the contract declares it. `query` may
+ * always be left out.
+ */
+export type ContractInput<Contract extends EndpointContract> = Simplify<
+  (RequestOf<Contract> extends { params: infer Params extends z.ZodType }
+    ? { params: z.input<Params> }
+    : unknown) &
+    (RequestOf<Contract> extends { query: infer Query extends z.ZodType }
+      ? { query?: z.input<Query> }
+      : unknown) &
+    (RequestOf<Contract> extends { body: infer Body extends z.ZodType }
+      ? { body: z.input<Body> }
+      : unknown)
+>;
+
+/** The input as a call's last argument: optional when nothing in it is required. */
+export type InputArgument<Contract extends EndpointContract> =
+  object extends ContractInput<Contract>
+    ? [input?: ContractInput<Contract>]
+    : [input: ContractInput<Contract>];
+
+type SuccessStatus = 200 | 201 | 202 | 203 | 204 | 205 | 206;
+
+type SuccessEntry<Contract extends EndpointContract> = Contract["responses"][Extract<
+  keyof Contract["responses"],
+  SuccessStatus
+>];
+
+/** What a success of `Contract` answers: its `2xx` schema's output, or `null` for a `204`. */
+export type SuccessOf<Contract extends EndpointContract> =
+  SuccessEntry<Contract> extends { schema: infer Schema extends z.ZodType }
+    ? z.output<Schema>
+    : SuccessEntry<Contract> extends { noContent: true }
+      ? null
+      : never;
+
+/** The entity of a version conflict of `Contract`, or `never` when it answers none. */
+export type ConflictOf<Contract extends EndpointContract> = EntityOf<
+  Extract<Contract["responses"][keyof Contract["responses"]], { conflictOf: z.ZodType }>
+>;
+
+type EntityOf<Entry> = [Entry] extends [never]
+  ? never
+  : Entry extends { conflictOf: infer Entity extends z.ZodType }
+    ? z.output<Entity>
+    : never;
+
+/** An item of a paged success of `Contract`. */
+export type ItemOf<Contract extends EndpointContract> =
+  SuccessOf<Contract> extends { items: readonly (infer Item)[] } ? Item : never;
+
+/** Why a request did not give the expected answer. Never holds a response body. */
+export type Failure<Current = unknown> =
+  | {
+      kind: "problem";
+      status: number;
+      code: ProblemCode;
+      title: string;
+      detail: string;
+      errors?: FieldError[];
+      requestId: string;
+      /** Only with `version_conflict`: the entity as it is now, when it matches its schema. */
+      current?: Current;
+    }
+  | {
+      /** A problem whose code this client does not know, as from a newer server. */
+      kind: "unknown_problem";
+      status: number;
+      code: string;
+      title: string;
+      detail: string;
+      errors?: FieldError[];
+      requestId: string;
+    }
+  | { kind: "unexpected_response"; status: number; requestId: string | null };
+
+export type Outcome<Value, Error> = { ok: true; value: Value } | { ok: false; error: Error };
+
+/** A request of an operation, ready for a transport: the path is relative to the origin. */
+export interface ContractRequest {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string;
+  /** JSON text, when the contract declares a body. */
+  body?: string;
+}
+
+/**
+ * The contract's one success response. Throws when it has none or more than one: the
+ * client could not tell which schema an answer has (a guard test checks every contract).
+ */
+export function successResponse(contract: EndpointContract): ResponseContract {
+  const entries = Object.entries(contract.responses).filter(
+    ([status]) => Number(status) >= 200 && Number(status) < 300,
+  );
+  const [only] = entries;
+  if (entries.length !== 1 || only === undefined) {
+    throw new Error(
+      `${contract.method.toUpperCase()} ${contract.path} has ${String(entries.length)} success responses; the contract client needs exactly one.`,
+    );
+  }
+  return only[1];
+}
+
+/** The contract's path with each `{name}` replaced by its parameter, encoded. */
+export function pathOf(contract: EndpointContract, params: object = {}): string {
+  const values = params as Readonly<Record<string, unknown>>;
+  return contract.path.replace(/\{([^}]+)\}/g, (_, name: string) => {
+    const value = values[name];
+    if (value === undefined || value === null) {
+      throw new Error(`${contract.path} needs the path parameter ${name}.`);
+    }
+    return encodeURIComponent(String(value));
+  });
+}
+
+/** The query string, `?` included, in the input's order; a list value is repeated. */
+function queryOf(query: object | undefined): string {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(query ?? {})) {
+    for (const each of Array.isArray(value) ? (value as unknown[]) : [value]) {
+      if (each !== undefined) search.append(name, String(each));
+    }
+  }
+  const text = search.toString();
+  return text === "" ? "" : `?${text}`;
+}
+
+/** The request of one call of `contract` with `input`. */
+export function requestOf<Contract extends EndpointContract>(
+  contract: Contract,
+  input: ContractInput<Contract> | undefined,
+): ContractRequest {
+  const parts = (input ?? {}) as { params?: object; query?: object; body?: unknown };
+  const method = contract.method.toUpperCase() as ContractRequest["method"];
+  const path = pathOf(contract, parts.params) + queryOf(parts.query);
+  return contract.request?.body === undefined
+    ? { method, path }
+    : { method, path, body: JSON.stringify(parts.body) };
+}
+
+/** A problem as answered: its code is any text, since a newer server may add codes. */
+const answeredProblemSchema = problemSchema.extend({ code: z.string() });
+
+const KNOWN_CODES: ReadonlySet<string> = new Set(PROBLEM_CODES);
+
+function isProblemCode(code: string): code is ProblemCode {
+  return KNOWN_CODES.has(code);
+}
+
+async function readJson(response: Response): Promise<{ ok: true; value: unknown } | { ok: false }> {
+  try {
+    return { ok: true, value: await response.json() };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** The conflict entity's schema of the contract's response for `status`, if it has one. */
+function conflictSchemaOf(contract: EndpointContract, status: number): z.ZodType | undefined {
+  const entry: ResponseContract | undefined = contract.responses[status];
+  return entry !== undefined && "conflictOf" in entry
+    ? (entry as VersionConflictResponseContract).conflictOf
+    : undefined;
+}
+
+/** An answer read: the outcome, and the body as JSON (`null` when there is none). */
+export interface Answer<Contract extends EndpointContract> {
+  outcome: Outcome<SuccessOf<Contract>, Failure<ConflictOf<Contract>>>;
+  body: unknown;
+}
+
+/** Reads `response` to a call of `contract`. */
+export async function answerOf<Contract extends EndpointContract>(
+  contract: Contract,
+  response: Response,
+): Promise<Answer<Contract>> {
+  const success = successResponse(contract);
+  if (response.ok && "noContent" in success) {
+    return { outcome: { ok: true, value: null as SuccessOf<Contract> }, body: null };
+  }
+
+  const read = await readJson(response);
+  const body = read.ok ? read.value : null;
+  const unexpected: Failure = {
+    kind: "unexpected_response",
+    status: response.status,
+    requestId: read.ok ? response.headers.get("X-Request-Id") : null,
+  };
+
+  if (response.ok) {
+    if (!("schema" in success)) {
+      throw new Error(`${contract.path} answers a stream, which the contract client cannot read.`);
+    }
+    const parsed = read.ok ? success.schema.safeParse(read.value) : null;
+    return parsed?.success === true
+      ? { outcome: { ok: true, value: parsed.data as SuccessOf<Contract> }, body }
+      : { outcome: { ok: false, error: unexpected }, body };
+  }
+
+  const problem = read.ok ? answeredProblemSchema.safeParse(read.value) : null;
+  if (problem?.success !== true) return { outcome: { ok: false, error: unexpected }, body };
+  const { status, code, title, detail, errors, requestId, current } = problem.data;
+  const shared = { status, title, detail, ...(errors === undefined ? {} : { errors }), requestId };
+  if (!isProblemCode(code)) {
+    return { outcome: { ok: false, error: { kind: "unknown_problem", code, ...shared } }, body };
+  }
+  const entity = code === "version_conflict" ? conflictSchemaOf(contract, status) : undefined;
+  const parsedCurrent = entity === undefined ? undefined : entity.safeParse(current);
+  return {
+    outcome: {
+      ok: false,
+      error: {
+        kind: "problem",
+        code,
+        ...shared,
+        ...(parsedCurrent?.success === true
+          ? { current: parsedCurrent.data as ConflictOf<Contract> }
+          : {}),
+      },
+    },
+    body,
+  };
+}
+
+/** A page of a cursor-paged list (canonical doc 0004 section 5). */
+export interface Page<Item> {
+  items: readonly Item[];
+  nextCursor: string | null;
+}
+
+/**
+ * Every item of a paged list: asks `page` for each cursor, from none, until `nextCursor` is
+ * `null`, and answers every item, or the first failure.
+ */
+export async function collectPages<Item, Error>(
+  page: (cursor: string | undefined) => Promise<Outcome<Page<Item>, Error>>,
+): Promise<Outcome<Item[], Error>> {
+  const items: Item[] = [];
+  let cursor: string | undefined;
+  do {
+    const answered = await page(cursor);
+    if (!answered.ok) return answered;
+    items.push(...answered.value.items);
+    cursor = answered.value.nextCursor ?? undefined;
+  } while (cursor !== undefined);
+  return { ok: true, value: items };
+}
+
+/**
+ * The input of one page of an every-page load: the largest page first, then the caller's
+ * query, then the cursor.
+ */
+export function pageInput<Contract extends EndpointContract>(
+  input: ContractInput<Contract> | undefined,
+  limit: number,
+  cursor: string | undefined,
+): ContractInput<Contract> {
+  const { query, ...rest } = (input ?? {}) as { query?: object };
+  const paged: object = { ...rest, query: { limit, ...query, cursor } };
+  // The caller's input with its query widened by `limit` and `cursor`, which every paged
+  // list's query accepts (canonical doc 0004 section 5).
+  return paged as ContractInput<Contract>;
+}

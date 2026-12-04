@@ -1,6 +1,6 @@
 # WS-159 — The contract client, proved on the board
 
-- Status: Approved (within WT-17)
+- Status: Proposed (was `Approved (within WT-17)`; question 1 departs from WT-17 decision 3)
 - Work-item: [WI-159](../work-items/WI-159-contract-client-core.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 4 to 6,
   [0005](../canonical/0005-mcp-server.md) section 5
@@ -145,6 +145,25 @@ From the track's testing decisions:
 | 10  | e2e   | the board's Playwright tests, unchanged                                                            | 8                |
 
 ## Risks and open questions
+
+### Question 1 for the owner: an operation with two successes
+
+The guard of test 3 found one contract with two `2xx` entries, which WT-17 decision 3
+did not foresee: `POST /api/v1/projects/{projectId}/bug-reports` answers `200` when the
+report is counted on an open bug (`bugReportDeduplicatedSchema`) and `201` when a bug is
+created (`bugReportCreatedSchema`). The MCP server's `opanel_submit_bug_report` tool calls
+it (WI-161). Changing the operation is an API contract change, which the track excludes.
+
+- **Recommended: parse a success by the status answered.** The client parses a `2xx`
+  with the contract's entry for that status; a `2xx` the contract does not list is
+  `unexpected_response`. `SuccessOf<C>` is the union of the `2xx` outputs (here
+  distinguished by `outcome`). The guard of test 3 changes to: every `2xx` entry of a
+  contract the client can call has a JSON schema or no content (a stream is not callable),
+  and `successResponse` becomes `successResponses`. Decision 3's text changes from "one
+  `2xx` entry" to "the `2xx` entry of the status answered".
+- **Alternative: keep one `2xx`, with this contract the one listed exception** in the
+  guard, and the client parses it with the union of its two schemas. Keeps decision 3 for
+  every other operation, but leaves an exception the track would carry.
 
 - **`query` is typed from the schema's input.** A coerced field such as `limit` has the
   input type `unknown` in Zod 4, so it is not checked at compile time; the server checks
