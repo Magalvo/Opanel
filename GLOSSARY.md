@@ -25,3 +25,15 @@ The single registry of every **Problem code**: its HTTP status, default detail, 
 sentence, and any extra body fields or Retry-After rule. Factories, contracts and docs
 derive from it.
 _Avoid_: error registry, PROBLEM_CODES list (as a separate source of truth)
+
+## Boards
+
+**Live sync**:
+An open board or backlog following the changes other people and agents make, as they
+happen, without a reload.
+_Avoid_: realtime, auto-refresh, polling
+
+**Hold**:
+The time during which a person drags a card or their move is being saved; **Live sync**
+changes to that view wait until it ends, then apply.
+_Avoid_: freeze, lock, pause
