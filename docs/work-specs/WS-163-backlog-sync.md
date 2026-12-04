@@ -218,8 +218,9 @@ unchanged (AC 8).
 - The core reshapes the board's module, whose tests are the guard: they must pass with no
   change at all, including the sprint-board page test that WS-162 found sensitive to the
   hook's timers (`useLiveSync` keeps the effects in the same order).
-- Tests 40 to 45 are reproduced on the old hook before any change (Implementation record);
-  one that passes there is raised with the owner.
+- Tests 40, 42, 43 and 44 are reproduced on the old hook before any change (Implementation
+  record); one that passed there would be raised with the owner. Tests 41 and 45 are the
+  same rules under a move instead of a drag.
 
 ## Deviations
 
