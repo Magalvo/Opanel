@@ -29,7 +29,7 @@ export class ApiFailure extends Error {
     /** The whole problem body, for answers that carry more. */
     readonly body: unknown = null,
     /** A version conflict's `current`, parsed with the contract's entity schema (WS-159). */
-    readonly current: unknown = undefined,
+    readonly current?: unknown,
     /** The contract of the call that failed, when it went through `callApi`. */
     readonly contract: EndpointContract | null = null,
   ) {

@@ -13,11 +13,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiFailure } from "@/lib/api-client";
+import { ApiFailure, callApi } from "@/lib/api-client";
 import type { Column } from "@/lib/schemas/columns";
-import { type Task, taskTitleSchema, type TaskType, taskTypeSchema } from "@/lib/schemas/tasks";
+import {
+  createTaskContract,
+  type Task,
+  taskTitleSchema,
+  type TaskType,
+  taskTypeSchema,
+} from "@/lib/schemas/tasks";
 
-import { createTask } from "./api";
 import { TYPE_LABELS } from "./task-card";
 
 /**
@@ -63,11 +68,14 @@ export function NewTaskDialog({
     setError(null);
     setPending(true);
     try {
-      const task = await createTask(projectKey, {
-        title: parsed.data,
-        type,
-        columnId: column === null ? null : column.id,
-        ...(parent === undefined ? {} : { parentId: parent.id }),
+      const task = await callApi(createTaskContract, {
+        params: { projectId: projectKey },
+        body: {
+          title: parsed.data,
+          type,
+          columnId: column === null ? null : column.id,
+          ...(parent === undefined ? {} : { parentId: parent.id }),
+        },
       });
       onCreated(task);
       onOpenChange(false);

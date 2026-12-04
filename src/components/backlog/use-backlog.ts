@@ -2,17 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { listColumns, moveTask } from "@/components/board/api";
 import { isNewer, withLabels } from "@/components/board/live";
 import { listLabels } from "@/components/labels/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { sprintRuleSentence } from "@/components/sprints/messages";
 import { getTask } from "@/components/task/api";
 import { onTaskEvents } from "@/components/task/events";
-import { ApiFailure } from "@/lib/api-client";
-import type { Column } from "@/lib/schemas/columns";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { type Column, listColumnsContract } from "@/lib/schemas/columns";
 import type { ProjectEvent } from "@/lib/schemas/events";
-import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
+import {
+  moveTaskContract,
+  type MoveTaskRequest,
+  type Task,
+  type TaskSummary,
+} from "@/lib/schemas/tasks";
 
 import { listAllBacklog } from "./api";
 import { backlogMoveRequest, reorder } from "./moves";
@@ -150,7 +154,7 @@ export function useBacklog({
 
   const fetchBacklog = useCallback(async () => {
     const [loadedColumns, loadedTasks] = await Promise.all([
-      listColumns(projectKey),
+      callApi(listColumnsContract, { params: { projectId: projectKey } }),
       listAllBacklog(projectKey),
     ]);
     return { columns: loadedColumns.items, tasks: loadedTasks };
@@ -321,7 +325,7 @@ export function useBacklog({
   /** Reads the columns again, for "Move to board" (section 6). */
   const refreshColumns = useCallback(async () => {
     try {
-      const { items } = await listColumns(projectKey);
+      const { items } = await callApi(listColumnsContract, { params: { projectId: projectKey } });
       if (isMounted(mounted)) setColumns(items);
     } catch {
       // The next column event, or a reload, brings them.
@@ -500,7 +504,9 @@ export function useBacklog({
       setMoving(true);
       held.current.moving = true;
       try {
-        const moved = summaryOf(await moveTask(taskId, request));
+        const moved = summaryOf(
+          await callApi(moveTaskContract, { params: { taskId }, body: request }),
+        );
         setTasks(
           moved.columnId === null
             ? replaceRow(current.current, moved)
@@ -547,7 +553,10 @@ export function useBacklog({
       setMoving(true);
       held.current.moving = true;
       try {
-        await moveTask(taskId, { columnId: first.id, version: task.version });
+        await callApi(moveTaskContract, {
+          params: { taskId },
+          body: { columnId: first.id, version: task.version },
+        });
         setTasks(removeRow(current.current, taskId));
         announce(`${task.key} was moved to ${first.name}.`);
         return true;

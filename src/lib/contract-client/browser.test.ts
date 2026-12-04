@@ -123,7 +123,7 @@ describe("callApi: the request", () => {
       query: { tag: ["one", "two & three"], limit: 5 },
     });
 
-    expect(calls[0]?.url).toBe("/api/v1/things/t1/parts/p1?tag=one&tag=two+%26+three&limit=5");
+    expect(calls[0]?.url).toBe("/api/v1/things/t1/parts/p1?tag=one&tag=two%20%26%20three&limit=5");
   });
 
   it("leaves out a query value that is undefined", async () => {
@@ -294,7 +294,7 @@ describe("everyPage", () => {
     expectTypeOf(things).toEqualTypeOf<Thing[]>();
     expect(calls.map(({ url }) => url)).toEqual([
       "/api/v1/things?limit=100&tag=red",
-      "/api/v1/things?limit=100&tag=red&cursor=next+page%2F1",
+      "/api/v1/things?limit=100&tag=red&cursor=next%20page%2F1",
     ]);
   });
 

@@ -1,15 +1,11 @@
 import { z } from "zod";
 
-import type {
-  EndpointContract,
-  ResponseContract,
-  VersionConflictResponseContract,
-} from "@/lib/openapi/contract";
+import type { EndpointContract, ResponseContract } from "@/lib/openapi/contract";
 import {
-  problemSchema,
-  PROBLEM_CODES,
   type FieldError,
+  PROBLEM_CODES,
   type ProblemCode,
+  problemSchema,
 } from "@/lib/schemas/problem";
 
 // The core of the contract client (WT-17, WS-159): from an endpoint contract and its typed
@@ -133,23 +129,27 @@ export function pathOf(contract: EndpointContract, params: object = {}): string 
   const values = params as Readonly<Record<string, unknown>>;
   return contract.path.replace(/\{([^}]+)\}/g, (_, name: string) => {
     const value = values[name];
-    if (value === undefined || value === null) {
+    if (typeof value !== "string" && typeof value !== "number") {
       throw new Error(`${contract.path} needs the path parameter ${name}.`);
     }
     return encodeURIComponent(String(value));
   });
 }
 
-/** The query string, `?` included, in the input's order; a list value is repeated. */
+/**
+ * The query string, `?` included, in the input's order; a list value is repeated. Each name
+ * and value is encoded with `encodeURIComponent` (a space is `%20`), as the web UI did.
+ */
 function queryOf(query: object | undefined): string {
-  const search = new URLSearchParams();
+  const pairs: string[] = [];
   for (const [name, value] of Object.entries(query ?? {})) {
     for (const each of Array.isArray(value) ? (value as unknown[]) : [value]) {
-      if (each !== undefined) search.append(name, String(each));
+      if (each !== undefined) {
+        pairs.push(`${encodeURIComponent(name)}=${encodeURIComponent(String(each))}`);
+      }
     }
   }
-  const text = search.toString();
-  return text === "" ? "" : `?${text}`;
+  return pairs.length === 0 ? "" : `?${pairs.join("&")}`;
 }
 
 /** The request of one call of `contract` with `input`. */
@@ -185,9 +185,7 @@ async function readJson(response: Response): Promise<{ ok: true; value: unknown 
 /** The conflict entity's schema of the contract's response for `status`, if it has one. */
 function conflictSchemaOf(contract: EndpointContract, status: number): z.ZodType | undefined {
   const entry: ResponseContract | undefined = contract.responses[status];
-  return entry !== undefined && "conflictOf" in entry
-    ? (entry as VersionConflictResponseContract).conflictOf
-    : undefined;
+  return entry !== undefined && "conflictOf" in entry ? entry.conflictOf : undefined;
 }
 
 /** An answer read: the outcome, and the body as JSON (`null` when there is none). */

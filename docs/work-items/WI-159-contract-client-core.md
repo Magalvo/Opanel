@@ -18,8 +18,9 @@ starts here, allowing every file not yet moved.
 - [ ] Calling an operation by its endpoint contract sends the contract's method and path,
       with every path parameter encoded, a list query value as repeated parameters, and a
       JSON body when the contract has one.
-- [ ] A success is parsed with the contract's one `2xx` entry, and nothing for a `204`; a
-      guard test fails for a contract with more than one `2xx` entry.
+- [ ] A success is parsed with the contract's `2xx` entry for the status answered, and
+      nothing for a `204`; a guard test fails for a contract whose `2xx` entries are not all
+      JSON or no content (amended by the owner on 2026-12-04, WT-17 decision 3).
 - [ ] The browser adapter throws `ApiFailure` with a typed problem code, and a version
       conflict's `current` parsed with the contract's entity schema.
 - [ ] The MCP adapter returns `ApiResult` with the same typed failure, and keeps its

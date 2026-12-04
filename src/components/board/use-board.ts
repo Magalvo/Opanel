@@ -7,12 +7,12 @@ import { useProjectEventListener } from "@/components/projects/project-events";
 import { sprintRuleSentence } from "@/components/sprints/messages";
 import { getTask } from "@/components/task/api";
 import { onTaskEvents } from "@/components/task/events";
-import { ApiFailure } from "@/lib/api-client";
-import type { Column } from "@/lib/schemas/columns";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { type Column, listColumnsContract } from "@/lib/schemas/columns";
 import type { ProjectEvent } from "@/lib/schemas/events";
-import type { Task, TaskSummary } from "@/lib/schemas/tasks";
+import { moveTaskContract, type Task, type TaskSummary } from "@/lib/schemas/tasks";
 
-import { listAllTasks, listColumns, listColumnTasks, moveTask } from "./api";
+import { listAllTasks, listColumnTasks } from "./api";
 import {
   heldVersion,
   isNewer,
@@ -148,7 +148,7 @@ export function useBoard({
 
   const fetchBoard = useCallback(async () => {
     const [loadedColumns, tasks] = await Promise.all([
-      listColumns(projectKey),
+      callApi(listColumnsContract, { params: { projectId: projectKey } }),
       listAllTasks(projectKey),
     ]);
     return { columns: loadedColumns.items, board: groupByColumn(loadedColumns.items, tasks) };
@@ -603,7 +603,9 @@ export function useBoard({
       setMoving(true);
       held.current.moving = true;
       try {
-        const moved = summaryOf(await moveTask(taskId, request));
+        const moved = summaryOf(
+          await callApi(moveTaskContract, { params: { taskId }, body: request }),
+        );
         try {
           // In its own column, whatever the board did meanwhile (WS-082).
           await placeTask(moved, { own: true });

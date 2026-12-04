@@ -15,7 +15,7 @@ const SCANNED = ["src/app", "src/components", "src/hooks", "mcp/src"];
 const NOT_SCANNED = ["src/app/api"];
 /** Test helpers, which name a request's path as a test file does. */
 const TEST_HELPERS = ["src/components/fake-api.ts", "mcp/src/testing.ts"];
-const TEST_DATA = /\/test-data\.ts$/;
+const TEST_DATA = "/test-data.ts";
 
 /**
  * The files not yet moved onto the contract client, each still holding such a path. Each
@@ -60,7 +60,7 @@ function checkedFiles(): string[] {
     .filter((path) => !NOT_SCANNED.some((excluded) => path.startsWith(`${excluded}/`)))
     .filter(
       (path) =>
-        !/\.test\.tsx?$/.test(path) && !TEST_DATA.test(path) && !TEST_HELPERS.includes(path),
+        !/\.test\.tsx?$/.test(path) && !path.endsWith(TEST_DATA) && !TEST_HELPERS.includes(path),
     )
     .sort();
 }

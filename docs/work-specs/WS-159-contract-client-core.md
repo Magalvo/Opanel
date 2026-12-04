@@ -15,7 +15,8 @@ nothing about transport:
 
 - `requestOf(contract, input)` answers `{ method, path, body? }`: the method upper-cased,
   the path with each `{name}` replaced by `encodeURIComponent` of its parameter, the query
-  appended in the input's key order (a list value as repeated parameters, `undefined`
+  appended in the input's key order (each name and value through `encodeURIComponent`, as
+  the web UI does, so a space is `%20`; a list value as repeated parameters, `undefined`
   left out), and the body as JSON text when the contract declares one. `pathOf(contract,
 params)` is the path alone, for the one caller that cannot use `fetch` (the board's
   `EventSource`, WI-160).
