@@ -77,6 +77,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-15](work-tracks/WT-15-releases.md)                          | Releases                                                |
 | [WT-16](work-tracks/WT-16-ui-polish.md)                         | UI polish: home, task page, colour and consistency      |
 | [WT-17](work-tracks/WT-17-contract-client.md)                   | One contract client for the web UI and the MCP server   |
+| [WT-18](work-tracks/WT-18-live-sync.md)                         | Live sync in one module, the board first                |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -247,6 +248,8 @@ operations (doc 0006), are done.
 | [WI-159](work-items/WI-159-contract-client-core.md)             | The contract client, proved on the board                          | [WS-159](work-specs/WS-159-contract-client-core.md)             |
 | [WI-160](work-items/WI-160-ui-contract-client.md)               | The rest of the web UI on the contract client                     | [WS-160](work-specs/WS-160-ui-contract-client.md)               |
 | [WI-161](work-items/WI-161-mcp-contract-client.md)              | The MCP server on the contract client                             | [WS-161](work-specs/WS-161-mcp-contract-client.md)              |
+| [WI-162](work-items/WI-162-board-sync.md)                       | The board on its own live-sync module                             | [WS-162](work-specs/WS-162-board-sync.md)                       |
+| [WI-163](work-items/WI-163-backlog-sync.md)                     | The backlog on the shared live-sync core                          | [WS-163](work-specs/WS-163-backlog-sync.md)                     |
 
 ## Follow-ups
 
