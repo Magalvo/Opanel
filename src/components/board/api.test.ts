@@ -7,7 +7,7 @@ import { ApiFailure } from "@/lib/api-client";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
 import { boardPort } from "./api";
-import { COLUMNS, doing, done, full, json, LABELS, page, TASKS, task, todo } from "./test-data";
+import { COLUMNS, doing, done, full, json, LABELS, page, task, TASKS, todo } from "./test-data";
 
 const t1 = task(1, todo.id);
 const t2 = task(2, todo.id, { version: 4 });
