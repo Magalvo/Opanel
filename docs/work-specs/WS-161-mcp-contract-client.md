@@ -177,8 +177,15 @@ None changes behaviour, scope or an existing test's expectation.
     tests); each file passed run alone. This branch changes no web UI or server code;
     other sessions were running their gates on the machine (each worktree has its own
     databases, WS-095), so these are load, not this change.
-  - `origin/main` had not moved since the branch started (`93a350f`), so no merge was
-    needed.
+  - `origin/main` had not moved when the pull request opened (`93a350f`). WI-160 (#172)
+    merged first, so `main` (`5cd6b4c`) was taken in by merge `cc543be`. It conflicted
+    in `CHANGELOG.md` (both lines kept) and the guard's allow-list, which ends empty
+    (WT-17's exit criterion). No schema or contract changed on either side, so no
+    `openapi:generate`. On `cc543be`, with nothing else running: `pnpm test` 275
+    files, 3528 passed; `pnpm test:e2e` 163 passed; typecheck and lint passed.
+    `format:check` failed on two working-copy files left with CRLF endings by the
+    conflict fix (the commit held LF); Prettier rewrote them, with no change to commit,
+    and `format:check` then passed.
 
 ## Follow-ups
 
