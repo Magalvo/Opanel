@@ -233,5 +233,30 @@ decision 3 is amended to say so; the approach and test plan above follow it.
   and `search-flow.spec.ts` (the list's sort in the URL), neither touched by this item;
   both passed when run again alone (11 passed). After the review, on `2f34d1f` with these
   statuses: see the last line.
+- **Quality gate** on `812b6cf` (the code of `2f34d1f` with the Done statuses), on top of
+  `origin/main` `43f14c1`: `pnpm check` passes; `pnpm test` 3528 passed; `pnpm test:e2e` 163
+  passed (6.1 min), run alone.
 
 ## Follow-ups
+
+From the work and `/retro`, most severe first:
+
+1. **Check a track decision's claim about every existing contract before approval.**
+   Decision 3 ("one `2xx` per contract") was false for one operation, found only by the
+   guard during the build, which stopped the item for the owner. `to-spec` could say: when a
+   decision asserts something of every existing contract (or route, or schema), run a
+   one-off script over `contracts` and quote its result in the track.
+2. **`code-review` against `main` reviewed a stale local `main`.** The local branch was 34
+   commits behind `origin/main`, so the first diff held other items' merged work. The skill's
+   step 1 could fetch and use `origin/<branch>` when a remote branch of that name exists.
+3. **WI-161: the path guard misses the MCP tools' relative paths.** `client.get("/projects/…")`
+   holds no `/api/v1`, so the guard cannot see it until WI-161 removes `get`, `send` and
+   `remove`; until then an unknown code through them is `unexpected_response`, not
+   `unknown_problem`. WI-161 also updates doc 0005's package boundary to name
+   `@/lib/contract-client/`.
+4. **WI-160: `ApiFailure`'s six positional parameters.** Once every web UI call goes
+   through `callApi`, `failureOf`, `call`, `callNoContent` and `jsonBody` go, and the
+   constructor can take one object.
+5. **`live-board.spec.ts` and `search-flow.spec.ts` failed once in a full run** (a 2 s live
+   message; the list's sort in the URL) and passed alone. The live board's is the known
+   load failure; `search-flow`'s is new to the list of flaky specs.
