@@ -57,6 +57,10 @@ Nothing.
 - The backlog follows the board's live-sync rules from a core both share: a change read or
   saved on the task page during a drag, a move or a load waits until it ends, and a slow read
   no longer puts an older version of a row back (WI-163).
+- A task's editable fields are declared in one catalogue, and every task history entry is
+  written one way: when a change moves a task's column and its sprint together, "moved"
+  now comes before "sprint changed" on every path, and a timeline line it cannot read
+  names the field ("changed the team"). The API describes each history field (WI-167).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

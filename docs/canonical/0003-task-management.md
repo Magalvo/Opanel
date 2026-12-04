@@ -210,6 +210,15 @@ old value, new value. The task page shows events and comments on one timeline.
   task service, so history is complete even before the timeline UI exists.
 - The same write produces the live-sync notification of doc 0002.
 - History is append-only and cannot be edited or deleted through the API.
+- Every entry is written by one writer (`recordTaskEvents`, WS-167); no other module
+  inserts history.
+- A `field_changed` entry's field is one of the task field catalogue's recorded names
+  (`src/lib/schemas/task-fields.ts`), or `labels`. The catalogue declares each editable
+  field once: its API name, column, whether history records it, how its values compare,
+  and its timeline label. The API documents these names; on the wire the field stays a
+  string, so a client keeps working when one is added.
+- When one change moves a task's column and its sprint together, "moved" is recorded
+  before "sprint changed", on every path.
 
 This is separate from the audit log of doc 0001, which records security and administrative
 actions (sign-ins, token creation, role changes).
