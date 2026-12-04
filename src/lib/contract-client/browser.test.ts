@@ -67,6 +67,21 @@ const listThings = {
   responses: { 200: { description: "A page.", schema: pageSchema(thingSchema) } },
 } satisfies EndpointContract;
 
+const madeSchema = z.strictObject({ outcome: z.literal("created"), id: z.string() });
+const countedSchema = z.strictObject({ outcome: z.literal("counted"), times: z.int() });
+
+const reportThing = {
+  method: "post",
+  path: "/api/v1/things/reports",
+  summary: "Report a thing",
+  access: { kind: "authenticated" },
+  request: { body: z.strictObject({ name: z.string() }) },
+  responses: {
+    200: { description: "Counted on an existing thing.", schema: countedSchema },
+    201: { description: "A new thing.", schema: madeSchema },
+  },
+} satisfies EndpointContract;
+
 let calls: FakeCall[] = [];
 
 function answer(respond: (call: FakeCall) => Response): void {
@@ -149,7 +164,7 @@ describe("callApi: the request", () => {
 });
 
 describe("callApi: the answer", () => {
-  it("parses a success with the contract's one 2xx schema", async () => {
+  it("parses a success with the contract's 2xx schema", async () => {
     const thing = await callApi(updateThing, {
       params: { thingId: "t1" },
       body: { name: "First", version: 1 },
@@ -166,6 +181,33 @@ describe("callApi: the answer", () => {
 
     expect(answered).toBeNull();
     expectTypeOf(answered).toEqualTypeOf<null>();
+  });
+
+  it("parses each success with the schema of the status answered", async () => {
+    answer(() => jsonResponse(201, { outcome: "created", id: "t9" }));
+    const made = await callApi(reportThing, { body: { name: "New" } });
+    answer(() => jsonResponse(200, { outcome: "counted", times: 3 }));
+    const counted = await callApi(reportThing, { body: { name: "New" } });
+
+    expect(made).toEqual({ outcome: "created", id: "t9" });
+    expect(counted).toEqual({ outcome: "counted", times: 3 });
+    expectTypeOf(made).toEqualTypeOf<z.infer<typeof madeSchema> | z.infer<typeof countedSchema>>();
+  });
+
+  it("throws an ApiFailure with no code for a success of the other status's shape", async () => {
+    answer(() => jsonResponse(200, { outcome: "created", id: "t9" }));
+
+    const failure = await failureOf(callApi(reportThing, { body: { name: "New" } }));
+
+    expect(failure).toMatchObject({ status: 200, code: null });
+  });
+
+  it("throws an ApiFailure with no code for a 2xx the contract does not list", async () => {
+    answer(() => new Response(null, { status: 204 }));
+
+    const failure = await failureOf(callApi(reportThing, { body: { name: "New" } }));
+
+    expect(failure).toMatchObject({ status: 204, code: null });
   });
 
   it("throws an ApiFailure with no code for a success that does not match", async () => {
