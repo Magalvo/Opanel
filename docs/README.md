@@ -15,16 +15,17 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
-  release tags) and C (one version), which depend on nothing; then D and E. Item A is
-  WI-152, done.
+- **Next:** WT-19 (problem catalogue, approved on 2026-12-04), frontier WI-164 (catalogue
+  and factories); then WI-165 and WI-166 in parallel. WT-15 (releases), item B (protect
+  `main` and the release tags), which depends on nothing; then D and E. Items A and C are
+  done (WI-152, WI-153).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
-  each feature through it, a problem-code catalogue, the board's sync policy out of its
-  hook, and a task-change module with a typed list of history fields. Also the remaining
-  findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
-  and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that
-  changes the screens shown in the tour.
+  each feature through it, and a task-change module with a typed list of history fields.
+  (Candidate 5 is WT-18; candidate 4 is WT-19.) Also the remaining findings of the audits
+  of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app tour,
+  approved on 2026-12-01), which follows the audit work that changes the screens shown in
+  the tour.
 - **Done:** WT-17 (one contract client for the web UI and the MCP server, WI-159 to
   WI-161, 2026-12-04), after WI-158 (operations take their input from the endpoint
   contract). WI-152 (development runs as the Compose project `opanel-dev`; WT-15 item A).
@@ -78,6 +79,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-16](work-tracks/WT-16-ui-polish.md)                         | UI polish: home, task page, colour and consistency      |
 | [WT-17](work-tracks/WT-17-contract-client.md)                   | One contract client for the web UI and the MCP server   |
 | [WT-18](work-tracks/WT-18-live-sync.md)                         | Live sync in one module, the board first                |
+| [WT-19](work-tracks/WT-19-problem-catalogue.md)                 | Problem catalogue                                       |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -250,6 +252,9 @@ operations (doc 0006), are done.
 | [WI-161](work-items/WI-161-mcp-contract-client.md)              | The MCP server on the contract client                             | [WS-161](work-specs/WS-161-mcp-contract-client.md)              |
 | [WI-162](work-items/WI-162-board-sync.md)                       | The board on its own live-sync module                             | [WS-162](work-specs/WS-162-board-sync.md)                       |
 | [WI-163](work-items/WI-163-backlog-sync.md)                     | The backlog on the shared live-sync core                          | [WS-163](work-specs/WS-163-backlog-sync.md)                     |
+| [WI-164](work-items/WI-164-problem-catalogue-core.md)           | Problem catalogue, derived codes and factories                    | [WS-164](work-specs/WS-164-problem-catalogue-core.md)           |
+| [WI-165](work-items/WI-165-problem-catalogue-contracts.md)      | Contracts and OpenAPI list catalogue codes                        | [WS-165](work-specs/WS-165-problem-catalogue-contracts.md)      |
+| [WI-166](work-items/WI-166-problem-catalogue-docs.md)           | Doc 0004 and agents guide track the catalogue                     | [WS-166](work-specs/WS-166-problem-catalogue-docs.md)           |
 
 ## Follow-ups
 
