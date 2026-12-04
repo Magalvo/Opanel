@@ -1,6 +1,6 @@
 # WS-162 — The board on its own live-sync module
 
-- Status: Approved (within WT-18)
+- Status: Done (approved within WT-18; done on 2026-12-04)
 - Work-item: [WI-162](../work-items/WI-162-board-sync.md)
 - Canonical docs: [0002 real-time sync](../canonical/0002-realtime-sync.md) sections 4 and
   9 (new)
@@ -255,6 +255,13 @@ unchanged (AC 8).
   owner approved this change on 2026-12-04 (hard rule 3), over subscribing without the
   external store (deviation 4).
 
+- **Quality gate** on `4bff26d` (before the owner's two answers): `pnpm check` passes;
+  `pnpm test` 3543 passed, 1 failed: the sprint-board test that became deviation 4.
+- **Quality gate** on `fb7fc5d` (the final code, with `origin/main` `6ee207a` taken in):
+  `pnpm check` passes; `pnpm test` 3545 passed; `pnpm test:e2e` 162 passed, 1 failed
+  (`links.spec.ts` › "a Viewer reads a task's links and cannot change them", the task
+  page's links, untouched here), which passed alone with its file (4 passed); run alone
+  under the e2e lock (7.4 min).
 - **Review** (`/code-review` against `origin/main` 6ee207a, both axes):
   - Spec: tests 63 to 68 were named differently from the table (table aligned), the
     adapter's two extra cases were not listed (listed), and deviation 1 was worded
@@ -270,3 +277,15 @@ unchanged (AC 8).
     handlers at creation are replaced by `setPage` before the module can call them.
 
 ## Follow-ups
+
+From `/retro`, most useful first; none was run, all are proposals for the coordinator:
+
+1. **A 0 ms timer created inside a fake-timer tick lands 1 ms ahead.** The page tests'
+   `pass(0)` steps assume otherwise; `useSyncExternalStore` made one fail (deviation 4).
+   A note beside `pass` in the sprint-board and board page tests, or a shared helper that
+   advances by 1 ms, would save the next store-backed hook the diagnosis.
+2. **The work-spec's test-plan names drift from the tests.** Review found six names that
+   differed. A check that every test named in a work-spec's test-plan table exists in the
+   files it names would catch this mechanically.
+3. **The e2e suite still loses a test to load** when run whole (`links.spec.ts` here), as
+   WI-160 recorded for `pnpm test`.
