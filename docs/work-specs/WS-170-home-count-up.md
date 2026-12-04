@@ -135,7 +135,7 @@ check of the 0.4 second rise, which `/code-review` checks against section 3.
 | 2   | unit  | `HomeCount` of 12: the accessible text is "12" on the first render; the animated digits are `aria-hidden`; there is no live region. The same for 0                            | accessible name, a count of 0             |
 | 3   | unit  | with reduced motion, `HomeCount` of 12 shows "12", does not mount Count Up, and has no animation                                                                              | reduced motion                            |
 | 4   | unit  | `HomeCount` of 12, then 13, shows "13" as its accessible text and as its visible text, and Count Up is not still mounted                                                      | a change is not a new count               |
-| 5   | e2e   | `home.spec.ts`, `reducedMotion: "reduce"`: the home page has three `[data-home-count]` elements, each one's text is its number, and none of them has a running animation     | the three counts, reduced motion          |
+| 5   | e2e   | `home.spec.ts`, `reducedMotion: "reduce"`: the home page has three `[data-home-count]` elements, each one's text is its number, and none of them has a running animation      | the three counts, reduced motion          |
 
 Test 3 stubs `matchMedia` the way `use-reduced-motion.test.tsx` does. Test 5 uses the
 three counts WT-16 item A already renders; it does not invent a fourth number. It runs
