@@ -300,8 +300,10 @@ function pageInput<Contract extends EndpointContract>(
   cursor: string | undefined,
 ): ContractInput<Contract> {
   const { query, ...rest } = (input ?? {}) as { query?: object };
-  // `limit` stays first in the query string, and is the largest whatever the caller asked.
-  const paged: object = { ...rest, query: { limit, ...query, cursor, ...{ limit } } };
+  const pagedQuery: Record<string, unknown> = { limit, ...query, cursor };
+  // The largest page whatever the caller asked; set again, `limit` keeps its first place.
+  pagedQuery.limit = limit;
+  const paged: object = { ...rest, query: pagedQuery };
   // The caller's input with its query widened by `limit` and `cursor`, which every paged
   // list's query accepts (canonical doc 0004 section 5).
   return paged as ContractInput<Contract>;
