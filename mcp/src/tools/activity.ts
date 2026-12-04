@@ -1,17 +1,13 @@
-import { activityPageSchema, activityQuerySchema } from "@/lib/schemas/activity";
+import {
+  activityPageSchema,
+  activityQuerySchema,
+  listActivityContract,
+} from "@/lib/schemas/activity";
 import { taskParamsSchema } from "@/lib/schemas/tasks";
 
 import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
-import {
-  count,
-  DATA_NOT_INSTRUCTIONS,
-  limitSchema,
-  more,
-  query,
-  READ_ONLY,
-  readResult,
-} from "./results";
+import { count, DATA_NOT_INSTRUCTIONS, limitSchema, more, READ_ONLY, readResult } from "./results";
 
 // `opanel_get_task_activity`: one page of a task's changes and comments, oldest first
 // (WS-132 section 2).
@@ -54,10 +50,10 @@ export const getTaskActivity: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ taskId, limit, cursor }) => {
-        const result = await api.get(
-          `/tasks/${encodeURIComponent(taskId)}/activity${query({ limit, cursor })}`,
-          activityPageSchema,
-        );
+        const result = await api.call(listActivityContract, {
+          params: { taskId },
+          query: { limit, cursor },
+        });
         if (!result.ok) return toolError(result.error, redact);
         const { items, nextCursor } = result.value;
         return readResult(summary(items, nextCursor), result.value, redact);

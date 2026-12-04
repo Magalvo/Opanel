@@ -289,6 +289,22 @@ describe("version conflicts", () => {
 });
 
 describe("answers and the token", () => {
+  it("reports a problem code from a newer server as that code, not as unexpected (WS-161 test 3)", async () => {
+    const { client, calls } = await serve(() =>
+      problemResponse(409, "brand_new_rule", "A newer rule."),
+    );
+
+    const result = await client.callTool({
+      name: "opanel_move_task",
+      arguments: { taskId: "OPA-12", columnId: DOING_ID, version: 4 },
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("409 brand_new_rule: A newer rule.");
+    expect(textOf(result)).toContain('"kind": "unknown_problem"');
+  });
+
   it("is an unexpected_response error when an answer does not match its schema", async () => {
     const { client } = await serve(() => jsonResponse(201, { ...task(), secret: "x" }));
 

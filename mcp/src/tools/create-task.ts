@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { projectRefSchema } from "@/lib/schemas/projects";
-import { createTaskFields, taskSchema, withCreateTaskRules } from "@/lib/schemas/tasks";
+import {
+  createTaskContract,
+  createTaskFields,
+  taskSchema,
+  withCreateTaskRules,
+} from "@/lib/schemas/tasks";
 
 import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
@@ -39,12 +44,7 @@ export const createTask: ToolDefinition = {
         annotations: WRITE,
       },
       async ({ projectId, ...body }) => {
-        const created = await api.send(
-          "POST",
-          `/projects/${encodeURIComponent(projectId)}/tasks`,
-          body,
-          taskSchema,
-        );
+        const created = await api.call(createTaskContract, { params: { projectId }, body });
         if (!created.ok) return toolError(created.error, redact);
         const task = created.value;
         const where = task.columnId === null ? ", in the backlog" : "";

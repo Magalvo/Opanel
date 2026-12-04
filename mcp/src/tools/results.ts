@@ -6,7 +6,7 @@ import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import type { Redactor } from "../redact";
 
 // What the tools share (WS-100, WS-104): the notice on user-written text, the text result,
-// query strings, the `limit` of a tool's input and the annotations.
+// the `limit` of a tool's input and the annotations.
 
 /** The first line of every read tool's text result (doc 0005 section 6). */
 export const NOTICE =
@@ -50,19 +50,11 @@ export function count(n: number, one: string, many: string): string {
 }
 
 /**
- * `?a=1&b=2` from the given fields, in order, leaving out the absent ones; `""` if none. Each
- * value of an array is its own parameter, so a filter of several values repeats (WS-132).
+ * The `done` filter as its query takes it. A tool's input is the query schema's output,
+ * where `done` is a boolean; the request sends it as text (WS-161).
  */
-export function query(
-  params: Record<string, string | number | boolean | readonly (string | number)[] | undefined>,
-): string {
-  const search = new URLSearchParams();
-  for (const [name, value] of Object.entries(params)) {
-    if (value === undefined) continue;
-    for (const each of Array.isArray(value) ? value : [value]) search.append(name, String(each));
-  }
-  const text = search.toString();
-  return text === "" ? "" : `?${text}`;
+export function doneQuery(done: boolean | undefined): "true" | "false" | undefined {
+  return done === undefined ? undefined : done ? "true" : "false";
 }
 
 /** The notice, the summary and the value as JSON, with the value as structured content. */

@@ -18,14 +18,10 @@ const TEST_HELPERS = ["src/components/fake-api.ts", "mcp/src/testing.ts"];
 const TEST_DATA = "/test-data.ts";
 
 /**
- * The files not yet moved onto the contract client, each still holding such a path. Each
- * item of WT-17 shrinks it; the track ends with it empty. Never add to it.
+ * The files not yet moved onto the contract client, each still holding such a path. WT-17
+ * shrank it item by item and ended with it empty (WI-160, WI-161). Never add to it.
  */
-const NOT_YET_MOVED: readonly string[] = [
-  // The MCP server: WI-161.
-  "mcp/src/api.ts",
-  "mcp/src/start.ts",
-];
+const NOT_YET_MOVED: readonly string[] = [];
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {

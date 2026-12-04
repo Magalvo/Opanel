@@ -1,19 +1,14 @@
 import { z } from "zod";
 
-import { columnListSchema, columnSchema } from "@/lib/schemas/columns";
+import { columnSchema, listColumnsContract } from "@/lib/schemas/columns";
 import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import { projectParamsSchema } from "@/lib/schemas/projects";
-import {
-  type TaskPage,
-  taskPageSchema,
-  type TaskSummary,
-  taskSummarySchema,
-} from "@/lib/schemas/tasks";
+import { listTasksContract, type TaskSummary, taskSummarySchema } from "@/lib/schemas/tasks";
 
 import type { ApiClient, ApiResult } from "../api";
 import { messageError, toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
-import { count, DATA_NOT_INSTRUCTIONS, query, quote, READ_ONLY, readResult } from "./results";
+import { count, DATA_NOT_INSTRUCTIONS, quote, READ_ONLY, readResult } from "./results";
 
 // `opanel_get_board`: every column of a project with all its tasks, as the web app loads
 // the board (doc 0005 section 4, WS-100).
@@ -42,13 +37,15 @@ const TOO_MANY = "too_many";
 /** Every task of the project, in board order, following each page as the web app does. */
 async function loadTasks(
   api: ApiClient,
-  project: string,
+  projectId: string,
 ): Promise<ApiResult<TaskSummary[]> | typeof TOO_MANY> {
   const tasks: TaskSummary[] = [];
   let cursor: string | undefined;
   for (let pages = 0; pages < MAX_BOARD_PAGES; pages += 1) {
-    const path = `${project}/tasks${query({ limit: MAX_PAGE_LIMIT, cursor })}`;
-    const page: ApiResult<TaskPage> = await api.get(path, taskPageSchema);
+    const page = await api.call(listTasksContract, {
+      params: { projectId },
+      query: { limit: MAX_PAGE_LIMIT, cursor },
+    });
     if (!page.ok) return page;
     tasks.push(...page.value.items);
     if (page.value.nextCursor === null) return { ok: true, value: tasks };
@@ -76,10 +73,8 @@ export const getBoard: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ projectId }) => {
-        const project = `/projects/${encodeURIComponent(projectId)}`;
-
         // The tasks first: a column added meanwhile then simply shows empty.
-        const tasks = await loadTasks(api, project);
+        const tasks = await loadTasks(api, projectId);
         if (tasks === TOO_MANY) {
           return messageError(
             `The board of ${projectId} has more than ` +
@@ -89,7 +84,7 @@ export const getBoard: ToolDefinition = {
         }
         if (!tasks.ok) return toolError(tasks.error, redact);
 
-        const columns = await api.get(`${project}/columns`, columnListSchema);
+        const columns = await api.call(listColumnsContract, { params: { projectId } });
         if (!columns.ok) return toolError(columns.error, redact);
 
         const board: Board = {

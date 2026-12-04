@@ -59,6 +59,11 @@ describe("prepare", () => {
     ["a page that is not Opanel", () => new Response("<html></html>"), /not .*Opanel server/],
     ["a person's account", () => jsonResponse(200, human), /not an agent/],
     ["another problem", () => problemResponse(500, "internal_error", "Boom"), /500 internal_error/],
+    [
+      "a code from a newer server (WS-161 test 6)",
+      () => problemResponse(403, "brand_new_rule", "Newer."),
+      /GET \/api\/v1\/me failed: 403 brand_new_rule/,
+    ],
   ])("stops on %s with a message on stderr", async (_name, respond, message) => {
     const { result, stderr } = await run(respond);
 

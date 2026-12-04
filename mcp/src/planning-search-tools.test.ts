@@ -27,7 +27,7 @@ import {
   WORKER_AGENT,
 } from "./testing";
 import { buildServer, TOOLS } from "./tools";
-import { NOTICE, query } from "./tools/results";
+import { NOTICE } from "./tools/results";
 
 // The tools for the backlog, labels, epics, search and activity (WS-132 tests 1 to 8),
 // through real MCP calls against a fake fetch.
@@ -126,17 +126,6 @@ const notFound = () => problemResponse(404, "not_found", "Nothing here.");
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe("query (WS-132 test 1)", () => {
-  it("appends each value of an array, in order, and leaves out absent fields", () => {
-    expect(
-      query({ q: "log in", priority: ["high", "urgent"], type: undefined, limit: 5, epicId: [] }),
-    ).toBe("?q=log+in&priority=high&priority=urgent&limit=5");
-    expect(query({ sort: "-key" })).toBe("?sort=-key");
-    expect(query({ done: false })).toBe("?done=false");
-    expect(query({})).toBe("");
-  });
 });
 
 describe("the five tools (WS-132 tests 2 and 3)", () => {
@@ -238,6 +227,18 @@ describe("opanel_search_tasks (WS-132 test 4)", () => {
       '2 tasks: OPA-1, a bug: "Task OPA" (OPA, "In progress"); WEB-3, a task: "Task WEB" ' +
         '(WEB, backlog). More: call opanel_search_tasks with cursor "n1".',
     );
+  });
+
+  it("sends done as the text the query takes (WS-161)", async () => {
+    const { client, urls } = await serve(() => jsonResponse(200, page([])));
+
+    await client.callTool({ name: "opanel_search_tasks", arguments: { done: "false" } });
+    await client.callTool({
+      name: "opanel_get_backlog",
+      arguments: { projectId: "OPA", done: "true" },
+    });
+
+    expect(urls().map((url) => url.searchParams.get("done"))).toEqual(["false", "true"]);
   });
 
   it("sends nothing but the defaults the API knows when given no input", async () => {

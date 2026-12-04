@@ -423,6 +423,16 @@ describe("opanel_get_task", () => {
 });
 
 describe("answers and user-written text", () => {
+  it("reports a problem code from a newer server as that code, not as unexpected (WS-161 test 3)", async () => {
+    const { client } = await serve(() => problemResponse(422, "brand_new_rule", "A newer rule."));
+
+    const result = await client.callTool({ name: "opanel_list_teams", arguments: {} });
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("422 brand_new_rule: A newer rule.");
+    expect(textOf(result)).toContain('"kind": "unknown_problem"');
+  });
+
   it("is an unexpected_response error when an answer does not match its schema", async () => {
     const odd = page([{ ...team("Frontend"), secret: "x" }]);
     const { client } = await serve(() => jsonResponse(200, odd));

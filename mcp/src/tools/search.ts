@@ -4,6 +4,7 @@ import {
   allTasksQuerySchema,
   DUE_ORDER,
   dueInOrder,
+  listAllTasksContract,
   type TaskListItemPage,
   taskListItemPageSchema,
 } from "@/lib/schemas/tasks";
@@ -13,9 +14,9 @@ import type { ToolDefinition } from "../tools";
 import {
   count,
   DATA_NOT_INSTRUCTIONS,
+  doneQuery,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -70,7 +71,9 @@ export const searchTasks: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async (input) => {
-        const result = await api.get(`/tasks${query(input)}`, taskListItemPageSchema);
+        const result = await api.call(listAllTasksContract, {
+          query: { ...input, done: doneQuery(input.done) },
+        });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

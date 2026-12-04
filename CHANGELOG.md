@@ -47,6 +47,8 @@ Nothing.
   contracts; the board is its first user and behaves as before (WI-159).
 - Every screen of the web UI calls the API through that client, and behaves as before
   (WI-160).
+- Every MCP tool calls the API through that client; a problem code from a newer Opanel is
+  reported as that code, where it was an unexpected answer (WI-161).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

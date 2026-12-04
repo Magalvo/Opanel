@@ -1,4 +1,9 @@
-import { peopleQuerySchema, type PersonPage, personPageSchema } from "@/lib/schemas/people";
+import {
+  listPeopleContract,
+  peopleQuerySchema,
+  type PersonPage,
+  personPageSchema,
+} from "@/lib/schemas/people";
 
 import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
@@ -7,7 +12,6 @@ import {
   DATA_NOT_INSTRUCTIONS,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -49,7 +53,7 @@ export const findPeople: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ q, limit, cursor }) => {
-        const result = await api.get(`/people${query({ q, limit, cursor })}`, personPageSchema);
+        const result = await api.call(listPeopleContract, { query: { q, limit, cursor } });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

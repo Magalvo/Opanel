@@ -5,6 +5,7 @@ import {
   backlogQuerySchema,
   DUE_ORDER,
   dueInOrder,
+  listBacklogContract,
   type TaskPage,
   taskPageSchema,
 } from "@/lib/schemas/tasks";
@@ -14,9 +15,9 @@ import type { ToolDefinition } from "../tools";
 import {
   count,
   DATA_NOT_INSTRUCTIONS,
+  doneQuery,
   limitSchema,
   more,
-  query,
   READ_ONLY,
   readResult,
   taskLabel,
@@ -64,10 +65,10 @@ export const getBacklog: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ projectId, ...rest }) => {
-        const result = await api.get(
-          `/projects/${encodeURIComponent(projectId)}/backlog${query(rest)}`,
-          taskPageSchema,
-        );
+        const result = await api.call(listBacklogContract, {
+          params: { projectId },
+          query: { ...rest, done: doneQuery(rest.done) },
+        });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },
