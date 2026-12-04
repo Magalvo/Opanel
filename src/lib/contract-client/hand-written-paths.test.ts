@@ -40,9 +40,6 @@ const NOT_YET_MOVED: readonly string[] = [
   "src/components/task/api.ts",
   "src/components/teams/api.ts",
   "src/hooks/use-project-events.ts",
-  // The MCP server: WI-161.
-  "mcp/src/api.ts",
-  "mcp/src/start.ts",
 ];
 
 function sourceFiles(directory: string): string[] {
