@@ -199,7 +199,21 @@ at review; criterion 4 by `pnpm typecheck`, since `ApiFailure.code` is `ProblemC
 
 From the work, the review and `/retro`, most severe first:
 
-1. **The forms share their failure handling by copy.** `waitMessage(retryAfter)` is written
+1. **Retro: a guard against hand-written conflict parsers.** The track counted four parsers
+   and the spec three; six existed, and only the spec review found the other three. A check
+   in `hand-written-paths.test.ts`'s style could fail on `failure.body` read outside
+   `src/lib/api-client.ts` in the web UI, so `conflictCurrent` stays the one way to read a
+   conflict's `current`. Mechanical, so a test, not a standard.
+2. **Retro: component tests time out under a full `pnpm test`.** Each full run here lost one
+   to three tests to the 5 s limit (`routes.test.ts`, `docs-index.test.ts`, a profile test,
+   `event-stream.integration.test.ts`), all passing alone. Long `userEvent` typing in the
+   `ui` project and the integration project's streams could get a longer `testTimeout`, or
+   the runs fewer workers.
+3. **Retro: `pnpm lint:fix` before route types exist removes needed casts.** Run on a fresh
+   worktree, `eslint --fix` dropped two `as Route` casts as unnecessary, since the route
+   types `pnpm typecheck` generates were missing. `lint:fix` could generate them first, as
+   `typecheck` does.
+4. **The forms share their failure handling by copy.** `waitMessage(retryAfter)` is written
    three times (accept, sign-in, profile), and the four auth forms repeat one status cascade
    (network, `404`, `429`, `400`, `5xx`). One helper beside `ApiFailure` could hold both.
    It predates this item.
