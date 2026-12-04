@@ -158,10 +158,12 @@ Decided with the owner on 2026-11-12:
 
 ## 9. Client rules
 
-How an open board follows the stream (WT-18). They live in the board's live-sync module
-(`src/components/board/board-sync.ts`), with no React, and its tests check each one at
-its commands and its API port; the hook only wires the stream, the timers and the task
-page to it.
+How an open board, and the backlog, follow the stream (WT-18). The rules both share live
+in one core with no React (`src/components/live-sync/live-sync.ts`); the board's module
+(`src/components/board/board-sync.ts`) adds its column reads, the backlog's
+(`src/components/backlog/backlog-sync.ts`) its placement of rows. Each module's tests
+check the rules at its commands and its API port; the hooks only wire the stream, the
+timers and the task page to them (`useLiveSync`).
 
 1. **The first load waits for the stream.** The board loads once the stream is open, or
    after 3 s without it, and loads again when it opens after that fallback load. Every
@@ -189,3 +191,11 @@ page to it.
    event's read is; a task the board does not show is left to its stream event.
 8. **Own moves.** A dropped card shows at once; the move's answer is placed in the column
    it names, even during its own hold. A failed move loads the whole board, then says why.
+9. **The backlog follows rules 1 to 5, 7 and 8** from the same core, the board becoming
+   the backlog: a task read or a task-page change that returns or arrives during a hold
+   waits, and a read is applied only when it is newer than the row, so no slow read puts
+   the backlog back in time (WS-163). It places a task its own way instead of rule 6's
+   column reads: a task on the board leaves it, a task it holds whose order cannot have
+   changed is replaced in its row, and a task that arrived or may have moved within it
+   loads the whole backlog, which rules 2 and 4 protect. A `column.changed` reads the
+   columns only, and is held like any event.

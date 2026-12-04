@@ -1,12 +1,6 @@
-import { callApi, everyPage } from "@/lib/api-client";
-import { listColumnsContract } from "@/lib/schemas/columns";
-import { listLabelsContract } from "@/lib/schemas/labels";
-import {
-  getTaskContract,
-  listTasksContract,
-  moveTaskContract,
-  type TaskSummary,
-} from "@/lib/schemas/tasks";
+import { livePort } from "@/components/live-sync/api";
+import { everyPage } from "@/lib/api-client";
+import { listTasksContract, type TaskSummary } from "@/lib/schemas/tasks";
 
 import type { BoardPort } from "./board-sync";
 import { uniqueTasks } from "./live";
@@ -30,15 +24,11 @@ export async function listColumnTasks(
   );
 }
 
-/** The board's API port on the contract client (WS-162). */
+/** The board's API port on the contract client (WS-162), its common calls shared (WS-163). */
 export function boardPort(projectKey: string): BoardPort {
-  const params = { projectId: projectKey };
   return {
-    columns: async () => (await callApi(listColumnsContract, { params })).items,
+    ...livePort(projectKey),
     allTasks: () => listAllTasks(projectKey),
     columnTasks: (columnId) => listColumnTasks(projectKey, columnId),
-    task: (taskId) => callApi(getTaskContract, { params: { taskId } }),
-    labels: async () => (await callApi(listLabelsContract, { params })).items,
-    move: (taskId, request) => callApi(moveTaskContract, { params: { taskId }, body: request }),
   };
 }
