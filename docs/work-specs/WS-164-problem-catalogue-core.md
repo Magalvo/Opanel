@@ -111,4 +111,6 @@ integration suites catch that.
 
 ## Follow-ups
 
-None.
+None from implementation. Code-review (vs `main`) found no hard standards or spec
+violations; judgement-only notes on the 39-case test switch and keeping titles off the
+catalogue. WI-164 stays `In progress` until the pull request merges.
