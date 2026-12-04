@@ -81,6 +81,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-17](work-tracks/WT-17-contract-client.md)                   | One contract client for the web UI and the MCP server   |
 | [WT-18](work-tracks/WT-18-live-sync.md)                         | Live sync in one module, the board first                |
 | [WT-19](work-tracks/WT-19-problem-catalogue.md)                 | Problem catalogue                                       |
+| [WT-20](work-tracks/WT-20-task-changes.md)                      | Task changes decided in one place                       |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -256,6 +257,9 @@ operations (doc 0006), are done.
 | [WI-164](work-items/WI-164-problem-catalogue-core.md)           | Problem catalogue, derived codes and factories                    | [WS-164](work-specs/WS-164-problem-catalogue-core.md)           |
 | [WI-165](work-items/WI-165-problem-catalogue-contracts.md)      | Contracts and OpenAPI list catalogue codes                        | [WS-165](work-specs/WS-165-problem-catalogue-contracts.md)      |
 | [WI-166](work-items/WI-166-problem-catalogue-docs.md)           | Doc 0004 and agents guide track the catalogue                     | [WS-166](work-specs/WS-166-problem-catalogue-docs.md)           |
+| [WI-167](work-items/WI-167-task-field-catalogue.md)             | One catalogue of task fields, and one task history writer         | [WS-167](work-specs/WS-167-task-field-catalogue.md)             |
+| [WI-168](work-items/WI-168-task-change-update.md)               | Task updates decided by the task-change module                    | [WS-168](work-specs/WS-168-task-change-update.md)               |
+| [WI-169](work-items/WI-169-task-change-create.md)               | Task creation decided by the task-change module                   | [WS-169](work-specs/WS-169-task-change-create.md)               |
 
 ## Follow-ups
 
