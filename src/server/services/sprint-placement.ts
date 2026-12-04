@@ -4,7 +4,6 @@ import { positionBetween, positionsBetween } from "@/lib/position";
 import type { SprintState } from "@/lib/schemas/sprints";
 import type { Actor } from "@/server/auth/actor";
 import type { Database } from "@/server/db/client";
-import { taskEvents } from "@/server/db/schema";
 import {
   invalidRequest,
   noActiveSprint,
@@ -16,6 +15,7 @@ import {
 import { recordAudit } from "./audit";
 import { type ProjectEventInput, publishEvent, publishEvents } from "./events";
 import { activationPlan, type ActivationTask } from "./sprint-activation";
+import { recordTaskEvents, type TaskEvent } from "./task-events";
 
 // Where a task goes (WT-10 decision 5, WS-141 section 3): every write that changes a task's
 // column or sprint asks `placeFor`. In a project with sprints, a live task has a column
@@ -287,16 +287,18 @@ async function stayWithParent(
     : { sprintId, columnId: null, position: await backlogEnd(executor, context.projectId) };
 }
 
-/** Records a write's `moved` and `field_changed` on `sprintId` entries, in the order given. */
+/**
+ * Records a write's `moved` entry, then its `field_changed` on `sprintId` (canonical doc 0003
+ * section 9): each only when it changed.
+ */
 export async function recordPlaceChange(
   executor: Executor & Pick<Database, "insert">,
   actor: Actor,
   taskId: string,
   before: { columnId: string | null; sprintId: string | null },
   after: { columnId: string | null; sprintId: string | null },
-  movedFirst: boolean,
 ): Promise<void> {
-  await recordPlaceChanges(executor, actor, [{ taskId, before, after }], movedFirst);
+  await recordPlaceChanges(executor, actor, [{ taskId, before, after }]);
 }
 
 /**
@@ -349,7 +351,6 @@ export async function unscheduleSprintTasks(
       task.id,
       { columnId: task.column_id, sprintId },
       { columnId: placed.columnId, sprintId: placed.sprintId },
-      false,
     );
     events.push({
       type:
@@ -409,7 +410,7 @@ async function writePlaces(
   return new Map(rows.map((row) => [row.id, row.version]));
 }
 
-/** Records the `moved` and `field_changed` on `sprintId` entries of many tasks in one insert. */
+/** Records the `moved`, then the `field_changed` on `sprintId`, entries of many tasks. */
 async function recordPlaceChanges(
   executor: Pick<Database, "insert">,
   actor: Actor,
@@ -418,38 +419,35 @@ async function recordPlaceChanges(
     before: PlaceChange["before"];
     after: { columnId: string | null; sprintId: string | null };
   }[],
-  movedFirst: boolean,
 ): Promise<void> {
-  const entries = changes.flatMap(({ taskId, before, after }) => {
-    const moved =
-      before.columnId === after.columnId
+  await recordTaskEvents(
+    executor,
+    changes.flatMap(({ taskId, before, after }): TaskEvent[] => [
+      ...(before.columnId === after.columnId
         ? []
         : [
             {
               taskId,
-              actorAccountId: actor.accountId,
-              type: "moved",
-              field: null,
+              actor,
+              type: "moved" as const,
               oldValue: { columnId: before.columnId },
               newValue: { columnId: after.columnId },
             },
-          ];
-    const sprint =
-      before.sprintId === after.sprintId
+          ]),
+      ...(before.sprintId === after.sprintId
         ? []
         : [
             {
               taskId,
-              actorAccountId: actor.accountId,
-              type: "field_changed",
-              field: "sprintId",
+              actor,
+              type: "field_changed" as const,
+              field: "sprintId" as const,
               oldValue: before.sprintId,
               newValue: after.sprintId,
             },
-          ];
-    return movedFirst ? [...moved, ...sprint] : [...sprint, ...moved];
-  });
-  if (entries.length > 0) await executor.insert(taskEvents).values(entries);
+          ]),
+    ]),
+  );
 }
 
 /** Writes the places, their history and their events (`task.moved` when the column changes). */
@@ -458,10 +456,9 @@ async function applyPlaces(
   actor: Actor,
   projectId: string,
   changes: readonly PlaceChange[],
-  movedFirst: boolean,
 ): Promise<ProjectEventInput[]> {
   const versions = await writePlaces(executor, changes);
-  await recordPlaceChanges(executor, actor, changes, movedFirst);
+  await recordPlaceChanges(executor, actor, changes);
   return changes.map(({ taskId, before, after }) => ({
     type: movedOrUpdated(before.columnId, after.columnId),
     entity: "task",
@@ -513,7 +510,7 @@ export async function placeStartedSprintTasks(
       position: positions[index] ?? task.position,
     },
   }));
-  await publishEvents(executor, await applyPlaces(executor, actor, projectId, changes, true));
+  await publishEvents(executor, await applyPlaces(executor, actor, projectId, changes));
   return live.length;
 }
 
@@ -617,7 +614,7 @@ export async function placeCompletedSprintTasks(
       },
     });
   }
-  const events = await applyPlaces(executor, actor, projectId, changes, true);
+  const events = await applyPlaces(executor, actor, projectId, changes);
   // A head's sub-tasks changed too, so a board refreshes its progress (as `announceParents`).
   const parents = events
     .filter((event) => (members.get(event.entityId) ?? []).length > 0)
@@ -703,7 +700,7 @@ export async function startFirstSprint(
       });
     }
   }
-  const events = await applyPlaces(executor, actor, projectId, changes, true);
+  const events = await applyPlaces(executor, actor, projectId, changes);
   // A head whose sub-task changed column, so a board refreshes its progress (as
   // `announceParents`). It joined "Sprint 1" too, so it has an event of its own.
   const heads = new Set(joining.filter((task) => ends.has(task.id)).map((task) => task.parentId));

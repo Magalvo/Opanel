@@ -9,6 +9,13 @@ import { calendarDateSchema } from "@/lib/schemas/dates";
 import type { LabelRef } from "@/lib/schemas/labels";
 import type { SprintState } from "@/lib/schemas/sprints";
 import {
+  RECORDED_TASK_FIELDS,
+  sameFieldValue,
+  TASK_FIELD_NAMES,
+  TASK_FIELDS,
+  type TaskFieldName,
+} from "@/lib/schemas/task-fields";
+import {
   type AllTasksQuery,
   type BacklogQuery,
   type CreateTaskRequest,
@@ -69,7 +76,7 @@ import {
   sprintsEnabled,
   type Wanted,
 } from "./sprint-placement";
-import { recordTaskEvent } from "./task-events";
+import { recordTaskEvent, recordTaskEvents, type TaskEvent } from "./task-events";
 import { taskFilterWhere } from "./task-filter";
 
 type Executor = Pick<Database, "execute">;
@@ -554,7 +561,6 @@ async function syncSubtaskSprints(
       subtask.id,
       { columnId: subtask.column_id, sprintId: subtask.sprint_id },
       place,
-      false,
     );
     events.push(
       taskEvent(
@@ -1105,21 +1111,19 @@ export async function createTask(
   });
 }
 
-/** The editable fields, in the order their events are recorded. */
-const EDITABLE = [
-  ["title", "title"],
-  ["description", "description"],
-  ["type", "type"],
-  ["severity", "severity"],
-  ["priority", "priority"],
-  ["dueDate", "due_date"],
-  ["storyPoints", "story_points"],
-  ["assigneeTeamId", "assignee_team_id"],
-  ["assigneeAccountId", "assignee_account_id"],
-  ["epicId", "epic_id"],
-  ["parentId", "parent_task_id"],
-  ["sprintId", "sprint_id"],
-] as const;
+/**
+ * The fields an update records one by one, in the catalogue's order (WS-167). The sprint is
+ * recorded with the place, after `moved` (canonical doc 0003 section 9).
+ */
+const UPDATE_RECORDED = RECORDED_TASK_FIELDS.filter((name) => name !== "sprintId");
+
+/** A column the task row reads by name: its index signature left out. */
+type RowColumn = keyof { [K in keyof TaskRow as string extends K ? never : K]: TaskRow[K] };
+
+/** A catalogue field's value in the row; a column the row does not read fails to compile. */
+function rowValue(row: TaskRow, column: RowColumn): unknown {
+  return row[column];
+}
 
 export async function updateTask(
   actor: Actor,
@@ -1215,7 +1219,7 @@ export async function updateTask(
             : input.epicId,
       parentId: parent?.id ?? null,
       sprintId: place.sprintId,
-    };
+    } satisfies Record<TaskFieldName, unknown>;
     if (after.assigneeTeamId !== null && after.assigneeTeamId !== before.assignee_team_id) {
       await assertTeam(tx, after.assigneeTeamId);
     }
@@ -1236,34 +1240,25 @@ export async function updateTask(
     const labelsChanged = !sameLabels(labelsBefore, labelsAfter);
     if (labelsChanged) await setLabels(tx, before.id, labelsAfter);
 
+    // The catalogue's columns, then the place (WS-167).
+    const fieldColumns = TASK_FIELD_NAMES.map(
+      (name) => sql`${sql.identifier(TASK_FIELDS[name].column)} = ${after[name]}`,
+    );
     await tx.execute(sql`
-      update tasks set
-        title = ${after.title}, description = ${after.description}, type = ${after.type},
-        severity = ${after.severity}, priority = ${after.priority}, due_date = ${after.dueDate},
-        story_points = ${after.storyPoints},
-        assignee_team_id = ${after.assigneeTeamId}, assignee_account_id = ${after.assigneeAccountId},
-        epic_id = ${after.epicId}, parent_task_id = ${after.parentId},
-        sprint_id = ${place.sprintId}, column_id = ${place.columnId},
-        position = ${place.position ?? before.position},
+      update tasks set ${sql.join(fieldColumns, sql`, `)},
+        column_id = ${place.columnId}, position = ${place.position ?? before.position},
         version = version + 1, updated_at = now()
       where id = ${before.id}`);
 
-    for (const [field, column] of EDITABLE) {
-      const oldValue = before[column];
-      const newValue = after[field];
-      if (oldValue !== newValue) {
-        await recordTaskEvent(tx, {
-          taskId: before.id,
-          actor,
-          type: "field_changed",
-          field,
-          oldValue,
-          newValue,
-        });
-      }
-    }
+    const changes: TaskEvent[] = UPDATE_RECORDED.flatMap((name) => {
+      const oldValue = rowValue(before, TASK_FIELDS[name].column);
+      const newValue = after[name];
+      return sameFieldValue(TASK_FIELDS[name].comparison, oldValue, newValue)
+        ? []
+        : [{ taskId: before.id, actor, type: "field_changed", field: name, oldValue, newValue }];
+    });
     if (labelsChanged) {
-      await recordTaskEvent(tx, {
+      changes.push({
         taskId: before.id,
         actor,
         type: "field_changed",
@@ -1272,6 +1267,7 @@ export async function updateTask(
         newValue: labelsAfter,
       });
     }
+    await recordTaskEvents(tx, changes);
 
     const columnChanged = place.columnId !== before.column_id;
     await recordPlaceChange(
@@ -1279,8 +1275,7 @@ export async function updateTask(
       actor,
       before.id,
       { columnId: before.column_id, sprintId: before.sprint_id },
-      { columnId: place.columnId, sprintId: before.sprint_id },
-      true,
+      { columnId: place.columnId, sprintId: place.sprintId },
     );
 
     // A parent's sub-tasks follow its epic (WS-133 section 4) and its sprint (WS-141).
@@ -1427,7 +1422,6 @@ export async function moveTask(
       before.id,
       { columnId: before.column_id, sprintId: before.sprint_id },
       { columnId: input.columnId, sprintId: place.sprintId },
-      true,
     );
     if (place.sprintId !== before.sprint_id) {
       await syncSubtaskSprints(tx, actor, context, before.id, place.sprintId);
@@ -1550,7 +1544,6 @@ export async function restoreTask(
       task.id,
       { columnId: task.column_id, sprintId: task.sprint_id },
       place,
-      true,
     );
 
     const restored = await findTask(tx, task.id);
