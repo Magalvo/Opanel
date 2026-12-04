@@ -360,6 +360,12 @@ export function createBoardSync({ port, ...handlers }: { port: BoardPort } & Boa
       setBoard(removeTask(current(), taskId));
       return;
     }
+    // The version held: a progress read that came back during a hold, read again after it,
+    // takes its progress as the first read would have (WS-162, owner on 2026-12-04).
+    if (heldVersion(current(), taskId) === task.version) {
+      setBoard(withProgress(current(), task));
+      return;
+    }
     await placeTask(task, { ordered });
   }
 

@@ -208,10 +208,11 @@ unchanged (AC 8).
 
 ## Risks and open questions
 
-- Test 63 fails on the old hook (reproduced, below): after a hold, a progress read is
+- Test 63 failed on the old hook (reproduced, below): after a hold, a progress read is
   read again through the task path, whose version rule drops an equal version, so the
-  progress is lost until the next change. Raised with the owner as a deviation before any
-  fix (decision 7).
+  progress was lost until the next change. Asked of the owner with a recommendation to fix
+  it here (alternative: a follow-up, without the test); **the owner answered "Yes, option
+  A" on 2026-12-04**: fixed in this item (Deviations).
 - Strict mode mounts the hook twice: `detach()` then `attach()` keep one module alive, as
   the hook's `mounted` ref did.
 - The module's tests run continuations on microtasks; a chain longer than the fake's
@@ -220,6 +221,16 @@ unchanged (AC 8).
 
 ## Deviations
 
+1. **The lost progress read is fixed** (owner's decision of 2026-12-04, above; behaviour
+   change). A task read again after a hold that finds the version the board holds takes
+   its progress (`withProgress`), as the first progress read does, instead of being
+   dropped by the version rule. An equal version changes nothing else, so other reads are
+   unaffected. Test 63 covers it.
+2. **`setPage`.** The page's handlers reach the module by a command from an effect, not a
+   ref read during render, which the React lint refuses (Approach, "The hook").
+3. **Two hook wiring cases** instead of one: the forwarding case and "hands a task-page
+   change and delete to the module".
+
 ## Implementation record
 
 - **Reproduced first:** on the old hook (commit 9539fb3), three cases appended to
@@ -227,5 +238,10 @@ unchanged (AC 8).
   applied at once (test 59), a task-page move landed at the end of its column instead of
   its place (case 12 renamed), and a progress read that returned during a hold was read
   again after it but its progress dropped (test 63). All three failed.
+- **Red:** 756e1b0, 73 tests failing (the module and the adapter were stubs). Green for
+  every test but 63 at dbfcba9; 63 green after the owner's answer.
+- **Existing tests changed:** `use-board.test.tsx` keeps 6 of its cases unchanged and
+  gains 2 wiring cases; the other 59 cases moved as the test plan lists. No other test
+  file changed.
 
 ## Follow-ups
