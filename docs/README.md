@@ -15,27 +15,26 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-18 (live sync in one module, approved on 2026-12-04): WI-162 (the board)
-  is done, WI-163 (the backlog on the shared core) is next. WT-19 (problem catalogue,
-  approved on 2026-12-04): WI-164 (catalogue and factories) is done; WI-165 and WI-166
-  can run in parallel. WT-15 (releases), item B (protect
-  `main` and the release tags), which depends on nothing; then D and E. Items A and C are
-  done (WI-152, WI-153).
+- **Next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
+  factories) is done; WI-165 and WI-166 can run in parallel. WT-15 (releases), item B
+  (protect `main` and the release tags), which depends on nothing; then D and E. Items A
+  and C are done (WI-152, WI-153).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields.
-  (Candidate 5 is WT-18; candidate 4 is WT-19.) Also the remaining findings of the audits
-  of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app tour,
-  approved on 2026-12-01), which follows the audit work that changes the screens shown in
-  the tour.
-- **Done:** WT-17 (one contract client for the web UI and the MCP server, WI-159 to
-  WI-161, 2026-12-04), after WI-158 (operations take their input from the endpoint
-  contract). WI-152 (development runs as the Compose project `opanel-dev`; WT-15 item A).
-  WI-151 (help next to the fields people fill in). WT-10 (sprints and story
-  points, WI-139 to WI-150), with WI-150 (the exit
-  check), WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
-  WI-146 (safe upgrades), WI-145 (sprint families), items A to F of WT-10 (WI-139 to WI-144),
-  and WT-09 (sub-tasks and links, WI-133 to WI-138).
+  (Candidate 5 was WT-18, done; candidate 4 is WT-19.) Also the remaining findings of the
+  audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app
+  tour, approved on 2026-12-01), which follows the audit work that changes the screens
+  shown in the tour.
+- **Done:** WT-18 (live sync in one module: the board and the backlog on one shared core,
+  WI-162 and WI-163, 2026-12-04). WT-17 (one contract client for the web UI and the MCP
+  server, WI-159 to WI-161, 2026-12-04), after WI-158 (operations take their input from
+  the endpoint contract). WI-152 (development runs as the Compose project `opanel-dev`;
+  WT-15 item A). WI-151 (help next to the fields people fill in). WT-10 (sprints and story
+  points, WI-139 to WI-150), with WI-150 (the exit check), WI-149 (sprint confirmations),
+  WI-148 (live sprints), WI-147 (restoring sub-tasks), WI-146 (safe upgrades), WI-145
+  (sprint families), items A to F of WT-10 (WI-139 to WI-144), and WT-09 (sub-tasks and
+  links, WI-133 to WI-138).
 - **Done, from the independent audit of 2026-11-24:** C01 to C06 and the still-present
   B06, B07 and B09 (WI-121 to WI-127). Board scaling is left to its follow-ups below.
 - **Done, from the project audit of 2026-11-23:** WI-112 (production refuses the example
@@ -717,3 +716,15 @@ From WI-162 (the board on its own live-sync module, 2026-12-04; WS-162 "Follow-u
   catch it.
 - Retro: the whole e2e suite still loses a test to load (`links.spec.ts` here), as WI-160
   recorded for `pnpm test`.
+
+From WI-163 (the backlog on the shared live-sync core, 2026-12-04; WS-163 "Follow-ups"):
+
+- A failed column read or task-page placement after the view is detached still starts a
+  load: the core's `place(...).catch(() => reload())` and the board's `flushStale` do not
+  check `isAttached()` (review; read, not run). A one-line check in both.
+- Retro: a check that a `Done` work-spec has a filled "Implementation record";
+  `scripts/docs-index.test.ts` already reads every work-spec's status.
+- Retro: test-plan names drifted again (WI-162's follow-up); the check proposed there
+  would catch both cases.
+- Retro: scripts that rewrite files on Windows write CRLF; the local test-environment
+  notes could say to write with `newline=''` or use the editor tools.
