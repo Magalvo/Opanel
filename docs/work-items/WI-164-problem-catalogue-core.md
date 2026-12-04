@@ -1,6 +1,6 @@
 # WI-164 — Problem catalogue, derived codes and factories
 
-- Status: Approved (with WT-19)
+- Status: In progress (Approved with WT-19)
 - Work-track: [WT-19](../work-tracks/WT-19-problem-catalogue.md), item A
 - Depends on: none
 - Work-spec: [WS-164](../work-specs/WS-164-problem-catalogue-core.md)
@@ -15,17 +15,17 @@ same as today.
 
 ## Acceptance criteria
 
-- [ ] A single **Problem catalogue** holds every current **Problem code**, each with HTTP
+- [x] A single **Problem catalogue** holds every current **Problem code**, each with HTTP
       status, default detail and documentation sentence, and optional Retry-After / `current`
       flags as WT-19 decided.
-- [ ] `ProblemCode` / the exported code list are derived from the catalogue keys; a second
+- [x] `ProblemCode` / the exported code list are derived from the catalogue keys; a second
       hand-maintained list does not exist.
-- [ ] Every error factory’s status, code and default detail come from the matching catalogue
+- [x] Every error factory’s status, code and default detail come from the matching catalogue
       entry; detail may still be overridden at the throw site without changing code or status.
-- [ ] Generic `conflict` remains available.
-- [ ] Seam 1 tests fail when an entry and its factory disagree, or when codes are not
+- [x] Generic `conflict` remains available.
+- [x] Seam 1 tests fail when an entry and its factory disagree, or when codes are not
       derived from the catalogue.
-- [ ] Existing API behaviour for the same codes stays unchanged (no new codes, no renames).
+- [x] Existing API behaviour for the same codes stays unchanged (no new codes, no renames).
 
 ## Notes
 

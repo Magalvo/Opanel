@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { PROBLEM_CODES, problemSchema } from "./problem";
+import {
+  PROBLEM_CATALOGUE,
+  PROBLEM_CODES,
+  type ProblemCatalogueEntry,
+  problemSchema,
+} from "./problem";
 
 const minimal = {
   type: "about:blank",
@@ -70,6 +75,31 @@ describe("problemSchema", () => {
       "unsupported_media_type",
       "version_conflict",
     ]);
+  });
+
+  it("derives PROBLEM_CODES from the problem catalogue keys", () => {
+    expect([...PROBLEM_CODES].sort()).toEqual(Object.keys(PROBLEM_CATALOGUE).sort());
+  });
+
+  it("gives every catalogue entry a status, detail, documentation, and the right flags", () => {
+    const retryAfterCodes = new Set(["rate_limited", "too_many_streams", "server_busy"]);
+    for (const code of PROBLEM_CODES) {
+      const entry: ProblemCatalogueEntry = PROBLEM_CATALOGUE[code];
+      expect(entry.status).toBeGreaterThanOrEqual(400);
+      expect(entry.status).toBeLessThanOrEqual(599);
+      expect(entry.detail.length).toBeGreaterThan(0);
+      expect(entry.documentation.length).toBeGreaterThan(0);
+      if (retryAfterCodes.has(code)) {
+        expect(entry.retryAfter).toBe(true);
+      } else {
+        expect(entry.retryAfter).toBeUndefined();
+      }
+      if (code === "version_conflict") {
+        expect(entry.hasCurrent).toBe(true);
+      } else {
+        expect(entry.hasCurrent).toBeUndefined();
+      }
+    }
   });
 
   it("accepts the current entity of a version conflict", () => {

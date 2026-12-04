@@ -34,6 +34,8 @@ Nothing.
 
 ### Changed
 
+- Every **Problem code** lives in one **Problem catalogue**; error factories take status
+  and default detail from it (WI-164).
 - Development runs as the Compose project `opanel-dev`, so it never shares data with the
   example install (WI-152).
 - A calmer, more colourful look: greys tinted toward the blue accent, success, warning and
