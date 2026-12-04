@@ -50,13 +50,17 @@ type SuccessEntry<Contract extends EndpointContract> = Contract["responses"][Ext
   SuccessStatus
 >];
 
-/** What a success of `Contract` answers: its `2xx` schema's output, or `null` for a `204`. */
-export type SuccessOf<Contract extends EndpointContract> =
-  SuccessEntry<Contract> extends { schema: infer Schema extends z.ZodType }
-    ? z.output<Schema>
-    : SuccessEntry<Contract> extends { noContent: true }
-      ? null
-      : never;
+/**
+ * What a success of `Contract` answers: for each `2xx` entry, its schema's output, or `null`
+ * for a `204`; a union when the operation has more than one (WT-17 decision 3).
+ */
+export type SuccessOf<Contract extends EndpointContract> = SuccessValue<SuccessEntry<Contract>>;
+
+type SuccessValue<Entry> = Entry extends { schema: infer Schema extends z.ZodType }
+  ? z.output<Schema>
+  : Entry extends { noContent: true }
+    ? null
+    : never;
 
 /** The entity of a version conflict of `Contract`, or `never` when it answers none. */
 export type ConflictOf<Contract extends EndpointContract> = EntityOf<
@@ -109,20 +113,19 @@ export interface ContractRequest {
 }
 
 /**
- * The contract's one success response. Throws when it has none or more than one: the
- * client could not tell which schema an answer has (a guard test checks every contract).
+ * The contract's success responses, by status. Throws when it has none. A guard test checks
+ * that every contract's are JSON or no content, or all an event stream (WT-17 decision 3).
  */
-export function successResponse(contract: EndpointContract): ResponseContract {
+export function successResponses(
+  contract: EndpointContract,
+): Readonly<Record<number, ResponseContract>> {
   const entries = Object.entries(contract.responses).filter(
     ([status]) => Number(status) >= 200 && Number(status) < 300,
   );
-  const [only] = entries;
-  if (entries.length !== 1 || only === undefined) {
-    throw new Error(
-      `${contract.method.toUpperCase()} ${contract.path} has ${String(entries.length)} success responses; the contract client needs exactly one.`,
-    );
+  if (entries.length === 0) {
+    throw new Error(`${contract.method.toUpperCase()} ${contract.path} has no success response.`);
   }
-  return only[1];
+  return Object.fromEntries(entries);
 }
 
 /** The contract's path with each `{name}` replaced by its parameter, encoded. */
@@ -198,8 +201,10 @@ export async function answerOf<Contract extends EndpointContract>(
   contract: Contract,
   response: Response,
 ): Promise<Answer<Contract>> {
-  const success = successResponse(contract);
-  if (response.ok && "noContent" in success) {
+  const success: ResponseContract | undefined = response.ok
+    ? successResponses(contract)[response.status]
+    : undefined;
+  if (success !== undefined && "noContent" in success) {
     return { outcome: { ok: true, value: null as SuccessOf<Contract> }, body: null };
   }
 
@@ -212,6 +217,8 @@ export async function answerOf<Contract extends EndpointContract>(
   };
 
   if (response.ok) {
+    // A `2xx` the contract does not list is as unexpected as a body that does not match.
+    if (success === undefined) return { outcome: { ok: false, error: unexpected }, body };
     if (!("schema" in success)) {
       throw new Error(`${contract.path} answers a stream, which the contract client cannot read.`);
     }
