@@ -1,6 +1,6 @@
 # WS-161 — The MCP server on the contract client
 
-- Status: Approved (within WT-17, 2026-12-04)
+- Status: Done (approved within WT-17, 2026-12-04; done on 2026-12-04)
 - Work-item: [WI-161](../work-items/WI-161-mcp-contract-client.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 5 and 6,
   [0005](../canonical/0005-mcp-server.md) sections 3, 4 and 7
@@ -133,6 +133,68 @@ so the board does not use `everyPage`.
 
 ## Deviations
 
+None changes behaviour, scope or an existing test's expectation.
+
+1. **`done` is sent as text by a helper.** A tool's input is the query schema's output, in
+   which `done` is a boolean; the contract's query takes its input, `"true"` or
+   `"false"`. `query()` stringified it; `doneQuery()` in `tools/results.ts` now does, for
+   `opanel_search_tasks` and `opanel_get_backlog`. The request is unchanged. No tool test
+   sent `done` (only the deleted `query()` test did), so one was added: "sends done as
+   the text the query takes". The `/code-review` Standards axis suggested it belongs by
+   the query schema; it stays with the tools, the only callers that hold the output form.
+2. **`NOT_AN_AGENT` moved to `errors.ts`,** shared by start-up and `opanel_whoami`, so the
+   tool answers in start-up's words as the approach says. A test was added for it
+   ("answers a person's account as a tool error, in start-up's words").
+3. **`conflictError` checks the code and the parsed `current`.** The code check is kept
+   though the core sets `current` only on a `version_conflict` (review, Spec axis).
+
 ## Implementation record
 
+- **Reproduced first:** the unknown-code cases (tests 3 and 6) failed on the old code: the
+  tools and start-up reported `unexpected_response`.
+- **Red:** `3d36d22`, 5 failing tests: the guard (MCP files off the allow-list), the
+  client's two methods, the two tool cases of an unknown code, start-up's unknown code.
+- **Existing tests changed:**
+  - `mcp/src/contract-call.test.ts` is merged into `mcp/src/api.test.ts`; the old
+    `api.test.ts` cases of `get`, `send` and `remove` are rewritten on `call` (field
+    errors, a non-JSON body and a non-problem error, `current` kept with
+    `version_conflict` only, `DELETE` with its query and no body, a `DELETE` sent once).
+    The unreachable case keeps a token in the thrown message.
+  - `planning-search-tools.test.ts`, "query (WS-132 test 1)": deleted with `query()`; the
+    core's own tests cover the query string (WS-159), and the new `done` test the one
+    conversion left.
+  - No tool test's expectation changed: every request is as before, but a space is now
+    `%20`, which no test compared.
+- **Quality gate:**
+  - `0f0ac61` (green): `mcp/src` and the contract client, 204 passed.
+  - `79d18d9`: `pnpm check` passed; `pnpm test` 275 files, 3526 passed.
+  - `dfc1d35` (review fixes): `mcp/src` and the contract client, 206 passed.
+    `pnpm check` passed. `pnpm test:e2e` 155 passed, every MCP spec among them; 8
+    web UI specs (dark-mode accessibility, labels, links) timed out under load and passed
+    when run again alone (`--last-failed`, 10 passed). Two runs of `pnpm test` each had
+    a few failures, in different files each time and none in `mcp/` (9 in
+    `setup-form.test.tsx` on 5 s timeouts, then 6 in the sprint routes' integration
+    tests); each file passed run alone. This branch changes no web UI or server code;
+    other sessions were running their gates on the machine (each worktree has its own
+    databases, WS-095), so these are load, not this change.
+  - `origin/main` had not moved since the branch started (`93a350f`), so no merge was
+    needed.
+
 ## Follow-ups
+
+- The board keeps its own cursor loop beside `everyPage`, for its `MAX_BOARD_PAGES` guard
+  (`/code-review`, Standards axis). An every-page helper with a page limit would remove
+  it; read, not run. Small, for a later item if wanted.
+- Retro (automated check): the move left 16 tools importing twice from one module, which
+  lint passed and only the review caught. ESLint's own `no-duplicate-imports` (or
+  `import/no-duplicates`) makes it a lint error; read, not run.
+- Retro (automated check): with several sessions running their gates at once, the full
+  `pnpm test` failed in different files on each run (5 s timeouts, quick integration
+  failures) and `pnpm test:e2e` timed out 8 web UI specs; each passed alone. The test
+  databases are already per worktree (WS-095); the machine is not. A machine-wide lock
+  around `pnpm test:e2e` (a lock file in the OS temporary folder, waited on), and fewer
+  Vitest workers when another gate holds it, would make a parallel run queue rather than
+  flake. Here a hand-made lock note in the sessions' shared folder stood in for it.
+- Retro (navigation): a fresh worktree has no `node_modules`, and `npx prettier` then
+  quietly used a global Prettier. CONTRIBUTING's "Several worktrees at once" could say
+  to run `corepack pnpm install` first.
