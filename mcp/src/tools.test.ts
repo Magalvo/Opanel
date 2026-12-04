@@ -111,6 +111,16 @@ describe("opanel_whoami", () => {
     expect(JSON.stringify(result.content)).toContain("Projects: 2 (their ids are in the result).");
   });
 
+  it("answers a person's account as a tool error, in start-up's words (WS-161)", async () => {
+    const person = { ...QA_AGENT, kind: "human", email: "a@example.com", role: "admin" };
+    const client = await serve(() => jsonResponse(200, person));
+
+    const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("OPANEL_TOKEN is not an agent's");
+  });
+
   it("answers a problem from the API as a tool error", async () => {
     const client = await serve(() => problemResponse(401, "unauthenticated", "Token revoked."));
 

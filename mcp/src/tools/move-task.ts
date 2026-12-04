@@ -1,3 +1,4 @@
+import { moveTaskContract } from "@/lib/schemas/tasks";
 import { moveTaskRequestSchema, taskRefSchema, taskSchema } from "@/lib/schemas/tasks";
 
 import { conflictError } from "../errors";
@@ -31,12 +32,7 @@ export const moveTask: ToolDefinition = {
         annotations: WRITE,
       },
       async ({ taskId, ...body }) => {
-        const moved = await api.send(
-          "POST",
-          `/tasks/${encodeURIComponent(taskId)}/move`,
-          body,
-          taskSchema,
-        );
+        const moved = await api.call(moveTaskContract, { params: { taskId }, body });
         if (!moved.ok) return conflictError(moved.error, body.version, redact);
         const task = moved.value;
         const where = task.columnId === null ? "the backlog" : `column ${task.columnId}`;

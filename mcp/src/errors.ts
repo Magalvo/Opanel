@@ -1,6 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
-import { taskSchema } from "@/lib/schemas/tasks";
+import type { Task } from "@/lib/schemas/tasks";
 
 import type { ToolFailure } from "./api";
 import type { Redactor } from "./redact";
@@ -23,7 +23,11 @@ function sentence(failure: ToolFailure): string {
   }
 }
 
-/** The failure without a conflict's current entity, which only `conflictError` checks. */
+/** A token that is not an agent's: the server acts only as an agent account. */
+export const NOT_AN_AGENT =
+  "OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.";
+
+/** The failure without a conflict's current entity, which only `conflictError` shows. */
 function withoutCurrent(failure: ToolFailure): ToolFailure {
   if (failure.kind !== "problem" || failure.current === undefined) return failure;
   const { current: _current, ...rest } = failure;
@@ -38,21 +42,20 @@ export function toolError(failure: ToolFailure, redact: Redactor): CallToolResul
 }
 
 /**
- * The failure of a write sent with `version` (WS-104). A `version_conflict` whose current
- * task matches the task schema answers that task, so the assistant can look again and
- * retry; any other failure, or a current task that does not match, is `toolError`.
+ * The failure of a task write sent with `version` (WS-104). A `version_conflict` with its
+ * current task, which the contract client parsed with the contract's conflict schema
+ * (WS-161), answers that task, so the assistant can look again and retry; any other
+ * failure, or a conflict whose current task did not match, is `toolError`.
  */
 export function conflictError(
-  failure: ToolFailure,
+  failure: ToolFailure<Task>,
   sentVersion: number,
   redact: Redactor,
 ): CallToolResult {
-  if (failure.kind !== "problem" || failure.code !== "version_conflict") {
+  if (failure.kind !== "problem" || failure.current === undefined) {
     return toolError(failure, redact);
   }
-  const current = taskSchema.safeParse(failure.current);
-  if (!current.success) return toolError(failure, redact);
-  const task = current.data;
+  const task = failure.current;
   const text =
     `${task.key} changed since version ${String(sentVersion)}; it is now at version ` +
     `${String(task.version)}. Look at the current task before trying again.\n\n${NOTICE}\n\n` +

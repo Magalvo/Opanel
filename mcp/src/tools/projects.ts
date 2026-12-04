@@ -1,3 +1,4 @@
+import { listProjectsContract } from "@/lib/schemas/projects";
 import { type ProjectPage, projectPageSchema, projectQuerySchema } from "@/lib/schemas/projects";
 
 import { toolError } from "../errors";
@@ -7,7 +8,6 @@ import {
   DATA_NOT_INSTRUCTIONS,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -46,10 +46,9 @@ export const listProjects: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ limit, cursor, archived }) => {
-        const result = await api.get(
-          `/projects${query({ limit, cursor, archived })}`,
-          projectPageSchema,
-        );
+        const result = await api.call(listProjectsContract, {
+          query: { limit, cursor, archived },
+        });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

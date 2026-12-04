@@ -1,3 +1,4 @@
+import { createCommentContract } from "@/lib/schemas/comments";
 import { commentSchema, createCommentRequestSchema } from "@/lib/schemas/comments";
 import { taskRefSchema } from "@/lib/schemas/tasks";
 
@@ -28,12 +29,7 @@ export const addComment: ToolDefinition = {
         annotations: WRITE,
       },
       async ({ taskId, ...body }) => {
-        const created = await api.send(
-          "POST",
-          `/tasks/${encodeURIComponent(taskId)}/comments`,
-          body,
-          commentSchema,
-        );
+        const created = await api.call(createCommentContract, { params: { taskId }, body });
         if (!created.ok) return toolError(created.error, redact);
         return readResult(
           `Commented on ${taskId}: ${quote(created.value.body)}.`,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { updateTaskContract } from "@/lib/schemas/tasks";
 import {
   taskRefSchema,
   taskSchema,
@@ -50,12 +51,7 @@ export const updateTask: ToolDefinition = {
         annotations: REPLACING_WRITE,
       },
       async ({ taskId, ...body }) => {
-        const updated = await api.send(
-          "PATCH",
-          `/tasks/${encodeURIComponent(taskId)}`,
-          body,
-          taskSchema,
-        );
+        const updated = await api.call(updateTaskContract, { params: { taskId }, body });
         if (!updated.ok) return conflictError(updated.error, body.version, redact);
         const task = updated.value;
         return readResult(

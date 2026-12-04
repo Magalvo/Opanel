@@ -1,6 +1,6 @@
-import { type AgentMe, agentMeSchema } from "@/lib/schemas/auth";
+import { type AgentMe, agentMeSchema, meContract } from "@/lib/schemas/auth";
 
-import { toolError } from "../errors";
+import { messageError, NOT_AN_AGENT, toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
 
 // `opanel_whoami`: the agent, its role, its scopes and its projects (doc 0005 section 4).
@@ -32,8 +32,10 @@ export const whoami: ToolDefinition = {
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
       },
       async () => {
-        const result = await api.get("/me", agentMeSchema);
+        const result = await api.call(meContract);
         if (!result.ok) return toolError(result.error, redact);
+        // A person's token, which start-up already refuses (WS-161).
+        if (result.value.kind !== "agent") return messageError(NOT_AN_AGENT, redact);
         return {
           content: [{ type: "text", text: redact(summary(result.value)) }],
           structuredContent: result.value,

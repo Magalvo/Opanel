@@ -1,4 +1,5 @@
 import { projectParamsSchema } from "@/lib/schemas/projects";
+import { listSprintsContract } from "@/lib/schemas/sprints";
 import {
   type Sprint,
   type SprintPage,
@@ -13,7 +14,6 @@ import {
   DATA_NOT_INSTRUCTIONS,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -67,10 +67,10 @@ export const listSprints: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ projectId, state, limit, cursor }) => {
-        const result = await api.get(
-          `/projects/${encodeURIComponent(projectId)}/sprints${query({ state, limit, cursor })}`,
-          sprintPageSchema,
-        );
+        const result = await api.call(listSprintsContract, {
+          params: { projectId },
+          query: { state, limit, cursor },
+        });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

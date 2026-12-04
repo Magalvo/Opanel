@@ -1,6 +1,8 @@
 import { z } from "zod";
 
+import { addTaskLinkContract, removeTaskLinkContract } from "@/lib/schemas/task-links";
 import { LINK_READINGS, taskLinkRequestSchema } from "@/lib/schemas/task-links";
+import { getTaskContract } from "@/lib/schemas/tasks";
 import { type Task, taskRefSchema, taskSchema } from "@/lib/schemas/tasks";
 
 import { messageError, toolError } from "../errors";
@@ -8,7 +10,6 @@ import type { ToolDefinition } from "../tools";
 import {
   CHANGES_OPANEL,
   DATA_NOT_INSTRUCTIONS,
-  query,
   readResult,
   REPLACING_WRITE,
   WRITE,
@@ -68,12 +69,10 @@ export const addLink: ToolDefinition = {
         annotations: WRITE,
       },
       async (link) => {
-        const added = await api.send(
-          "POST",
-          `/tasks/${encodeURIComponent(link.taskId)}/links`,
-          { type: link.type, direction: link.direction, taskId: link.otherTaskId },
-          taskSchema,
-        );
+        const added = await api.call(addTaskLinkContract, {
+          params: { taskId: link.taskId },
+          body: { type: link.type, direction: link.direction, taskId: link.otherTaskId },
+        });
         if (!added.ok) return toolError(added.error, redact);
         const task = added.value;
         return readResult(
@@ -104,14 +103,15 @@ export const removeLink: ToolDefinition = {
         annotations: REPLACING_WRITE,
       },
       async (link) => {
-        const path = `/tasks/${encodeURIComponent(link.taskId)}`;
-        const removed = await api.remove(
-          `${path}/links${query({ type: link.type, direction: link.direction, taskId: link.otherTaskId })}`,
-        );
+        const params = { taskId: link.taskId };
+        const removed = await api.call(removeTaskLinkContract, {
+          params,
+          query: { type: link.type, direction: link.direction, taskId: link.otherTaskId },
+        });
         if (!removed.ok) return toolError(removed.error, redact);
         // The `204` carries no task: read it, so the assistant has its new version
         // (WS-137 question 2).
-        const read = await api.get(path, taskSchema);
+        const read = await api.call(getTaskContract, { params });
         if (!read.ok) {
           const failed = toolError(read.error, redact);
           const detail = failed.content

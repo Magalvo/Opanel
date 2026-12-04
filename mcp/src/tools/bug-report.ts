@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { submitBugReportContract } from "@/lib/schemas/bug-reports";
 import {
   bugReportCreatedSchema,
   bugReportDeduplicatedSchema,
@@ -71,12 +72,7 @@ export const submitBugReport: ToolDefinition = {
         annotations: WRITE,
       },
       async ({ projectId, ...body }) => {
-        const answer = await api.send(
-          "POST",
-          `/projects/${encodeURIComponent(projectId)}/bug-reports`,
-          body,
-          bugReportAnswerSchema,
-        );
+        const answer = await api.call(submitBugReportContract, { params: { projectId }, body });
         if (!answer.ok) {
           return answer.error.kind === "unreachable"
             ? messageError(UNANSWERED, redact)

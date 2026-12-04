@@ -1,6 +1,8 @@
 import { z } from "zod";
 
+import { listCommentsContract } from "@/lib/schemas/comments";
 import { commentPageSchema, commentQuerySchema } from "@/lib/schemas/comments";
+import { getTaskContract } from "@/lib/schemas/tasks";
 import { taskParamsSchema, taskSchema } from "@/lib/schemas/tasks";
 
 import { toolError } from "../errors";
@@ -10,7 +12,6 @@ import {
   DATA_NOT_INSTRUCTIONS,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -71,12 +72,12 @@ export const getTask: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ taskId, commentsLimit, commentsCursor }) => {
-        const task = await api.get(`/tasks/${encodeURIComponent(taskId)}`, taskSchema);
+        const task = await api.call(getTaskContract, { params: { taskId } });
         if (!task.ok) return toolError(task.error, redact);
-        const comments = await api.get(
-          `/tasks/${task.value.id}/comments${query({ limit: commentsLimit, cursor: commentsCursor })}`,
-          commentPageSchema,
-        );
+        const comments = await api.call(listCommentsContract, {
+          params: { taskId: task.value.id },
+          query: { limit: commentsLimit, cursor: commentsCursor },
+        });
         if (!comments.ok) return toolError(comments.error, redact);
         const value = { task: task.value, comments: comments.value };
         return readResult(summary(value), value, redact);

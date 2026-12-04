@@ -1,4 +1,5 @@
 import { paginationQuerySchema } from "@/lib/schemas/pagination";
+import { listTeamsContract } from "@/lib/schemas/teams";
 import { type TeamPage, teamPageSchema } from "@/lib/schemas/teams";
 
 import { toolError } from "../errors";
@@ -8,7 +9,6 @@ import {
   DATA_NOT_INSTRUCTIONS,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -49,7 +49,7 @@ export const listTeams: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ limit, cursor }) => {
-        const result = await api.get(`/teams${query({ limit, cursor })}`, teamPageSchema);
+        const result = await api.call(listTeamsContract, { query: { limit, cursor } });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

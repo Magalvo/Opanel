@@ -1,3 +1,4 @@
+import { listLabelsContract } from "@/lib/schemas/labels";
 import { type LabelList, labelListSchema } from "@/lib/schemas/labels";
 import { projectParamsSchema } from "@/lib/schemas/projects";
 
@@ -33,10 +34,7 @@ export const listLabels: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ projectId }) => {
-        const result = await api.get(
-          `/projects/${encodeURIComponent(projectId)}/labels`,
-          labelListSchema,
-        );
+        const result = await api.call(listLabelsContract, { params: { projectId } });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

@@ -1,3 +1,4 @@
+import { listEpicsContract } from "@/lib/schemas/epics";
 import { type EpicPage, epicPageSchema, epicQuerySchema } from "@/lib/schemas/epics";
 import { projectParamsSchema } from "@/lib/schemas/projects";
 
@@ -8,7 +9,6 @@ import {
   DATA_NOT_INSTRUCTIONS,
   limitSchema,
   more,
-  query,
   quote,
   READ_ONLY,
   readResult,
@@ -54,10 +54,10 @@ export const listEpics: ToolDefinition = {
         annotations: READ_ONLY,
       },
       async ({ projectId, status, limit, cursor }) => {
-        const result = await api.get(
-          `/projects/${encodeURIComponent(projectId)}/epics${query({ status, limit, cursor })}`,
-          epicPageSchema,
-        );
+        const result = await api.call(listEpicsContract, {
+          params: { projectId },
+          query: { status, limit, cursor },
+        });
         if (!result.ok) return toolError(result.error, redact);
         return readResult(summary(result.value), result.value, redact);
       },

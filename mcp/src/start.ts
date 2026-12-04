@@ -1,7 +1,8 @@
-import { type AgentMe, meResponseSchema } from "@/lib/schemas/auth";
+import { type AgentMe, meContract } from "@/lib/schemas/auth";
 
 import { type ApiClient, createApiClient, type ToolFailure } from "./api";
 import { readConfig } from "./config";
+import { NOT_AN_AGENT } from "./errors";
 import { createRedactor, type Redactor } from "./redact";
 import { VERSION } from "./version";
 
@@ -16,10 +17,13 @@ export interface StartIo {
 
 export type Prepared = { ok: true; me: AgentMe; api: ApiClient; redact: Redactor } | { ok: false };
 
+/** `GET /api/v1/me`, as the messages name it. */
+const ME = `${meContract.method.toUpperCase()} ${meContract.path}`;
+
 function failureMessage(failure: ToolFailure, url: string): string {
   if (failure.kind === "unreachable") return failure.message;
   if (failure.kind === "unexpected_response") {
-    return `${url} does not look like an Opanel server: GET /api/v1/me gave an unexpected answer (status ${String(failure.status)}).`;
+    return `${url} does not look like an Opanel server: ${ME} gave an unexpected answer (status ${String(failure.status)}).`;
   }
   if (failure.status === 401) {
     return "OPANEL_TOKEN was rejected: it is wrong, revoked or expired. Create a new token for the agent in Opanel.";
@@ -27,7 +31,7 @@ function failureMessage(failure: ToolFailure, url: string): string {
   if (failure.code === "agent_disabled") {
     return "The agent account of OPANEL_TOKEN is disabled. An Admin can enable it in Opanel.";
   }
-  return `GET /api/v1/me failed: ${String(failure.status)} ${failure.code} (request ${failure.requestId}).`;
+  return `${ME} failed: ${String(failure.status)} ${failure.code} (request ${failure.requestId}).`;
 }
 
 export async function prepare(io: StartIo): Promise<Prepared> {
@@ -43,13 +47,10 @@ export async function prepare(io: StartIo): Promise<Prepared> {
   if (read.warning !== null) io.stderr.write(`opanel-mcp: ${redact(read.warning)}\n`);
 
   const api = createApiClient({ baseUrl: url, token, fetch: io.fetch, version: VERSION });
-  const me = await api.get("/me", meResponseSchema);
+  const me = await api.call(meContract);
   if (!me.ok) return fail(failureMessage(me.error, url), redact);
   if (me.value.kind !== "agent") {
-    return fail(
-      "OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.",
-      redact,
-    );
+    return fail(NOT_AN_AGENT, redact);
   }
   return { ok: true, me: me.value, api, redact };
 }
