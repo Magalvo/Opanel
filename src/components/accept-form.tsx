@@ -73,6 +73,7 @@ export function AcceptForm() {
   if (token === null) {
     return <p role="alert">This link is not valid.</p>;
   }
+  // `token` is known here, but not inside `onSubmit`, a closure TypeScript does not narrow.
   const linkToken = token;
 
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {

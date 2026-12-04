@@ -16,12 +16,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
+import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import {
   createSprintContract,
   listSprintsContract,
   type Sprint,
-  sprintSchema,
   updateSprintContract,
   type UpdateSprintRequest,
 } from "@/lib/schemas/sprints";
@@ -160,13 +159,11 @@ export function SprintDialog({
       if (saved !== null) onSaved(saved);
       onOpenChange(false);
     } catch (failure) {
-      const current =
-        failure instanceof ApiFailure && failure.code === "version_conflict"
-          ? sprintSchema.safeParse((failure.body as { current?: unknown } | null)?.current)
-          : null;
-      if (current?.success) {
-        setBasedOn(current.data);
-        setValues(valuesOf(current.data));
+      // Only a change can conflict: a new sprint has no version.
+      const current = conflictCurrent(updateSprintContract, failure);
+      if (current !== null) {
+        setBasedOn(current);
+        setValues(valuesOf(current));
         setError(CONFLICT);
         return;
       }

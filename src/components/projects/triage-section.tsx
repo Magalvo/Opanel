@@ -5,15 +5,10 @@ import { useEffect, useId, useState } from "react";
 import { FieldHelp } from "@/components/field-help/field-help";
 import type { HelpField } from "@/components/field-help/texts";
 import { Button } from "@/components/ui/button";
-import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
+import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import { getProjectContract } from "@/lib/schemas/projects";
 import { listTeamsContract, type TeamSummary } from "@/lib/schemas/teams";
-import {
-  getTriageContract,
-  type TriageSettings,
-  triageSettingsSchema,
-  updateTriageContract,
-} from "@/lib/schemas/triage";
+import { getTriageContract, type TriageSettings, updateTriageContract } from "@/lib/schemas/triage";
 
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
@@ -58,6 +53,14 @@ function teamOrNull(value: string): string | null {
  * The project's triage team and the team of each layer (WS-092): read from and saved to
  * `/api/v1/projects/{key}/triage`, which shares the project's version (WS-087).
  */
+/** The project's triage settings and every team, which the settings choose from. */
+function readTriageAndTeams(projectKey: string) {
+  return Promise.all([
+    callApi(getTriageContract, { params: { projectId: projectKey } }),
+    everyPage(listTeamsContract),
+  ]);
+}
+
 export function TriageSection({
   announce,
   readOnly,
@@ -85,10 +88,7 @@ export function TriageSection({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      callApi(getTriageContract, { params: { projectId: projectKey } }),
-      everyPage(listTeamsContract),
-    ]).then(
+    readTriageAndTeams(projectKey).then(
       ([settings, loadedTeams]) => {
         if (cancelled) return;
         const loaded = draftOf(settings);
@@ -108,10 +108,7 @@ export function TriageSection({
 
   async function load() {
     try {
-      const [settings, loadedTeams] = await Promise.all([
-        callApi(getTriageContract, { params: { projectId: projectKey } }),
-        everyPage(listTeamsContract),
-      ]);
+      const [settings, loadedTeams] = await readTriageAndTeams(projectKey);
       setTeams(loadedTeams);
       show(settings);
       setFailedToLoad(false);
@@ -185,12 +182,9 @@ export function TriageSection({
         () => undefined,
       );
     } catch (failure) {
-      const current =
-        failure instanceof ApiFailure && failure.code === "version_conflict"
-          ? triageSettingsSchema.safeParse((failure.body as { current?: unknown } | null)?.current)
-          : null;
-      if (current?.success) {
-        show(current.data);
+      const current = conflictCurrent(updateTriageContract, failure);
+      if (current !== null) {
+        show(current);
         announce(CONFLICT);
       } else if (failure instanceof ApiFailure && failure.code === "project_archived") {
         announce("The project is archived.");

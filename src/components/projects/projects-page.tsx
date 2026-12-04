@@ -18,6 +18,8 @@ import { callApi } from "@/lib/api-client";
 import { listProjectsContract, type Project, type ProjectPage } from "@/lib/schemas/projects";
 import { cn } from "@/lib/utils";
 
+import { NewProjectDialog } from "./new-project-dialog";
+
 const PAGE_SIZE = 50;
 
 function listProjects(archived: boolean, cursor?: string): Promise<ProjectPage> {
@@ -25,7 +27,6 @@ function listProjects(archived: boolean, cursor?: string): Promise<ProjectPage> 
     query: { limit: PAGE_SIZE, ...(archived ? { archived: "true" } : {}), cursor },
   });
 }
-import { NewProjectDialog } from "./new-project-dialog";
 
 export type ProjectsView = "active" | "archived";
 

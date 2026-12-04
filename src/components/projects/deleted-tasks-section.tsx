@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { listColumnsContract } from "@/lib/schemas/columns";
 import {
   listTasksContract,
   restoreTaskContract,
@@ -19,6 +20,9 @@ import {
   type TaskPage,
   type TaskSummary,
 } from "@/lib/schemas/tasks";
+
+import { useProjectEventListener } from "./project-events";
+import { useProject } from "./project-frame";
 
 const PAGE_SIZE = 50;
 
@@ -28,10 +32,6 @@ function listDeletedTasks(projectKey: string, cursor?: string): Promise<TaskPage
     query: { limit: PAGE_SIZE, cursor, deleted: "true" },
   });
 }
-import { listColumnsContract } from "@/lib/schemas/columns";
-
-import { useProjectEventListener } from "./project-events";
-import { useProject } from "./project-frame";
 
 /**
  * Where a restored task is now, by name. The answer has only the column's id, so the columns

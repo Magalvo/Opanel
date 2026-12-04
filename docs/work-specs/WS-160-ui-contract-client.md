@@ -60,8 +60,9 @@ the epic dialog, and the project details' inline parse) are deleted. Each confli
 `conflictCurrent(contract, failure)` with the contract it called: the task page with
 `updateTaskContract` or `moveTaskContract`, the parent field with `updateTaskContract`,
 the epic dialog with `updateEpicContract`, the project details with
-`updateProjectContract`. The other screens that show a conflict's `current` (columns,
-labels, sprints, triage) already reload on a conflict and keep doing so.
+`updateProjectContract`, the sprints setting with `updateProjectContract`, the triage
+settings with `updateTriageContract`, and the sprint dialog with `updateSprintContract`.
+The columns and labels settings reload on a conflict and keep doing so.
 
 **The old helpers go** (WI-159 follow-up). With no caller left, `call`, `callNoContent`,
 `failureOf` and `jsonBody` are deleted from `src/lib/api-client.ts`, and `ApiFailure`'s
@@ -161,10 +162,30 @@ at review; criterion 4 by `pnpm typecheck`, since `ApiFailure.code` is `ProblemC
   contract client changed no key (Risks).
 - **The parent field lost its `currentOf` prop**: it reads `conflictCurrent` with
   `updateTaskContract` itself, as the details section does.
+- **Six parsers, not three.** The spec named the three parsers the work-item counts, and
+  said the sprints setting, the triage settings and the sprint dialog reload on a conflict.
+  They did not: each parsed `current` by hand too (found by `/code-review`). They read
+  `conflictCurrent` now, and the approach above says so.
 - **Only a version conflict carries `current` now.** The task page's hand-written parser
   read `current` from any failure; `conflictCurrent` answers it only for `version_conflict`,
   the one problem that carries it (canonical doc 0004 section 6).
 
 ## Implementation record
+
+- **Reproduced first:** nothing was broken. The guard listed the 17 web UI files that still
+  held a path.
+- **Red:** `fffa638`, 4 failing: the guard (17 web UI files hold `/api/v1`), `retryAfter`,
+  the object constructor, and `filterParams`.
+- **Green:** `64ae30e`, every screen on the contract client.
+- **Existing tests changed:** see Deviations (four keys, four fixtures, two interface
+  changes).
+- **Code review** (`/code-review` against `origin/main` `93a350f`, fetched). Standards: no
+  breach of a documented standard; six judgement calls. Fixed: the triage section read its
+  settings and the teams twice the same way (now `readTriageAndTeams`); `linkToken` in the
+  accept form explains why it exists. Answered: `waitMessage` repeated in three forms, and
+  their shared status cascade, predate this item (follow-up); each screen keeps its own
+  `PAGE_SIZE`, the page that screen asked before; the `as FilterQuery` cast stands on
+  `readFilter`'s check (approach). Spec: three more hand-written conflict parsers
+  (Deviations), and two files with code above an import; both fixed.
 
 ## Follow-ups
