@@ -3,7 +3,7 @@
 - Status: Approved (with WT-20, approved by the owner on 2026-12-04)
 - Work-track: [WT-20](../work-tracks/WT-20-task-changes.md)
 - Depends on: none
-- Work-spec: WS-167 (once written)
+- Work-spec: [WS-167](../work-specs/WS-167-task-field-catalogue.md)
 
 ## What to build
 
