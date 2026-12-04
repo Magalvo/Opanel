@@ -232,6 +232,8 @@ unchanged (AC 8).
    ref read during render, which the React lint refuses (Approach, "The hook").
 3. **Two hook wiring cases** instead of one: the forwarding case and "hands a task-page
    change and delete to the module".
+4. **One sprint-board test waits 1 ms more** (owner's decision of 2026-12-04; see
+   "Existing tests changed"). `useSyncExternalStore` is kept, as decision 2 says.
 
 ## Implementation record
 
@@ -244,7 +246,14 @@ unchanged (AC 8).
   every test but 63 at dbfcba9; 63 green after the owner's answer.
 - **Existing tests changed:** `use-board.test.tsx` keeps 6 of its cases unchanged and
   gains 2 wiring cases; the other 59 cases moved as the test plan lists. No other test
-  file changed.
+  file changed but one: `src/components/sprints/sprint-board.test.tsx` › "follows
+  sprints turned on, with no sprint request before (test 12)", whose second
+  `await pass(0)` became `await pass(1)` with a comment. The hook's
+  `useSyncExternalStore` renders a snapshot at once, inside the fake timer that sends
+  `opened()`, so the sprints hook's 0 ms timer is created during a fake-timer tick, which
+  schedules it 1 ms ahead; in the app the sprint read starts at most a few ms later. The
+  owner approved this change on 2026-12-04 (hard rule 3), over subscribing without the
+  external store (deviation 4).
 
 - **Review** (`/code-review` against `origin/main` 6ee207a, both axes):
   - Spec: tests 63 to 68 were named differently from the table (table aligned), the

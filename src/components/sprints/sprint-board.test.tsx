@@ -717,7 +717,9 @@ describe("Board with sprints: a change in the gap (WS-148 section 2, test 10)", 
     on(PROJECT, json({ ...sprints, version: 2 }));
     open();
     await pass(0);
-    await pass(0);
+    // The board's snapshot renders at once (WS-162), so the sprints' 0 ms timer is created
+    // inside a fake-timer tick, which schedules it 1 ms ahead.
+    await pass(1);
     expect(header()).toBeVisible();
   });
 
