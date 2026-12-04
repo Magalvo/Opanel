@@ -15,15 +15,19 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-17 (one contract client for the web UI and the MCP server, approved on
-  2026-12-03): WI-159 first, then WI-160 and WI-161 in parallel.
-- **Also next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
+- **Next:** WT-15 (releases, approved on 2026-12-03), items B (protect `main` and the
   release tags) and C (one version), which depend on nothing; then D and E. Item A is
   WI-152, done.
-- **Also for the owner to choose:** the remaining findings of the audits of 2026-11-28 and
-  2026-11-30, under [Follow-ups](#follow-ups), and WT-14 (app tour, approved on
-  2026-12-01), which follows the audit work that changes the screens shown in the tour.
-- **Done:** WI-152 (development runs as the Compose project `opanel-dev`; WT-15 item A).
+- **Also for the owner to choose:** the other candidates of the architecture review of
+  2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
+  each feature through it, a problem-code catalogue, the board's sync policy out of its
+  hook, and a task-change module with a typed list of history fields. Also the remaining
+  findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
+  and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that
+  changes the screens shown in the tour.
+- **Done:** WT-17 (one contract client for the web UI and the MCP server, WI-159 to
+  WI-161, 2026-12-04), after WI-158 (operations take their input from the endpoint
+  contract). WI-152 (development runs as the Compose project `opanel-dev`; WT-15 item A).
   WI-151 (help next to the fields people fill in). WT-10 (sprints and story
   points, WI-139 to WI-150), with WI-150 (the exit
   check), WI-149 (sprint confirmations), WI-148 (live sprints), WI-147 (restoring sub-tasks),
@@ -663,3 +667,32 @@ From WI-159 (the contract client, proved on the board, 2026-12-04; WS-159 "Follo
   go and `ApiFailure`'s six positional parameters can become one object.
 - `live-board.spec.ts` (the known load failure) and `search-flow.spec.ts` (new: the list's
   sort in the URL) each failed once in a full end-to-end run and passed alone.
+
+From WI-160 (the rest of the web UI on the contract client, 2026-12-04; WS-160
+"Follow-ups"):
+
+- Retro: a guard against hand-written conflict parsers: six existed where the track
+  counted four; a check in the style of the hand-written-path guard could fail on
+  `failure.body` read outside the API client, keeping `conflictCurrent` the one way.
+- Retro: under a full `pnpm test`, one to three tests time out at 5 s each run and pass
+  alone; the `ui` and integration projects could get a longer `testTimeout`, or fewer
+  workers.
+- Retro: `pnpm lint:fix` on a fresh worktree removes needed `as Route` casts because the
+  route types are not generated yet; it could generate them first, as `typecheck` does.
+- The forms share their failure handling by copy: `waitMessage(retryAfter)` three times
+  and one status cascade in the four auth forms; one helper beside `ApiFailure` could hold
+  both. It predates WI-160.
+
+From WI-161 (the MCP server on the contract client, 2026-12-04; WS-161 "Follow-ups"):
+
+- The board keeps its own cursor loop beside `everyPage` for its `MAX_BOARD_PAGES` guard;
+  an every-page helper with a page limit would remove it.
+- Retro: duplicate imports from one module passed lint; `no-duplicate-imports` (or
+  `import/no-duplicates`) would make them a lint error.
+- Retro: with several sessions running their gates at once, `pnpm test` and
+  `pnpm test:e2e` failed in different places each run and passed alone; a machine-wide
+  lock around `pnpm test:e2e` and fewer Vitest workers while another gate holds it would
+  make parallel runs queue instead of flake.
+- Retro: a fresh worktree has no `node_modules`, and `npx prettier` then used a global
+  Prettier; CONTRIBUTING's "Several worktrees at once" could say to run
+  `corepack pnpm install` first.

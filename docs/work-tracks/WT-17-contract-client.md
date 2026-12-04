@@ -1,6 +1,7 @@
 # WT-17 — One contract client for the web UI and the MCP server
 
-- Status: Approved (approved by the owner on 2026-12-03)
+- Status: Done (2026-12-04, WI-159 to WI-161; approved by the owner on 2026-12-03,
+  decision 3 amended on 2026-12-04)
 - Canonical docs: [0004 API conventions](../canonical/0004-api-conventions.md),
   [0005 MCP server](../canonical/0005-mcp-server.md)
 
