@@ -17,10 +17,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { ApiFailure } from "@/lib/api-client";
-import { projectSchema } from "@/lib/schemas/projects";
+import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { updateProjectContract } from "@/lib/schemas/projects";
 
-import { updateProject } from "./api";
 import { useProject } from "./project-frame";
 
 const CONFLICT =
@@ -96,19 +95,19 @@ export function SprintsSection({
     setBlocked(false);
     try {
       setProject(
-        await updateProject(project.key, { sprintsEnabled: to, version: project.version }),
+        await callApi(updateProjectContract, {
+          params: { projectId: project.key },
+          body: { sprintsEnabled: to, version: project.version },
+        }),
       );
       announce(to ? "Sprints are on." : "Sprints are off.");
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : null;
-      const current =
-        failure instanceof ApiFailure && code === "version_conflict"
-          ? projectSchema.safeParse((failure.body as { current?: unknown } | null)?.current)
-          : null;
+      const current = conflictCurrent(updateProjectContract, failure);
       if (code === "sprint_active") {
         setBlocked(true);
-      } else if (current?.success) {
-        setProject(current.data);
+      } else if (current !== null) {
+        setProject(current);
         announce(CONFLICT);
       } else if (code === "project_archived") {
         announce("The project is archived.");

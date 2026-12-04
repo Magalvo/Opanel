@@ -5,10 +5,9 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ApiFailure } from "@/lib/api-client";
-import type { Label, LabelRef } from "@/lib/schemas/labels";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { createLabelContract, type Label, type LabelRef } from "@/lib/schemas/labels";
 
-import { createLabel } from "./api";
 import { LabelChip } from "./label-chip";
 
 /**
@@ -72,7 +71,10 @@ export function LabelPicker({
     setCreating(true);
     setProblem(null);
     try {
-      const label = await createLabel(projectKey, { name, colour: "gray" });
+      const label = await callApi(createLabelContract, {
+        params: { projectId: projectKey },
+        body: { name, colour: "gray" },
+      });
       onCreated(label);
       choose(label.id);
       setQuery("");

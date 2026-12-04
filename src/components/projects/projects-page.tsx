@@ -14,11 +14,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePagedList } from "@/hooks/use-paged-list";
-import type { Project, ProjectPage } from "@/lib/schemas/projects";
+import { callApi } from "@/lib/api-client";
+import { listProjectsContract, type Project, type ProjectPage } from "@/lib/schemas/projects";
 import { cn } from "@/lib/utils";
 
-import { listProjects } from "./api";
 import { NewProjectDialog } from "./new-project-dialog";
+
+const PAGE_SIZE = 50;
+
+function listProjects(archived: boolean, cursor?: string): Promise<ProjectPage> {
+  return callApi(listProjectsContract, {
+    query: { limit: PAGE_SIZE, ...(archived ? { archived: "true" } : {}), cursor },
+  });
+}
 
 export type ProjectsView = "active" | "archived";
 

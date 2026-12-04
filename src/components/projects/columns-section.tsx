@@ -22,17 +22,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiFailure } from "@/lib/api-client";
-import type { Column } from "@/lib/schemas/columns";
-
+import { ApiFailure, callApi } from "@/lib/api-client";
 import {
-  CATEGORY_LABELS,
-  createColumn,
-  deleteColumn,
-  listColumns,
-  moveColumn,
-  updateColumn,
-} from "./api";
+  type Column,
+  createColumnContract,
+  deleteColumnContract,
+  listColumnsContract,
+  moveColumnContract,
+  updateColumnContract,
+} from "@/lib/schemas/columns";
+
+import { CATEGORY_LABELS } from "./categories";
 import { ColumnDialog, type ColumnDraft } from "./column-dialog";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
@@ -74,7 +74,7 @@ export function ColumnsSection({
 
   const reload = useCallback(async () => {
     try {
-      setColumns((await listColumns(projectKey)).items);
+      setColumns((await callApi(listColumnsContract, { params: { projectId: projectKey } })).items);
       setFailedToLoad(false);
     } catch {
       setFailedToLoad(true);
@@ -83,7 +83,7 @@ export function ColumnsSection({
 
   useEffect(() => {
     let cancelled = false;
-    listColumns(projectKey).then(
+    callApi(listColumnsContract, { params: { projectId: projectKey } }).then(
       (loaded) => {
         if (!cancelled) setColumns(loaded.items);
       },
@@ -118,7 +118,11 @@ export function ColumnsSection({
 
   async function move(column: Column, afterColumnId: string | null, direction: "up" | "down") {
     await change(
-      () => moveColumn(column.id, afterColumnId, column.version),
+      () =>
+        callApi(moveColumnContract, {
+          params: { columnId: column.id },
+          body: { afterColumnId, version: column.version },
+        }),
       `Moved ${column.name} ${direction}.`,
       "Could not move the column. Try again.",
     );
@@ -255,7 +259,8 @@ export function ColumnsSection({
           initial={{ name: "", category: "todo" }}
           onSubmit={(draft: ColumnDraft) =>
             change(
-              () => createColumn(projectKey, draft),
+              () =>
+                callApi(createColumnContract, { params: { projectId: projectKey }, body: draft }),
               `Added ${draft.name}.`,
               "Could not add the column. Try again.",
             )
@@ -275,7 +280,11 @@ export function ColumnsSection({
           initial={{ name: editing.name, category: editing.category }}
           onSubmit={(draft: ColumnDraft) =>
             change(
-              () => updateColumn(editing.id, { ...draft, version: editing.version }),
+              () =>
+                callApi(updateColumnContract, {
+                  params: { columnId: editing.id },
+                  body: { ...draft, version: editing.version },
+                }),
               `Saved ${draft.name}.`,
               "Could not save the column. Try again.",
             )
@@ -310,7 +319,7 @@ export function ColumnsSection({
                   opener.current = addButton.current;
                   setDeleting(null);
                   void change(
-                    () => deleteColumn(column.id),
+                    () => callApi(deleteColumnContract, { params: { columnId: column.id } }),
                     `Deleted ${column.name}.`,
                     "Could not delete the column. Try again.",
                   );

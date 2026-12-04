@@ -16,13 +16,26 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
-import type { ManagedAccount } from "@/lib/schemas/accounts";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import {
+  type AccountPage,
+  listAccountsContract,
+  type ManagedAccount,
+  resetLinkContract,
+  revokeInvitationContract,
+  updateAccountContract,
+} from "@/lib/schemas/accounts";
 
-import { ApiFailure, createLink, listAccounts, revokeInvitation, updateAccount } from "./api";
 import { type Invited, InviteDialog } from "./invite-dialog";
 import { LinkDialog, type ShownLink } from "./link-dialog";
 import { PeopleTable } from "./people-table";
 import { ROLE_LABELS } from "./roles";
+
+const PAGE_SIZE = 50;
+
+function listAccounts(cursor?: string): Promise<AccountPage> {
+  return callApi(listAccountsContract, { query: { limit: PAGE_SIZE, cursor } });
+}
 
 type Phase = "loading" | "error" | "ready";
 
@@ -80,7 +93,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
   const [shownLink, setShownLink] = useState<ShownLink | null>(null);
 
   const { show } = list;
-  function showFirstPage(page: Awaited<ReturnType<typeof listAccounts>>) {
+  function showFirstPage(page: AccountPage) {
     show(page);
     setPhase("ready");
   }
@@ -137,7 +150,10 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
 
   async function changeRole(person: ManagedAccount, role: ManagedAccount["role"]) {
     try {
-      const updated = await updateAccount(person.id, { role });
+      const updated = await callApi(updateAccountContract, {
+        params: { accountId: person.id },
+        body: { role },
+      });
       replace(updated);
       setMessage(`${person.name}'s role is now ${ROLE_LABELS[role]}. They were signed out.`);
       leaveIfSelf(person);
@@ -148,7 +164,12 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
 
   async function setActive(person: ManagedAccount, active: boolean) {
     try {
-      replace(await updateAccount(person.id, { active }));
+      replace(
+        await callApi(updateAccountContract, {
+          params: { accountId: person.id },
+          body: { active },
+        }),
+      );
       setMessage(
         active
           ? `${person.name} was reactivated.`
@@ -165,7 +186,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
 
   async function newLink(person: ManagedAccount) {
     try {
-      const { link } = await createLink(person.id);
+      const { link } = await callApi(resetLinkContract, { params: { accountId: person.id } });
       setShownLink({ title: person.status === "invited" ? "Invitation link" : "Reset link", link });
       setMessage(`A new link was created for ${person.name}.`);
     } catch {
@@ -175,7 +196,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
 
   async function revoke(person: ManagedAccount) {
     try {
-      await revokeInvitation(person.id);
+      await callApi(revokeInvitationContract, { params: { accountId: person.id } });
       list.update((current) => current.filter((other) => other.id !== person.id));
       setMessage(`The invitation of ${person.name} was revoked.`);
     } catch (error) {

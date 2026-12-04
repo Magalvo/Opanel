@@ -15,10 +15,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiFailure } from "@/lib/api-client";
-import type { Task, TaskListItem } from "@/lib/schemas/tasks";
+import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { type Task, type TaskListItem, updateTaskContract } from "@/lib/schemas/tasks";
 
-import { searchParents, updateTask } from "./api";
+import { searchParents } from "./api";
 
 /** How long the search waits after the last key, as the filter bar does (WS-120). */
 const SEARCH_DELAY_MS = 300;
@@ -32,8 +32,6 @@ interface ParentFieldProps {
   onSaved: (task: Task, message: string) => void;
   onConflict: (current: Task) => void;
   onFailure: (failure: unknown, fallback: string) => void;
-  /** A conflict's `current` task, when the problem carries one. */
-  currentOf: (failure: ApiFailure) => Task | null;
 }
 
 /** The message of a `400` on `parentId`, when the API sent one. */
@@ -56,19 +54,24 @@ export function ParentField({
   onSaved,
   onConflict,
   onFailure,
-  currentOf,
 }: Readonly<ParentFieldProps>) {
   const [choosing, setChoosing] = useState(false);
 
   async function setParent(parentId: string | null, message: string): Promise<string | null> {
     setBusy(true);
     try {
-      onSaved(await updateTask(task.key, { parentId, version: task.version }), message);
+      onSaved(
+        await callApi(updateTaskContract, {
+          params: { taskId: task.key },
+          body: { parentId, version: task.version },
+        }),
+        message,
+      );
       return null;
     } catch (failure) {
       const refused = parentError(failure);
       if (refused !== null) return refused;
-      const current = failure instanceof ApiFailure ? currentOf(failure) : null;
+      const current = conflictCurrent(updateTaskContract, failure);
       if (current === null) onFailure(failure, "Could not change the parent. Try again.");
       else onConflict(current);
       return "";

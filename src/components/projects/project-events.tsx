@@ -12,10 +12,9 @@ import {
 } from "react";
 
 import { type LiveStatus, useProjectEvents } from "@/hooks/use-project-events";
+import { callApi } from "@/lib/api-client";
 import type { ProjectEvent } from "@/lib/schemas/events";
-import type { Project } from "@/lib/schemas/projects";
-
-import { getProject } from "./api";
+import { getProjectContract, type Project } from "@/lib/schemas/projects";
 
 export interface ProjectEventListener {
   onEvent?: (event: ProjectEvent) => void;
@@ -56,7 +55,7 @@ export function ProjectEventsProvider({
 
   /** Reads the project again and sets it; the frame keeps whichever version is newest. */
   const readProject = useCallback(() => {
-    getProject(latest.current.project.key).then(
+    callApi(getProjectContract, { params: { projectId: latest.current.project.key } }).then(
       (loaded) => {
         latest.current.setProject(loaded);
       },

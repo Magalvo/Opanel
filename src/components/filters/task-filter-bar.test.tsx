@@ -221,7 +221,7 @@ describe("TaskFilterBar: names of a link's filters (WS-130 deviation 1)", () => 
       memberCount: 2,
       createdAt: "2026-11-12T10:00:00.000Z",
     };
-    on("GET /api/v1/teams?limit=50", page([team]));
+    on("GET /api/v1/teams?limit=100", page([team]));
     renderBar({ labelId: [uiLabel.id], assigneeTeamId: [team.id] });
 
     expect(await screen.findByRole("button", { name: "Remove Label: UI" })).toBeVisible();

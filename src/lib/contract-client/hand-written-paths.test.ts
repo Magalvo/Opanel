@@ -18,29 +18,10 @@ const TEST_HELPERS = ["src/components/fake-api.ts", "mcp/src/testing.ts"];
 const TEST_DATA = "/test-data.ts";
 
 /**
- * The files not yet moved onto the contract client, each still holding such a path. Each
- * item of WT-17 shrinks it; the track ends with it empty. Never add to it.
+ * The files not yet moved onto the contract client, each still holding such a path. WT-17
+ * shrank it item by item and ended with it empty (WI-160, WI-161). Never add to it.
  */
-const NOT_YET_MOVED: readonly string[] = [
-  // The web UI: WI-160.
-  "src/components/accept-form.tsx",
-  "src/components/agents/api.ts",
-  "src/components/app-shell/account-menu.tsx",
-  "src/components/backlog/api.ts",
-  "src/components/epics/api.ts",
-  "src/components/filters/use-task-filter.ts",
-  "src/components/labels/api.ts",
-  "src/components/people/api.ts",
-  "src/components/profile/profile-page.tsx",
-  "src/components/projects/api.ts",
-  "src/components/setup-form.tsx",
-  "src/components/sign-in-form.tsx",
-  "src/components/sprints/api.ts",
-  "src/components/task-list/api.ts",
-  "src/components/task/api.ts",
-  "src/components/teams/api.ts",
-  "src/hooks/use-project-events.ts",
-];
+const NOT_YET_MOVED: readonly string[] = [];
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {

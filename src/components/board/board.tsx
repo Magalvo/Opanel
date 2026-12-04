@@ -24,7 +24,6 @@ import { BOARD_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
-import { getProject } from "@/components/projects/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { CompleteSprintDialog } from "@/components/sprints/complete-sprint-dialog";
@@ -34,7 +33,9 @@ import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { callApi } from "@/lib/api-client";
 import type { Column } from "@/lib/schemas/columns";
+import { getProjectContract } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
 
 import { SortableColumn, StaticColumn } from "./board-column";
@@ -93,7 +94,10 @@ export function Board({
   const [adding, setAdding] = useState<{ column: Column; opener: HTMLButtonElement } | null>(null);
 
   const refreshProject = useCallback(() => {
-    getProject(projectKey).then(setProject, () => undefined);
+    callApi(getProjectContract, { params: { projectId: projectKey } }).then(
+      setProject,
+      () => undefined,
+    );
   }, [projectKey, setProject]);
 
   const {

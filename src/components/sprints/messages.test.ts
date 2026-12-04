@@ -14,7 +14,8 @@ describe("sprint confirmation availability (WS-149)", () => {
 
 describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => {
   it("explains each of the four codes in words", () => {
-    const sentence = (code: ProblemCode) => sprintRuleSentence(new ApiFailure(409, code, []));
+    const sentence = (code: ProblemCode) =>
+      sprintRuleSentence(new ApiFailure({ status: 409, code }));
 
     expect(sentence("no_active_sprint")).toBe(
       "No sprint is active. Start one from the backlog to put tasks on the board.",
@@ -27,7 +28,9 @@ describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => 
   });
 
   it("has nothing to say about any other failure", () => {
-    expect(sprintRuleSentence(new ApiFailure(409, "version_conflict", []))).toBeNull();
+    expect(
+      sprintRuleSentence(new ApiFailure({ status: 409, code: "version_conflict" })),
+    ).toBeNull();
     expect(sprintRuleSentence(new Error("offline"))).toBeNull();
   });
 });

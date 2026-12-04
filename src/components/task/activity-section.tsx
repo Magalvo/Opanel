@@ -9,11 +9,12 @@ import { useProjectEventListener } from "@/components/projects/project-events";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { callApi } from "@/lib/api-client";
 import type { ActivityItem, ActivityPage } from "@/lib/schemas/activity";
-import { commentBodySchema } from "@/lib/schemas/comments";
+import { commentBodySchema, createCommentContract } from "@/lib/schemas/comments";
 
 import { ActivityLine } from "./activity-text";
-import { addComment, listActivity } from "./api";
+import { listActivity } from "./api";
 
 /** An activity item with the id the paged list keys it by. */
 interface Shown {
@@ -128,7 +129,10 @@ export function ActivitySection({
     setError(null);
     setBusy(true);
     try {
-      const added = await addComment(taskKey, parsed.data);
+      const added = await callApi(createCommentContract, {
+        params: { taskId: taskKey },
+        body: { body: parsed.data },
+      });
       // Its event may have brought it in already (WS-049). If "Load more" returns it later,
       // it moves to its place there, once (WS-080).
       list.add(shown({ kind: "comment", comment: added }));

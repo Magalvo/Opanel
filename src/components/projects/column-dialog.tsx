@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { type ColumnCategory, columnCategorySchema, columnNameSchema } from "@/lib/schemas/columns";
 
-import { CATEGORY_LABELS } from "./api";
+import { CATEGORY_LABELS } from "./categories";
 
 export interface ColumnDraft {
   name: string;

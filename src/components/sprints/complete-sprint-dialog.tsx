@@ -13,11 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ApiFailure } from "@/lib/api-client";
+import { ApiFailure, callApi } from "@/lib/api-client";
 import type { Column } from "@/lib/schemas/columns";
-import type { CompletedSprint, Sprint } from "@/lib/schemas/sprints";
+import { type CompletedSprint, completeSprintContract, type Sprint } from "@/lib/schemas/sprints";
 
-import { completeSprint } from "./api";
 import { SprintDialog } from "./sprint-dialog";
 
 /** What a completion does to the board's tasks (WS-142 section 5). */
@@ -145,9 +144,12 @@ export function CompleteSprintDialog({
     setError(null);
     setPending(true);
     try {
-      const answer = await completeSprint(sprint.id, {
-        moveUnfinishedTo: destination?.id ?? null,
-        version: sprint.version,
+      const answer = await callApi(completeSprintContract, {
+        params: { sprintId: sprint.id },
+        body: {
+          moveUnfinishedTo: destination?.id ?? null,
+          version: sprint.version,
+        },
       });
       onCompleted(completedText(answer, counts, plannedDestination?.name ?? "the backlog"));
       onClose();

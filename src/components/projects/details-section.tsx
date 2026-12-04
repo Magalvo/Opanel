@@ -15,10 +15,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiFailure } from "@/lib/api-client";
-import { projectNameSchema, projectSchema } from "@/lib/schemas/projects";
+import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import {
+  archiveProjectContract,
+  projectNameSchema,
+  unarchiveProjectContract,
+  updateProjectContract,
+} from "@/lib/schemas/projects";
 
-import { setArchived, updateProject } from "./api";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 
@@ -91,15 +95,17 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
     setNameError(null);
     setPending(true);
     try {
-      show(await updateProject(project.key, { name, description, version }));
+      show(
+        await callApi(updateProjectContract, {
+          params: { projectId: project.key },
+          body: { name, description, version },
+        }),
+      );
       announce("Saved.");
     } catch (failure) {
-      const current =
-        failure instanceof ApiFailure && failure.code === "version_conflict"
-          ? projectSchema.safeParse((failure.body as { current?: unknown } | null)?.current)
-          : null;
-      if (current?.success) {
-        show(current.data);
+      const current = conflictCurrent(updateProjectContract, failure);
+      if (current !== null) {
+        show(current);
         announce(CONFLICT);
       } else if (failure instanceof ApiFailure && failure.code === "project_archived") {
         announce("The project is archived.");
@@ -113,7 +119,10 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
 
   async function archive(to: boolean) {
     try {
-      const current = await setArchived(project.key, to);
+      const params = { projectId: project.key };
+      const current = await (to
+        ? callApi(archiveProjectContract, { params })
+        : callApi(unarchiveProjectContract, { params }));
       focusAfterSwap.current = (current.archivedAt !== null) !== archived;
       show(current);
       announce(`${project.key} was ${to ? "archived" : "unarchived"}.`);

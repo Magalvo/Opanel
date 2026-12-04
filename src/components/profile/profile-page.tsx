@@ -5,7 +5,8 @@ import { type SubmitEvent, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { problemSchema } from "@/lib/schemas/problem";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { changePasswordContract, updateMeContract } from "@/lib/schemas/auth";
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
@@ -18,11 +19,9 @@ function waitMessage(retryAfter: string | null): string {
   return `Too many attempts. Try again in ${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}.`;
 }
 
-/** The field errors of a `400` problem body, by path; empty if there are none. */
-async function fieldErrors(response: Response): Promise<Record<string, string>> {
-  const problem = problemSchema.safeParse(await response.json().catch(() => null));
-  const errors = problem.success ? (problem.data.errors ?? []) : [];
-  return Object.fromEntries(errors.map((error) => [error.path, error.message]));
+/** The field errors of a `400` problem, by path; empty if there are none. */
+function fieldErrors(failure: ApiFailure): Record<string, string> {
+  return Object.fromEntries(failure.errors.map((error) => [error.path, error.message]));
 }
 
 function Field({
@@ -89,17 +88,13 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
     setStatus(null);
     setPending(true);
     try {
-      const response = await fetch("/api/v1/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      if (response.ok) {
-        setStatus("Saved.");
-        // The shell reads the account on the server: re-render it with the new name.
-        router.refresh();
-      } else if (response.status === 400) {
-        const errors = await fieldErrors(response);
+      await callApi(updateMeContract, { body: { name } });
+      setStatus("Saved.");
+      // The shell reads the account on the server: re-render it with the new name.
+      router.refresh();
+    } catch (failure) {
+      if (failure instanceof ApiFailure && failure.status === 400) {
+        const errors = fieldErrors(failure);
         if (errors.name === undefined) {
           setStatus("Please check the name and try again.");
         } else {
@@ -108,8 +103,6 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
       } else {
         setStatus(GENERIC_ERROR);
       }
-    } catch {
-      setStatus(GENERIC_ERROR);
     } finally {
       setPending(false);
     }
@@ -174,21 +167,18 @@ function PasswordForm() {
     setErrors({});
     setPending(true);
     try {
-      const response = await fetch("/api/v1/me/password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currentPassword: values.currentPassword,
-          newPassword: values.newPassword,
-        }),
+      await callApi(changePasswordContract, {
+        body: { currentPassword: values.currentPassword, newPassword: values.newPassword },
       });
-      if (response.ok) {
-        setValues({ currentPassword: "", newPassword: "", confirmation: "" });
-        setStatus("Password changed. You were signed out on your other devices.");
-      } else if (response.status === 429) {
-        setStatus(waitMessage(response.headers.get("Retry-After")));
-      } else if (response.status === 400) {
-        const found = await fieldErrors(response);
+      setValues({ currentPassword: "", newPassword: "", confirmation: "" });
+      setStatus("Password changed. You were signed out on your other devices.");
+    } catch (failure) {
+      if (!(failure instanceof ApiFailure)) {
+        setStatus(GENERIC_ERROR);
+      } else if (failure.status === 429) {
+        setStatus(waitMessage(failure.retryAfter));
+      } else if (failure.status === 400) {
+        const found = fieldErrors(failure);
         const known = {
           ...(found.currentPassword === undefined
             ? {}
@@ -202,8 +192,6 @@ function PasswordForm() {
       } else {
         setStatus(GENERIC_ERROR);
       }
-    } catch {
-      setStatus(GENERIC_ERROR);
     } finally {
       setPending(false);
     }

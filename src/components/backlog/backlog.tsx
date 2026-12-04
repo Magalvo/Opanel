@@ -30,13 +30,14 @@ import { BACKLOG_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
-import { getProject } from "@/components/projects/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { SprintBacklog } from "@/components/sprints/sprint-backlog";
 import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { callApi } from "@/lib/api-client";
+import { getProjectContract } from "@/lib/schemas/projects";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
 import { OverlayRow, SortableBacklogRow, StaticBacklogRow } from "./backlog-row";
@@ -79,7 +80,10 @@ export function Backlog({
   const addButton = useRef<HTMLButtonElement>(null);
 
   const refreshProject = useCallback(() => {
-    getProject(projectKey).then(setProject, () => undefined);
+    callApi(getProjectContract, { params: { projectId: projectKey } }).then(
+      setProject,
+      () => undefined,
+    );
   }, [projectKey, setProject]);
 
   const backlog = useBacklog({ projectKey, announce: setMessage, onArchived: refreshProject });

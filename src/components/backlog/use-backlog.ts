@@ -3,22 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isNewer, withLabels } from "@/components/board/live";
-import { listLabels } from "@/components/labels/api";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { sprintRuleSentence } from "@/components/sprints/messages";
-import { getTask } from "@/components/task/api";
 import { onTaskEvents } from "@/components/task/events";
-import { ApiFailure, callApi } from "@/lib/api-client";
+import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
 import { type Column, listColumnsContract } from "@/lib/schemas/columns";
 import type { ProjectEvent } from "@/lib/schemas/events";
+import { listLabelsContract } from "@/lib/schemas/labels";
 import {
+  getTaskContract,
+  listBacklogContract,
   moveTaskContract,
   type MoveTaskRequest,
   type Task,
   type TaskSummary,
 } from "@/lib/schemas/tasks";
 
-import { listAllBacklog } from "./api";
 import { backlogMoveRequest, reorder } from "./moves";
 
 export type BacklogPhase = "loading" | "error" | "ready";
@@ -155,7 +155,7 @@ export function useBacklog({
   const fetchBacklog = useCallback(async () => {
     const [loadedColumns, loadedTasks] = await Promise.all([
       callApi(listColumnsContract, { params: { projectId: projectKey } }),
-      listAllBacklog(projectKey),
+      everyPage(listBacklogContract, { params: { projectId: projectKey } }),
     ]);
     return { columns: loadedColumns.items, tasks: loadedTasks };
   }, [projectKey]);
@@ -246,7 +246,7 @@ export function useBacklog({
     async (taskId: string, ordered: boolean) => {
       let task: TaskSummary | null;
       try {
-        const loaded = await getTask(taskId);
+        const loaded = await callApi(getTaskContract, { params: { taskId } });
         task = loaded.deletedAt === null ? summaryOf(loaded) : null;
       } catch (failure) {
         if (!(failure instanceof ApiFailure && failure.status === 404)) throw failure;
@@ -276,7 +276,7 @@ export function useBacklog({
     async (taskId: string) => {
       let loaded: TaskSummary;
       try {
-        const task = await getTask(taskId);
+        const task = await callApi(getTaskContract, { params: { taskId } });
         if (task.deletedAt !== null) return;
         loaded = summaryOf(task);
       } catch {
@@ -335,7 +335,7 @@ export function useBacklog({
   /** Rewrites the rows' labels from the project's labels (WS-108 section 4). */
   const refreshLabels = useCallback(async () => {
     try {
-      const { items } = await listLabels(projectKey);
+      const { items } = await callApi(listLabelsContract, { params: { projectId: projectKey } });
       if (!isMounted(mounted)) return;
       setTasks(withLabels({ backlog: current.current }, items).backlog ?? current.current);
     } catch {

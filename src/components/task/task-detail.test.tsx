@@ -128,7 +128,7 @@ function activity(items: (Comment | ActivityEvent)[], nextCursor: string | null 
 const TASK = "GET /api/v1/tasks/OPA-1";
 const COLUMNS = "GET /api/v1/projects/OPA/columns";
 const ACTIVITY = "GET /api/v1/tasks/OPA-1/activity?limit=50";
-const TEAMS = "GET /api/v1/teams?limit=50";
+const TEAMS = "GET /api/v1/teams?limit=100";
 const EPICS = "GET /api/v1/projects/OPA/epics?limit=100";
 
 interface Options {

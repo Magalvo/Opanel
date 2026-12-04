@@ -9,6 +9,15 @@ const { SignInForm } = await import("./sign-in-form");
 
 const fetchMock = vi.fn<typeof fetch>();
 
+/** A `200` as the contract describes it: the account signed in. */
+const SIGNED_IN = {
+  id: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+  kind: "human",
+  name: "Grace",
+  email: "grace@example.com",
+  role: "member",
+};
+
 function problem(status: number, headers: Record<string, string> = {}): Response {
   return new Response(
     JSON.stringify({
@@ -40,7 +49,7 @@ describe("SignInForm", () => {
   });
 
   it("posts the email and password, then loads the return path", async () => {
-    fetchMock.mockResolvedValue(Response.json({ id: "x" }, { status: 200 }));
+    fetchMock.mockResolvedValue(Response.json(SIGNED_IN, { status: 200 }));
 
     await submit("/projects/1");
 

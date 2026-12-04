@@ -16,15 +16,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ApiFailure, callApi } from "@/lib/api-client";
 import {
   type Agent,
+  createAgentContract,
   type CreateAgentRequest,
   scopesOfRole,
+  updateAgentContract,
   type UpdateAgentRequest,
 } from "@/lib/schemas/agents";
 import { AGENT_ROLES, type AgentRole, type AgentScope } from "@/lib/schemas/permissions";
 
-import { ApiFailure, createAgent, listAllProjects, type ProjectChoice, updateAgent } from "./api";
+import { listAllProjects, type ProjectChoice } from "./api";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, SCOPE_LABELS } from "./labels";
 
 type Field = "name" | "description" | "role" | "scopes" | "projectIds";
@@ -154,10 +157,16 @@ export function AgentFormDialog({
     try {
       let saved: Agent;
       if (mode.kind === "create") {
-        saved = await createAgent(requestOf(draft));
+        saved = await callApi(createAgentContract, { body: requestOf(draft) });
       } else {
         const changes = changesOf(mode.agent, draft);
-        saved = changes === null ? mode.agent : await updateAgent(mode.agent.id, changes);
+        saved =
+          changes === null
+            ? mode.agent
+            : await callApi(updateAgentContract, {
+                params: { agentId: mode.agent.id },
+                body: changes,
+              });
       }
       setOpen(false);
       onSaved(saved);

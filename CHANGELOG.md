@@ -45,6 +45,8 @@ Nothing.
   derives its `413` and `415`; responses are unchanged (WI-158).
 - The web UI and the MCP server share one client for the API, built from its endpoint
   contracts; the board is its first user and behaves as before (WI-159).
+- Every screen of the web UI calls the API through that client, and behaves as before
+  (WI-160).
 - Every MCP tool calls the API through that client; a problem code from a newer Opanel is
   reported as that code, where it was an unexpected answer (WI-161).
 - The development and test tooling: dependency triage, parallel test databases and

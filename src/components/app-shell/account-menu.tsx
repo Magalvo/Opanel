@@ -13,7 +13,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { AccountSummary } from "@/lib/schemas/auth";
+import { callApi } from "@/lib/api-client";
+import { type AccountSummary, meContract, signOutContract } from "@/lib/schemas/auth";
 
 function roleLabel(role: string): string {
   return `${role.charAt(0).toUpperCase()}${role.slice(1)}`;
@@ -33,11 +34,11 @@ export function AccountMenu({
   // server components read the session. One request to the API per full page load lets it
   // extend the session (WS-017). The response is not used.
   useEffect(() => {
-    void fetch("/api/v1/me").catch(() => undefined);
+    void callApi(meContract).catch(() => undefined);
   }, []);
 
   async function signOut() {
-    await fetch("/api/v1/auth/sign-out", { method: "POST" }).catch(() => undefined);
+    await callApi(signOutContract).catch(() => undefined);
     // `replace`, so that the back button does not return to a page of the app.
     router.replace("/sign-in");
     router.refresh();

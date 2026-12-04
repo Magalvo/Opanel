@@ -12,11 +12,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiFailure } from "@/lib/api-client";
+import { ApiFailure, callApi } from "@/lib/api-client";
 import type { Person } from "@/lib/schemas/people";
-import type { Team } from "@/lib/schemas/teams";
+import { addTeamMemberContract, type Team } from "@/lib/schemas/teams";
 
-import { addMember, searchPeople } from "./api";
+import { searchPeople } from "./api";
 
 /** How long typing must pause before the people directory is asked. */
 const SEARCH_DELAY_MS = 250;
@@ -66,7 +66,10 @@ export function AddMemberDialog({
     setError(null);
     setPending(true);
     try {
-      const updated = await addMember(team.id, person.id);
+      const updated = await callApi(addTeamMemberContract, {
+        params: { teamId: team.id },
+        body: { accountId: person.id },
+      });
       setOpen(false);
       onAdded(updated, person);
     } catch (failure) {

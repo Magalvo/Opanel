@@ -14,6 +14,17 @@ const fetchMock = vi.fn<typeof fetch>();
 const CURRENT = "my current password";
 const NEXT = "a brand new password";
 
+/** A `200` of `PATCH /api/v1/me` as the contract describes it. */
+const ME = {
+  id: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+  kind: "human",
+  name: "Grace",
+  email: "grace@example.com",
+  role: "member",
+  permissions: [],
+  projectIds: null,
+};
+
 function problem(
   status: number,
   body: Record<string, unknown> = {},
@@ -67,7 +78,7 @@ describe("ProfilePage: name", () => {
   });
 
   it("sends only the name with PATCH /api/v1/me, says it is saved and refreshes the shell", async () => {
-    fetchMock.mockResolvedValue(Response.json({}));
+    fetchMock.mockResolvedValue(Response.json(ME));
     const user = renderPage();
 
     await user.clear(screen.getByLabelText("Name"));
@@ -102,7 +113,7 @@ describe("ProfilePage: name", () => {
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
-    resolve(Response.json({}));
+    resolve(Response.json(ME));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Save name" })).toBeEnabled();
     });
