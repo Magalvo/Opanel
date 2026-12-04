@@ -1,6 +1,6 @@
 # WI-169 — Task creation decided by the task-change module
 
-- Status: Proposed
+- Status: Approved (with WT-20, approved by the owner on 2026-12-04)
 - Work-track: [WT-20](../work-tracks/WT-20-task-changes.md)
 - Depends on: WI-168
 - Work-spec: WS-169 (once written)

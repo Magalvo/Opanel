@@ -1,6 +1,6 @@
 # WT-20 — Task changes decided in one place
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-04)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9,
   [0004 API conventions](../canonical/0004-api-conventions.md) section 8
 
