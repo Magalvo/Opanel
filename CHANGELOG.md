@@ -49,6 +49,9 @@ Nothing.
   (WI-160).
 - Every MCP tool calls the API through that client; a problem code from a newer Opanel is
   reported as that code, where it was an unexpected answer (WI-161).
+- The board's live sync is one module of its own; a change saved on the task page now waits
+  while a card is dragged or moved, and a task moved there to another column appears at
+  its place in that column, not at its end (WI-162).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

@@ -26,6 +26,7 @@ announce, onArchived })`, which returns a `BoardSync`: a store with `getSnapshot
 | `taskChanged(task)`   | the task page announces a change                    | the event path: held, version rule, placed (below)      |
 | `taskDeleted(id)`     | the task page announces a delete                    | the event path: held, then removed                      |
 | `reload()`            | the page's "Try again"                              | as the hook's `reload` today                            |
+| `setPage(page)`       | `announce` or `onArchived` change                   | the handlers a failed move calls                        |
 | `attach()`/`detach()` | the hook mounts and unmounts (twice in strict mode) | detached, an answer that lands changes and asks nothing |
 
 The snapshot is `{ phase, reloading, columns, board, moving }`, the five values the hook's
@@ -61,8 +62,9 @@ that fails reloads the board, as for an event.
 for its `projectKey` (a new project, a new module), attaches it in an effect, subscribes
 with `useSyncExternalStore`, starts the fallback timer and the 0 ms timer on the stream's
 open, forwards events, reconnects and the task-page events to the module, and returns the
-snapshot with `live` and the commands. `announce` and `onArchived` are read from a ref, so
-the module sees the page's latest ones. `board.tsx` does not change.
+snapshot with `live` and the commands. The page's `announce` and `onArchived` reach the
+module through `setPage` in an effect, so it calls the latest ones (a ref read in render
+is refused by the React lint). `board.tsx` does not change.
 
 **Doc 0002** gains section 9, "Client rules": the hold, the 200-event overflow, one load
 at a time with only the newest applied, the reads that changes overtook, results during a
@@ -199,8 +201,9 @@ New tests, in the module:
 | 68  | decision 7: a task read that returns during a hold, with another event queued, reads again | AC 6   |
 | 69  | publishes a new snapshot for a change and the same one otherwise                           | AC 3   |
 
-In the hook, a wiring case: "forwards a drop, a hold, an added task and a reload to the
-module, and shows its snapshot" (AC 2). End to end: the board's Playwright tests,
+In the hook, two wiring cases: "forwards a drop, a hold, an added task and a reload to the
+module, and shows its snapshot", and "hands a task-page change and delete to the module"
+(AC 2). End to end: the board's Playwright tests,
 unchanged (AC 8).
 
 ## Risks and open questions

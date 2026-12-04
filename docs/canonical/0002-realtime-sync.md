@@ -6,6 +6,8 @@
 - Amended: 2026-11-16 by WT-04 (decisions 1 and 4), written in by WS-045 on 2026-11-17:
   two more event types, `type` and `projectId` on every event, `taskId` on
   `comment.created`, a `null` version where there is none, and the echo rule of section 4.
+  Amended 2026-12-04 by WT-18 (decision 10), written in by WS-162: section 9, the client
+  rules of **live sync**.
 
 ## 1. Context
 
@@ -153,3 +155,37 @@ Decided with the owner on 2026-11-12:
 1. **Concurrent edits:** the second writer gets a `409` and is shown the newer version.
    No field-level merging in v1.
 2. **Presence:** not in v1.
+
+## 9. Client rules
+
+How an open board follows the stream (WT-18). They live in the board's live-sync module
+(`src/components/board/board-sync.ts`), with no React, and its tests check each one at
+its commands and its API port; the hook only wires the stream, the timers and the task
+page to it.
+
+1. **The first load waits for the stream.** The board loads once the stream is open, or
+   after 3 s without it, and loads again when it opens after that fallback load. Every
+   reconnect loads the whole board (section 4).
+2. **The hold.** While a person drags a card or their move is being saved, events wait in
+   a queue and are applied, in order, once it ends. A load that was running when the hold
+   began is dropped, and the board loads once after it. A task or column read that
+   returns during a hold is not applied: it is read again once the hold ends (WS-123).
+3. **The overflow.** Past 200 held events the queue is dropped and the board loads once
+   instead; a held `column.changed` also loads the board instead of applying the queue.
+4. **One load at a time.** A load asked for while one runs loads once more after it, and
+   only the newest result (or error) is applied. Events that arrive during a load wait
+   for it and then meet its snapshot through the version rule; a `column.changed` asks
+   for one more load.
+5. **The version rule** (section 4). An event or a read is taken only when its version is
+   newer than the card's. A `task.updated` with the version held reads the task for its
+   sub-task progress only (WS-135).
+6. **One read per task, one per column.** A task read asked for while one runs reads once
+   more after it. A task whose order may have changed, or that changed column, is placed
+   by reading its column, one read per column at a time; a column read that a later change
+   to that column or a load overtook is read again, so the board never goes back in time
+   (WS-113, WS-123). A failed read loads the whole board.
+7. **Task-page changes take the same path.** A change saved or deleted on the task page,
+   over the board, is held, checked against the version rule and placed exactly as an
+   event's read is; a task the board does not show is left to its stream event.
+8. **Own moves.** A dropped card shows at once; the move's answer is placed in the column
+   it names, even during its own hold. A failed move loads the whole board, then says why.
