@@ -187,6 +187,13 @@ at review; criterion 4 by `pnpm typecheck`, since `ApiFailure.code` is `ProblemC
   `PAGE_SIZE`, the page that screen asked before; the `as FilterQuery` cast stands on
   `readFilter`'s check (approach). Spec: three more hand-written conflict parsers
   (Deviations), and two files with code above an import; both fixed.
+- **Quality gate** on `64ae30e`: `pnpm check` passes; `pnpm test` 3527 passed, 3 timed out
+  under load (`routes.test.ts`, `docs-index.test.ts`, a profile test), all passing again
+  alone.
+- **Quality gate** on `a3240c0` (the final code, with these statuses), on top of
+  `origin/main` `93a350f`: `pnpm check` passes; `pnpm test` 3529 passed, 1 timed out under
+  load (`event-stream.integration.test.ts`, the server's, untouched here), passing alone
+  (12 passed); `pnpm test:e2e` 163 passed (7.6 min), run alone.
 
 ## Follow-ups
 
