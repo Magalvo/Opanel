@@ -3,13 +3,7 @@
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import {
-  COLOUR_NAMES,
-  createLabel,
-  deleteLabel,
-  listLabels,
-  updateLabel,
-} from "@/components/labels/api";
+import { COLOUR_NAMES } from "@/components/labels/colours";
 import { LabelChip } from "@/components/labels/label-chip";
 import {
   AlertDialog,
@@ -39,8 +33,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiFailure } from "@/lib/api-client";
-import { type Label, LABEL_COLOURS, type LabelColour, labelNameSchema } from "@/lib/schemas/labels";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import {
+  createLabelContract,
+  deleteLabelContract,
+  type Label,
+  LABEL_COLOURS,
+  type LabelColour,
+  labelNameSchema,
+  listLabelsContract,
+  updateLabelContract,
+} from "@/lib/schemas/labels";
 
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
@@ -90,7 +93,7 @@ export function LabelsSection({
 
   const reload = useCallback(async () => {
     try {
-      setLabels((await listLabels(projectKey)).items);
+      setLabels((await callApi(listLabelsContract, { params: { projectId: projectKey } })).items);
       setFailedToLoad(false);
     } catch {
       setFailedToLoad(true);
@@ -99,7 +102,7 @@ export function LabelsSection({
 
   useEffect(() => {
     let cancelled = false;
-    listLabels(projectKey).then(
+    callApi(listLabelsContract, { params: { projectId: projectKey } }).then(
       (loaded) => {
         if (!cancelled) setLabels(loaded.items);
       },
@@ -141,7 +144,7 @@ export function LabelsSection({
 
   async function remove(label: Label) {
     try {
-      await deleteLabel(label.id);
+      await callApi(deleteLabelContract, { params: { labelId: label.id } });
       announce(`Deleted label ${label.name}.`);
     } catch (failure) {
       announce(explain(failure, "Could not delete the label. Try again."));
@@ -246,7 +249,8 @@ export function LabelsSection({
           initial={{ name: "", colour: "gray" }}
           onSubmit={(draft) =>
             save(
-              () => createLabel(projectKey, draft),
+              () =>
+                callApi(createLabelContract, { params: { projectId: projectKey }, body: draft }),
               (label) => `Added label ${label.name}.`,
             )
           }
@@ -265,10 +269,13 @@ export function LabelsSection({
           onSubmit={(draft) =>
             save(
               () =>
-                updateLabel(editing.id, {
-                  ...(draft.name === editing.name ? {} : { name: draft.name }),
-                  ...(draft.colour === editing.colour ? {} : { colour: draft.colour }),
-                  version: editing.version,
+                callApi(updateLabelContract, {
+                  params: { labelId: editing.id },
+                  body: {
+                    ...(draft.name === editing.name ? {} : { name: draft.name }),
+                    ...(draft.colour === editing.colour ? {} : { colour: draft.colour }),
+                    version: editing.version,
+                  },
                 }),
               (label) => `Saved label ${label.name}.`,
             )

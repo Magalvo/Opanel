@@ -3,20 +3,39 @@
 import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { isEmpty, type TaskFilter } from "@/components/filters/task-filter";
+import { filterParams, isEmpty, type TaskFilter } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useToday } from "@/hooks/use-today";
-import { ApiFailure } from "@/lib/api-client";
-import type { TaskListItem, TaskSort } from "@/lib/schemas/tasks";
+import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
+import { listProjectsContract } from "@/lib/schemas/projects";
+import {
+  listAllTasksContract,
+  type TaskListItem,
+  type TaskListItemPage,
+  type TaskSort,
+} from "@/lib/schemas/tasks";
 
-import { listOpenProjects, listTaskItems } from "./api";
 import { TaskListTable } from "./task-list-table";
 import { useUrlTaskList } from "./use-url-task-list";
 
 type Phase = "loading" | "ready" | "error";
+
+/** How many rows a page of the list holds. */
+const LIST_PAGE_SIZE = 50;
+
+/** One page of the list across projects (WS-118, WS-130 section 5): the order, the filter. */
+function listTaskItems(
+  sort: TaskSort,
+  filter: TaskFilter,
+  cursor?: string,
+): Promise<TaskListItemPage> {
+  return callApi(listAllTasksContract, {
+    query: { limit: LIST_PAGE_SIZE, sort, ...filterParams(filter), cursor },
+  });
+}
 
 interface ProjectOption {
   value: string;
@@ -108,7 +127,7 @@ export function TaskList() {
 
   useEffect(() => {
     let cancelled = false;
-    listOpenProjects().then(
+    everyPage(listProjectsContract).then(
       (list) => {
         if (cancelled) return;
         setProjects(

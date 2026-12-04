@@ -1,6 +1,6 @@
-// The browser's client for `/api/v1` (WS-020, shared since WS-035): every answer is parsed
-// with the shared Zod schemas, and every failure becomes an `ApiFailure`. `callApi` and
-// `everyPage` are the browser adapter of the contract client (WT-17, WS-159).
+// The browser's client for `/api/v1`: the browser adapter of the contract client (WT-17,
+// WS-159). Every answer is parsed with its contract's schemas, and every failure becomes an
+// `ApiFailure`. The web UI calls the API only through it (WS-160).
 import {
   answerOf,
   type ConflictOf,
@@ -14,51 +14,62 @@ import {
   type SuccessOf,
 } from "@/lib/contract-client/core";
 import type { EndpointContract } from "@/lib/openapi/contract";
-import { type FieldError, type ProblemCode, problemSchema } from "@/lib/schemas/problem";
+import type { FieldError, ProblemCode } from "@/lib/schemas/problem";
+
+/** What an `ApiFailure` is built from: its status, and what else the answer carried. */
+export interface ApiFailureFields {
+  status: number;
+  /** The problem's code; `null` when the answer is not a problem, or its code is unknown. */
+  code?: ProblemCode | null;
+  errors?: readonly FieldError[];
+  /** The whole problem body, for answers that carry more. */
+  body?: unknown;
+  /** A version conflict's `current`, parsed with the contract's entity schema (WS-159). */
+  current?: unknown;
+  /** The contract of the call that failed. */
+  contract?: EndpointContract | null;
+  /** The answer's `Retry-After` header, as sent (WS-160). */
+  retryAfter?: string | null;
+}
 
 /** A non-2xx answer of the API, reduced to what the screen needs. */
 export class ApiFailure extends Error {
-  constructor(
-    readonly status: number,
-    /** The problem's code; `null` when the answer is not a problem, or its code is unknown. */
-    readonly code: ProblemCode | null,
-    readonly errors: readonly FieldError[],
-    /** The whole problem body, for answers that carry more. */
-    readonly body: unknown = null,
-    /** A version conflict's `current`, parsed with the contract's entity schema (WS-159). */
-    readonly current?: unknown,
-    /** The contract of the call that failed, when it went through `callApi`. */
-    readonly contract: EndpointContract | null = null,
-  ) {
-    super(`The API answered ${String(status)}.`);
+  readonly status: number;
+  readonly code: ProblemCode | null;
+  readonly errors: readonly FieldError[];
+  readonly body: unknown;
+  readonly current: unknown;
+  readonly contract: EndpointContract | null;
+  readonly retryAfter: string | null;
+
+  constructor(fields: ApiFailureFields) {
+    super(`The API answered ${String(fields.status)}.`);
     this.name = "ApiFailure";
+    this.status = fields.status;
+    this.code = fields.code ?? null;
+    this.errors = fields.errors ?? [];
+    this.body = fields.body ?? null;
+    this.current = fields.current;
+    this.contract = fields.contract ?? null;
+    this.retryAfter = fields.retryAfter ?? null;
   }
 }
 
-export async function failureOf(response: Response): Promise<ApiFailure> {
-  const body: unknown = await response.json().catch(() => null);
-  const problem = problemSchema.safeParse(body);
-  return new ApiFailure(
-    response.status,
-    problem.success ? problem.data.code : null,
-    problem.success ? (problem.data.errors ?? []) : [],
-    body,
-  );
-}
-
-function thrownFailure(contract: EndpointContract, failure: Failure, body: unknown): ApiFailure {
-  if (failure.kind === "unexpected_response") {
-    return new ApiFailure(failure.status, null, [], body, undefined, contract);
-  }
+function thrownFailure(
+  contract: EndpointContract,
+  failure: Failure,
+  body: unknown,
+  retryAfter: string | null,
+): ApiFailure {
+  const shared = { status: failure.status, body, contract, retryAfter };
+  if (failure.kind === "unexpected_response") return new ApiFailure(shared);
   const known = failure.kind === "problem";
-  return new ApiFailure(
-    failure.status,
-    known ? failure.code : null,
-    failure.errors ?? [],
-    body,
-    known ? failure.current : undefined,
-    contract,
-  );
+  return new ApiFailure({
+    ...shared,
+    code: known ? failure.code : null,
+    errors: failure.errors ?? [],
+    current: known ? failure.current : undefined,
+  });
 }
 
 /** One call, its failure kept as an `ApiFailure`. */
@@ -76,7 +87,15 @@ async function attempt<Contract extends EndpointContract>(
   const answer = await answerOf(contract, response);
   return answer.outcome.ok
     ? answer.outcome
-    : { ok: false, error: thrownFailure(contract, answer.outcome.error, answer.body) };
+    : {
+        ok: false,
+        error: thrownFailure(
+          contract,
+          answer.outcome.error,
+          answer.body,
+          response.headers.get("Retry-After"),
+        ),
+      };
 }
 
 /**
@@ -123,32 +142,4 @@ export function conflictCurrent<Contract extends EndpointContract>(
   }
   // `answerOf` parsed it with this contract's entity schema.
   return failure.current as ConflictOf<Contract>;
-}
-
-export async function call<Schema extends { parse: (value: unknown) => unknown }>(
-  url: string,
-  init: RequestInit,
-  schema: Schema,
-): Promise<ReturnType<Schema["parse"]>> {
-  const response = await fetch(url, init);
-  if (!response.ok) {
-    throw await failureOf(response);
-  }
-  const body: unknown = await response.json().catch(() => null);
-  return schema.parse(body) as ReturnType<Schema["parse"]>;
-}
-
-/** For operations that answer `204` with no body. */
-export async function callNoContent(url: string, init: RequestInit): Promise<void> {
-  const response = await fetch(url, init);
-  if (!response.ok) {
-    throw await failureOf(response);
-  }
-}
-
-export function jsonBody(body: unknown): RequestInit {
-  return {
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  };
 }

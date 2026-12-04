@@ -7,10 +7,14 @@ import { useProjectEventListener } from "@/components/projects/project-events";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { callApi } from "@/lib/api-client";
 import type { Page } from "@/lib/paged-list";
-import type { BugReport } from "@/lib/schemas/task-bug-reports";
+import {
+  type BugReport,
+  type BugReportPage,
+  listBugReportsContract,
+} from "@/lib/schemas/task-bug-reports";
 
-import { listBugReports } from "./api";
 import { confidenceText, LAYER_LABELS, OUTCOME_LABELS, SEVERITY_LABELS } from "./bug-labels";
 
 const TEXT = "min-w-0 whitespace-pre-wrap break-words";
@@ -156,7 +160,10 @@ export function ReportsSection({
     let next: string | null = null;
     try {
       do {
-        const page = await listBugReports(taskKey, next ?? undefined);
+        const page: BugReportPage = await callApi(listBugReportsContract, {
+          params: { taskId: taskKey },
+          query: { cursor: next ?? undefined },
+        });
         read.push(...page.items);
         next = page.nextCursor;
       } while (next !== null && read.length < count);
@@ -188,7 +195,9 @@ export function ReportsSection({
 
   async function loadMore() {
     try {
-      await list.loadMore((next) => listBugReports(taskKey, next));
+      await list.loadMore((next) =>
+        callApi(listBugReportsContract, { params: { taskId: taskKey }, query: { cursor: next } }),
+      );
       setLoadError(false);
     } catch {
       setLoadError(true);

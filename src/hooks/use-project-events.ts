@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { PROJECT_EVENT_TYPES, type ProjectEvent, projectEventSchema } from "@/lib/schemas/events";
+import { pathOf } from "@/lib/contract-client/core";
+import {
+  PROJECT_EVENT_TYPES,
+  type ProjectEvent,
+  projectEventSchema,
+  projectEventsContract,
+} from "@/lib/schemas/events";
 
 /** The part of the browser's `EventSource` the hook uses, so tests can pass a fake. */
 export interface EventSourceLike {
@@ -64,7 +70,8 @@ export function useProjectEvents(
     let stopped = false;
 
     function connect() {
-      const current = handlers.current.openSource(`/api/v1/projects/${projectId}/events`);
+      // An `EventSource` is not `fetch`: the contract names the path (WS-159, WS-160).
+      const current = handlers.current.openSource(pathOf(projectEventsContract, { projectId }));
       source = current;
       setStatus("connecting");
       current.addEventListener("open", () => {

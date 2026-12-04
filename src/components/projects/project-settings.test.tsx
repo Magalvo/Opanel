@@ -97,7 +97,7 @@ const noTriage: TriageSettings = {
 const PROJECT = "GET /api/v1/projects/OPA";
 const TRIAGE = "GET /api/v1/projects/OPA/triage";
 const PATCH_TRIAGE = "PATCH /api/v1/projects/OPA/triage";
-const TEAMS = "GET /api/v1/teams?limit=50";
+const TEAMS = "GET /api/v1/teams?limit=100";
 const COLUMNS = "GET /api/v1/projects/OPA/columns";
 const DELETED = "GET /api/v1/projects/OPA/tasks?limit=50&deleted=true";
 const LABELS = "GET /api/v1/projects/OPA/labels";

@@ -88,10 +88,22 @@ export function writeFilter(filter: TaskFilter): string {
   return params.toString();
 }
 
-/** The filter for an API call: `&` and the query string, or nothing. */
-export function filterQuery(filter: TaskFilter): string {
-  const query = writeFilter(filter);
-  return query === "" ? "" : `&${query}`;
+/** A filter as the API's task lists take it in their query (WS-160). */
+export type FilterQuery = Omit<z.input<typeof taskListQuerySchema>, "limit" | "cursor"> &
+  Pick<z.input<typeof allTasksQuerySchema>, "projectId">;
+
+/**
+ * The filter as an API call's query, in `FILTER_KEYS` order: one value as itself, several as
+ * a list, the forms `readFilter` checked with the API's own schema (WS-120 section 2).
+ */
+export function filterParams(filter: TaskFilter): FilterQuery {
+  const params: Partial<Record<FilterKey, string | string[]>> = {};
+  for (const key of FILTER_KEYS) {
+    const [only, ...more] = filter[key] ?? [];
+    if (only !== undefined) params[key] = more.length === 0 ? only : [only, ...more];
+  }
+  // Each value is one the parameter's own schema accepted when the filter was read.
+  return params as FilterQuery;
 }
 
 /** The list's default order (WT-08 decision 4), which a link leaves out. */

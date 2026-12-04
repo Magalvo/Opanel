@@ -270,6 +270,35 @@ describe("callApi: failures", () => {
     expect(conflictCurrent(updateThing, failure)).toBeNull();
   });
 
+  it("keeps a failure's Retry-After as retryAfter, and null without one", async () => {
+    answer(() => {
+      const response = problemResponse(429, "rate_limited", "Too many.");
+      response.headers.set("Retry-After", "30");
+      return response;
+    });
+    const limited = await failureOf(callApi(deleteThing, { params: { thingId: "t1" } }));
+    answer(() => problemResponse(404, "not_found", "Gone."));
+    const missing = await failureOf(callApi(deleteThing, { params: { thingId: "t1" } }));
+
+    expect(limited).toMatchObject({ status: 429, code: "rate_limited", retryAfter: "30" });
+    expect(missing.retryAfter).toBeNull();
+  });
+
+  it("builds an ApiFailure from one object, its other fields defaulted", () => {
+    const failure = new ApiFailure({ status: 409, code: "project_archived" });
+
+    expect(failure).toMatchObject({
+      status: 409,
+      code: "project_archived",
+      errors: [],
+      body: null,
+      current: undefined,
+      contract: null,
+      retryAfter: null,
+    });
+    expect(failure.message).toBe("The API answered 409.");
+  });
+
   it("throws an ApiFailure with no code for an answer that is not a problem", async () => {
     answer(() => new Response("Bad gateway", { status: 502 }));
 

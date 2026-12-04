@@ -15,10 +15,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePagedList } from "@/hooks/use-paged-list";
-import type { TeamPage as TeamListPage, TeamSummary } from "@/lib/schemas/teams";
+import { callApi } from "@/lib/api-client";
+import {
+  createTeamContract,
+  listTeamsContract,
+  type TeamPage as TeamListPage,
+  type TeamSummary,
+} from "@/lib/schemas/teams";
 
-import { createTeam, listTeams } from "./api";
 import { TeamNameDialog } from "./team-name-dialog";
+
+const PAGE_SIZE = 50;
+
+function listTeams(cursor?: string): Promise<TeamListPage> {
+  return callApi(listTeamsContract, { query: { limit: PAGE_SIZE, cursor } });
+}
 
 type Phase = "loading" | "error" | "ready";
 
@@ -68,7 +79,7 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
   }
 
   async function create(name: string) {
-    const team = await createTeam(name);
+    const team = await callApi(createTeamContract, { body: { name } });
     setMessage(`Created ${team.name}.`);
     router.push(`/teams/${team.id}`);
   }

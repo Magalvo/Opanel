@@ -5,7 +5,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { PlusIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import { CATEGORY_LABELS } from "@/components/projects/api";
+import { CATEGORY_LABELS } from "@/components/projects/categories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Column } from "@/lib/schemas/columns";

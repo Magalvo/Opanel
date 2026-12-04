@@ -16,11 +16,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePagedList } from "@/hooks/use-paged-list";
-import type { Agent } from "@/lib/schemas/agents";
+import { callApi } from "@/lib/api-client";
+import { type Agent, type AgentPage, listAgentsContract } from "@/lib/schemas/agents";
 
 import { AgentFormDialog } from "./agent-form";
-import { listAgents } from "./api";
 import { dateTime, ROLE_LABELS } from "./labels";
+
+const PAGE_SIZE = 50;
+
+function listAgents(cursor?: string): Promise<AgentPage> {
+  return callApi(listAgentsContract, { query: { limit: PAGE_SIZE, cursor } });
+}
 
 type Phase = "loading" | "error" | "ready";
 
@@ -32,7 +38,7 @@ export function AgentsPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [message, setMessage] = useState("");
 
-  function showFirstPage(page: Awaited<ReturnType<typeof listAgents>>) {
+  function showFirstPage(page: AgentPage) {
     show(page);
     setPhase("ready");
   }

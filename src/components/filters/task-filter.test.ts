@@ -4,7 +4,7 @@ import {
   BACKLOG_KEYS,
   BOARD_KEYS,
   chipsOf,
-  filterQuery,
+  filterParams,
   fullIndex,
   isEmpty,
   LIST_KEYS,
@@ -64,8 +64,10 @@ describe("readFilter and writeFilter (WS-120 test 1)", () => {
   });
 
   it("makes the API's query, and knows an empty filter", () => {
-    expect(filterQuery({ type: ["bug"], q: ["a b"] })).toBe("&q=a+b&type=bug");
-    expect(filterQuery({})).toBe("");
+    const params = filterParams({ type: ["bug", "story"], q: ["a b"] });
+    expect(params).toEqual({ q: "a b", type: ["bug", "story"] });
+    expect(Object.keys(params)).toEqual(["q", "type"]);
+    expect(filterParams({})).toEqual({});
     expect(isEmpty({})).toBe(true);
     expect(isEmpty({ type: [] })).toBe(true);
     expect(isEmpty({ type: ["bug"] })).toBe(false);

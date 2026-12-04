@@ -43,4 +43,4 @@ export function listUrl(sort = "-updated", filter = "", cursor?: string): string
   );
 }
 
-export const PROJECTS = "GET /api/v1/projects?limit=50";
+export const PROJECTS = "GET /api/v1/projects?limit=100";

@@ -13,6 +13,16 @@ const { SetupForm } = await import("./setup-form");
 const fetchMock = vi.fn<typeof fetch>();
 const password = "a long enough password";
 
+/** A `201` as the contract describes it: the Admin, signed in. */
+const CREATED = {
+  id: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+  kind: "human",
+  name: "Ada Admin",
+  email: "ada@example.com",
+  role: "admin",
+  signedIn: true,
+};
+
 function problem(status: number, body: Record<string, unknown>): Response {
   return new Response(
     JSON.stringify({
@@ -56,7 +66,7 @@ describe("SetupForm", () => {
   });
 
   it("posts name, email and password, without the confirmation, and goes to the app", async () => {
-    fetchMock.mockResolvedValue(Response.json({ id: "x" }, { status: 201 }));
+    fetchMock.mockResolvedValue(Response.json(CREATED, { status: 201 }));
 
     await fillAndSubmit();
 
@@ -175,7 +185,7 @@ describe("SetupForm", () => {
     const token = "the-setup-token-0123456789abcdef";
 
     it("shows no setup token field when none is required, and sends none", async () => {
-      fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+      fetchMock.mockResolvedValue(Response.json(CREATED, { status: 201 }));
 
       await fillAndSubmit();
 
@@ -187,7 +197,7 @@ describe("SetupForm", () => {
     });
 
     it("shows the field and sends its value as setupToken", async () => {
-      fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+      fetchMock.mockResolvedValue(Response.json(CREATED, { status: 201 }));
 
       await fillAndSubmit(password, token);
 
@@ -229,7 +239,7 @@ describe("SetupForm", () => {
 
   // WS-151 test 4: help next to the password only.
   it("has help next to the password only, and sends the same with its box open (WS-151)", async () => {
-    fetchMock.mockResolvedValue(Response.json({ id: "x" }, { status: 201 }));
+    fetchMock.mockResolvedValue(Response.json(CREATED, { status: 201 }));
     const user = userEvent.setup();
     const { container } = render(<SetupForm tokenRequired={false} />);
 

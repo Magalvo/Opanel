@@ -16,10 +16,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { ApiFailure } from "@/lib/api-client";
-import { type Epic, epicSchema, type UpdateEpicRequest } from "@/lib/schemas/epics";
+import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { type Epic, updateEpicContract, type UpdateEpicRequest } from "@/lib/schemas/epics";
 
-import { updateEpic } from "./api";
 import {
   checkEpic,
   type EpicDraft,
@@ -52,12 +51,6 @@ function changesOf(epic: Epic, draft: EpicDraft): Omit<UpdateEpicRequest, "versi
     changes.targetDate = draft.targetDate === "" ? null : draft.targetDate;
   }
   return changes;
-}
-
-function currentOf(failure: ApiFailure): Epic | null {
-  if (typeof failure.body !== "object" || failure.body === null) return null;
-  const parsed = epicSchema.safeParse((failure.body as { current?: unknown }).current);
-  return parsed.success ? parsed.data : null;
 }
 
 function dateText(date: string | null): string {
@@ -116,14 +109,11 @@ export function EpicDialog({
   async function write(body: UpdateEpicRequest, message: (epic: Epic) => string) {
     setBusy(true);
     try {
-      const updated = await updateEpic(epic.id, body);
+      const updated = await callApi(updateEpicContract, { params: { epicId: epic.id }, body });
       setErrors({});
       onChanged(updated, message(updated));
     } catch (failure) {
-      const current =
-        failure instanceof ApiFailure && failure.code === "version_conflict"
-          ? currentOf(failure)
-          : null;
+      const current = conflictCurrent(updateEpicContract, failure);
       if (current !== null) {
         setConflicts((count) => count + 1);
         onChanged(current, CONFLICT);

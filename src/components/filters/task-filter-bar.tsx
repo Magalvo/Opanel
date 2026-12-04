@@ -4,12 +4,9 @@ import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { TYPE_LABELS } from "@/components/board/task-card";
-import { listLabels } from "@/components/labels/api";
-import { listOpenEpics, listSprints } from "@/components/task/api";
 import { SEVERITY_LABELS } from "@/components/task/bug-labels";
 import { localDate } from "@/components/task/due-date";
 import { PRIORITY_LABELS } from "@/components/task/task-meta";
-import { listAllTeams } from "@/components/teams/api";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,8 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import type { Sprint } from "@/lib/schemas/sprints";
+import { callApi, everyPage } from "@/lib/api-client";
+import { listEpicsContract } from "@/lib/schemas/epics";
+import { listLabelsContract } from "@/lib/schemas/labels";
+import { listSprintsContract, type Sprint } from "@/lib/schemas/sprints";
 import { PRIORITIES } from "@/lib/schemas/tasks";
+import { listTeamsContract } from "@/lib/schemas/teams";
 
 import {
   chipsOf,
@@ -216,7 +217,7 @@ export function TaskFilterBar({
   function loadLabels() {
     if (labels !== null || projectKey === null || !once(`labels:${projectKey}`)) return;
     const key = projectKey;
-    listLabels(key).then(
+    callApi(listLabelsContract, { params: { projectId: key } }).then(
       (page) => {
         setLabels({
           key,
@@ -230,7 +231,7 @@ export function TaskFilterBar({
   function loadEpics() {
     if (epics !== null || projectKey === null || !once(`epics:${projectKey}`)) return;
     const key = projectKey;
-    listOpenEpics(key).then(
+    everyPage(listEpicsContract, { params: { projectId: key } }).then(
       (list) => {
         setEpics({ key, options: list.map((epic) => ({ value: epic.id, label: epic.title })) });
       },
@@ -241,7 +242,7 @@ export function TaskFilterBar({
   function loadSprints() {
     if (sprintList !== null || projectKey === null || !once(`sprints:${projectKey}`)) return;
     const key = projectKey;
-    listSprints(key).then(
+    everyPage(listSprintsContract, { params: { projectId: key } }).then(
       (list) => {
         setSprints({ key, list });
       },
@@ -251,7 +252,7 @@ export function TaskFilterBar({
 
   function loadTeams() {
     if (teams !== null || !once("teams")) return;
-    listAllTeams().then(
+    everyPage(listTeamsContract).then(
       (list) => {
         setTeams(list.map((team) => ({ value: team.id, label: team.name })));
       },

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import type { Sprint } from "@/lib/schemas/sprints";
+import { everyPage } from "@/lib/api-client";
+import { listSprintsContract, type Sprint } from "@/lib/schemas/sprints";
 import { cn } from "@/lib/utils";
 
-import { listCompletedSprints } from "./api";
 import { SprintDates } from "./sprint-header";
 import { SprintProgress } from "./sprint-progress";
 
@@ -28,7 +28,12 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
   async function load() {
     setState("loading");
     try {
-      setSprints(await listCompletedSprints(projectKey));
+      setSprints(
+        await everyPage(listSprintsContract, {
+          params: { projectId: projectKey },
+          query: { state: "completed" },
+        }),
+      );
       setState("ready");
     } catch {
       setState("error");

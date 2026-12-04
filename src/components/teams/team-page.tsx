@@ -25,12 +25,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiFailure } from "@/lib/api-client";
+import { ApiFailure, callApi } from "@/lib/api-client";
 import type { Person } from "@/lib/schemas/people";
-import type { Team } from "@/lib/schemas/teams";
+import {
+  deleteTeamContract,
+  getTeamContract,
+  removeTeamMemberContract,
+  type Team,
+  updateTeamContract,
+} from "@/lib/schemas/teams";
 
 import { AddMemberDialog } from "./add-member-dialog";
-import { deleteTeam, getTeam, removeMember, renameTeam } from "./api";
 import { TeamNameDialog } from "./team-name-dialog";
 
 type Phase = "loading" | "missing" | "error" | "ready";
@@ -49,7 +54,7 @@ export function TeamPage({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   function load(): Promise<void> {
-    return getTeam(teamId).then(
+    return callApi(getTeamContract, { params: { teamId } }).then(
       (loaded) => {
         setTeam(loaded);
         setPhase("ready");
@@ -62,7 +67,7 @@ export function TeamPage({
 
   useEffect(() => {
     let cancelled = false;
-    getTeam(teamId).then(
+    callApi(getTeamContract, { params: { teamId } }).then(
       (loaded) => {
         if (cancelled) return;
         setTeam(loaded);
@@ -79,14 +84,16 @@ export function TeamPage({
   }, [teamId]);
 
   async function rename(name: string) {
-    const renamed = await renameTeam(teamId, name);
+    const renamed = await callApi(updateTeamContract, { params: { teamId }, body: { name } });
     setTeam(renamed);
     setMessage(`The team is now called ${renamed.name}.`);
   }
 
   async function remove(current: Team, person: Person) {
     try {
-      await removeMember(current.id, person.id);
+      await callApi(removeTeamMemberContract, {
+        params: { teamId: current.id, accountId: person.id },
+      });
       setTeam((shown) =>
         shown === null
           ? shown
@@ -100,7 +107,7 @@ export function TeamPage({
 
   async function destroy(current: Team) {
     try {
-      await deleteTeam(current.id);
+      await callApi(deleteTeamContract, { params: { teamId: current.id } });
       router.push("/teams");
     } catch (failure) {
       setMessage(

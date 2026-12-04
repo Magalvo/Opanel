@@ -7,11 +7,10 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiFailure } from "@/lib/api-client";
-import type { Project } from "@/lib/schemas/projects";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { getProjectContract, type Project } from "@/lib/schemas/projects";
 import { cn } from "@/lib/utils";
 
-import { getProject } from "./api";
 import { ProjectEventsProvider } from "./project-events";
 
 type Phase = "loading" | "missing" | "error" | "ready";
@@ -66,7 +65,7 @@ export function ProjectFrame({
 
   useEffect(() => {
     let cancelled = false;
-    getProject(projectKey).then(
+    callApi(getProjectContract, { params: { projectId: projectKey } }).then(
       (loaded) => {
         if (cancelled) return;
         setLoadedProject(loaded);
@@ -83,7 +82,7 @@ export function ProjectFrame({
 
   function retry() {
     setPhase("loading");
-    getProject(projectKey).then((loaded) => {
+    callApi(getProjectContract, { params: { projectId: projectKey } }).then((loaded) => {
       setLoadedProject(loaded);
       setPhase("ready");
     }, failed);

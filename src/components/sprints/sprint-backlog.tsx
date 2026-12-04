@@ -42,11 +42,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiFailure } from "@/lib/api-client";
-import type { Sprint } from "@/lib/schemas/sprints";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { deleteSprintContract, type Sprint, startSprintContract } from "@/lib/schemas/sprints";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
-import { deleteSprint, startSprint } from "./api";
 import { CompletedSprints } from "./completed-sprints";
 import { SPRINT_ACTIVE, SPRINT_NOT_PLANNED } from "./messages";
 import { RowMenu } from "./row-menu";
@@ -446,7 +445,10 @@ export function SprintBacklog({
 
   async function start(sprint: Sprint) {
     try {
-      await startSprint(sprint.id, sprint.version);
+      await callApi(startSprintContract, {
+        params: { sprintId: sprint.id },
+        body: { version: sprint.version },
+      });
       announce(`${sprint.name} started.`);
       setStarted(true);
     } catch (failure) {
@@ -459,7 +461,7 @@ export function SprintBacklog({
 
   async function remove(sprint: Sprint) {
     try {
-      await deleteSprint(sprint.id);
+      await callApi(deleteSprintContract, { params: { sprintId: sprint.id } });
       sprints.remove(sprint.id);
       announce(`${sprint.name} was deleted.`);
     } catch (failure) {

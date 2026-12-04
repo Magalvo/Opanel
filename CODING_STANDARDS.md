@@ -15,6 +15,11 @@ reads `AGENTS.md`; this file is read at review.
   never validates the request itself. No business logic, no direct DB access.
 - Services own business rules and are the only code that imports the DB client.
 - The web UI consumes the same `/api/v1` endpoints agents use. No private side-channel API.
+- The web UI and the MCP server call `/api/v1` only through the contract client (WT-17): an
+  operation is called by its endpoint contract (`callApi` and `everyPage` in the browser,
+  the MCP adapter's `call` and `everyPage`), never by a path, method or response schema
+  written by hand. `pathOf` names a path only where `fetch` cannot be used (an
+  `EventSource`). A client function stays only when it adds behaviour of its own.
 - `mcp/` and `addons/` are clients of `/api/v1`, with no DB access (`AGENTS.md` section 3).
 
 ## API

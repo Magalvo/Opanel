@@ -11,12 +11,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiFailure } from "@/lib/api-client";
-import type { Task, TaskSummary } from "@/lib/schemas/tasks";
+import { ApiFailure, callApi } from "@/lib/api-client";
+import { listColumnsContract } from "@/lib/schemas/columns";
+import {
+  listTasksContract,
+  restoreTaskContract,
+  type Task,
+  type TaskPage,
+  type TaskSummary,
+} from "@/lib/schemas/tasks";
 
-import { listColumns, listDeletedTasks, restoreTask } from "./api";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
+
+const PAGE_SIZE = 50;
+
+function listDeletedTasks(projectKey: string, cursor?: string): Promise<TaskPage> {
+  return callApi(listTasksContract, {
+    params: { projectId: projectKey },
+    query: { limit: PAGE_SIZE, cursor, deleted: "true" },
+  });
+}
 
 /**
  * Where a restored task is now, by name. The answer has only the column's id, so the columns
@@ -25,7 +40,7 @@ import { useProject } from "./project-frame";
 async function placeName(projectKey: string, { columnId }: Task): Promise<string> {
   if (columnId === null) return "the backlog";
   try {
-    const { items } = await listColumns(projectKey);
+    const { items } = await callApi(listColumnsContract, { params: { projectId: projectKey } });
     return items.find((column) => column.id === columnId)?.name ?? "its column";
   } catch {
     return "its column";
@@ -107,7 +122,7 @@ export function DeletedTasksSection({
 
   async function restore(task: TaskSummary) {
     try {
-      const restored = await restoreTask(task.id);
+      const restored = await callApi(restoreTaskContract, { params: { taskId: task.id } });
       setTasks((current) => (current ?? []).filter((other) => other.id !== task.id));
       const place = await placeName(projectKey, restored);
       const detached = task.parent !== null && restored.parent === null;
