@@ -169,4 +169,46 @@ None.
 
 ## Implementation record
 
+- **Reproduced first:** B16. Before the change, `.env.test` named port 5432 while the shared
+  container listens on 5433 on this machine, so `pnpm test` needed `DATABASE_URL` in the
+  shell (the brief and CONTRIBUTING gave the variables to set).
+- **Red:** 7866a08. `env-files.test.ts`: 3 of 5 failed (`.env.test.local` not loaded);
+  `bootstrap.test.ts`: the module did not exist, so all its tests failed.
+- **Existing tests changed:** none. `loadEnvFiles` gained parameters with defaults; every
+  caller is unchanged.
+- **Accident while testing:** the first unit run imported `./bootstrap`, which resolved to
+  the shim `scripts/bootstrap.mjs`, and so ran the command once inside Vitest. It found the
+  shared container healthy on 5433, touched nothing in Docker, and wrote this worktree's env
+  files. The shim was renamed `run-bootstrap.mjs` so that the import resolves to the `.ts`.
+- **By hand (tests 14 to 16), Windows 11, Node.js 24.18, Docker 29.9:**
+  - In a fresh `git clone` in a scratch folder, with the shared container already running
+    on 5433 and 5432 held by a native PostgreSQL: `node --run bootstrap -- --skip-browsers`
+    installed the dependencies, found the container (`already done, port 5433`, not
+    recreated), wrote `.env` and `.env.test.local` on 5433, and found 30 of 30 migrations
+    applied. Then `docker compose config` with no `OPANEL_DB_PORT` in the shell published 5433.
+  - In this worktree, a second run reported every step `already done`, exited 0, and left
+    `git status` unchanged. The container's start time did not change. (A restart seen at
+    13:58 UTC came from another worktree's Compose: its bind mount names `wi-165-…`.)
+- **Quality gate:**
+  - 1ce1919: `pnpm check` failed on lint (console, `process.env` in a test, a type alias),
+    fixed before the commit; then lint, typecheck and format passed on the changed files.
+  - 1ce1919: `pnpm test` with no database variable in the shell: 3613 passed, 30 failed.
+  - 969e4e0: 3606 passed, 36 failed. Both times the failures were timeouts (22) and
+    deadlocks (2) in integration files this change does not touch, with a different set
+    each run, while other worktrees ran their gates and the shared database used about 300%
+    CPU. The 12 failing files re-run alone: 311 passed, 7 failed, again different tests.
+    Per CONTRIBUTING "One full gate at a time", these say nothing about the change. A run
+    on a quiet machine and CI's run are still to come.
+  - `pnpm test:e2e` was not run here: other worktrees were running suites. This change
+    touches only `tests/e2e/environment.ts`, which CI's e2e job covers.
+
 ## Follow-ups
+
+- **The port in an older `.env`.** A `.env` set up by hand before WI-174 may have
+  `DATABASE_URL` on 5433 and no `OPANEL_DB_PORT`. With no container and 5432 free, the
+  command starts PostgreSQL on 5432 and warns. Should the port in `DATABASE_URL`, or
+  `OPANEL_DB_PORT`, come before 5432? That changes WT-21 decision 4, so it is the owner's
+  call. (Read, not run.)
+- **CI's `vitest` job has no pnpm store cache.** `setup-node`'s `cache: pnpm` needs pnpm
+  before the command enables it. A cache step on `~/.local/share/pnpm/store` would restore
+  it. (Read, not run.)
