@@ -1,6 +1,7 @@
 // The shared preview server configuration (WS-177, WT-21 decision 9): the desktop app runs
 // the dev server on port 3000, the origin of the example APP_URL, in the session's own
-// folder, never on an end-to-end port (WS-095).
+// folder, never on an end-to-end port (WS-095), and never moved to another port when 3000 is
+// taken, since the desktop app moves it unless autoPort is false.
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -31,21 +32,22 @@ function isEndToEndPort(port: number): boolean {
 }
 
 describe(".claude/launch.json (WS-177)", () => {
-  it("test 1: holds one configuration, the dev server on port 3000 with the pinned pnpm", () => {
+  it("test 1: holds one configuration, the dev server on port 3000 with the pinned pnpm, never moved", () => {
     expect(launch().configurations).toEqual([
       {
         name: "opanel-dev",
         runtimeExecutable: "corepack",
         runtimeArgs: ["pnpm", "dev", "--port", "3000"],
         port: 3000,
+        autoPort: false,
       },
     ]);
   });
 
-  it("test 2: names no fixed folder, no environment and no automatic port", () => {
+  it("test 2: names no fixed folder and no environment", () => {
     for (const configuration of launch().configurations) {
       expect(Object.keys(configuration)).not.toEqual(
-        expect.arrayContaining([expect.stringMatching(/^(?:cwd|env|envFile|autoPort)$/)]),
+        expect.arrayContaining([expect.stringMatching(/^(?:cwd|env|envFile)$/)]),
       );
     }
     for (const leaf of leaves(launch()).map(String)) {
