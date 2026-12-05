@@ -256,9 +256,10 @@ Single-context: `GLOSSARY.md` at the root, decisions in `docs/canonical/`. See
 
 ### Which skill, when
 
-Claude Code loads these 22 from `.claude/skills/`, copies of `.agents/skills/` made by
-`pnpm skills:sync` from the list in `scripts/agent-skills.ts` (WS-154). To change the set,
-edit that list and run the command; `pnpm test` fails until the two agree.
+`pnpm skills:sync` publishes the same 22 project skills for Codex, Claude Code and
+Grok Build from the list in `scripts/agent-skills.ts`. To change the selection, edit
+that list and run the command. For source edits and upstream updates, see
+[`docs/agents/skills.md`](docs/agents/skills.md).
 
 | Step (section 4)   | Skills                                                                                  |
 | ------------------ | --------------------------------------------------------------------------------------- |

@@ -13,6 +13,7 @@ Nothing.
 
 ### Added
 
+- Codex, Claude Code and Grok Build get the same 22 project skills from one sync command (WI-178).
 - People and agents show their initials on a colour of their own, in the account menu, on
   board cards, in the list, on the People page and in a team (WI-171).
 - The Next.js app, PostgreSQL, the quality gate and CI (WT-01).

@@ -1,8 +1,5 @@
-// The agent skills Claude Code loads in this repository (WS-154). `npx skills add` installs
-// every skill into `.agents/skills/`, pinned by `skills-lock.json`; Claude Code reads
-// `.claude/skills/`, which holds real copies of the curated ones only, so a checkout works
-// without symlink rights. `pnpm skills:sync` makes the copies.
-import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+// WS-178: publish the curated project skills as real directories for the three clients.
+import { cpSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -53,14 +50,26 @@ export function skillFiles(directory: string): string[] {
     .sort();
 }
 
-/** Replaces `target` with copies of the named skills of `source`, and nothing else. */
-export function syncSkills(source: string, target: string, names: readonly string[]): void {
-  mkdirSync(target, { recursive: true });
-  for (const entry of readdirSync(target)) {
-    rmSync(join(target, entry), { recursive: true, force: true });
-  }
+/** Replaces each target with copies of the named skills from the source. */
+export function syncSkills(
+  source: string,
+  targets: readonly string[],
+  names: readonly string[],
+): void {
   for (const name of names) {
-    cpSync(join(source, name), join(target, name), { recursive: true, dereference: true });
+    const manifest = join(source, name, "SKILL.md");
+    if (!statSync(manifest, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error(`Missing skill manifest: ${manifest}`);
+    }
+  }
+  for (const target of targets) {
+    mkdirSync(target, { recursive: true });
+    for (const entry of readdirSync(target)) {
+      rmSync(join(target, entry), { recursive: true, force: true });
+    }
+    for (const name of names) {
+      cpSync(join(source, name), join(target, name), { recursive: true, dereference: true });
+    }
   }
 }
 
@@ -93,8 +102,11 @@ export function claudeSettings(json: string): z.infer<typeof settingsSchema> {
 
 function main(): void {
   const names = AGENT_SKILLS.map((skill) => skill.name);
-  syncSkills(join(ROOT, ".agents", "skills"), join(ROOT, ".claude", "skills"), names);
-  process.stdout.write(`Copied ${String(names.length)} skills into .claude/skills/.\n`);
+  const targets = [join(ROOT, ".agents", "skills"), join(ROOT, ".claude", "skills")];
+  syncSkills(join(ROOT, "vendor", "agent-skills"), targets, names);
+  process.stdout.write(
+    `Copied ${String(names.length)} skills into .agents/skills/ and .claude/skills/.\n`,
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
