@@ -15,7 +15,8 @@ import {
 import { recordAudit } from "./audit";
 import { type ProjectEventInput, publishEvent, publishEvents } from "./events";
 import { activationPlan, type ActivationTask } from "./sprint-activation";
-import { recordTaskEvents, type TaskEvent } from "./task-events";
+import { SUBTASK_SPRINT } from "./task-change";
+import { placeChangeEvents, recordTaskEvents } from "./task-events";
 
 // Where a task goes (WT-10 decision 5, WS-141 section 3): every write that changes a task's
 // column or sprint asks `placeFor`. In a project with sprints, a live task has a column
@@ -68,8 +69,6 @@ export interface Placement {
   /** The task comes back as a normal task, without its parent (a restore only, WS-145). */
   detached?: boolean;
 }
-
-const SUBTASK_SPRINT = "A sub-task's sprint is its parent's.";
 
 function sprintError(message: string) {
   return invalidRequest([{ path: "sprintId", message }], "The request body is not valid.");
@@ -422,31 +421,7 @@ async function recordPlaceChanges(
 ): Promise<void> {
   await recordTaskEvents(
     executor,
-    changes.flatMap(({ taskId, before, after }): TaskEvent[] => [
-      ...(before.columnId === after.columnId
-        ? []
-        : [
-            {
-              taskId,
-              actor,
-              type: "moved" as const,
-              oldValue: { columnId: before.columnId },
-              newValue: { columnId: after.columnId },
-            },
-          ]),
-      ...(before.sprintId === after.sprintId
-        ? []
-        : [
-            {
-              taskId,
-              actor,
-              type: "field_changed" as const,
-              field: "sprintId" as const,
-              oldValue: before.sprintId,
-              newValue: after.sprintId,
-            },
-          ]),
-    ]),
+    changes.flatMap(({ taskId, before, after }) => placeChangeEvents(actor, taskId, before, after)),
   );
 }
 

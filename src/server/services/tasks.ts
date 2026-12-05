@@ -8,19 +8,12 @@ import type { ColumnCategory } from "@/lib/schemas/columns";
 import { calendarDateSchema } from "@/lib/schemas/dates";
 import type { LabelRef } from "@/lib/schemas/labels";
 import type { SprintState } from "@/lib/schemas/sprints";
-import {
-  RECORDED_TASK_FIELDS,
-  sameFieldValue,
-  TASK_FIELD_NAMES,
-  TASK_FIELDS,
-  type TaskFieldName,
-} from "@/lib/schemas/task-fields";
+import { TASK_FIELD_NAMES, TASK_FIELDS } from "@/lib/schemas/task-fields";
 import {
   type AllTasksQuery,
   type BacklogQuery,
   type CreateTaskRequest,
   type MoveTaskRequest,
-  ONLY_BUGS,
   type Priority,
   type Task,
   type TaskLink,
@@ -76,7 +69,14 @@ import {
   sprintsEnabled,
   type Wanted,
 } from "./sprint-placement";
-import { recordTaskEvent, recordTaskEvents, type TaskEvent } from "./task-events";
+import {
+  checkUpdate,
+  decideUpdate,
+  MAX_SUBTASKS,
+  type NamedLabel,
+  SUBTASK_EPIC,
+} from "./task-change";
+import { recordTaskEvent, recordTaskEvents } from "./task-events";
 import { taskFilterWhere } from "./task-filter";
 
 type Executor = Pick<Database, "execute">;
@@ -370,32 +370,55 @@ async function findAnyTask(
   return row;
 }
 
-/** Throws unless the team exists. */
-async function assertTeam(executor: Executor, teamId: string): Promise<void> {
+/** Whether the team exists. */
+async function teamExists(executor: Executor, teamId: string): Promise<boolean> {
   const [team] = await executor.execute(sql`select 1 from teams where id = ${teamId}`);
-  if (!team) throw fieldError("assigneeTeamId", "There is no such team.");
+  return team !== undefined;
 }
 
-/** Throws unless the epic belongs to the project (WS-033); open and closed epics both do. */
-async function assertEpic(executor: Executor, epicId: string, projectId: string): Promise<void> {
+/** Throws unless the team exists. */
+async function assertTeam(executor: Executor, teamId: string): Promise<void> {
+  if (!(await teamExists(executor, teamId))) {
+    throw fieldError("assigneeTeamId", "There is no such team.");
+  }
+}
+
+/** Whether the epic belongs to the project (WS-033); open and closed epics both do. */
+async function epicInProject(
+  executor: Executor,
+  epicId: string,
+  projectId: string,
+): Promise<boolean> {
   const [epic] = await executor.execute(
     sql`select 1 from epics where id = ${epicId} and project_id = ${projectId}`,
   );
-  if (!epic) throw fieldError("epicId", "Not an epic of this project.");
+  return epic !== undefined;
 }
 
-/** Throws unless the account is an active person (WS-026). */
-async function assertAssignablePerson(executor: Executor, accountId: string): Promise<void> {
+/** Throws unless the epic belongs to the project. */
+async function assertEpic(executor: Executor, epicId: string, projectId: string): Promise<void> {
+  if (!(await epicInProject(executor, epicId, projectId))) {
+    throw fieldError("epicId", "Not an epic of this project.");
+  }
+}
+
+/** The account if it is a person, and whether it is active (WS-026); `null` if not. */
+async function personOf(
+  executor: Executor,
+  accountId: string,
+): Promise<{ active: boolean } | null> {
   const [person] = await executor.execute<{ active: boolean }>(sql`
     select a.disabled_at is null as active from accounts a
     where a.id = ${accountId} and ${isPerson("a")}`);
+  return person ?? null;
+}
+
+/** Throws unless the account is an active person. */
+async function assertAssignablePerson(executor: Executor, accountId: string): Promise<void> {
+  const person = await personOf(executor, accountId);
   if (!person) throw fieldError("assigneeAccountId", "Not a person who can be assigned.");
   if (!person.active) throw accountInactive();
 }
-
-/** At most this many live sub-tasks per parent (WT-09 decision 3). */
-const MAX_SUBTASKS = 100;
-const SUBTASK_EPIC = "A sub-task's epic is its parent's.";
 
 /** How many live sub-tasks a task has. */
 async function liveSubtasks(executor: Executor, taskId: string): Promise<number> {
@@ -898,22 +921,11 @@ function placeOf(projectId: string, columnId: string | null): SQL {
     : sql`column_id = ${columnId}`;
 }
 
-interface NamedLabel {
-  id: string;
-  name: string;
-}
-
-/** Labels as the history writes them: id and name, by name (WS-107 section 5). */
-function named(labels: readonly LabelRef[]): NamedLabel[] {
-  return labels.map((label) => ({ id: label.id, name: label.name }));
-}
-
 /**
- * The labels of `ids`, by name, all of the project, else `400` naming `labelIds`. Label
- * deletions lock the project exclusively and task writes hold its shared lock, so none can
- * vanish before the transaction ends.
+ * The project's labels among `ids`, by name. Label deletions lock the project exclusively
+ * and task writes hold its shared lock, so none can vanish before the transaction ends.
  */
-async function projectLabels(
+async function labelsAmong(
   executor: Executor,
   projectId: string,
   ids: readonly string[],
@@ -927,8 +939,18 @@ async function projectLabels(
         sql`, `,
       )})
     order by lower(name), id`);
-  if (rows.length !== ids.length) throw fieldError("labelIds", "Not a label of this project.");
   return rows.map((row) => ({ id: row.id, name: row.name }));
+}
+
+/** The labels of `ids`, by name, all of the project, else `400` naming `labelIds`. */
+async function projectLabels(
+  executor: Executor,
+  projectId: string,
+  ids: readonly string[],
+): Promise<NamedLabel[]> {
+  const labels = await labelsAmong(executor, projectId, ids);
+  if (labels.length !== ids.length) throw fieldError("labelIds", "Not a label of this project.");
+  return labels;
 }
 
 /** Replaces the task's labels with `labels`. */
@@ -943,11 +965,6 @@ async function setLabels(
       .insert(taskLabels)
       .values(labels.map((label) => ({ taskId, labelId: label.id })));
   }
-}
-
-function sameLabels(a: readonly NamedLabel[], b: readonly NamedLabel[]): boolean {
-  const ids = new Set(a.map((label) => label.id));
-  return a.length === b.length && b.every((label) => ids.has(label.id));
 }
 
 const SPRINT_AND_COLUMN = "A column goes with the active sprint, the backlog with any other.";
@@ -1111,20 +1128,6 @@ export async function createTask(
   });
 }
 
-/**
- * The fields an update records one by one, in the catalogue's order (WS-167). The sprint is
- * recorded with the place, after `moved` (canonical doc 0003 section 9).
- */
-const UPDATE_RECORDED = RECORDED_TASK_FIELDS.filter((name) => name !== "sprintId");
-
-/** A column the task row reads by name: its index signature left out. */
-type RowColumn = keyof { [K in keyof TaskRow as string extends K ? never : K]: TaskRow[K] };
-
-/** A catalogue field's value in the row; a column the row does not read fails to compile. */
-function rowValue(row: TaskRow, column: RowColumn): unknown {
-  return row[column];
-}
-
 export async function updateTask(
   actor: Actor,
   ref: string,
@@ -1152,93 +1155,54 @@ export async function updateTask(
     await lockTasks(tx, [found.id, ...(newParentId === undefined ? [] : [newParentId])]);
     const before = await findTask(tx, found.id, sql`for update of t`);
     if (!before) throw taskNotFound();
-    if (before.version !== input.version) throw versionConflict(await withLinks(tx, actor, before));
 
-    // The parent after the write: kept, replaced or cleared (WS-133 section 3).
-    let parent: TaskRow | undefined;
-    if (input.parentId === undefined) {
-      parent =
-        before.parent_task_id === null ? undefined : await findTask(tx, before.parent_task_id);
-    } else if (input.parentId !== null) {
-      const sameParent = before.parent_task_id !== null && newParentId === before.parent_task_id;
-      parent = sameParent
-        ? await findTask(tx, before.parent_task_id ?? "")
-        : await checkedParent(tx, input.parentId, before.project_id, before.id);
-    }
-    if (parent !== undefined && input.epicId !== undefined && input.epicId !== parent.epic_id) {
-      throw fieldError("epicId", SUBTASK_EPIC);
-    }
-    const newParent = parent !== undefined && parent.id !== before.parent_task_id;
-    // A completed sprint is a record: no task joins it (WS-141 deviation B).
-    if (newParent && parent?.sprint_state === "completed") throw sprintCompleted();
+    // The rules are the task-change module's (WS-168); the service reads their facts.
+    const parentRef = input.parentId === undefined ? before.parent_task_id : input.parentId;
+    const parentRow = parentRef === null ? undefined : await findTask(tx, parentRef);
+    const checked = checkUpdate(before, input, {
+      sprintsEnabled: enabled,
+      parent: parentRow,
+      subtasks:
+        typeof input.parentId === "string" && parentRow !== undefined
+          ? {
+              ofTask: await liveSubtasks(tx, before.id),
+              ofParent: await liveSubtasks(tx, parentRow.id),
+            }
+          : undefined,
+    });
+    if (checked.kind === "stale") throw versionConflict(await withLinks(tx, actor, before));
+    if (checked.kind === "refused") throw checked.problem;
+    const parent = checked.parent === undefined ? undefined : parentRow;
 
-    // The sprint asked, or a new parent's (WS-141 sections 6 and 7).
-    let place: Placement = {
-      sprintId: before.sprint_id,
-      columnId: before.column_id,
-      position: before.position,
-    };
-    if (input.sprintId !== undefined) {
-      place = await placeFor(tx, context, placed(before, parent), {
-        kind: "sprint",
-        sprintId: input.sprintId,
-      });
-    } else if (newParent) {
-      place = await placeFor(tx, context, placed(before, parent), {
-        kind: "sprint",
-        sprintId: parent?.sprint_id ?? null,
-        follow: true,
-      });
-    }
+    const place: Placement =
+      checked.wanted === undefined
+        ? { sprintId: before.sprint_id, columnId: before.column_id, position: before.position }
+        : await placeFor(tx, context, placed(before, parent), checked.wanted);
 
-    const type = input.type ?? before.type;
-    // Only bugs have a severity; a task that stops being a bug loses it (WS-088).
-    if (type !== "bug" && input.severity !== undefined && input.severity !== null) {
-      throw fieldError("severity", ONLY_BUGS);
-    }
-    const after = {
-      title: input.title ?? before.title,
-      description: input.description ?? before.description,
-      type,
-      severity:
-        type !== "bug" ? null : input.severity === undefined ? before.severity : input.severity,
-      priority: input.priority ?? before.priority,
-      dueDate: input.dueDate === undefined ? before.due_date : input.dueDate,
-      storyPoints: input.storyPoints === undefined ? before.story_points : input.storyPoints,
-      assigneeTeamId:
-        input.assigneeTeamId === undefined ? before.assignee_team_id : input.assigneeTeamId,
-      assigneeAccountId:
-        input.assigneeAccountId === undefined
-          ? before.assignee_account_id
-          : input.assigneeAccountId,
-      epicId:
-        parent !== undefined
-          ? parent.epic_id
-          : input.epicId === undefined
-            ? before.epic_id
-            : input.epicId,
-      parentId: parent?.id ?? null,
-      sprintId: place.sprintId,
-    } satisfies Record<TaskFieldName, unknown>;
-    if (after.assigneeTeamId !== null && after.assigneeTeamId !== before.assignee_team_id) {
-      await assertTeam(tx, after.assigneeTeamId);
-    }
-    if (
-      after.assigneeAccountId !== null &&
-      after.assigneeAccountId !== before.assignee_account_id
-    ) {
-      await assertAssignablePerson(tx, after.assigneeAccountId);
-    }
-    if (parent === undefined && after.epicId !== null && after.epicId !== before.epic_id) {
-      await assertEpic(tx, after.epicId, before.project_id);
-    }
-    const labelsBefore = named(before.labels);
-    const labelsAfter =
-      input.labelIds === undefined
-        ? labelsBefore
-        : await projectLabels(tx, before.project_id, input.labelIds);
-    const labelsChanged = !sameLabels(labelsBefore, labelsAfter);
-    if (labelsChanged) await setLabels(tx, before.id, labelsAfter);
+    const change = decideUpdate(before, input, {
+      actor,
+      parent,
+      placement: place,
+      teamExists:
+        typeof input.assigneeTeamId === "string"
+          ? await teamExists(tx, input.assigneeTeamId)
+          : undefined,
+      person:
+        typeof input.assigneeAccountId === "string"
+          ? await personOf(tx, input.assigneeAccountId)
+          : undefined,
+      epicInProject:
+        typeof input.epicId === "string"
+          ? await epicInProject(tx, input.epicId, before.project_id)
+          : undefined,
+      labels:
+        input.labelIds === undefined
+          ? undefined
+          : await labelsAmong(tx, before.project_id, input.labelIds),
+    });
+    if (change.kind === "refused") throw change.problem;
+    const after = change.values;
+    if (change.labels !== undefined) await setLabels(tx, before.id, change.labels);
 
     // The catalogue's columns, then the place (WS-167).
     const fieldColumns = TASK_FIELD_NAMES.map(
@@ -1249,34 +1213,8 @@ export async function updateTask(
         column_id = ${place.columnId}, position = ${place.position ?? before.position},
         version = version + 1, updated_at = now()
       where id = ${before.id}`);
-
-    const changes: TaskEvent[] = UPDATE_RECORDED.flatMap((name) => {
-      const oldValue = rowValue(before, TASK_FIELDS[name].column);
-      const newValue = after[name];
-      return sameFieldValue(TASK_FIELDS[name].comparison, oldValue, newValue)
-        ? []
-        : [{ taskId: before.id, actor, type: "field_changed", field: name, oldValue, newValue }];
-    });
-    if (labelsChanged) {
-      changes.push({
-        taskId: before.id,
-        actor,
-        type: "field_changed",
-        field: "labels",
-        oldValue: labelsBefore,
-        newValue: labelsAfter,
-      });
-    }
-    await recordTaskEvents(tx, changes);
-
+    await recordTaskEvents(tx, change.history);
     const columnChanged = place.columnId !== before.column_id;
-    await recordPlaceChange(
-      tx,
-      actor,
-      before.id,
-      { columnId: before.column_id, sprintId: before.sprint_id },
-      { columnId: place.columnId, sprintId: place.sprintId },
-    );
 
     // A parent's sub-tasks follow its epic (WS-133 section 4) and its sprint (WS-141).
     if (after.epicId !== before.epic_id) await syncSubtaskEpics(tx, actor, before.id, after.epicId);

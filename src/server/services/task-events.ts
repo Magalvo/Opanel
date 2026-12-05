@@ -55,3 +55,46 @@ export async function recordTaskEvent(
 ): Promise<void> {
   await recordTaskEvents(executor, [event]);
 }
+
+/** A task's column and sprint, before or after a write. */
+export interface TaskPlace {
+  columnId: string | null;
+  sprintId: string | null;
+}
+
+/**
+ * The entries of a write that changes a task's place: `moved` when its column changes, then
+ * `field_changed` on `sprintId` when its sprint does (canonical doc 0003 section 9). Pure.
+ */
+export function placeChangeEvents(
+  actor: Actor | null,
+  taskId: string,
+  before: TaskPlace,
+  after: TaskPlace,
+): TaskEvent[] {
+  return [
+    ...(before.columnId === after.columnId
+      ? []
+      : [
+          {
+            taskId,
+            actor,
+            type: "moved" as const,
+            oldValue: { columnId: before.columnId },
+            newValue: { columnId: after.columnId },
+          },
+        ]),
+    ...(before.sprintId === after.sprintId
+      ? []
+      : [
+          {
+            taskId,
+            actor,
+            type: "field_changed" as const,
+            field: "sprintId" as const,
+            oldValue: before.sprintId,
+            newValue: after.sprintId,
+          },
+        ]),
+  ];
+}
