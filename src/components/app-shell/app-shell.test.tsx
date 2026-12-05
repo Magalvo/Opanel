@@ -46,7 +46,7 @@ describe("AppShell", () => {
     const user = userEvent.setup();
     renderShell();
 
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
 
     expect(screen.getByRole("menu")).toHaveTextContent("Opanel 1.2.3");
   });
@@ -69,7 +69,9 @@ describe("AppShell", () => {
     renderShell();
 
     const topBar = screen.getByRole("banner");
-    expect(within(topBar).getByRole("button", { name: "Account menu" })).toHaveTextContent("A");
+    expect(within(topBar).getByRole("button", { name: "Account menu, AA" })).toHaveTextContent(
+      "AA",
+    );
   });
 
   it("has a main navigation area whose links, for someone who is not an Admin, are Projects, Tasks and Teams", () => {

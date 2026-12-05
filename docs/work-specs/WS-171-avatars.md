@@ -27,7 +27,8 @@ avatar, so this is a span this repo owns.
 It is shown in the five places the track names:
 
 - The account menu: on the trigger, and beside the name in the menu. The trigger's
-  accessible name stays "Account menu".
+  accessible name is "Account menu, " plus the initials, so the visible letters are part
+  of the name (WCAG 2.5.3). See deviations.
 - A board card, in place of the person icon, when the task has an assignee. That assignee
   is a person or an agent.
 - The list view, only when the row's assignee is an account. A team name and "Unassigned"
@@ -81,7 +82,7 @@ None.
 | --- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
 | 1   | unit  | "Ada Lovelace" is AL, "Cher" is C, and a name with extra spaces uses the first and last word                                                                                                           | Initials                   |
 | 2   | unit  | Id `00000000-0000-4000-8000-000000000001` sums to 1729, and 1729 modulo 6 is 1, the class `bg-avatar-2`. Id `00000000-0000-4000-8000-000000000002` is `bg-avatar-3`. The expected classes are literals | A colour fixed per account |
-| 3   | unit  | The account menu trigger shows AA for "Ada Admin" on `bg-avatar-6`, and the open menu shows that avatar beside the name. The trigger's accessible name stays "Account menu"                            | Account menu, name written |
+| 3   | unit  | The account menu trigger shows AA for "Ada Admin" on `bg-avatar-6`, and the open menu shows that avatar beside the name. Its accessible name is "Account menu, AA"                                     | Account menu, name written |
 | 4   | unit  | A card shows AL on `bg-avatar-1` beside "Ada Lovelace", and an unassigned card has no avatar                                                                                                           | Board cards                |
 | 5   | unit  | A list row shows the avatar beside the person, including "(inactive)". A team-only row and "Unassigned" have no avatar                                                                                 | List view                  |
 | 6   | unit  | A People row shows A on `bg-avatar-1` beside "Ada"                                                                                                                                                     | People page                |
@@ -102,7 +103,10 @@ as that character. The tests use ordinary names.
 
 ## Deviations
 
-None yet.
+1. The trigger's accessible name is "Account menu, " plus the initials, not "Account menu"
+   alone. Axe's `label-content-name-mismatch` (WCAG 2.5.3) treats two visible letters as
+   text that must appear in the name. One letter, which the trigger used to show, was
+   ignored. The button is still found as "Account menu".
 
 ## Implementation record
 

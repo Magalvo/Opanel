@@ -37,7 +37,7 @@ describe("AccountMenu", () => {
   it("shows the person's initials on their colour (WS-171 test 3)", () => {
     render(<AccountMenu account={account} version="1.2.3" />);
 
-    const trigger = screen.getByRole("button", { name: "Account menu" });
+    const trigger = screen.getByRole("button", { name: "Account menu, AA" });
     const avatar = trigger.querySelector("[data-avatar]");
     expect(avatar).toHaveTextContent("AA");
     expect(avatar).toHaveClass("bg-avatar-6", "text-avatar-fg");
@@ -47,7 +47,7 @@ describe("AccountMenu", () => {
     const user = userEvent.setup();
     render(<AccountMenu account={account} version="1.2.3" />);
 
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
 
     expect(screen.getByText("Ada Admin")).toBeInTheDocument();
     expect(screen.getByRole("menu").querySelector("[data-avatar]")).toHaveTextContent("AA");
@@ -59,7 +59,7 @@ describe("AccountMenu", () => {
     const user = userEvent.setup();
     render(<AccountMenu account={account} version="1.2.3" />);
 
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
 
     expect(screen.getByRole("menu")).toHaveTextContent("Opanel 1.2.3");
   });
@@ -68,7 +68,7 @@ describe("AccountMenu", () => {
     const user = userEvent.setup();
     render(<AccountMenu account={account} version="1.2.3" />);
 
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
 
     expect(screen.getByRole("menuitem", { name: "Profile" })).toHaveAttribute("href", "/profile");
   });
@@ -77,7 +77,7 @@ describe("AccountMenu", () => {
     const user = userEvent.setup();
     render(<AccountMenu account={account} version="1.2.3" />);
 
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: /Account menu/ }));
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
     await waitFor(() => {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { AccountAvatar } from "@/components/account-avatar";
+import { AccountAvatar, initials } from "@/components/account-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,7 +48,7 @@ export function AccountMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Account menu">
+        <Button variant="ghost" size="icon" aria-label={`Account menu, ${initials(account.name)}`}>
           <AccountAvatar accountId={account.id} name={account.name} />
         </Button>
       </DropdownMenuTrigger>

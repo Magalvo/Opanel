@@ -861,7 +861,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
 
     await page.goto("/people");
-    const person = page.getByRole("row", { name: /Ada Lovelace/ });
+    const person = page.getByRole("row").filter({ hasText: email });
     await expect(person.locator("[data-avatar]")).toBeVisible();
     await expect(person.getByText("Ada Lovelace")).toBeVisible();
     expect(await violations(page), "people").toEqual([]);
