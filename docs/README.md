@@ -282,6 +282,18 @@ operations (doc 0006), are done.
 | [WI-176](work-items/WI-176-cloud-session-ready.md)              | A cloud session is ready on its own                               | [WS-176](work-specs/WS-176-cloud-session-ready.md)              |
 | [WI-177](work-items/WI-177-shared-launch-config.md)             | A shared preview server configuration                             | [WS-177](work-specs/WS-177-shared-launch-config.md)             |
 | [WI-178](work-items/WI-178-shared-agent-skills.md)              | Shared project skills for Codex, Claude Code and Grok Build       | [WS-178](work-specs/WS-178-shared-agent-skills.md)              |
+| [WI-179](work-items/WI-179-profile-interface-language.md)       | The profile speaks the interface language                         | [WS-179](work-specs/WS-179-profile-interface-language.md)       |
+| [WI-180](work-items/WI-180-signed-out-interface-language.md)    | Sign-in, setup, and the invitation follow the browser             | [WS-180](work-specs/WS-180-signed-out-interface-language.md)    |
+| [WI-181](work-items/WI-181-shell-and-home-language.md)          | The shell and the home follow the interface language              | [WS-181](work-specs/WS-181-shell-and-home-language.md)          |
+| [WI-182](work-items/WI-182-board-and-backlog-language.md)       | The board and the backlog follow the interface language           | [WS-182](work-specs/WS-182-board-and-backlog-language.md)       |
+| [WI-183](work-items/WI-183-task-list-and-filters-language.md)   | The task list and the filters follow the interface language       | [WS-183](work-specs/WS-183-task-list-and-filters-language.md)   |
+| [WI-184](work-items/WI-184-task-page-language.md)               | The task page follows the interface language                      | [WS-184](work-specs/WS-184-task-page-language.md)               |
+| [WI-185](work-items/WI-185-activity-language.md)                | Activity follows the reader's interface language                  | [WS-185](work-specs/WS-185-activity-language.md)                |
+| [WI-186](work-items/WI-186-projects-language.md)                | Projects follow the interface language                            | [WS-186](work-specs/WS-186-projects-language.md)                |
+| [WI-187](work-items/WI-187-epics-language.md)                   | Epics follow the interface language                               | [WS-187](work-specs/WS-187-epics-language.md)                   |
+| [WI-188](work-items/WI-188-sprints-language.md)                 | Sprints follow the interface language                             | [WS-188](work-specs/WS-188-sprints-language.md)                 |
+| [WI-189](work-items/WI-189-people-teams-agents-language.md)     | People, teams, and agents follow the interface language           | [WS-189](work-specs/WS-189-people-teams-agents-language.md)     |
+| [WI-190](work-items/WI-190-interface-language-exit.md)          | The interface-language catalog is complete                        | [WS-190](work-specs/WS-190-interface-language-exit.md)          |
 
 ## Follow-ups
 
