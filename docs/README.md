@@ -65,6 +65,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [0006](canonical/0006-operations.md)              | Operations: deployment, database roles, backup and recovery |
 | [0007](canonical/0007-releases-and-versioning.md) | Releases and versioning                                     |
 | [0008](canonical/0008-interface-motion.md)        | Interface motion                                            |
+| [0009](canonical/0009-development-environment.md) | Development environment                                     |
 
 ## Work-tracks (`work-tracks/`)
 
@@ -90,6 +91,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-18](work-tracks/WT-18-live-sync.md)                         | Live sync in one module, the board first                |
 | [WT-19](work-tracks/WT-19-problem-catalogue.md)                 | Problem catalogue                                       |
 | [WT-20](work-tracks/WT-20-task-changes.md)                      | Task changes decided in one place                       |
+| [WT-21](work-tracks/WT-21-dev-environment.md)                   | One-command development environment                     |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -272,6 +274,10 @@ operations (doc 0006), are done.
 | [WI-171](work-items/WI-171-avatars.md)                          | Avatars: initials on a colour of their own                        | [WS-171](work-specs/WS-171-avatars.md)                          |
 | [WI-172](work-items/WI-172-placement-without-follow.md)         | Sprint placement without the task-change module's copies          | [WS-172](work-specs/WS-172-placement-without-follow.md)         |
 | [WI-173](work-items/WI-173-home-dashboard.md)                   | Home page as a personal dashboard                                 | [WS-173](work-specs/WS-173-home-dashboard.md)                   |
+| [WI-174](work-items/WI-174-bootstrap.md)                        | One command prepares a checkout                                   | [WS-174](work-specs/WS-174-bootstrap.md)                        |
+| [WI-175](work-items/WI-175-worktree-ready.md)                   | A new worktree is ready on its own                                | [WS-175](work-specs/WS-175-worktree-ready.md)                   |
+| [WI-176](work-items/WI-176-cloud-session-ready.md)              | A cloud session is ready on its own                               | [WS-176](work-specs/WS-176-cloud-session-ready.md)              |
+| [WI-177](work-items/WI-177-shared-launch-config.md)             | A shared preview server configuration                             | [WS-177](work-specs/WS-177-shared-launch-config.md)             |
 
 ## Follow-ups
 
