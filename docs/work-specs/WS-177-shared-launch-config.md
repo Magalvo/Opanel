@@ -1,6 +1,6 @@
 # WS-177 — A shared preview server configuration
 
-- Status: Approved (within WT-21)
+- Status: Done (approved within WT-21; done on 2026-12-05)
 - Work-item: [WI-177](../work-items/WI-177-shared-launch-config.md)
 - Canonical docs:
   [0009 development environment](../canonical/0009-development-environment.md)

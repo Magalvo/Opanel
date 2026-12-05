@@ -19,7 +19,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   depends on nothing; then D and E. Items A and C are done (WI-152, WI-153).
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
-  configuration) can run in parallel; WI-175 follows WI-174 and WI-154, then WI-176.
+  configuration) are done; WI-175 (a new worktree is ready on its own) can start, then
+  WI-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
   WI-179 (the profile speaks the interface language) can start; WI-180 to WI-189 follow
   it and can run in parallel; WI-190 closes the catalog.
@@ -30,7 +31,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
+- **Done:** WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+  2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
   WI-172 (sprint placement without the task-change module's copies, WS-169

@@ -1,6 +1,6 @@
 # WS-178 — Shared project skills for Codex, Claude Code and Grok Build
 
-- Status: Approved (approved by the owner on 2026-12-05)
+- Status: Done (approved by the owner on 2026-12-05; done on 2026-12-05)
 - Work-item: [WI-178](../work-items/WI-178-shared-agent-skills.md)
 - Canonical docs: none
 

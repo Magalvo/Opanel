@@ -1,6 +1,6 @@
 # WI-177 — A shared preview server configuration
 
-- Status: Approved (with WT-21, approved by the owner on 2026-12-05)
+- Status: Done (with WT-21, approved by the owner on 2026-12-05; done on 2026-12-05)
 - Work-track: [WT-21](../work-tracks/WT-21-dev-environment.md)
 - Depends on: none
 - Work-spec: [WS-177](../work-specs/WS-177-shared-launch-config.md)

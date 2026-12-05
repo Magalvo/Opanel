@@ -1,6 +1,6 @@
 # WI-154 — One Claude Code setup on every device
 
-- Status: In progress (approved by the owner on 2026-12-03, with WS-154)
+- Status: Done (approved by the owner on 2026-12-03, with WS-154; done on 2026-12-03)
 - Work-track: none: asked by the owner on 2026-12-03, after the agent skills were vendored
   (pull request #161) and configured for the work-item workflow (pull request #164)
 - Depends on: none

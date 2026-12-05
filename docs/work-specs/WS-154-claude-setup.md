@@ -1,7 +1,7 @@
 # WS-154 — One Claude Code setup on every device
 
-- Status: Approved (approved by the owner on 2026-12-03, with the recommendations of
-  questions 1 to 3: copies, the 18 skills of section 2, read-only allowances)
+- Status: Done (approved by the owner on 2026-12-03, with the recommendations of questions
+  1 to 3: copies, the 18 skills of section 2, read-only allowances; done on 2026-12-03)
 - Work-item: [WI-154](../work-items/WI-154-claude-setup.md)
 - Canonical docs: none changed. Builds on WS-060 section 4 (`.claude/` is ignored by
   Prettier and ESLint) and on `docs/agents/` (pull request #164).

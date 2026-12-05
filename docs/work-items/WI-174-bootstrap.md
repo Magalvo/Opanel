@@ -1,6 +1,6 @@
 # WI-174 — One command prepares a checkout
 
-- Status: Approved (with WT-21, approved by the owner on 2026-12-05)
+- Status: Done (with WT-21, approved by the owner on 2026-12-05; done on 2026-12-05)
 - Work-track: [WT-21](../work-tracks/WT-21-dev-environment.md)
 - Depends on: none
 - Work-spec: [WS-174](../work-specs/WS-174-bootstrap.md)

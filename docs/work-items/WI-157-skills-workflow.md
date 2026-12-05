@@ -1,6 +1,6 @@
 # WI-157 — The work method of the agent skills
 
-- Status: In progress (approved by the owner on 2026-12-03, with WS-157)
+- Status: Done (approved by the owner on 2026-12-03, with WS-157; done on 2026-12-03)
 - Work-track: none: asked by the owner on 2026-12-03, after WI-154 installed the agent
   skills; the owner chose the four decisions below the same day
 - Depends on: [WI-154](WI-154-claude-setup.md)

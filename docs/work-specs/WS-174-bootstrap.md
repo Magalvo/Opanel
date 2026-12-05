@@ -1,6 +1,6 @@
 # WS-174 — One command prepares a checkout
 
-- Status: Approved (within WT-21)
+- Status: Done (approved within WT-21; done on 2026-12-05)
 - Work-item: [WI-174](../work-items/WI-174-bootstrap.md)
 - Canonical docs: [0009 development environment](../canonical/0009-development-environment.md)
   sections 2 and 3; WT-21 decisions 1 to 4 and 10

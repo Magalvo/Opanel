@@ -1,7 +1,7 @@
 # WS-157 — The work method of the agent skills
 
-- Status: Approved (approved by the owner on 2026-12-03, with the recommendations of
-  questions 1 and 2: rule 10 kept, the five cases)
+- Status: Done (approved by the owner on 2026-12-03, with the recommendations of questions
+  1 and 2: rule 10 kept, the five cases; done on 2026-12-03)
 - Work-item: [WI-157](../work-items/WI-157-skills-workflow.md)
 - Canonical docs: none changed (the workflow lives in `AGENTS.md`). Builds on WS-154 and
   `docs/agents/`.
