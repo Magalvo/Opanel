@@ -19,16 +19,26 @@ const launchSchema = z
 const launch = () => launchSchema.parse(JSON.parse(read(PATH)));
 
 /** Every string and number in a JSON value, however deep. */
-function leaves(value: unknown): (string | number)[] {
-  if (typeof value === "string" || typeof value === "number") return [value];
-  if (Array.isArray(value)) return value.flatMap(leaves);
-  if (value !== null && typeof value === "object") return Object.values(value).flatMap(leaves);
+function jsonLeaves(value: unknown): string[] {
+  if (typeof value === "string" || typeof value === "number") return [String(value)];
+  if (Array.isArray(value)) return value.flatMap(jsonLeaves);
+  if (value !== null && typeof value === "object") return Object.values(value).flatMap(jsonLeaves);
   return [];
 }
 
 /** The app's and the add-on's end-to-end ports, in the main checkout and in worktrees (WS-095). */
 function isEndToEndPort(port: number): boolean {
   return port === 3100 || port === 3200 || (port >= 20000 && port <= 21999);
+}
+
+/** A folder named outright: a path, a flag that picks a folder, or a worktree. */
+function namesAFolder(leaf: string): boolean {
+  return /[\\/]|^[A-Za-z]:|^~|^\.\.?$|^(?:--dir|--prefix|-C)(?:=|$)|worktrees/.test(leaf);
+}
+
+/** The end-to-end ports a leaf names, as a number or inside a string ("--port=3100"). */
+function endToEndPorts(leaf: string): number[] {
+  return [...leaf.matchAll(/\d+/g)].map(Number).filter(isEndToEndPort);
 }
 
 describe(".claude/launch.json (WS-177)", () => {
@@ -46,23 +56,46 @@ describe(".claude/launch.json (WS-177)", () => {
 
   it("test 2: names no fixed folder and no environment", () => {
     for (const configuration of launch().configurations) {
-      expect(Object.keys(configuration)).not.toEqual(
-        expect.arrayContaining([expect.stringMatching(/^(?:cwd|env|envFile)$/)]),
-      );
+      const keys = Object.keys(configuration);
+      expect(keys.filter((key) => /^(?:cwd|env|envFile)$/.test(key))).toEqual([]);
     }
-    for (const leaf of leaves(launch()).map(String)) {
-      expect(leaf, leaf).not.toMatch(/^(?:[A-Za-z]:[\\/]|\/|~)/);
-      expect(leaf, leaf).not.toMatch(/worktrees|^--dir$|^-C$/);
-    }
+    expect(jsonLeaves(launch()).filter(namesAFolder)).toEqual([]);
   });
 
   it("test 3: names no end-to-end port", () => {
-    for (const leaf of leaves(launch())) {
-      const port = Number(leaf);
-      if (Number.isInteger(port)) expect(isEndToEndPort(port), String(leaf)).toBe(false);
+    expect(jsonLeaves(launch()).flatMap(endToEndPorts)).toEqual([]);
+  });
+});
+
+describe("what tests 2 and 3 catch", () => {
+  it("a folder in any form", () => {
+    for (const leaf of [
+      "C:\\Users\\x",
+      "/home/x",
+      "~/x",
+      "../Opanel",
+      "\\\\server\\x",
+      "--dir",
+      "--dir=../main",
+      "--prefix",
+      "-C",
+      ".",
+      "wizardly-worktrees",
+    ]) {
+      expect(namesAFolder(leaf), leaf).toBe(true);
     }
-    expect(isEndToEndPort(3100)).toBe(true);
-    expect(isEndToEndPort(20417)).toBe(true);
-    expect(isEndToEndPort(3000)).toBe(false);
+    for (const leaf of ["corepack", "pnpm", "dev", "--port", "3000", "0.0.1", "opanel-dev"]) {
+      expect(namesAFolder(leaf), leaf).toBe(false);
+    }
+  });
+
+  it("an end-to-end port, as a number or inside a string", () => {
+    expect(endToEndPorts("3100")).toEqual([3100]);
+    expect(endToEndPorts("--port=3200")).toEqual([3200]);
+    expect(endToEndPorts("http://localhost:20417")).toEqual([20417]);
+    expect(endToEndPorts("21999")).toEqual([21999]);
+    expect(endToEndPorts("3000")).toEqual([]);
+    expect(endToEndPorts("22000")).toEqual([]);
+    expect(endToEndPorts("0.0.1")).toEqual([]);
   });
 });

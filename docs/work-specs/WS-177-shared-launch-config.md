@@ -2,7 +2,8 @@
 
 - Status: Approved (within WT-21)
 - Work-item: [WI-177](../work-items/WI-177-shared-launch-config.md)
-- Canonical docs: [0009 development environment](../canonical/0009-development-environment.md)
+- Canonical docs:
+  [0009 development environment](../canonical/0009-development-environment.md)
   sections 2.8 and 6; WT-21 decision 9; [WS-095](WS-095-worktree-test-isolation.md) (the
   end-to-end ports); [WS-154](WS-154-claude-setup.md) (the shared `.claude/` files)
 
@@ -21,10 +22,12 @@ no `--dir`): the app runs the command in the session's folder. No automatic port
 is taken the desktop app moves the preview to another port unless `autoPort` is `false`,
 and the origin must stay the `APP_URL` origin.
 
-A test in `pnpm test` reads the committed file and fails if it drifts: it must parse, hold
-exactly that one configuration (with `autoPort: false`), name no fixed folder (an absolute path, a `worktrees`
-segment, `cwd` or `--dir`), name no end-to-end port (3100 and 3200, or 20000 to 21999, from
-WS-095), and carry no environment variables (where a secret would go).
+A test in `pnpm test` reads the committed file and fails if it drifts: it must parse and
+hold exactly that one configuration (with `autoPort: false`). Two further checks hold even
+if that one is loosened: no fixed folder (a path of any kind, `cwd`, `--dir`, `--prefix`,
+`-C`, a `worktrees` segment) and no end-to-end port (3100 and 3200, or 20000 to 21999, from
+WS-095), as a number or inside a string; and no environment variables (where a secret
+would go). Their helpers are tested on their own cases.
 
 `.claude/*` is ignored by Prettier except `settings.json` (WS-154); `launch.json` is added
 to the exceptions so the shared file is formatted like the rest.
@@ -56,8 +59,8 @@ None.
 
 - **The committed file, read by a Vitest check** (prior art: `scripts/*.test.ts` checks
   of committed files). Catches a fixed folder, an end-to-end port, a second configuration,
-  a port that may move, an env block, a malformed file. Misses whether the desktop app honours the
-  file, which the by-hand check covers.
+  a port that may move, an env block, a malformed file. Misses whether the desktop app
+  honours the file, which the by-hand check covers.
 - **By hand, recorded below and in doc 0009 section 6:** the preview pane in the main
   checkout and in a worktree session.
 
@@ -85,8 +88,7 @@ None.
   key the desktop app moves a preview whose port is taken to the next free one (3001) and
   rewrites `--port` to match, so the origin leaves `APP_URL`. WT-21 decision 9 says "No
   automatic port"; `autoPort: false` is how the file says it. Within the track's decision,
-  so not asked; the text above is corrected. Commit `test: the preview never moves off port
-3000` turned the check red first.
+  so not asked; the text above is corrected. Commit `71c53cd` turned the check red first.
 - **Test 5 ran in this worktree, not in the main checkout.** The main checkout keeps an
   untracked `.claude/launch.json` on port 3100 and serves a dev server from it, and this
   session does not edit the main checkout. The worktree ran the same file with a throwaway
@@ -99,7 +101,7 @@ None.
 - **Reproduced first:** the main checkout's untracked file (port 3100) copied in fails
   tests 1 and 3 (`3100: expected true to be false`).
 - **Red:** `c10e0c3`, 4 failing (the file missing, and WS-154 test 8 without the Prettier
-  exception); then the `autoPort` commit, 1 failing (test 1).
+  exception); then `71c53cd`, 1 failing (test 1).
 - **Existing tests changed:** `scripts/agent-skills.test.ts`, "ignores the personal
   settings, and formats the shared ones" (WS-154 test 8): it also expects
   `!.claude/launch.json` in `.prettierignore`.
@@ -116,3 +118,5 @@ None.
     the process on port 3000.
 
 ## Follow-ups
+
+None.
