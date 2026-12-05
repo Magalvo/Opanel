@@ -94,17 +94,17 @@ wrote stay. `tests/e2e/home.spec.ts` is extended; it is not replaced.
 
 ## Files
 
-| Path                                                | Change                                                                        |
-| --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `docs/canonical/0008-interface-motion.md`           | modify: status line becomes Approved, with the date                           |
-| `AGENTS.md`                                         | modify: the two edits in doc 0008 section 8                                   |
-| `package.json`                                      | modify: `motion`, exact version                                               |
-| `pnpm-lock.yaml`                                    | modify: the lockfile for that install                                         |
-| `src/components/motion/count-up.tsx`                | create: vendored Count Up, license header                                     |
-| `src/components/home/home-count.tsx`                | create: `HomeCount` and `homeCountOptions`                                    |
-| `src/components/home/home-count.test.tsx`           | create: tests 1 to 4                                                          |
-| the home dashboard WT-16 item A left                | modify: the three counts render `HomeCount`                                   |
-| `tests/e2e/home.spec.ts`                            | modify: test 5                                                                |
+| Path                                      | Change                                              |
+| ----------------------------------------- | --------------------------------------------------- |
+| `docs/canonical/0008-interface-motion.md` | modify: status line becomes Approved, with the date |
+| `AGENTS.md`                               | modify: the two edits in doc 0008 section 8         |
+| `package.json`                            | modify: `motion`, exact version                     |
+| `pnpm-lock.yaml`                          | modify: the lockfile for that install               |
+| `src/components/motion/count-up.tsx`      | create: vendored Count Up, license header           |
+| `src/components/home/home-count.tsx`      | create: `HomeCount` and `homeCountOptions`          |
+| `src/components/home/home-count.test.tsx` | create: tests 1 to 4                                |
+| the home dashboard WT-16 item A left      | modify: the three counts render `HomeCount`         |
+| `tests/e2e/home.spec.ts`                  | modify: test 5                                      |
 
 A `components.json` registries entry is added only if the CLI refuses the install
 without one, and that edit is recorded under Deviations.
@@ -129,13 +129,13 @@ check of the 0.4 second rise, which `/code-review` checks against section 3.
 
 ## Test plan (written first, in this order)
 
-| #   | Level | Test                                                                                                                                                                                                                                                                                                                                                                                                                          | Covers criterion                  |
-| --- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| 1   | unit  | `homeCountOptions` is the list in section 3, field for field                                                                                                                                                                                                                                                                                                                                                                  | 0.4 seconds, count mode, ease out |
-| 2   | unit  | `HomeCount` of 12: the accessible text is "12" on the first render; the animated digits are `aria-hidden`; there is no live region. The same for 0                                                                                                                                                                                                                                                                            | accessible name, a count of 0     |
-| 3   | unit  | with reduced motion, `HomeCount` of 12 shows "12", does not mount Count Up, and has no animation                                                                                                                                                                                                                                                                                                                              | reduced motion                    |
-| 4   | unit  | `HomeCount` of 12, then 13, shows "13" as its accessible text and as its visible text, and Count Up is not still mounted                                                                                                                                                                                                                                                                                                      | a change is not a new count       |
-| 5   | e2e   | `home.spec.ts`, `reducedMotion: "reduce"`: the home page has three `[data-home-count]` elements, each one's text is its number, and none of them has a running animation                                                                                                                                                                                                                                                      | the three counts, reduced motion  |
+| #   | Level | Test                                                                                                                                                                     | Covers criterion                  |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| 1   | unit  | `homeCountOptions` is the list in section 3, field for field                                                                                                             | 0.4 seconds, count mode, ease out |
+| 2   | unit  | `HomeCount` of 12: the accessible text is "12" on the first render; the animated digits are `aria-hidden`; there is no live region. The same for 0                       | accessible name, a count of 0     |
+| 3   | unit  | with reduced motion, `HomeCount` of 12 shows "12", does not mount Count Up, and has no animation                                                                         | reduced motion                    |
+| 4   | unit  | `HomeCount` of 12, then 13, shows "13" as its accessible text and as its visible text, and Count Up is not still mounted                                                 | a change is not a new count       |
+| 5   | e2e   | `home.spec.ts`, `reducedMotion: "reduce"`: the home page has three `[data-home-count]` elements, each one's text is its number, and none of them has a running animation | the three counts, reduced motion  |
 
 Test 3 stubs `matchMedia` the way `use-reduced-motion.test.tsx` does. Test 5 uses the
 three counts WT-16 item A already renders; it does not invent a fourth number. It runs
