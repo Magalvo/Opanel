@@ -23,22 +23,18 @@ function reducedMotion(matches: boolean): void {
 function everythingInView(): void {
   vi.stubGlobal(
     "IntersectionObserver",
-    class {
+    class implements IntersectionObserver {
       readonly root = null;
       readonly rootMargin = "0px";
+      readonly scrollMargin = "0px";
       readonly thresholds: readonly number[] = [];
       constructor(private readonly callback: IntersectionObserverCallback) {}
       observe(target: Element): void {
-        this.callback(
-          [{ target, isIntersecting: true } as IntersectionObserverEntry],
-          this as unknown as IntersectionObserver,
-        );
+        this.callback([{ target, isIntersecting: true } as IntersectionObserverEntry], this);
       }
-      unobserve(): void {}
-      disconnect(): void {}
-      takeRecords(): IntersectionObserverEntry[] {
-        return [];
-      }
+      unobserve = (): void => undefined;
+      disconnect = (): void => undefined;
+      takeRecords = (): IntersectionObserverEntry[] => [];
     },
   );
 }
