@@ -1,6 +1,6 @@
 # WI-166 — Doc 0004 and agents guide track the catalogue
 
-- Status: Approved (with WT-19)
+- Status: Done (with WT-19, approved by the owner on 2026-12-04; done on 2026-12-05)
 - Work-track: [WT-19](../work-tracks/WT-19-problem-catalogue.md), item C
 - Depends on: [WI-164](WI-164-problem-catalogue-core.md)
 - Work-spec: [WS-166](../work-specs/WS-166-problem-catalogue-docs.md)
@@ -13,11 +13,11 @@ renamed or reused stays.
 
 ## Acceptance criteria
 
-- [ ] Doc 0004 section 4’s code tables match the **Problem catalogue** (generated or
+- [x] Doc 0004 section 4’s code tables match the **Problem catalogue** (generated or
       checked equal); base and specific codes are one catalogue.
-- [ ] The agents guide’s named codes are a subset of the catalogue.
-- [ ] Seam 3 tests fail on drift between the catalogue and those docs.
-- [ ] No intentional change to runtime API behaviour beyond what WI-164 already shipped.
+- [x] The agents guide’s named codes are a subset of the catalogue.
+- [x] Seam 3 tests fail on drift between the catalogue and those docs.
+- [x] No intentional change to runtime API behaviour beyond what WI-164 already shipped.
 
 ## Notes
 

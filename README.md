@@ -29,12 +29,16 @@ planned work.
 ## Getting started
 
 ```bash
-pnpm install
-cp .env.example .env
-docker compose up -d --wait
-pnpm db:migrate
+node --run bootstrap
 pnpm dev
 ```
+
+`node --run bootstrap` prepares the checkout: pnpm through corepack, the dependencies,
+PostgreSQL through Docker Compose on a free port, a `.env` with a random session secret,
+the migrations and the end-to-end browser. It is safe to run again: it never overwrites an
+env file, never recreates a container and never removes data. `--skip-db` and
+`--skip-browsers` leave out those steps. The manual steps it takes are in
+[CONTRIBUTING.md](CONTRIBUTING.md#local-database).
 
 Then open <http://localhost:3000>. A fresh install leads you to `/setup`, where you create the
 first administrator; the page disappears once an account exists, and from then on visitors
@@ -44,9 +48,8 @@ are asked to sign in. Local development needs no setup token. A production serve
 <http://localhost:3000/api/v1/health> and the OpenAPI document at
 <http://localhost:3000/api/v1/openapi.json>.
 
-For a local setup, `.env.example` includes a development value for `BETTER_AUTH_SECRET`.
-If port 5432 is already in use on your machine, see
-[CONTRIBUTING.md](CONTRIBUTING.md#local-database).
+When port 5432 is already in use on your machine, the command picks the next free port and
+records it in `.env` and `.env.test.local`, so the app, Compose and the tests all use it.
 
 ## Running in production
 
@@ -81,6 +84,7 @@ checks, with the three static checks as separate steps. See
 
 | Command                 | What it does                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------- |
+| `node --run bootstrap`  | Prepares the checkout: dependencies, database, env files, migrations, browser.        |
 | `pnpm dev`              | Starts the app in development mode on port 3000.                                      |
 | `pnpm build`            | Builds the app for production.                                                        |
 | `pnpm start`            | Serves the production build.                                                          |
@@ -103,7 +107,7 @@ checks, with the three static checks as separate steps. See
 | `pnpm maintenance`      | Runs database housekeeping.                                                           |
 | `pnpm build:commands`   | Bundles the production migration, recovery and maintenance commands.                  |
 | `pnpm openapi:generate` | Regenerates [docs/api/openapi.json](docs/api/openapi.json) from Zod.                  |
-| `pnpm skills:sync`      | Synchronises the repository's Claude Code skills.                                     |
+| `pnpm skills:sync`      | Publishes the selected project skills for Codex, Claude Code and Grok Build.          |
 | `pnpm mcp:build`        | Builds the Opanel MCP server.                                                         |
 
 ## Project layout

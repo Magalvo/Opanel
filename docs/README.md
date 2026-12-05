@@ -16,10 +16,10 @@ What a new session needs to start: what comes next, and what waits for the owner
 an index commit when a work-track is approved or done, or when what comes next changes.
 
 - **Next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
-  factories) is done; WI-165 and WI-166 can run in parallel.
+  factories) and WI-166 (doc 0004 and the agents guide) are done; WI-165 (contracts and
+  OpenAPI) is in progress.
 - **Also next:** WT-15 (releases), item B (protect `main` and the release tags), which
-  depends on nothing; then D and E. Items A and C are done (WI-152, WI-153). WT-16 item A,
-  the home dashboard (WI-173), is in progress.
+  depends on nothing; then D and E. Items A and C are done (WI-152, WI-153).
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) can run in parallel; WI-175 follows WI-174 and WI-154, then WI-176.
@@ -31,9 +31,11 @@ an index commit when a work-track is approved or done, or when what comes next c
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
 - **Proposed, waiting for approval:** WI-170 (the home counts count up, with WS-170 and
-  canonical doc 0008). It cannot start until WT-16 item A, the home dashboard (WI-173),
-  is done.
-- **Done:** WI-172 (sprint placement without the task-change module's copies, WS-169
+  canonical doc 0008). WT-16 item A, the home dashboard (WI-173), which it waited on, is
+  done.
+- **Done:** WI-166 (doc 0004 and the agents guide track the problem catalogue, WT-19 item
+  C, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item A, 2026-12-05).
+  WI-172 (sprint placement without the task-change module's copies, WS-169
   follow-up 1, 2026-12-05). WT-20 (task changes decided in one place, WI-167 to WI-169,
   2026-12-05).
   WT-18 (live sync in one module: the board and the backlog on one shared core,
@@ -777,3 +779,16 @@ From WI-172 (sprint placement without the task-change module's copies, 2026-12-0
 <name>` works. One line in `CONTRIBUTING.md`'s test section.
 - Retro: a work-spec named callers from memory, not a search (WS-172 Deviations).
   `/to-spec` or `/implement` could ask that each caller be named from a search.
+
+From WI-174 (the bootstrap command, 2026-12-05; found by the coordinator re-running
+`pnpm test` on the merged branch, Windows, port 5433):
+
+- A local `pnpm test` on Windows fails intermittently in the integration project: two runs
+  on the same commit failed 52 and then 10 tests, in different files each time
+  (`sprint-start-complete`, `task-move`, `tasks/[taskId]` route, `audit`,
+  `route-failed-token`, `event-stream`). The causes are 5 s test timeouts, PostgreSQL
+  deadlocks (`40P01`) in the per-test cleanup's `delete from "projects"` and
+  `delete from "columns"`, and one `CONNECTION_ENDED`. CI on Ubuntu passes. A run took
+  about 12 minutes (286 files, one worker started per file). Needs a work-item: make the
+  cleanup deadlock-free (one statement, or a fixed lock order) and decide the local
+  timeout and worker count, or measure the cost of `isolate: false`.

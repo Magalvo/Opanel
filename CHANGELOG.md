@@ -13,6 +13,11 @@ Nothing.
 
 ### Added
 
+- The Claude desktop app's preview pane runs the app of the session's checkout on port 3000,
+  from a committed `.claude/launch.json` (WI-177).
+- `node --run bootstrap` prepares a checkout in one command, and records a database port
+  other than 5432 where Compose, the app and the tests read it (WI-174).
+- Codex, Claude Code and Grok Build get the same 22 project skills from one sync command (WI-178).
 - The home page lists your open tasks, what is overdue, bugs no one has picked up, and
   recent projects (WI-173).
 - People and agents show their initials on a colour of their own, in the account menu, on
@@ -42,6 +47,8 @@ Nothing.
   and default detail from it (WI-164).
 - Every API error response that can answer several **Problem codes** lists them, and the
   OpenAPI document describes each from the **Problem catalogue** (WI-165).
+- Canonical doc 0004's error code tables give each code the catalogue's status and meaning,
+  and tests keep them and the agents guide in step with the catalogue (WI-166).
 - Development runs as the Compose project `opanel-dev`, so it never shares data with the
   example install (WI-152).
 - A calmer, more colourful look: greys tinted toward the blue accent, success, warning and

@@ -15,7 +15,6 @@ import {
   TASK_LINK_TYPES,
 } from "@/lib/schemas/bug-reports";
 import { AGENT_SCOPES } from "@/lib/schemas/permissions";
-import { PROBLEM_CODES } from "@/lib/schemas/problem";
 import { sprintProgressSchema, sprintQuerySchema, sprintStateSchema } from "@/lib/schemas/sprints";
 import { PRIORITIES, TASK_SORTS, taskFilterShape } from "@/lib/schemas/tasks";
 
@@ -27,6 +26,7 @@ import {
   sectionHeadings,
   thisRepository,
 } from "./doc-checks";
+import { codeRows, guideCodeDrift, statusDrift } from "./problem-docs";
 
 const GUIDE = join(ROOT, "docs", "agents.md");
 
@@ -106,6 +106,37 @@ describe("unknownEndpoints (WS-078)", () => {
   });
 });
 
+describe("guideCodeDrift (WS-166)", () => {
+  it("accepts catalogue codes, roles, link types and MCP tools, with the right status", () => {
+    expect(
+      guideCodeDrift(
+        [
+          "`version_conflict`, `409 link_exists`, `qa_agent`, `relates_to`, `opanel_list_sprints`,",
+          "`tasks:write`, `projectId`, `429`",
+          "| `404`  | `not_found` | It does not exist |",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("names a code the catalogue lacks and a status that is not the code's", () => {
+    expect(
+      guideCodeDrift(
+        [
+          "`made_up_code`, `400 link_exists`, `409 nope_nope`, `403 conflict`",
+          "| `403`  | `not_found` | It does not exist |",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      "made_up_code is not in the catalogue",
+      "link_exists is 409, not 400",
+      "nope_nope is not in the catalogue",
+      "conflict is 409, not 403",
+      "not_found is 404, not 403",
+    ]);
+  });
+});
+
 describe("docs/agents.md (WS-078)", () => {
   const guide = () => readFileSync(GUIDE, "utf8");
 
@@ -121,14 +152,14 @@ describe("docs/agents.md (WS-078)", () => {
     expect(unknownEndpoints(guide())).toEqual([]);
   });
 
-  it("names only real problem codes in its errors section", () => {
-    const codes = codeSpans(section(guide(), "Errors and limits")).filter((span) =>
-      /^[a-z]+(_[a-z]+)+$/.test(span),
-    );
-    expect(codes.length).toBeGreaterThan(3);
-    expect(codes.filter((code) => !(PROBLEM_CODES as readonly string[]).includes(code))).toEqual(
-      [],
-    );
+  it("names only catalogue codes, each with its catalogue status (WS-166)", () => {
+    expect(guideCodeDrift(guide())).toEqual([]);
+  });
+
+  it("has a row per code in its errors table, each with its catalogue status (WS-166)", () => {
+    const rows = codeRows(section(guide(), "Errors and limits"));
+    expect(rows.length).toBeGreaterThan(3);
+    expect(rows.flatMap(({ status, code }) => statusDrift(status, code))).toEqual([]);
   });
 
   it("lists exactly the agent scopes", () => {
@@ -241,9 +272,6 @@ describe("docs/agents.md (WS-078)", () => {
     const codes = spans
       .filter((span) => /^\d{3} [a-z]+(_[a-z]+)+$/.test(span))
       .map((span) => span.slice(4));
-    expect(codes.filter((code) => !(PROBLEM_CODES as readonly string[]).includes(code))).toEqual(
-      [],
-    );
     expect(codes).toEqual(
       expect.arrayContaining([
         "sprints_disabled",
@@ -274,16 +302,10 @@ describe("docs/agents.md (WS-078)", () => {
     expect(codeSpans(links)).toEqual(expect.arrayContaining(["parentId", "tasks:write"]));
   });
 
-  it("names only real problem codes, and the four of sub-tasks and links (WS-138)", () => {
+  it("names the four codes of sub-tasks and links (WS-138)", () => {
     // "`409 link_exists`" is a status and a code in one span.
-    const codes = codeSpans(section(guide(), "Sub-tasks and links"))
-      .flatMap((span) => span.split(" "))
-      .filter(
-        (span) =>
-          /^[a-z]+(_[a-z]+)+$/.test(span) && !(TASK_LINK_TYPES as readonly string[]).includes(span),
-      );
-    expect(codes.filter((code) => !(PROBLEM_CODES as readonly string[]).includes(code))).toEqual(
-      [],
+    const codes = codeSpans(section(guide(), "Sub-tasks and links")).flatMap((span) =>
+      span.split(" "),
     );
     expect(codes).toEqual(
       expect.arrayContaining([

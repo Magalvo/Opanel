@@ -1,13 +1,13 @@
-// One Claude Code setup on every device (WS-154): the curated agent skills are real copies
-// of their vendored source, CLAUDE.md only imports AGENTS.md, and the shared settings hold
-// what the work-spec says.
+// WS-154 and WS-178: both discovery directories mirror the selected source skills.
 import {
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,8 +26,8 @@ import {
 import { read, ROOT } from "./doc-checks";
 
 const CURATED = AGENT_SKILLS.map((skill) => skill.name);
-const VENDORED = join(ROOT, ".agents", "skills");
-const CLAUDE_SKILLS = join(ROOT, ".claude", "skills");
+const VENDORED = join(ROOT, "vendor", "agent-skills");
+const OUTPUTS = [join(ROOT, ".agents", "skills"), join(ROOT, ".claude", "skills")];
 
 function vendoredNames(): string[] {
   return readdirSync(VENDORED, { withFileTypes: true })
@@ -35,16 +35,17 @@ function vendoredNames(): string[] {
     .map((entry) => entry.name);
 }
 
-describe("syncSkills (WS-154 test 1)", () => {
+describe("syncSkills", () => {
   let temporary: string | undefined;
   afterEach(() => {
     if (temporary) rmSync(temporary, { recursive: true, force: true });
   });
 
-  it("copies the curated skills, replaces a stub and deletes the rest", () => {
+  it("publishes the selected skills to both clients and replaces stale files", () => {
     temporary = mkdtempSync(join(tmpdir(), "agent-skills-"));
     const source = join(temporary, "source");
     const target = join(temporary, "target");
+    const sharedTarget = join(temporary, "shared");
     for (const name of ["a", "b", "c"]) {
       mkdirSync(join(source, name, "nested"), { recursive: true });
       writeFileSync(join(source, name, "SKILL.md"), `# ${name}\n`);
@@ -55,41 +56,84 @@ describe("syncSkills (WS-154 test 1)", () => {
     writeFileSync(join(target, "a"), "../../.agents/skills/a");
     mkdirSync(join(target, "old"));
     writeFileSync(join(target, "old", "SKILL.md"), "# old\n");
+    mkdirSync(join(sharedTarget, "unselected"), { recursive: true });
 
-    syncSkills(source, target, ["a", "b"]);
+    for (const run of ["first", "second"]) {
+      syncSkills(source, [target, sharedTarget], ["a", "b"]);
 
-    expect(readdirSync(target).sort()).toEqual(["a", "b"]);
-    for (const name of ["a", "b"]) {
-      expect(lstatSync(join(target, name)).isDirectory()).toBe(true);
-      expect(skillFiles(join(target, name))).toEqual(skillFiles(join(source, name)));
-      expect(readFileSync(join(target, name, "nested", "more.md"), "utf8")).toBe(`more ${name}\n`);
+      for (const output of [target, sharedTarget]) {
+        expect(readdirSync(output).sort(), run).toEqual(["a", "b"]);
+        for (const name of ["a", "b"]) {
+          expect(lstatSync(join(output, name)).isDirectory()).toBe(true);
+          expect(skillFiles(join(output, name))).toEqual(skillFiles(join(source, name)));
+          expect(readFileSync(join(output, name, "SKILL.md"), "utf8")).toBe(`# ${name}\n`);
+          expect(readFileSync(join(output, name, "nested", "more.md"), "utf8")).toBe(
+            `more ${name}\n`,
+          );
+        }
+      }
     }
+  });
+
+  it("keeps both outputs intact if a selected source has no manifest", () => {
+    temporary = mkdtempSync(join(tmpdir(), "agent-skills-"));
+    const source = join(temporary, "source");
+    mkdirSync(join(source, "missing"), { recursive: true });
+    const targets = [join(temporary, "first"), join(temporary, "second")];
+    for (const target of targets) {
+      mkdirSync(target);
+      writeFileSync(join(target, "previous.md"), "previous output\n");
+    }
+
+    expect(() => {
+      syncSkills(source, targets, ["missing"]);
+    }).toThrow(/missing.*SKILL\.md/);
+    for (const target of targets) {
+      expect(readdirSync(target)).toEqual(["previous.md"]);
+      expect(readFileSync(join(target, "previous.md"), "utf8")).toBe("previous output\n");
+    }
+  });
+
+  it("includes unexpected links when listing a generated skill's files", () => {
+    temporary = mkdtempSync(join(tmpdir(), "agent-skills-"));
+    const output = join(temporary, "output");
+    const linked = join(temporary, "linked");
+    mkdirSync(output);
+    mkdirSync(linked);
+    writeFileSync(join(output, "SKILL.md"), "# Skill\n");
+    writeFileSync(join(linked, "hidden.md"), "# Linked file\n");
+    symlinkSync(linked, join(output, "extra"), "junction");
+
+    expect(skillFiles(output)).toEqual(["SKILL.md", "extra"]);
   });
 });
 
-describe("the curated skills (WS-154)", () => {
-  it("test 2: .claude/skills holds exactly the curated skills, as real directories", () => {
-    const entries = readdirSync(CLAUDE_SKILLS).sort();
-    expect(entries).toEqual([...CURATED].sort());
-    for (const name of entries) {
-      const stat = lstatSync(join(CLAUDE_SKILLS, name));
-      expect(stat.isSymbolicLink(), name).toBe(false);
-      expect(stat.isDirectory(), name).toBe(true);
+describe("the curated skills (WS-154 and WS-178)", () => {
+  it("both outputs hold exactly the curated skills, as real directories", () => {
+    for (const output of OUTPUTS) {
+      const entries = readdirSync(output).sort();
+      expect(entries, output).toEqual([...CURATED].sort());
+      for (const name of entries) {
+        const stat = lstatSync(join(output, name));
+        expect(stat.isSymbolicLink(), name).toBe(false);
+        expect(stat.isDirectory(), name).toBe(true);
+      }
     }
   });
 
   it("test 3: each copy is byte-identical to its vendored source", () => {
     for (const name of CURATED) {
       const source = skillFiles(join(VENDORED, name));
-      const copy = skillFiles(join(CLAUDE_SKILLS, name));
-      expect(copy, name).toEqual(source);
-      for (const file of source) {
-        expect(
-          readFileSync(join(CLAUDE_SKILLS, name, file)).equals(
-            readFileSync(join(VENDORED, name, file)),
-          ),
-          `${name}/${file}`,
-        ).toBe(true);
+      for (const output of OUTPUTS) {
+        expect(skillFiles(join(output, name)), name).toEqual(source);
+        for (const file of source) {
+          const generated = join(output, name, file);
+          expect(lstatSync(generated).isFile(), generated).toBe(true);
+          expect(
+            readFileSync(generated).equals(readFileSync(join(VENDORED, name, file))),
+            generated,
+          ).toBe(true);
+        }
       }
     }
   });
@@ -97,6 +141,7 @@ describe("the curated skills (WS-154)", () => {
   it("test 4: each curated skill is pinned, and the skills it names are curated too", () => {
     const lock = lockedSkills(read("skills-lock.json"));
     const vendored = vendoredNames();
+    expect(vendored.toSorted()).toEqual(lock.toSorted());
     for (const name of CURATED) {
       expect(lock, name).toContain(name);
       const markdown = skillFiles(join(VENDORED, name))
@@ -107,6 +152,41 @@ describe("the curated skills (WS-154)", () => {
         (reference) => reference !== name && !CURATED.includes(reference),
       );
       expect(missing, `${name} names skills that are not curated`).toEqual([]);
+    }
+  });
+
+  it("preserves the explicit-only policy for the 12 manual skills in both outputs", () => {
+    const manual = [
+      "grill-with-docs",
+      "handoff",
+      "implement",
+      "implement-spec",
+      "improve-codebase-architecture",
+      "retro",
+      "setup-matt-pocock-skills",
+      "to-questionnaire",
+      "to-spec",
+      "to-tickets",
+      "triage",
+      "wayfinder",
+    ];
+    for (const output of OUTPUTS) {
+      const claudeAndGrok = CURATED.filter((name) => {
+        const manifest = readFileSync(join(output, name, "SKILL.md"), "utf8");
+        const frontmatter = manifest.split(/^---\s*$/m)[1] ?? "";
+        return /^disable-model-invocation: true$/m.test(frontmatter);
+      });
+      const codex = CURATED.filter((name) => {
+        const metadata = join(output, name, "agents", "openai.yaml");
+        return (
+          existsSync(metadata) &&
+          /^policy:\r?\n  allow_implicit_invocation: false\r?$/m.test(
+            readFileSync(metadata, "utf8"),
+          )
+        );
+      });
+      expect(claudeAndGrok.toSorted(), output).toEqual(manual);
+      expect(codex.toSorted(), output).toEqual(manual);
     }
   });
 
@@ -194,6 +274,7 @@ describe("what Git and Prettier read (WS-154 test 8)", () => {
     const prettier = lines(".prettierignore");
     expect(prettier).toContain(".claude/*");
     expect(prettier).toContain("!.claude/settings.json");
+    expect(prettier).toContain("!.claude/launch.json"); // WS-177
     expect(prettier).not.toContain(".claude/");
   });
 });
