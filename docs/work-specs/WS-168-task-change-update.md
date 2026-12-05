@@ -186,7 +186,9 @@ None for the owner: the track decided every choice above.
     passed, alone. A first `pnpm test` run, before the classification lines, failed only
     `project-access` (the new exports) and a 5 s timeout in `docs-index.test.ts` that
     passed when run again.
-  - The review-fix commit and the run with `main` taken in: below.
+  - 7e27650 (review fixes, rebased on `origin/main` 20efe43, which added only WI-171's
+    docs): `pnpm check` passed; `pnpm test` 3592 passed (282 files); `pnpm test:e2e` 163
+    passed, alone.
 - **Review** (`/code-review` against `main` bdcd034): no hard violation but the missing
   `CHANGELOG.md` line, now added; the spec review found no update accepted or refused
   differently, no other problem, and no different history. Answered:
