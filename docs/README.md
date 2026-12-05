@@ -806,3 +806,28 @@ From WI-174 (the bootstrap command, 2026-12-05; found by the coordinator re-runn
   about 12 minutes (286 files, one worker started per file). Needs a work-item: make the
   cleanup deadlock-free (one statement, or a fixed lock order) and decide the local
   timeout and worker count, or measure the cost of `isolate: false`.
+
+From the retro of the coordinator session of 2026-12-05 (WI-165 to WI-172, run by the
+owner), most severe first:
+
+- Automated check: merged items kept `Approved` or `In progress` (WI-154, WI-157,
+  WI-174, WI-177, WI-178, fixed in `e6cce11`). A rule in `scripts/docs-index.test.ts`:
+  every `WI-NNN` with a line in `CHANGELOG.md` has its work-item and work-spec `Done` or
+  `Superseded`. It would have caught WI-174, WI-177 and WI-178; WI-154 and WI-157 have no
+  changelog line.
+- Owner decision: `/retro` has `disable-model-invocation: true`, so a session cannot run
+  it, yet `AGENTS.md` section 7 requires it (WI-157 and WI-165 left it pending). Either
+  let `/implement` invoke it, or say in section 7 that the owner runs it.
+- Navigation: `.claude/skills/implement/SKILL.md` ends at `code-review`. Its ship steps
+  are missing (changelog line, statuses `Done`, the gate after taking `main` in,
+  `/retro`, the `/pr` body, stop unmerged), so every brief repeated them by hand, and
+  items built without such a brief left their statuses behind.
+- Process, in the same skill: a gate record reached `main` after the merge three times
+  (WI-165, WI-166, WI-170, each by a cherry-pick), and a rebase of an open PR needed a
+  force-push, which was refused. The pull request opens last, with the record complete;
+  once it is open, `main` comes in by merge (section 8 allows it); a record written
+  after the merge goes to `main` as one docs-only commit.
+- Infrastructure: worktrees running `pnpm test` at once share `opanel_test` and fail
+  (WI-165 passed only on a database of its own), and 5 s timeouts under load appear in
+  most gate records. `node --run bootstrap` could give each worktree its own test
+  database name in `.env.test.local`; this belongs with WI-175.
