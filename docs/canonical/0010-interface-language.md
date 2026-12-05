@@ -1,6 +1,6 @@
 # 0010 — Interface language
 
-- Status: Proposed
+- Status: Approved (2026-12-05, by the owner)
 - Related: [0003](0003-task-management.md) (column names and categories),
   [0004](0004-api-conventions.md) (problem details and list order),
   [GLOSSARY.md](../../GLOSSARY.md) (**interface language**)
