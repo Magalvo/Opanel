@@ -210,11 +210,10 @@ test("the three counts are plain numbers with reduced motion (WS-170 test 5)", a
   await expect(
     page.getByRole("region", { name: "Unpicked bugs" }).locator("[data-home-count]"),
   ).toHaveText(/^\d+$/);
+  // Count Up runs on motion's JavaScript clock, not CSS or Web Animations, so the running
+  // animation is the hidden Count Up element: none is mounted.
   for (const count of await counts.all()) {
     await expect(count.locator("[data-home-count-animation]")).toHaveCount(0);
     await expect(count.locator('[aria-hidden="true"]')).toHaveCount(0);
-    expect(await count.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(
-      0,
-    );
   }
 });

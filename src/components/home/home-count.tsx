@@ -23,12 +23,12 @@ export const homeCountOptions = {
 /** One of the home dashboard's three counts. `value` is a whole number, 0 or more. */
 export function HomeCount({ value }: Readonly<{ value: number }>) {
   const reducedMotion = useReducedMotion();
-  const [first] = useState(value);
+  const [countedTo] = useState(value);
   const [settled, setSettled] = useState(false);
 
   // Once the count ends, or the number changes, or motion is reduced, the plain number stays
   // for the rest of this mount: a new value is shown, not counted to (doc 0008 decision 7).
-  const plain = settled || reducedMotion || value !== first;
+  const plain = settled || reducedMotion || value !== countedTo;
   if (plain && !settled) setSettled(true);
 
   if (plain) return <span data-home-count="">{value}</span>;
@@ -38,7 +38,7 @@ export function HomeCount({ value }: Readonly<{ value: number }>) {
       <span data-home-count-animation="" aria-hidden="true">
         <CountUp
           {...homeCountOptions}
-          to={first}
+          to={countedTo}
           onEnd={() => {
             setSettled(true);
           }}

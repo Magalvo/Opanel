@@ -2,6 +2,7 @@ import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HomeCount, homeCountOptions } from "./home-count";
+import { readableText } from "./readable-text";
 
 // One home count (WS-170 tests 1 to 4). The animation is canonical doc 0008.
 
@@ -45,15 +46,6 @@ function root(container: HTMLElement): HTMLElement {
   return element;
 }
 
-/** The text assistive technology reads: everything not inside an aria-hidden element. */
-function accessibleText(element: HTMLElement): string {
-  const copy = element.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
-    hidden.remove();
-  });
-  return copy.textContent;
-}
-
 function expectNoLiveRegion(element: HTMLElement): void {
   const live = '[aria-live], [role="status"], [role="alert"], [role="log"], [role="timer"]';
   expect(element.matches(live)).toBe(false);
@@ -88,7 +80,7 @@ describe("HomeCount (WS-170 test 2)", () => {
       const { container } = render(<HomeCount value={value} />);
       const count = root(container);
 
-      expect(accessibleText(count)).toBe(String(value));
+      expect(readableText(count)).toBe(String(value));
       const animation = count.querySelector("[data-home-count-animation]");
       expect(animation).not.toBeNull();
       expect(animation?.getAttribute("aria-hidden")).toBe("true");
@@ -110,7 +102,7 @@ describe("HomeCount (WS-170 test 2)", () => {
       { timeout: 3000 },
     );
     expect(count.textContent).toBe("12");
-    expect(accessibleText(count)).toBe("12");
+    expect(readableText(count)).toBe("12");
     expect(count.querySelector(".sr-only")).toBeNull();
     expectNoLiveRegion(count);
   });
@@ -136,7 +128,7 @@ describe("HomeCount when its number changes (WS-170 test 4)", () => {
     rerender(<HomeCount value={13} />);
     const count = root(container);
 
-    expect(accessibleText(count)).toBe("13");
+    expect(readableText(count)).toBe("13");
     expect(count.textContent).toBe("13");
     expect(count.querySelector("[data-home-count-animation]")).toBeNull();
   });

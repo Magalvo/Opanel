@@ -9,6 +9,8 @@ import { calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { item, OPS_ID, todo } from "@/components/task-list/test-data";
 import type { Project } from "@/lib/schemas/projects";
 
+import { readableText } from "./readable-text";
+
 // The home dashboard (WS-173 tests 2 to 6). Today is frozen so overdue is a known day.
 
 const YESTERDAY = "2026-12-04";
@@ -29,26 +31,17 @@ function paths(): string[] {
   return calls("GET").map(([url]) => url);
 }
 
-/** Text as assistive technology reads it: aria-hidden subtrees left out. */
-function readText(element: Element): string {
-  const copy = element.cloneNode(true) as Element;
-  copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
-    hidden.remove();
-  });
-  return copy.textContent.replace(/\s+/g, " ").trim();
-}
-
 /** The count is a HomeCount, read as its number; the words sit outside it (WS-173, WS-170). */
 function expectCount(region: HTMLElement, value: string, words: string): void {
   const counts = region.querySelectorAll("[data-home-count]");
   expect(counts).toHaveLength(1);
   const [count] = counts;
   if (count === undefined) return;
-  expect(readText(count)).toBe(value);
+  expect(readableText(count)).toBe(value);
   const line = count.closest("p");
   expect(line).not.toBeNull();
   if (line === null) return;
-  expect(readText(line)).toBe(`${value} ${words}`);
+  expect(readableText(line)).toBe(`${value} ${words}`);
 }
 
 function answer(urls: Record<string, () => Response> = {}): void {
