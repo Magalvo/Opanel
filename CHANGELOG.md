@@ -13,6 +13,8 @@ Nothing.
 
 ### Added
 
+- `node --run bootstrap` prepares a checkout in one command, and records a database port
+  other than 5432 where Compose, the app and the tests read it (WI-174).
 - Codex, Claude Code and Grok Build get the same 22 project skills from one sync command (WI-178).
 - The home page lists your open tasks, what is overdue, bugs no one has picked up, and
   recent projects (WI-173).

@@ -1,5 +1,15 @@
 // Shared by playwright.config.ts and the prepare script. Local defaults, not secrets.
-import { e2ePort, worktreeDatabaseUrl, worktreeId } from "../../src/server/db/worktree";
+import {
+  checkoutRoot,
+  e2ePort,
+  worktreeDatabaseUrl,
+  worktreeId,
+} from "../../src/server/db/worktree";
+import { loadEnvFiles } from "../../src/server/env-files";
+
+// `.env.test.local` (this checkout's database port, WS-174), then `.env.test`. Playwright
+// does not set NODE_ENV=test, so the mode is given. The shell still wins.
+loadEnvFiles(checkoutRoot(), "test");
 
 // The add-on's end-to-end run (addons/posthog) takes its port the same way.
 export { assertPortFree, e2ePort } from "../../src/server/db/worktree";
