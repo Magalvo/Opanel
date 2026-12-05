@@ -1,7 +1,6 @@
 # WS-172 — Sprint placement without the task-change module's copies
 
-- Status: Proposed (a small change: the owner approves it, recorded on this line, before
-  any code is written)
+- Status: Approved (approved by the owner on 2026-12-05, by merging PR #182)
 - Work-item: [WI-172](../work-items/WI-172-placement-without-follow.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9;
   the placement rule is WT-10 decision 5 and WS-141 section 3

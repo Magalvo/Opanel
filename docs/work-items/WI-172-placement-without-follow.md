@@ -1,7 +1,6 @@
 # WI-172 — Sprint placement without the task-change module's copies
 
-- Status: Proposed (a small change; the owner approves it with WS-172, recorded on this
-  line)
+- Status: Approved (approved by the owner with WS-172 on 2026-12-05)
 - Work-track: none (a follow-up of WT-20: WS-169 follow-up 1)
 - Depends on: [WI-169](WI-169-task-change-create.md)
 - Work-spec: [WS-172](../work-specs/WS-172-placement-without-follow.md)

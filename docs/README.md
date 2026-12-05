@@ -15,8 +15,8 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-20 (task changes decided in one place, approved on 2026-12-04): WI-167 and
-  WI-168 are done; WI-169 is next.
+- **Next:** WI-172 (sprint placement without the task-change module's copies, approved
+  with WS-172 on 2026-12-05), WS-169 follow-up 1.
 - **Also next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
   factories) is done; WI-165 and WI-166 can run in parallel. WT-15 (releases), item B
   (protect `main` and the release tags), which depends on nothing; then D and E. Items A
@@ -29,9 +29,10 @@ an index commit when a work-track is approved or done, or when what comes next c
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
 - **Proposed, waiting for approval:** WI-170 (the home counts count up, with WS-170 and
-  canonical doc 0008). It cannot start until WT-16 item A, the home dashboard, is done;
-  that item has no number yet.
-- **Done:** WT-18 (live sync in one module: the board and the backlog on one shared core,
+  canonical doc 0008). It cannot start until WT-16 item A, the home dashboard (WI-173),
+  is done.
+- **Done:** WT-20 (task changes decided in one place, WI-167 to WI-169, 2026-12-05).
+  WT-18 (live sync in one module: the board and the backlog on one shared core,
   WI-162 and WI-163, 2026-12-04). WT-17 (one contract client for the web UI and the MCP
   server, WI-159 to WI-161, 2026-12-04), after WI-158 (operations take their input from
   the endpoint contract). WI-152 (development runs as the Compose project `opanel-dev`;
