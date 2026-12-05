@@ -20,6 +20,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also next:** WT-15 (releases), item B (protect `main` and the release tags), which
   depends on nothing; then D and E. Items A and C are done (WI-152, WI-153). WT-16 item A,
   the home dashboard (WI-173), is in progress.
+- **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
+  pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
+  configuration) can run in parallel; WI-175 follows WI-174 and WI-154, then WI-176.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
