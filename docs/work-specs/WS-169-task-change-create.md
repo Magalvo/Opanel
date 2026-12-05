@@ -168,8 +168,13 @@ None for the owner: the track decided every choice above.
     `DATABASE_URL` on 5433.
   - cbf7d3a: `pnpm check` passed; `pnpm test` 3603 passed (282 files); `pnpm test:e2e`
     163 passed, alone (the shared `E2E-LOCK.md` held).
-  - Final commit (a comment, docs and the changelog on top): `pnpm check` and `pnpm test`
-    run again before the pull request; see the pull request.
+  - 1110fd2 (a comment, docs and the changelog on top): `pnpm check` passed; `pnpm test`
+    3603 passed.
+  - 84d99b9 (rebased on `origin/main` 43f108d, which added WI-171's avatars): `pnpm check`
+    passed; `pnpm test` 3608 passed (283 files); `pnpm test:e2e`, alone, failed once on
+    `live-board.spec.ts` "a card moved in one browser moves in the other" (2 s poll), then
+    on `search-flow.spec.ts` (sort) and `security-headers.spec.ts` (nonce report), each
+    passing when run alone; a third full run passed, 165. No other Playwright ran then.
 - **Review** (`/code-review` against `main` 102e63b): no hard violation; the spec review
   found no creation accepted or refused differently, in the same order, and no change to
   updates. Answered:
