@@ -1,6 +1,6 @@
 # WS-170 — The home counts count up to their number
 
-- Status: Approved (approved by the owner on 2026-12-05, with the recommendations of
+- Status: Done (approved by the owner on 2026-12-05, with the recommendations of
   "Risks and open questions"; doc 0008 with it)
 - Work-item: [WI-170](../work-items/WI-170-home-count-up.md)
 - Canonical docs: [0008](../canonical/0008-interface-motion.md) (written with this spec;
@@ -161,12 +161,98 @@ file in a test.
 
 ## Deviations
 
-None yet.
+1. **The vendored file is not byte-for-byte upstream.** Section 2 allows changing what the
+   gate requires. Prettier reformatted it and ESLint's autofix sorted the imports and wrote
+   the four `type` aliases as `interface`. Strict TypeScript needed four small type fixes,
+   each marked `WS-170` in the file: `onStart` and `onEnd` in `Live` accept `undefined`
+   (`exactOptionalPropertyTypes`), and two array reads get a default or `?.`
+   (`noUncheckedIndexedAccess`). None of them changes what the file does. Twelve lint
+   errors were left in place rather than fixed in upstream logic: one file-scoped
+   `eslint-disable` of `no-unnecessary-condition`, `prefer-nullish-coalescing` and
+   `restrict-template-expressions`, with a reason, closed by a matching `eslint-enable`
+   (the repo requires the pair). The header says all of this.
+2. **The CLI wrote a `components.json` registries entry and the file in
+   `src/components/`.** `pnpm dlx shadcn@latest add @react-bits/CountUp-TS-TW --yes` did
+   not refuse. It added `"@react-bits": "https://reactbits.dev/r/{name}.json"` itself. That
+   edit was reverted, so `components.json` is unchanged. The file it wrote, with CRLF line
+   endings, was moved to `src/components/motion/count-up.tsx`. Its content matched the
+   registry item's `content` field exactly, apart from line endings.
+3. **`vitest.setup.dom.ts` gained an `IntersectionObserver`.** jsdom has none, and Count
+   Up's `useInView` constructs one, so every UI test that renders the dashboard would
+   throw. The stub never reports an intersection. A count under test stays on its first
+   frame unless the test installs one that does, which `home-count.test.tsx` does for its
+   "count ends" test.
+4. **WS-173's `expectCount` helper changed.** It found the number by its text and checked
+   the parent's text. With Count Up mounted, the count holds a hidden `0` and a visually
+   hidden final number, so the helper now reads the one `[data-home-count]` in the region
+   and the line around it as assistive technology does (`aria-hidden` subtrees left out),
+   through the new test helper `src/components/home/readable-text.ts`.
+5. **Two tests beyond the plan.** In test 2's group, a count that comes into view runs to
+   its end and becomes the plain number, with the visually hidden duplicate gone (the
+   `onEnd` swap in section 3). In test 4's group, a number that changes and changes back
+   stays plain: it does not count again.
 
 ## Implementation record
 
-Filled while implementing.
+- **Installed facts (rule 13), 2026-12-05.** The CLI installed `motion` 12.43.0 for the
+  registry range `^12.23.12`; `package.json` pins `12.43.0`. In that version `motion/react`
+  re-exports `framer-motion`, whose types declare `animate`, `useInView(ref, { once,
+margin, ... })` and (through `motion-utils`) `cubicBezier`. `useInView` creates an
+  `IntersectionObserver` in an effect, with no guard for its absence. Count Up's count mode
+  writes digits into a text node from `animate(0, duration, { onUpdate })`, motion's
+  JavaScript clock, not CSS or Web Animations.
+- **Docs first.** Commit a7df788: doc 0008 Approved, `AGENTS.md` section 2 row and section 3
+  line, word for word from doc 0008 section 8 (Prettier re-padded the stack table). Then
+  52869a7: `motion` and the vendored file.
+- **Red.** Tests 1 to 4 failed to load: `./home-count` did not exist. Test 5 failed at
+  `toHaveCount(3)`: the dashboard had no `[data-home-count]`.
+- **Green.** a08b32a: `HomeCount` and `homeCountOptions`; tests 1 to 4 and the two extra
+  tests passed. 1e81145: the dashboard's `Count` renders `HomeCount` inside its existing
+  styled number span, so labels, links and singular or plural words are unchanged; test 5
+  and WS-173 tests 7 and 8 passed. `HomeCount` keeps the first value in state
+  (`countedTo`), and a `settled` flag that the count's end, a changed value, or reduced
+  motion sets for the rest of the mount.
+- **Evidence.** A screenshot of the dashboard 120 ms after load shows "10 open tasks" on
+  its way to 12, with the labels still; the next shows 12. Taken with a throwaway
+  Playwright spec, not committed.
+- **Gate.** `pnpm check` passed on 1988e34. `pnpm test`: on 1c88f0f 3675 passed (288 files); on 1988e34 3674 passed and `scripts/docs-index.test.ts` "lists every doc once" failed at 10.8 s under load, then passed alone (13 of 13). `pnpm test:e2e` on
+  1c88f0f: 168 passed, 1 failed: `security-headers.spec.ts` "cannot run a script without
+  the nonce" got the directive `script-src` where it expects `script-src-attr`, on
+  `/sign-in`, which renders no count. Re-run of that file with `home.spec.ts` after the
+  review fixes (1988e34): 8 passed.
+
+### Review
+
+`/code-review` against `main`, on 1c88f0f. Spec axis: no missing requirement, no scope
+creep beyond the two tests in Deviations 5. Standards axis: no hard violation in the code;
+the CHANGELOG line and status lines were not yet written (done in this commit).
+
+| Finding                                                                                | Answer                                                                                                                                                            |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Possible Duplicated Code: `accessibleText` and `readText` in the two test files        | Fixed: one helper, `src/components/home/readable-text.ts`.                                                                                                        |
+| Possible Mysterious Name: `first`                                                      | Fixed: `countedTo`.                                                                                                                                               |
+| Test 5's `getAnimations()` cannot see motion's JavaScript-driven animation             | Fixed: removed. The absent `[data-home-count-animation]` element is what shows nothing runs; a comment says so.                                                   |
+| Possible Duplicated Code: the `IntersectionObserver` stub in the setup and in one test | Kept. They differ in the one method that matters (`observe` reports an intersection or not); the setup file exports nothing to share.                             |
+| The header adds "not to be sold, sublicensed or redistributed on its own"              | Kept. It is doc 0008 section 1's reading of the Commons Clause as React Bits stated it on 2026-12-04, which the owner approved.                                   |
+| Test 3 checks `.tabular-nums` is absent as a sign that Count Up is not mounted         | Kept. `HomeCount` is rendered alone there, so the class can only come from Count Up's root; the `[data-home-count-animation]` check beside it is the primary one. |
+| A file-wide `eslint-disable` rather than per line                                      | Kept. It is the "rules off for this file" choice of Deviations 1, with a reason and a matching `eslint-enable`.                                                   |
+| Test 1 compares a constant to a literal                                                | Kept. Section "Seams" names `homeCountOptions` as the seam for 0.4 seconds, count mode and ease out.                                                              |
 
 ## Follow-ups
 
-None yet.
+From `/retro` on this session:
+
+1. **Flaky CSP test.** `tests/e2e/security-headers.spec.ts` "cannot run a script without
+   the nonce" once received `script-src` instead of `script-src-attr` in a full run and
+   passed on re-run. It resolves on the first `securitypolicyviolation` event, so any other
+   violation on `/sign-in` in that window wins. It should wait for the event whose
+   `effectiveDirective` it expects, or record all of them.
+2. **Vendored files have no lint convention.** Nothing in `CODING_STANDARDS.md` or
+   `eslint.config.mjs` says how a copied third-party file meets the gate. This item chose
+   autofixes, marked type fixes, and a file-scoped disable of three rules. A future
+   vendored component should not have to decide again: either an ESLint override for
+   `src/components/motion/**` or a standards line naming this pattern.
+3. **The shadcn CLI writes outside `components.json`'s `ui` alias and edits the config.**
+   For a namespaced registry item it wrote `src/components/CountUp.tsx` with CRLF line
+   endings and added a `registries` entry without asking. A note beside the stack row, or
+   in CONTRIBUTING, would save the next vendoring the clean-up.
