@@ -5,9 +5,11 @@ coverage
 next-env.d.ts
 docs/api/openapi.json
 # Local tool state, Claude Code worktrees and vendored skills, never source (WS-060); the
-# shared Claude Code settings are formatted like the rest (WS-154).
+# shared Claude Code settings and preview configuration are formatted like the rest (WS-154,
+# WS-177).
 .claude/*
 !.claude/settings.json
+!.claude/launch.json
 # Imported agent skills and their generated copies (WS-178).
 .agents/
 vendor/agent-skills/
