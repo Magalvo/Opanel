@@ -4,7 +4,9 @@ Thank you for helping. This page is a summary; the rules themselves live in
 [AGENTS.md](AGENTS.md), which applies equally to people and to AI contributors. If this
 page and `AGENTS.md` ever disagree, `AGENTS.md` wins — and please report the mismatch.
 
-Setup instructions are in the [README](README.md#getting-started).
+Setup is one command, `node --run bootstrap`, described in the
+[README](README.md#getting-started) and in [Local database](#local-database), which also
+lists the manual steps it takes.
 
 ## How a change happens
 
@@ -49,13 +51,31 @@ Unit tests run in two Vitest projects (WS-097): `unit` runs the `.ts` files in N
 `ui` runs the `.tsx` files under jsdom, a browser-like environment. A `.ts` test that needs
 the DOM is listed in `DOM_TEST_FILES` in `vitest.config.ts`. `pnpm test:unit` runs both.
 
-Before your first end-to-end run, install the browser:
+`node --run bootstrap` installs the end-to-end browser. By hand:
 
 ```bash
 pnpm exec playwright install chromium
 ```
 
 ## Local database
+
+`node --run bootstrap` prepares a checkout (doc
+[0009](docs/canonical/0009-development-environment.md) section 3). Its steps, which you can
+also take by hand:
+
+1. `corepack enable pnpm`, for the pnpm that `packageManager` names.
+2. `pnpm install --frozen-lockfile`.
+3. PostgreSQL: `docker compose up -d --wait` on the chosen port, or `docker start` for an
+   existing, stopped container. An existing container is never recreated.
+4. `.env`: `.env.example` with a random `BETTER_AUTH_SECRET`, the port as `OPANEL_DB_PORT`
+   and in `DATABASE_URL`.
+5. `.env.test.local`: `DATABASE_URL` and `E2E_DATABASE_URL` on the port.
+6. `pnpm db:migrate`.
+7. `pnpm exec playwright install chromium`.
+
+`--skip-db` leaves out steps 3 and 6, `--skip-browsers` step 7. An existing env file is
+never changed: when it lacks the port or names another one, the summary says which line to
+change.
 
 `docker compose up -d` starts one PostgreSQL server, the Compose project `opanel-dev`, its
 data in the volume `opanel-dev_db-data`. The example production install is the project
@@ -105,16 +125,13 @@ ports above.
 - Running at the same time is possible, not always wise: see
   [Several contributors at once](#several-contributors-at-once).
 
-**Port 5432 already in use?** Start the server on another port and point the app at it:
-
-```bash
-OPANEL_DB_PORT=5433 docker compose up -d
-```
-
-Then change the port in `DATABASE_URL` in your `.env`. The tests read their own settings,
-so for them set `DATABASE_URL` (integration) and `E2E_DATABASE_URL` (end-to-end) in your
-shell to the same port, for example
-`DATABASE_URL=postgres://opanel:opanel@localhost:5433/opanel_test pnpm test`.
+**Port 5432 already in use?** `node --run bootstrap` uses the port of the existing
+`opanel-dev` database container; else 5432 when free; else the next free port. It records the port as
+`OPANEL_DB_PORT` and in `DATABASE_URL` in `.env`, which Compose reads, so a bare
+`docker compose up -d` keeps it, and in `DATABASE_URL` and `E2E_DATABASE_URL` in
+`.env.test.local`, which the integration and end-to-end tests load before `.env.test`. A
+variable set in the shell still wins. By hand: set `OPANEL_DB_PORT` in `.env`, the same
+port in its `DATABASE_URL`, and write `.env.test.local` with the two test URLs.
 
 **Start again from an empty server** (this deletes all local data):
 

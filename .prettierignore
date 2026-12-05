@@ -10,6 +10,7 @@ docs/api/openapi.json
 .claude/*
 !.claude/settings.json
 !.claude/launch.json
-# Vendored agent skills installed by `npx skills add`, pinned by skills-lock.json.
+# Imported agent skills and their generated copies (WS-178).
 .agents/
+vendor/agent-skills/
 skills-lock.json

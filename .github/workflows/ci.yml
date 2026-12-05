@@ -63,6 +63,9 @@ jobs:
           git status --porcelain -- src/server/db/migrations
           test -z "$(git status --porcelain -- src/server/db/migrations)"
 
+  # Prepared by `node --run bootstrap` alone (WS-174), as a fresh clone is, so the command
+  # cannot drift from what the tests need: pnpm through corepack, dependencies, PostgreSQL
+  # from the same compose.yaml as local development, the env files and the migrations.
   vitest:
     name: Unit and integration tests
     runs-on: ubuntu-latest
@@ -71,22 +74,13 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Version comes from `packageManager` in package.json.
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - name: Install Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # The same compose.yaml as local development: identical PostgreSQL and databases.
-      - name: Start PostgreSQL
-        run: docker compose up -d --wait
+      - name: Bootstrap
+        run: node --run bootstrap -- --skip-browsers
 
       - name: Show versions
         run: docker compose exec -T db postgres --version
