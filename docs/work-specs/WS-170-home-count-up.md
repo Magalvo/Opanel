@@ -1,7 +1,7 @@
 # WS-170 — The home counts count up to their number
 
-- Status: Proposed (the owner approves this spec before any code; approval is recorded
-  on this line)
+- Status: Approved (approved by the owner on 2026-12-05, with the recommendations of
+  "Risks and open questions"; doc 0008 with it)
 - Work-item: [WI-170](../work-items/WI-170-home-count-up.md)
 - Canonical docs: [0008](../canonical/0008-interface-motion.md) (written with this spec;
   its status becomes Approved when this spec is approved),

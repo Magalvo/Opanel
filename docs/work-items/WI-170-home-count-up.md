@@ -1,11 +1,8 @@
 # WI-170 — The home counts count up to their number
 
-- Status: Proposed (a small change; the owner approves it with WS-170, recorded on this
-  line)
+- Status: Approved (approved by the owner with WS-170 on 2026-12-05)
 - Work-track: none
-- Depends on: WT-16 item A (the home page as a personal dashboard). That item has no
-  work-item number yet. When it is reserved, this line names that number. This item does
-  not start until that item is Done.
+- Depends on: [WI-173](WI-173-home-dashboard.md) (WT-16 item A, the home dashboard)
 - Work-spec: [WS-170](../work-specs/WS-170-home-count-up.md)
 
 ## Outcome

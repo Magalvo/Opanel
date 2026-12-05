@@ -18,6 +18,8 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
   factories) and WI-166 (doc 0004 and the agents guide) are done; WI-165 (contracts and
   OpenAPI) is in progress.
+- **Also next:** WI-170 (the home counts count up, approved with WS-170 and canonical doc
+  0008 on 2026-12-05), now that WI-173 is done.
 - **Also next:** WT-15 (releases), item B (protect `main` and the release tags), which
   depends on nothing; then D and E. Items A and C are done (WI-152, WI-153).
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
@@ -30,9 +32,6 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Proposed, waiting for approval:** WI-170 (the home counts count up, with WS-170 and
-  canonical doc 0008). WT-16 item A, the home dashboard (WI-173), which it waited on, is
-  done.
 - **Done:** WI-166 (doc 0004 and the agents guide track the problem catalogue, WT-19 item
   C, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item A, 2026-12-05).
   WI-172 (sprint placement without the task-change module's copies, WS-169
