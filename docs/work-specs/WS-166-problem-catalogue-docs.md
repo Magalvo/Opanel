@@ -137,6 +137,13 @@ Criterion 4 (no runtime change) is met by touching no file under `src/`.
     tests on the same PostgreSQL and lint ran here.
   - Rebased on `origin/main` (`a27c4ea`, docs-only commits). The four files alone, still
     under that load: 12 timeouts.
+  - `98a9698` (review fixes, on `origin/main`): `pnpm check` passed (lint alone took
+    627 s). `pnpm test`: 3597 passed, 20 failed in 10 files this item does not touch: 18
+    `Test timed out` and two cleanup queries after them. The 10 files again: 214 passed, 2
+    timed out; those 2 files again: 21 passed. So every test passes; none failed twice.
+  - `pnpm test:e2e` on `98a9698`, holding the e2e lock: 162 passed, 3 failed (two 30 s
+    timeouts in the WS-171 avatar accessibility test, one `ECONNRESET` in the epics spec).
+    Those again: all passed. Nothing under `src/`, `mcp/` or `tests/` changed in this item.
 
 ### Code review (against `main`)
 
@@ -165,3 +172,20 @@ Standards: no hard violations. Spec: nothing implemented wrong, no scope creep.
 - **Statuses, deviations, CHANGELOG** (both). Done in this commit and the one before.
 
 ## Follow-ups
+
+From `/retro` on this session, most severe first. None blocks this item.
+
+1. **The gate is not trustworthy while sessions share one machine.** Lint took 627 s and
+   `pnpm test` timed out 6 to 20 tests per run in files this item does not touch, because
+   other worktrees ran their suites at the same time; three reruns were needed to see every
+   test pass. A per-test 5 s timeout under parallel workers is the trigger. Proposal: let
+   `pnpm test` take a longer timeout from an environment variable (or one worker fewer)
+   when several worktrees share the host, and a gate lock in the notes folder like the e2e
+   one, so sessions take turns. Playwright showed the same (two 30 s timeouts, one reset
+   connection, all passing on rerun). Only observed, not tried.
+2. **Doc 0004 section 3's status table is not checked.** Its `413` and `429` rows repeat
+   facts the catalogue and budgets hold (512 KiB, `Retry-After`); nothing ties them. Small:
+   a test could check that every status there has a catalogue code. Read only.
+3. **Adding a code now means a doc 0004 row in the catalogue's words.** The failure message
+   gives the exact sentence, but writing the row is still by hand. If codes are added
+   often, a `pnpm` script that prints a row from the catalogue would save it. Not needed yet.
