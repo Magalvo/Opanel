@@ -29,14 +29,26 @@ function paths(): string[] {
   return calls("GET").map(([url]) => url);
 }
 
-/** The count is the number alone; the words sit outside it (WS-173, for WI-170). */
+/** Text as assistive technology reads it: aria-hidden subtrees left out. */
+function readText(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+    hidden.remove();
+  });
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
+
+/** The count is a HomeCount, read as its number; the words sit outside it (WS-173, WS-170). */
 function expectCount(region: HTMLElement, value: string, words: string): void {
-  const number = within(region).getByText(value, { exact: true });
-  expect(number).toHaveProperty("textContent", value);
-  const line = number.parentElement;
+  const counts = region.querySelectorAll("[data-home-count]");
+  expect(counts).toHaveLength(1);
+  const [count] = counts;
+  if (count === undefined) return;
+  expect(readText(count)).toBe(value);
+  const line = count.closest("p");
   expect(line).not.toBeNull();
   if (line === null) return;
-  expect(line.textContent.replace(/\s+/g, " ").trim()).toBe(`${value} ${words}`);
+  expect(readText(line)).toBe(`${value} ${words}`);
 }
 
 function answer(urls: Record<string, () => Response> = {}): void {

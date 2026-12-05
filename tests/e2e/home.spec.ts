@@ -177,3 +177,44 @@ test("says when there is nothing to show (WS-173 test 8)", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Unpicked bugs" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Recent projects" })).toBeVisible();
 });
+
+test("the three counts are plain numbers with reduced motion (WS-170 test 5)", async ({ page }) => {
+  const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
+  const key = `C${suffix}`;
+  await signIn(page, `Home Count ${suffix}`);
+  await expectCreated(page, "/api/v1/projects", { key, name: `Counts ${suffix}` });
+  const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+  await expectCreated(page, `/api/v1/projects/${key}/tasks`, {
+    title: "Due later",
+    assigneeAccountId: me.id,
+    dueDate: "2099-01-01",
+  });
+  await expectCreated(page, `/api/v1/projects/${key}/tasks`, {
+    title: "Due long ago",
+    assigneeAccountId: me.id,
+    dueDate: "2020-01-01",
+  });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const counts = page.locator("[data-home-count]");
+  await expect(counts).toHaveCount(3);
+  await expect(
+    page.getByRole("region", { name: "Open tasks" }).locator("[data-home-count]"),
+  ).toHaveText("2");
+  await expect(
+    page.getByRole("region", { name: "Overdue" }).locator("[data-home-count]"),
+  ).toHaveText("1");
+  // Other tests file bugs, so this count is only a whole number.
+  await expect(
+    page.getByRole("region", { name: "Unpicked bugs" }).locator("[data-home-count]"),
+  ).toHaveText(/^\d+$/);
+  for (const count of await counts.all()) {
+    await expect(count.locator("[data-home-count-animation]")).toHaveCount(0);
+    await expect(count.locator('[aria-hidden="true"]')).toHaveCount(0);
+    expect(await count.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(
+      0,
+    );
+  }
+});
