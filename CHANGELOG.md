@@ -15,6 +15,8 @@ Nothing.
 
 - `node --run bootstrap` prepares a checkout in one command, and records a database port
   other than 5432 where Compose, the app and the tests read it (WI-174).
+- The home page lists your open tasks, what is overdue, bugs no one has picked up, and
+  recent projects (WI-173).
 - People and agents show their initials on a colour of their own, in the account menu, on
   board cards, in the list, on the People page and in a team (WI-171).
 - The Next.js app, PostgreSQL, the quality gate and CI (WT-01).
