@@ -61,6 +61,8 @@ Nothing.
   written one way: when a change moves a task's column and its sprint together, "moved"
   now comes before "sprint changed" on every path, and a timeline line it cannot read
   names the field ("changed the team"). The API describes each history field (WI-167).
+- The rules of updating a task are decided in one module with no database access, each
+  tested on its own; every update is accepted or refused as before (WI-168).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

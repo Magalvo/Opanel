@@ -154,7 +154,10 @@ function fieldError(path: string, message: string): Refused {
   return refused(invalidRequest([{ path, message }], "The request body is not valid."));
 }
 
-/** A parent the input names, checked against WT-09 decision 1 (WS-133 section 3). */
+/**
+ * A parent the input names, checked against WT-09 decision 1 (WS-133 section 3). Counts the
+ * service did not read refuse, as any missing fact does: no sub-tasks is not assumed.
+ */
 function parentRule(
   task: ChangingTask,
   parent: ParentTask | undefined,

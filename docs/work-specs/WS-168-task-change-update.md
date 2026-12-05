@@ -1,6 +1,6 @@
 # WS-168 — Task updates decided by the task-change module
 
-- Status: Approved (within WT-20)
+- Status: Done (approved within WT-20; done on 2026-12-05)
 - Work-item: [WI-168](../work-items/WI-168-task-change-update.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9,
   [0004 API conventions](../canonical/0004-api-conventions.md) section 8
@@ -86,16 +86,16 @@ the rules.
 
 ## Files
 
-| Path                                                     | Change                                            |
-| -------------------------------------------------------- | ------------------------------------------------- |
-| `src/server/services/task-change.ts`                     | create: the module                                |
-| `src/server/services/task-change.test.ts`                | create: the rules at the module's interface       |
-| `src/server/services/task-events.ts`                     | modify: `placeChangeEvents`                       |
-| `src/server/services/task-events.test.ts`                | modify: `placeChangeEvents`                       |
-| `src/server/services/sprint-placement.ts`                | modify: `recordPlaceChanges` uses the helper      |
-| `src/server/services/tasks.ts`                           | modify: `updateTask` reads facts, asks the module |
-| `src/server/services/project-access.integration.test.ts` | modify: classify the new exports, as WS-167       |
-| `CHANGELOG.md`                                           | modify                                            |
+| Path                                                     | Change                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `src/server/services/task-change.ts`                     | create: the module                                                             |
+| `src/server/services/task-change.test.ts`                | create: the rules at the module's interface                                    |
+| `src/server/services/task-events.ts`                     | modify: `placeChangeEvents`                                                    |
+| `src/server/services/task-events.test.ts`                | modify: `placeChangeEvents`                                                    |
+| `src/server/services/sprint-placement.ts`                | modify: `recordPlaceChanges` uses the helper, `SUBTASK_SPRINT` from the module |
+| `src/server/services/tasks.ts`                           | modify: `updateTask` reads facts, asks the module                              |
+| `src/server/services/project-access.integration.test.ts` | modify: classify the new exports, as WS-167                                    |
+| `CHANGELOG.md`                                           | modify                                                                         |
 
 ## Data model changes
 
@@ -159,6 +159,67 @@ None for the owner: the track decided every choice above.
 
 ## Deviations
 
+- **`SUBTASK_SPRINT` moved too.** Approach names `SUBTASK_EPIC` and `MAX_SUBTASKS`; the
+  sub-task's sprint message is shared the same way (the module's `sprintRule` and
+  `placeFor`, which creation still reaches), so it moved to the module and
+  `sprint-placement.ts` imports it. `task-change.ts` imports only the type `Wanted` from
+  `sprint-placement.ts`, so there is no cycle at run time.
+- **The parent's row and the sub-task counts are read before the version check.** Approach
+  says the team, person, epic and label reads move earlier; the parent facts do too, since
+  `checkUpdate` decides the version and the parent in one call. They are plain reads under
+  the locks already held; a stale update reads them and is refused as before.
+- **One more existing test file has new lines**: `project-access.integration.test.ts`
+  classifies `checkUpdate`, `decideUpdate` and `placeChangeEvents` as internal and pure, as
+  WS-167 did for `recordTaskEvents`. No expectation changed.
+
 ## Implementation record
 
+- **Reproduced first:** nothing is broken; this is a refactor. The baseline is the
+  existing integration suite on `main` bdcd034, all green.
+- **Red:** 19310ec. `task-change.test.ts` could not load the module (16 tests), and
+  test 17 failed (`placeChangeEvents is not a function`).
+- **Green:** bcfe82a. Review fixes on top (a comment on the missing-fact defaults, a test
+  constant renamed), with the changelog and this record.
+- **Existing tests changed:** none, but the classification lines of the third deviation.
+- **Quality gate** (Docker PostgreSQL on 5433):
+  - bcfe82a: `pnpm check` passed; `pnpm test` 3592 passed (282 files); `pnpm test:e2e` 163
+    passed, alone. A first `pnpm test` run, before the classification lines, failed only
+    `project-access` (the new exports) and a 5 s timeout in `docs-index.test.ts` that
+    passed when run again.
+  - The review-fix commit and the run with `main` taken in: below.
+- **Review** (`/code-review` against `main` bdcd034): no hard violation but the missing
+  `CHANGELOG.md` line, now added; the spec review found no update accepted or refused
+  differently, no other problem, and no different history. Answered:
+  - `fieldError` and four messages exist in both `tasks.ts` and the module, `parentRule`
+    repeats `checkedParent`, and `assertTeam`/`assertEpic`/`assertAssignablePerson`/
+    `projectLabels` only wrap the new readers: creation's copies, kept by design until
+    WI-169 (Approach, Risks).
+  - The four `typeof input.x === "string" ? await read(…) : undefined` facts: kept
+    written out, each reader taking different arguments; a helper would hide which input
+    each fact answers.
+  - `(subtasks?.ofTask ?? 1)` read as magic: the function's comment now says a count not
+    read refuses. The test's `UNDER` is now `UNDER_LIMIT`.
+  - `oldValue` only indexes the task: kept for its compile-time check of the catalogue's
+    columns (its comment says so), as WI-167's `rowValue`.
+  - The module's types use the row's snake_case column names: kept, so the service passes
+    its row as it is and the catalogue's `column` reads it.
+  - `feat:` on a behaviour-preserving change: kept, as WI-167's commit; the work-item adds
+    a module.
+
 ## Follow-ups
+
+1. **WI-169 removes creation's copies of the rules** (read, not run): `checkedParent`,
+   `assertTeam`, `assertEpic`, `assertAssignablePerson`, `projectLabels`' check, creation's
+   sub-task epic and completed sprint checks, `fieldError` in `tasks.ts`, and `placeFor`'s
+   rule-5 checks once no write reaches them. Already its scope; listed so it is not missed.
+
+From `/retro`, followed by hand (it is user-invoked); proposals for the coordinator, none
+run:
+
+2. **Name the e2e lock's folder in the brief** (navigation). This group's notes folder
+   was empty while the previous group's held `E2E-LOCK.md`; a session cannot tell which
+   lock other worktrees honour. One shared lock path in `local-test-env` memory would
+   settle it.
+3. **Start Docker before the gate** (automated checks). Docker Desktop was not running and
+   PostgreSQL was recovering when the first `pnpm test` ran; `vitest.integration.global.ts`
+   could wait on `the database system is starting up` (57P03) instead of failing.

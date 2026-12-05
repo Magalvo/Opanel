@@ -85,7 +85,8 @@ function refused(code: string) {
   return { kind: "refused", problem: { code } };
 }
 
-const UNDER = { subtasks: { ofTask: 0, ofParent: 0 } };
+/** A parent and a task both under the sub-task limit. */
+const UNDER_LIMIT = { subtasks: { ofTask: 0, ofParent: 0 } };
 
 describe("checkUpdate: the rules before placement (WS-168)", () => {
   it("refuses a stale version before any other rule", () => {
@@ -97,18 +98,21 @@ describe("checkUpdate: the rules before placement (WS-168)", () => {
       invalid("parentId", "No live task with this id or key."),
     );
     expect(
-      check(task(), input({ parentId: "task" }), { parent: parentTask({ id: "task" }), ...UNDER }),
+      check(task(), input({ parentId: "task" }), {
+        parent: parentTask({ id: "task" }),
+        ...UNDER_LIMIT,
+      }),
     ).toMatchObject(invalid("parentId", "A task cannot be its own parent."));
     expect(
       check(task(), input({ parentId: "parent" }), {
         parent: parentTask({ project_id: "other" }),
-        ...UNDER,
+        ...UNDER_LIMIT,
       }),
     ).toMatchObject(invalid("parentId", "Not a task of this project."));
     expect(
       check(task(), input({ parentId: "parent" }), {
         parent: parentTask({ parent_task_id: "grandparent" }),
-        ...UNDER,
+        ...UNDER_LIMIT,
       }),
     ).toMatchObject(invalid("parentId", "A sub-task cannot have sub-tasks."));
     expect(
@@ -161,16 +165,16 @@ describe("checkUpdate: the rules before placement (WS-168)", () => {
       check(task({ parent_task_id: "parent" }), input({ epicId: "other" }), { parent }),
     ).toMatchObject(invalid("epicId", message));
     expect(
-      check(task(), input({ parentId: "parent", epicId: null }), { parent, ...UNDER }),
+      check(task(), input({ parentId: "parent", epicId: null }), { parent, ...UNDER_LIMIT }),
     ).toMatchObject(invalid("epicId", message));
     expect(
-      check(task(), input({ parentId: "parent", epicId: "epic" }), { parent, ...UNDER }),
+      check(task(), input({ parentId: "parent", epicId: "epic" }), { parent, ...UNDER_LIMIT }),
     ).toMatchObject({ kind: "checked" });
   });
 
   it("refuses a new parent in a completed sprint", () => {
     const parent = parentTask({ sprint_id: "old", sprint_state: "completed" });
-    expect(check(task(), input({ parentId: "parent" }), { parent, ...UNDER })).toMatchObject(
+    expect(check(task(), input({ parentId: "parent" }), { parent, ...UNDER_LIMIT })).toMatchObject(
       refused("sprint_completed"),
     );
     // A sub-task of a completed sprint's record keeps its parent.
@@ -213,7 +217,9 @@ describe("checkUpdate: the rules before placement (WS-168)", () => {
       wanted: { follow: true },
     });
     const parent = parentTask({ sprint_id: "active", sprint_state: "active" });
-    expect(check(task(), input({ parentId: "parent" }), { ...enabled, parent, ...UNDER })).toEqual({
+    expect(
+      check(task(), input({ parentId: "parent" }), { ...enabled, parent, ...UNDER_LIMIT }),
+    ).toEqual({
       kind: "checked",
       parent,
       wanted: { kind: "sprint", sprintId: "active", follow: true },
