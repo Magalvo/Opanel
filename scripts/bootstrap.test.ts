@@ -52,9 +52,9 @@ describe("options and steps (WS-174)", () => {
     expect(steps.map((step) => step.id)).toEqual([
       "pnpm",
       "dependencies",
+      "database",
       "dev-env",
       "test-env",
-      "database",
       "migrations",
       "browser",
     ]);
@@ -261,9 +261,13 @@ describe("the summary (WS-174)", () => {
   });
 
   it("WS-174 test 11: lists the warnings and the failure's next step", () => {
-    const results = all("not run");
-    results[0] = { ...results[0]!, status: "done" };
-    results[1] = { ...results[1]!, status: "failed" };
+    const results = all("not run").map((result, index): StepResult =>
+      index === 0
+        ? { ...result, status: "done" }
+        : index === 1
+          ? { ...result, status: "failed" }
+          : result,
+    );
     const summary = formatSummary(results, ["a warning"], "Docker is not running: start it.");
 
     expect(summary).toContain("a warning");
@@ -284,11 +288,12 @@ describe("the summary (WS-174)", () => {
 describe("the committed files (WS-174)", () => {
   /** The text of one job of ci.yml, from its key to the next job's. */
   function job(name: string): string {
-    const workflow = read(".github/workflows/ci.yml");
+    // A Windows checkout may have CRLF line endings.
+    const workflow = read(".github/workflows/ci.yml").replace(/\r\n/g, "\n");
     const start = workflow.indexOf(`\n  ${name}:\n`);
     if (start === -1) throw new Error(`no job ${name}`);
     const rest = workflow.slice(start + 1);
-    const next = /\n {2}[a-z-]+:\n/.exec(rest.slice(1));
+    const next = /\n {2}[a-z0-9-]+:\n/.exec(rest.slice(1));
     return next ? rest.slice(0, next.index + 1) : rest;
   }
 
@@ -305,8 +310,8 @@ describe("the committed files (WS-174)", () => {
   it("WS-174 test 13: node --run bootstrap runs the shim", () => {
     const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, string> })
       .scripts;
-    expect(scripts.bootstrap).toBe("node scripts/bootstrap.mjs");
-    expect(read("scripts/bootstrap.mjs")).toContain("./bootstrap.ts");
+    expect(scripts.bootstrap).toBe("node scripts/run-bootstrap.mjs");
+    expect(read("scripts/run-bootstrap.mjs")).toContain("./bootstrap.ts");
   });
 
   it("WS-174 test 13: Compose and .env.example name the recorded port", () => {

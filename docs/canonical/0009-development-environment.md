@@ -36,7 +36,49 @@ manual, and a database port other than 5432 had to be repeated by hand in three 
 
 ## 3. The command
 
-Its steps, options, output and failure messages: written by WI-174.
+`node --run bootstrap` (WS-174) runs `scripts/run-bootstrap.mjs`, which checks the Node.js
+version and imports `scripts/bootstrap.ts`. Node.js 22.18 and later run that TypeScript
+file as it is, so the command is typed and linted like every script yet needs no
+dependency. It runs pnpm as `corepack pnpm`, so it works whether or not the `pnpm` shim
+could be enabled.
+
+**Steps**, in order, each reported as `done`, `already done`, `skipped` or `failed`:
+
+| Step          | Already done when                                   | Otherwise                                                    |
+| ------------- | --------------------------------------------------- | ------------------------------------------------------------ |
+| pnpm          | `pnpm --version` is the one `packageManager` names  | `corepack enable pnpm`; a refusal is a warning               |
+| dependencies  | `node_modules/.pnpm/lock.yaml` equals the lockfile  | `pnpm install --frozen-lockfile`                             |
+| database      | the `opanel-dev` `db` container runs and is healthy | stopped: `docker start`; none: `docker compose up -d --wait` |
+| dev env file  | `.env` exists                                       | `.env.example`, a random secret, the port                    |
+| test env file | `.env.test.local` exists                            | the two test URLs on the port                                |
+| migrations    | the dev database has every journal entry applied    | `pnpm db:migrate`                                            |
+| browser       | every Playwright `chromium` install location exists | `playwright install chromium`                                |
+
+**Options.** `--skip-db` leaves out the database and the migrations; `--skip-browsers` the
+browser; `--help` prints the usage. Any other option is refused.
+
+**The port** is the existing container's; else `OPANEL_DB_PORT` from `.env`, when free (the
+port is chosen once); else 5432 when free; else the next free port up to 5532. A port is
+free when nothing accepts a connection on `localhost` and the command can listen on
+`127.0.0.1`. The database step comes before the env files because the port it runs on is
+the one they record.
+
+**Never destructive.** An existing container is started as it is, never recreated: one
+created from another checkout names that checkout's folder in its bind mount, so
+`docker compose up` there would recreate it and take the shared database down. An existing
+env file is never written; a missing `OPANEL_DB_PORT` or a URL on another port becomes a
+warning naming the line to change.
+
+**Output.** Each step's own output, then a summary of every step with its status, the
+warnings, and either the next step of a failure or how to start the app. A failure stops
+the command, marks the remaining steps `not run` and exits with code 1. Each failure names
+what to do: Node.js older than 22.18 (install the version in `.nvmrc`), corepack missing
+(`npm install -g corepack`), Docker missing (install it, or `--skip-db`), Docker not
+running (start it), the database not healthy within 60 seconds (`docker compose logs db`),
+and a failed install, migration or browser download (read its output; `--skip-browsers`).
+
+**CI.** The `vitest` job prepares itself with `node --run bootstrap -- --skip-browsers`
+alone, so the command cannot drift from what the tests need.
 
 ## 4. Worktrees and the session-start hook
 

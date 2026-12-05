@@ -7,7 +7,7 @@
 
 ## Approach
 
-`node --run bootstrap` runs `scripts/bootstrap.mjs`, a few lines of JavaScript that check
+`node --run bootstrap` runs `scripts/run-bootstrap.mjs`, a few lines of JavaScript that check
 the Node.js version and then import `scripts/bootstrap.ts`. Node.js 22.18 and later run a
 `.ts` file directly (type stripping), so the command is TypeScript, checked by
 `pnpm typecheck` and `pnpm lint` like every script, and still needs no dependency
@@ -27,15 +27,19 @@ The file has two halves:
 
 The steps, in order (decision 3), each ending `done`, `already done`, `skipped` or `failed`:
 
-| Step          | Already done when                                    | Otherwise                                                     |
-| ------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| pnpm          | `pnpm --version` is the one `packageManager` names   | `corepack enable pnpm`; a refusal is a warning, not a failure |
-| dependencies  | `node_modules/.pnpm/lock.yaml` equals the lockfile   | `corepack pnpm install --frozen-lockfile`                     |
-| dev env       | `.env` exists (checked, never changed)               | written from `.env.example` with a random secret and the port |
-| test env      | `.env.test.local` exists (checked, never changed)    | written with the two test URLs on the port                    |
-| database      | the `opanel-dev` `db` container runs and is healthy  | stopped: `docker start`; none: `docker compose up -d --wait`  |
-| migrations    | the dev database has every journal entry applied     | `corepack pnpm db:migrate`                                    |
-| browser       | every Playwright `chromium` install location exists  | `corepack pnpm exec playwright install chromium`              |
+| Step         | Already done when                                   | Otherwise                                                     |
+| ------------ | --------------------------------------------------- | ------------------------------------------------------------- |
+| pnpm         | `pnpm --version` is the one `packageManager` names  | `corepack enable pnpm`; a refusal is a warning, not a failure |
+| dependencies | `node_modules/.pnpm/lock.yaml` equals the lockfile  | `corepack pnpm install --frozen-lockfile`                     |
+| database     | the `opanel-dev` `db` container runs and is healthy | stopped: `docker start`; none: `docker compose up -d --wait`  |
+| dev env      | `.env` exists (checked, never changed)              | written from `.env.example` with a random secret and the port |
+| test env     | `.env.test.local` exists (checked, never changed)   | written with the two test URLs on the port                    |
+| migrations   | the dev database has every journal entry applied    | `corepack pnpm db:migrate`                                    |
+| browser      | every Playwright `chromium` install location exists | `corepack pnpm exec playwright install chromium`              |
+
+The database comes before the env files, though decision 3 lists them after: the port it
+runs on is the one they record, and Docker missing or not running then stops the command
+before an env file names a port it could not check.
 
 The command runs pnpm through `corepack pnpm`, so it works whether or not the shim could
 be enabled, and sets `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` so corepack never waits for a key.
@@ -83,20 +87,20 @@ refused.
 
 ## Files
 
-| Path                                                 | Change                                        |
-| ---------------------------------------------------- | --------------------------------------------- |
-| `scripts/bootstrap.mjs`                              | create: Node.js version check, then the `.ts` |
-| `scripts/bootstrap.ts`                               | create: decisions and effects                 |
-| `scripts/bootstrap.test.ts`                          | create: unit tests                            |
-| `package.json`                                       | modify: `bootstrap` script                    |
-| `src/server/env-files.ts`, `env-files.test.ts`       | modify, create: `.env.test.local`, mode       |
-| `tests/e2e/environment.ts`                           | modify: load the test env files               |
-| `.env.example`                                       | modify: commented `OPANEL_DB_PORT`            |
-| `.github/workflows/ci.yml`                           | modify: the `vitest` job runs the command     |
-| `docs/canonical/0009-development-environment.md`     | modify: section 3                             |
-| `CONTRIBUTING.md`, `README.md`                       | modify: lead with the command                 |
-| `CHANGELOG.md`                                       | modify                                        |
-| `docs/work-items/WI-174-bootstrap.md`, this work-spec | modify: status                               |
+| Path                                                  | Change                                        |
+| ----------------------------------------------------- | --------------------------------------------- |
+| `scripts/run-bootstrap.mjs`                           | create: Node.js version check, then the `.ts` |
+| `scripts/bootstrap.ts`                                | create: decisions and effects                 |
+| `scripts/bootstrap.test.ts`                           | create: unit tests                            |
+| `package.json`                                        | modify: `bootstrap` script                    |
+| `src/server/env-files.ts`, `env-files.test.ts`        | modify, create: `.env.test.local`, mode       |
+| `tests/e2e/environment.ts`                            | modify: load the test env files               |
+| `.env.example`                                        | modify: commented `OPANEL_DB_PORT`            |
+| `.github/workflows/ci.yml`                            | modify: the `vitest` job runs the command     |
+| `docs/canonical/0009-development-environment.md`      | modify: section 3                             |
+| `CONTRIBUTING.md`, `README.md`                        | modify: lead with the command                 |
+| `CHANGELOG.md`                                        | modify                                        |
+| `docs/work-items/WI-174-bootstrap.md`, this work-spec | modify: status                                |
 
 ## Data model changes
 
@@ -119,24 +123,24 @@ None.
 
 ## Test plan (written first, in this order)
 
-| #   | Level | Test                                                                                                    | Covers criterion          |
-| --- | ----- | ------------------------------------------------------------------------------------------------------- | ------------------------- |
-| 1   | unit  | test mode loads `.env.test.local` before `.env.test`; the shell wins; other mode unchanged              | env loading               |
-| 2   | unit  | options: none, `--skip-db`, `--skip-browsers`, `--help`, an unknown one refused                         | skip options              |
-| 3   | unit  | steps for each option set: skipped steps marked, order kept                                             | skip options              |
-| 4   | unit  | port: container's; recorded and free; 5432 free; 5432 taken gives 5433; next free after several taken  | port                      |
-| 5   | unit  | container from `docker inspect`: port, running, healthy, stopped; no container                          | port, database            |
-| 6   | unit  | new `.env`: random secret, never the placeholder, two runs differ; port in URL; `OPANEL_DB_PORT`        | env file, secret, port    |
-| 7   | unit  | existing `.env`: no change, warnings for a missing `OPANEL_DB_PORT` and another port; none when equal  | never overwritten         |
-| 8   | unit  | new and existing `.env.test.local`                                                                      | port                      |
-| 9   | unit  | browser locations from Playwright's dry run; done when all exist                                        | idempotent                |
-| 10  | unit  | migrations pending from applied count and journal                                                       | idempotent                |
-| 11  | unit  | summary: every step and status, warnings, the failure's next step; all `already done` on a second run   | summary, failures         |
-| 12  | unit  | `ci.yml`: the `vitest` job runs `node --run bootstrap`, no own install or Compose step                   | CI                        |
-| 13  | unit  | `package.json` runs the shim; `.env.example` documents `OPANEL_DB_PORT`; Compose reads it               | command, bare Compose     |
-| 14  | hand  | fresh run here: env files written on 5433, `pnpm check` and `pnpm test` pass with no DB variable set   | fresh clone, B16          |
-| 15  | hand  | second run: every step `already done`, `git status` and env files unchanged, container untouched        | idempotent                |
-| 16  | hand  | `docker compose config` shows port 5433 with no shell variable                                         | bare Compose              |
+| #   | Level | Test                                                                                                  | Covers criterion       |
+| --- | ----- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
+| 1   | unit  | test mode loads `.env.test.local` before `.env.test`; the shell wins; other mode unchanged            | env loading            |
+| 2   | unit  | options: none, `--skip-db`, `--skip-browsers`, `--help`, an unknown one refused                       | skip options           |
+| 3   | unit  | steps for each option set: skipped steps marked, order kept                                           | skip options           |
+| 4   | unit  | port: container's; recorded and free; 5432 free; 5432 taken gives 5433; next free after several taken | port                   |
+| 5   | unit  | container from `docker inspect`: port, running, healthy, stopped; no container                        | port, database         |
+| 6   | unit  | new `.env`: random secret, never the placeholder, two runs differ; port in URL; `OPANEL_DB_PORT`      | env file, secret, port |
+| 7   | unit  | existing `.env`: no change, warnings for a missing `OPANEL_DB_PORT` and another port; none when equal | never overwritten      |
+| 8   | unit  | new and existing `.env.test.local`                                                                    | port                   |
+| 9   | unit  | browser locations from Playwright's dry run; done when all exist                                      | idempotent             |
+| 10  | unit  | migrations pending from applied count and journal                                                     | idempotent             |
+| 11  | unit  | summary: every step and status, warnings, the failure's next step; all `already done` on a second run | summary, failures      |
+| 12  | unit  | `ci.yml`: the `vitest` job runs `node --run bootstrap`, no own install or Compose step                | CI                     |
+| 13  | unit  | `package.json` runs the shim; `.env.example` documents `OPANEL_DB_PORT`; Compose reads it             | command, bare Compose  |
+| 14  | hand  | fresh run here: env files written on 5433, `pnpm check` and `pnpm test` pass with no DB variable set  | fresh clone, B16       |
+| 15  | hand  | second run: every step `already done`, `git status` and env files unchanged, container untouched      | idempotent             |
+| 16  | hand  | `docker compose config` shows port 5433 with no shell variable                                        | bare Compose           |
 
 ## Risks and open questions
 
