@@ -110,6 +110,40 @@ caller fail to compile.
 
 ## Deviations
 
+- **The `follow: true` callers, named.** The Approach and Files table name the restore and
+  the family move as `sprint-placement.ts`'s own two callers. They are in fact
+  `unscheduleSprintTasks` (a planned sprint deleted, its tasks unscheduled) and
+  `placeStartedSprintTasks` (a started sprint's tasks onto the board); the family move is
+  `tasks.ts`'s `syncSubtaskSprints`, and a restore asks `stay`, never `sprint`. Every one of
+  them lost `follow: true` as planned; only the names in this spec were wrong.
+- **Test 3 for a creation.** A new task has no sprint, so it cannot leave one. The
+  characterization test asserts the nearest creation instead: a sub-task under a parent in a
+  completed sprint, asking that sprint, is refused `409 sprint_completed` (the module's
+  completed-parent rule; placement's copy never fired there, since the sprint asked is the
+  task's own).
+
 ## Implementation record
+
+- **Step 1, characterization.** Existing coverage through the API, in
+  `src/app/api/v1/tasks/[taskId]/route.integration.test.ts`, WS-141 test 22 ("takes sprintId
+  on create, edit and move, names it in a 400, and answers the 409 codes"): the update cases
+  only (a sub-task's sprint not its parent's, `400` on `sprintId`; leaving a completed sprint
+  with `null`, `409 sprint_completed`; a sprint with sprints off, `409 sprints_disabled`).
+  No test covered the creation cases. Added to the same file, "the sprint refusals of a task
+  write (WS-172)": tests 1 to 3 for creation and update, including leaving a completed sprint
+  for another sprint, and both rows of `placeWithoutSprints` (a sprint with sprints off, and
+  a sub-task asking `null` while its parent keeps a sprint from before). It passed on the
+  old code (commit 167d683) and is unchanged after.
+- **Red.** Removing `follow` from `Wanted` made `tsc` fail at all eight places: the three
+  checks in `sprint-placement.ts`, its two callers, the two in `task-change.ts` and the one in
+  `tasks.ts` (test 5).
+- **Green.** The three checks are gone from both `sprint` cases; `sprintCompleted` is no
+  longer imported by `sprint-placement.ts`. `sprintsDisabled`, `SUBTASK_SPRINT` and
+  `sprintError` stay for the `backlog` case. WS-168's test is renamed "asks for the sprint
+  sent, or a new parent's, or nothing" and keeps its three cases; its first one now asserts
+  the whole answer with `toEqual` in place of the `not.toMatchObject({ follow })`.
+- **Premise.** Both reads happen in one transaction under the same locks, and the update and
+  the creation pass placement the same parent row the module checked: no fact could differ.
+- **Gate.** See the pull request.
 
 ## Follow-ups
