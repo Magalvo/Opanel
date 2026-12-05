@@ -146,4 +146,26 @@ caller fail to compile.
   the creation pass placement the same parent row the module checked: no fact could differ.
 - **Gate.** See the pull request.
 
+### Code review (against `main`)
+
+Standards: no hard violations. Spec: nothing missing, no scope creep, nothing wrong.
+
+- **CHANGELOG line worded for how it is built** (standards). Fixed: it now names the rules
+  and stands on its own, without "that module".
+- **No failing test before the change** (standards). Answered: this item changes no
+  behaviour, so tests 1 to 3 are characterization tests that pass before and after by design.
+  The red step is test 5 (the typecheck fails at all eight callers), as the test plan says.
+- **Placement trusts its caller for a sprint sent** (standards). Answered: this is the item's
+  intent (WT-20: the rules live in the task-change module). Every caller that asks for a
+  sprint of its own choosing goes through that module first. The `Wanted` comment says so.
+- **The `backlog` case still refuses a sprint** (standards). Answered: out of scope by step 3. The task-change module never asks for the backlog with a sprint of its own choosing.
+  Those refusals belong to the move endpoint, and placement is their only place.
+- **One long test, a positional `refusal` tuple, setup in raw SQL** (standards). Answered:
+  the cases build on one another (a parent and its sub-task, then a completed sprint, then
+  sprints off), so they share one scenario. The tuple and the SQL setup follow the WS-141
+  test 22 they sit next to (its `code` helper and its `update sprints ... completed`). Each
+  `expect` already names its rule in the comment above it.
+- **The creation side of test 3 is a substitute** (spec). Answered: a new task has no sprint
+  to leave. See the deviation above.
+
 ## Follow-ups
