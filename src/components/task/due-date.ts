@@ -23,6 +23,19 @@ export function isOverdue(dueDate: string | null, done: boolean, today: string |
   return dueDate !== null && !done && today !== null && dueDate < today;
 }
 
+/**
+ * The calendar day before `date`. `dueTo` includes its own day, so the overdue filter
+ * uses this and means "before the viewer's today" (WS-173). Years 0 to 99 stay themselves:
+ * `Date.UTC` would move them by 1900.
+ */
+export function dayBefore(date: string): string {
+  const [year = 1, month = 1, day = 1] = date.split("-").map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  utc.setUTCFullYear(year, month - 1, day);
+  utc.setUTCDate(utc.getUTCDate() - 1);
+  return `${pad(utc.getUTCFullYear(), 4)}-${pad(utc.getUTCMonth() + 1, 2)}-${pad(utc.getUTCDate(), 2)}`;
+}
+
 const FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 /**
