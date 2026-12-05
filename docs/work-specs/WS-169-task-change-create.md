@@ -197,3 +197,16 @@ None for the owner: the track decided every choice above.
    updating a task, the only writes that ask a sprint without `follow`. Removing them
    drops `follow` from `Wanted` and changes WS-168's test "asks for the sprint sent, or a
    new parent's to follow, or nothing": the owner's call.
+
+From `/retro`, followed by hand (it is user-invoked); proposals for the coordinator, none
+run:
+
+2. **Name the test database URL in the brief** (navigation). The committed `.env.test`
+   points at 5432; on this machine the Docker PostgreSQL is on 5433, so the first
+   `pnpm test` failed on `28P01` until `DATABASE_URL` was set. The memory note says so, the
+   brief did not; `vitest.integration.global.ts` could also name the variable when
+   authentication fails.
+3. **Ask before a cleanup that touches a test of the item before** (process). Removing
+   `follow` looked mechanical but pinned a WS-168 test; reading the previous item's tests
+   for the names a spec plans to remove, while writing the spec, would have raised it with
+   the owner then rather than as a follow-up.
