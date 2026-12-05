@@ -1,6 +1,6 @@
 # 0009 — Development environment
 
-- Status: Proposed (with WT-21)
+- Status: Approved (2026-12-05, by the owner with WT-21)
 - Related: [WT-21](../work-tracks/WT-21-dev-environment.md); WS-095 (parallel worktrees),
   WS-152 (Compose projects), WS-154 (one Claude Code setup on every device)
 

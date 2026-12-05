@@ -1,6 +1,6 @@
 # WI-176 — A cloud session is ready on its own
 
-- Status: Proposed
+- Status: Approved (with WT-21, approved by the owner on 2026-12-05)
 - Work-track: [WT-21](../work-tracks/WT-21-dev-environment.md)
 - Depends on: WI-175
 - Work-spec: [WS-176](../work-specs/WS-176-cloud-session-ready.md)

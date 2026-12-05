@@ -1,6 +1,6 @@
 # WT-21 — One-command development environment
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-05)
 - Canonical docs: [0009 development environment](../canonical/0009-development-environment.md)
   (new, proposed with this track)
 
