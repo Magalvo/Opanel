@@ -1,6 +1,6 @@
 # WS-173 — Home page as a personal dashboard
 
-- Status: Approved (within WT-16)
+- Status: Done
 - Work-item: [WI-173](../work-items/WI-173-home-dashboard.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 8
 
@@ -25,8 +25,9 @@ the list already understands. The projects heading links to `/projects`.
    before today in the viewer's browser and it is not done (WT-07 decision 7, `isOverdue`).
    The server stores no time zone. `dueTo` includes its own day, so the day before today
    is "before today". Due today is not overdue. Nothing is asked until the browser's today
-   is known, and until then the section says it is loading, not that it is empty. The day
-   before is `dayBefore` in `due-date.ts`.
+   is known, and until then the section says it is loading, not that it is empty. The
+   heading is plain text until then too: the overdue link cannot be written without the
+   day. The day before is `dayBefore` in `due-date.ts`.
 3. **Unpicked bugs.** `type=bug`, `reporterKind=agent`, `assigneeAccountId=none` and
    `done=false`, newest `created` first. "Nobody has picked it up" means no person is the
    assignee. An agent cannot be an assignee (WS-074). Triage assigns a bug to a team, and
@@ -46,7 +47,8 @@ no `HomeCount`: those belong to WI-170. Recent projects are not a count.
 
 Where a row names a person or an agent, it shows `AccountAvatar` and writes the name beside
 it (WS-171). On a task that person or agent is the reporter. A team is not an account and
-has no avatar.
+has no avatar. A task row also shows its due date, the same text the board uses, so an
+overdue row says why it is there.
 
 An empty read shows a dashed box and one sentence, the shape the Agents page uses. The
 shared empty-state component is item F, so this page does not add one. A failed read shows
@@ -126,13 +128,59 @@ that bug's own avatar, and test 8 leaves the two shared empty sentences to tests
 
 ## Deviations
 
-None yet.
+None.
+
+## Code review (against `main`)
+
+Standards found one hard breach and three judgement calls. Spec found one wrong link and one
+extra on a row.
+
+- **No changelog line** (standards, hard). Fixed: `CHANGELOG.md` under Unreleased / Added.
+- **End-to-end cases landed in the green commit** (standards). Answered: tests 1 to 6 went
+  red in 67fc86a, before any dashboard code, which is the seam this spec runs first. Tests
+  7 to 9 need the built app and the database, so they were written with the page and then
+  run. The implementation did not land before a failing test.
+- **`useTasks` and `useProjects` share a shape, and the projects section repeats the
+  loading and error chrome** (standards, judgement). Answered: the task hook waits on a
+  filter that can be null and on a sort; the project hook does not. One loader would
+  re-fetch on every render unless its function stayed stable. The projects section has no
+  count and no task rows, and the spec says it is not a count, so it does not use
+  `TaskSection`.
+- **`created` does not say it sends the request** (standards, judgement). Fixed: it is
+  `expectCreated`.
+- **Until today is known, Overdue linked to the open-tasks list** (spec). Fixed: the
+  heading is plain text until `dayBefore` can be written. The server markup test covers it.
+- **A task row shows its due date** (spec). Answered: the spec requires the reporter and
+  does not forbid the date. The overdue section is about that date, and the row uses the
+  board's `DueDateText`.
 
 ## Implementation record
 
-Filled while implementing.
+- **Red.** Commit 67fc86a. `dayBefore` was not a function, and the home page still rendered
+  the old heading, so the nine new assertions failed and the six old ones passed.
+- **Green.** `dayBefore`, then `HomeDashboard`. The count's number and its words are
+  separate elements, so the unit tests read the number element and its parent's text.
+  A failed read's Retry sets the loading state in the click handler. The effect does not.
+- **Existing tests.** `page.test.tsx` expects the heading "Home" and stubs `fetch`, because
+  the page now reads. `tests/e2e/shell.spec.ts` expects that same heading at phone width.
+  `tests/e2e/home.spec.ts` replaces the old heading check with the dashboard.
+- **Gate.** `pnpm check` passed. `pnpm test` 3618 passed (284 files) on f023c86. `pnpm
+test:e2e` 168 passed on 587e420, which only changes the end-to-end test and this spec.
+  Postgres was Docker on port 5433 (`DATABASE_URL` and `E2E_DATABASE_URL`); the committed
+  default stays 5432. The end-to-end run was the only one. After review, the overdue
+  heading stays plain text until today is known; the new server-markup test failed on the
+  open-tasks link and then passed with the other eight. `tests/e2e/home.spec.ts` passed
+  again (4, including the two setup projects).
 
 ## Follow-ups
 
 WI-170's `Depends on:` line still says "WT-16 item A" and should name WI-173. That edit
 is WI-170's doc. This branch does not make it, and does not edit `docs/README.md`.
+
+`tests/e2e/prepare.ts` replaces every connection failure with "Start PostgreSQL with
+docker compose up -d". On this machine Postgres was healthy on port 5433 and the client
+default is 5432. The message should include the error it caught.
+
+A change under `src/` that adds no `CHANGELOG.md` line is a user-facing change with no
+line for the person who uses Opanel. A check could require the line, with the exceptions
+CONTRIBUTING.md already names (docs-only, index commits, test fixes).
