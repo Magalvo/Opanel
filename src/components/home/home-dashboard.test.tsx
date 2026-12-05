@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import HomePage from "@/app/(app)/page";
@@ -95,6 +96,11 @@ describe("open tasks (WS-173 test 2)", () => {
 });
 
 describe("overdue tasks (WS-173 test 3)", () => {
+  it("does not link Overdue until the viewer's today is known", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    expect(html).toMatch(/<h2 id="overdue"[^>]*>Overdue<\/h2>/);
+  });
+
   it("asks for the day before today, and says when nothing is overdue", async () => {
     answer();
     render(<HomePage />);

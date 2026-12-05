@@ -21,7 +21,7 @@ async function signIn(page: Page, name: string): Promise<string> {
   return email;
 }
 
-async function created(page: Page, path: string, data: unknown): Promise<void> {
+async function expectCreated(page: Page, path: string, data: unknown): Promise<void> {
   expect((await page.request.post(path, { headers, data })).status(), `POST ${path}`).toBe(201);
 }
 
@@ -43,7 +43,7 @@ test("shows your open work, what is overdue, bugs no one has taken, and recent p
     name: other,
   });
 
-  await created(page, "/api/v1/projects", { key: older, name: `Older ${suffix}` });
+  await expectCreated(page, "/api/v1/projects", { key: older, name: `Older ${suffix}` });
   const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
   const people = (await (
     await page.request.get(`/api/v1/people?q=${encodeURIComponent(other)}`)
@@ -56,23 +56,23 @@ test("shows your open work, what is overdue, bugs no one has taken, and recent p
   const done = columns.items.find((column) => column.category === "done");
   if (done === undefined) throw new Error("no done column");
 
-  await created(page, `/api/v1/projects/${older}/tasks`, {
+  await expectCreated(page, `/api/v1/projects/${older}/tasks`, {
     title: "Write the guide",
     assigneeAccountId: me.id,
     dueDate: "2099-01-01",
   });
-  await created(page, `/api/v1/projects/${older}/tasks`, {
+  await expectCreated(page, `/api/v1/projects/${older}/tasks`, {
     title: "Fix the leak",
     assigneeAccountId: me.id,
     dueDate: "2020-01-01",
   });
-  await created(page, `/api/v1/projects/${older}/tasks`, {
+  await expectCreated(page, `/api/v1/projects/${older}/tasks`, {
     title: "Shipped already",
     assigneeAccountId: me.id,
     dueDate: "2020-01-01",
     columnId: done.id,
   });
-  await created(page, `/api/v1/projects/${older}/tasks`, {
+  await expectCreated(page, `/api/v1/projects/${older}/tasks`, {
     title: "Held by someone else",
     assigneeAccountId: someone.id,
     dueDate: "2099-01-01",
@@ -95,7 +95,7 @@ test("shows your open work, what is overdue, bugs no one has taken, and recent p
     extraHTTPHeaders: { Authorization: `Bearer ${token}` },
   });
   // Created last, so it is among the newest projects even while other tests create theirs.
-  await created(page, "/api/v1/projects", { key: newer, name: `Newer ${suffix}` });
+  await expectCreated(page, "/api/v1/projects", { key: newer, name: `Newer ${suffix}` });
   const bugTitle = `Checkout ${suffix}`;
   try {
     expect(

@@ -175,7 +175,7 @@ function TaskSection({
 }: Readonly<{
   title: string;
   headingId: string;
-  href: Route;
+  href: Route | null;
   phase: Phase;
   items: readonly TaskListItem[];
   today: string | null;
@@ -189,9 +189,13 @@ function TaskSection({
   return (
     <section aria-labelledby={headingId} className="grid gap-3">
       <h2 id={headingId} className="text-lg font-semibold tracking-tight">
-        <Link href={href} className={LINK}>
-          {title}
-        </Link>
+        {href === null ? (
+          title
+        ) : (
+          <Link href={href} className={LINK}>
+            {title}
+          </Link>
+        )}
       </h2>
       {phase === "loading" && <p className="text-sm text-muted-foreground">{loading}</p>}
       {phase === "error" && (
@@ -253,11 +257,7 @@ export function HomeDashboard() {
       <TaskSection
         title="Overdue"
         headingId="overdue"
-        href={
-          overdueFilter === null
-            ? taskListHref(OPEN_FILTER, "-updated")
-            : taskListHref(overdueFilter, "dueDate")
-        }
+        href={overdueFilter === null ? null : taskListHref(overdueFilter, "dueDate")}
         phase={overdue.phase}
         items={overdue.items}
         today={today}
