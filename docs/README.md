@@ -268,6 +268,7 @@ operations (doc 0006), are done.
 | [WI-169](work-items/WI-169-task-change-create.md)               | Task creation decided by the task-change module                   | [WS-169](work-specs/WS-169-task-change-create.md)               |
 | [WI-170](work-items/WI-170-home-count-up.md)                    | The home counts count up to their number                          | [WS-170](work-specs/WS-170-home-count-up.md)                    |
 | [WI-171](work-items/WI-171-avatars.md)                          | Avatars: initials on a colour of their own                        | [WS-171](work-specs/WS-171-avatars.md)                          |
+| [WI-172](work-items/WI-172-placement-without-follow.md)         | Sprint placement without the task-change module's copies          | [WS-172](work-specs/WS-172-placement-without-follow.md)         |
 
 ## Follow-ups
 
