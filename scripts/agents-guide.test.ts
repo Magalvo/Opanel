@@ -15,7 +15,6 @@ import {
   TASK_LINK_TYPES,
 } from "@/lib/schemas/bug-reports";
 import { AGENT_SCOPES } from "@/lib/schemas/permissions";
-import { PROBLEM_CODES } from "@/lib/schemas/problem";
 import { sprintProgressSchema, sprintQuerySchema, sprintStateSchema } from "@/lib/schemas/sprints";
 import { PRIORITIES, TASK_SORTS, taskFilterShape } from "@/lib/schemas/tasks";
 

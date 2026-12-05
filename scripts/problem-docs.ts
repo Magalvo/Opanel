@@ -1,7 +1,7 @@
 // Checks the docs that name **Problem codes** against the **Problem catalogue** (WS-166):
 // canonical doc 0004 section 4 and the agents guide, docs/agents.md.
-import { AGENT_ROLES } from "@/lib/schemas/permissions";
 import { TASK_LINK_TYPES } from "@/lib/schemas/bug-reports";
+import { AGENT_ROLES } from "@/lib/schemas/permissions";
 import { PROBLEM_CATALOGUE } from "@/lib/schemas/problem";
 
 import { codeSpans } from "./doc-checks";
