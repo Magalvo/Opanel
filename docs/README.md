@@ -15,9 +15,7 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-170 (the home counts count up, approved with WS-170 and canonical doc 0008
-  on 2026-12-05), in progress.
-- **Also next:** WT-15 (releases), item B (protect `main` and the release tags), which
+- **Next:** WT-15 (releases), item B (protect `main` and the release tags), which
   depends on nothing; then D and E. Items A and C are done (WI-152, WI-153).
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
@@ -32,7 +30,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WT-19 (problem catalogue, WI-164 to WI-166, 2026-12-05). WI-173 (the home page
+- **Done:** WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue, WI-164 to WI-166, 2026-12-05). WI-173 (the home page
   as a personal dashboard, WT-16 item A, 2026-12-05).
   WI-172 (sprint placement without the task-change module's copies, WS-169
   follow-up 1, 2026-12-05). WT-20 (task changes decided in one place, WI-167 to WI-169,
