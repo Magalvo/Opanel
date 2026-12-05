@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
-import { documentedDescription } from "@/lib/openapi/document-testing";
-import { documentedStatuses as documented } from "@/lib/openapi/document-testing";
+import {
+  documentedDescription,
+  documentedStatuses as documented,
+} from "@/lib/openapi/document-testing";
 
 import {
   acceptLinkRequestSchema,

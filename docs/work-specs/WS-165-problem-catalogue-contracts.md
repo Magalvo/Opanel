@@ -69,7 +69,7 @@ by listing every problem response of `contracts` with a throwaway script, not fr
 | `DELETE /sprints/{sprintId}`         | 409    | `sprint_not_planned`, `project_archived`                                                                                                          |
 | `POST /agents/{agentId}/tokens`      | 409    | `too_many_tokens`, `agent_disabled`                                                                                                               |
 | `GET /projects/{projectId}/events`   | 429    | `too_many_streams` (the builder adds the token's `rate_limited`)                                                                                  |
-| the 12 versioned writes              | 409    | unchanged `otherCodes`; description now catalogue-built                                                                                           |
+| the 11 versioned writes              | 409    | unchanged `otherCodes`; description now catalogue-built                                                                                           |
 
 Responses that name one code, or none, keep their prose (the item covers multi-code
 responses only). The three prose `409`s of the accounts operations are all `conflict`
@@ -88,6 +88,8 @@ responses only). The three prose `409`s of the accounts operations are all `conf
 | `src/lib/openapi/document.test.ts`                                                | modify: seam 2 tests                                                      |
 | `src/lib/schemas/{auth,columns,labels,tasks,task-links,sprints,agents,events}.ts` | modify: multi-code responses list `problems`                              |
 | `docs/api/openapi.json`                                                           | regenerate                                                                |
+| `src/lib/openapi/document-testing.ts`                                             | modify: `documentedDescription` test helper (deviation 1)                 |
+| `src/lib/schemas/{auth,columns,teams}.test.ts`                                    | modify: read descriptions from the document (deviation 1)                 |
 | `docs/work-items/WI-165-*.md`                                                     | modify: status                                                            |
 | `docs/work-specs/WS-165-*.md`                                                     | this file                                                                 |
 | `CHANGELOG.md`                                                                    | modify: Unreleased line                                                   |

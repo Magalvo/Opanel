@@ -1551,7 +1551,9 @@ describe("buildOpenApiDocument", () => {
         409: versionConflictResponse(thingSchema, ["version_conflict"]),
       });
 
-      expect(() => buildOpenApiDocument([versioned])).toThrow("lists `version_conflict` twice");
+      expect(() => buildOpenApiDocument([versioned])).toThrow(
+        "lists `version_conflict` among its other codes",
+      );
     });
 
     it("adds the token's rate_limited to an own 429 that lists codes", () => {
@@ -1675,7 +1677,76 @@ describe("buildOpenApiDocument", () => {
         ["DELETE /api/v1/sprints/{sprintId}", "409", ["sprint_not_planned", "project_archived"]],
         ["POST /api/v1/agents/{agentId}/tokens", "409", ["too_many_tokens", "agent_disabled"]],
         ["GET /api/v1/projects/{projectId}/events", "429", ["too_many_streams"]],
-      ])("lists the codes %s answered under %s in prose before", (where, status, codes) => {
+        // The versioned writes: `version_conflict`, then their other codes, as before.
+        [
+          "PATCH /api/v1/projects/{projectId}",
+          "409",
+          ["version_conflict", "project_archived", "sprint_active"],
+        ],
+        [
+          "PATCH /api/v1/projects/{projectId}/triage",
+          "409",
+          ["version_conflict", "project_archived"],
+        ],
+        [
+          "PATCH /api/v1/columns/{columnId}",
+          "409",
+          ["version_conflict", "project_archived", "last_done_column"],
+        ],
+        ["POST /api/v1/columns/{columnId}/move", "409", ["version_conflict", "project_archived"]],
+        [
+          "PATCH /api/v1/labels/{labelId}",
+          "409",
+          ["version_conflict", "label_name_taken", "project_archived"],
+        ],
+        [
+          "PATCH /api/v1/tasks/{taskId}",
+          "409",
+          [
+            "version_conflict",
+            "project_archived",
+            "account_inactive",
+            "too_many_subtasks",
+            "no_active_sprint",
+            "subtask_follows_parent",
+            "sprint_completed",
+            "sprints_disabled",
+          ],
+        ],
+        [
+          "POST /api/v1/tasks/{taskId}/move",
+          "409",
+          [
+            "version_conflict",
+            "project_archived",
+            "no_active_sprint",
+            "subtask_follows_parent",
+            "sprints_disabled",
+          ],
+        ],
+        ["PATCH /api/v1/epics/{epicId}", "409", ["version_conflict", "project_archived"]],
+        [
+          "PATCH /api/v1/sprints/{sprintId}",
+          "409",
+          ["version_conflict", "project_archived", "sprint_completed", "sprints_disabled"],
+        ],
+        [
+          "POST /api/v1/sprints/{sprintId}/start",
+          "409",
+          [
+            "version_conflict",
+            "project_archived",
+            "sprints_disabled",
+            "sprint_not_planned",
+            "sprint_active",
+          ],
+        ],
+        [
+          "POST /api/v1/sprints/{sprintId}/complete",
+          "409",
+          ["version_conflict", "project_archived", "sprints_disabled", "sprint_not_active"],
+        ],
+      ])("%s lists its %s codes", (where, status, codes) => {
         const found = listedResponses().find(
           (listed) => listed.where === where && listed.status === status,
         );

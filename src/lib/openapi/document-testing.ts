@@ -20,5 +20,7 @@ export function documentedDescription(method: string, path: string, status: numb
   const { responses } = z
     .object({ responses: z.record(z.string(), z.object({ description: z.string() })) })
     .parse(item[method]);
-  return responses[String(status)]?.description ?? "";
+  const response = responses[String(status)];
+  if (response === undefined) throw new Error(`${method} ${path} documents no ${String(status)}`);
+  return response.description;
 }

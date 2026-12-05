@@ -184,6 +184,12 @@ function checkProse(description: string, where: string, status: string): void {
 function descriptionOf(response: ResponseContract, where: string, status: string): string {
   if ("problems" in response) return describeCodes(response.problems, where, status);
   if ("conflictOf" in response) {
+    if (response.otherCodes.includes("version_conflict")) {
+      throw new Error(
+        `${where} ${status} lists \`version_conflict\` among its other codes: ` +
+          "a version conflict always answers it.",
+      );
+    }
     return describeCodes(["version_conflict", ...response.otherCodes], where, status);
   }
   if ("problem" in response) checkProse(response.description, where, status);
