@@ -8,6 +8,7 @@ docs/api/openapi.json
 # shared Claude Code settings are formatted like the rest (WS-154).
 .claude/*
 !.claude/settings.json
-# Vendored agent skills installed by `npx skills add`, pinned by skills-lock.json.
+# Imported agent skills and their generated copies (WS-178).
 .agents/
+vendor/agent-skills/
 skills-lock.json

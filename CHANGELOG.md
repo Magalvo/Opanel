@@ -13,6 +13,7 @@ Nothing.
 
 ### Added
 
+- Codex, Claude Code and Grok Build get the same 22 project skills from one sync command (WI-178).
 - The home page lists your open tasks, what is overdue, bugs no one has picked up, and
   recent projects (WI-173).
 - People and agents show their initials on a colour of their own, in the account menu, on
