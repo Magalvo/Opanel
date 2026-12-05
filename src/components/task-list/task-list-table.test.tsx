@@ -76,7 +76,7 @@ describe("TaskListTable: the rows (WS-130 test 5)", () => {
       "In progress",
       "",
       "High",
-      "Ada Lovelace",
+      "ALAda Lovelace",
       "Due Dec 1, 2026",
       "",
       "3 hours ago",

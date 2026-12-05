@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { AccountAvatar } from "@/components/account-avatar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -230,6 +231,7 @@ export function TeamPage({
                   <TableRow key={member.id}>
                     <TableCell className="max-w-0">
                       <div className="flex min-w-0 items-center gap-2">
+                        <AccountAvatar accountId={member.id} name={member.name} />
                         <span className="truncate">{member.name}</span>
                         {!member.active && <Badge variant="secondary">Deactivated</Badge>}
                       </div>

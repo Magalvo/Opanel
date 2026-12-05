@@ -793,3 +793,97 @@ test.describe("a field's help on a touch device (WS-151)", () => {
     await expect(form).toBeVisible();
   });
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`avatars have no accessibility violations in ${colorScheme} mode (WS-171)`, async ({
+    page,
+  }) => {
+    const email = `a11y-avatar-${crypto.randomUUID()}@example.com`;
+    const password = "an e2e accessibility password";
+    await seedAccount({ email, password, role: "admin", name: "Ada Lovelace" });
+    const headers = { Origin: E2E_BASE_URL };
+    expect(
+      (
+        await page.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
+      ).status(),
+    ).toBe(200);
+    const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+    const team = await page.request.post("/api/v1/teams", {
+      headers,
+      data: { name: `Axe ${crypto.randomUUID()}` },
+    });
+    expect(team.status()).toBe(201);
+    const teamId = ((await team.json()) as { id: string }).id;
+    expect(
+      (
+        await page.request.post(`/api/v1/teams/${teamId}/members`, {
+          headers,
+          data: { accountId: me.id },
+        })
+      ).status(),
+    ).toBe(200);
+    const key = `V${crypto.randomUUID().replace(/-/g, "").slice(0, 7).toUpperCase()}`;
+    expect(
+      (await page.request.post("/api/v1/projects", { headers, data: { key, name: key } })).status(),
+    ).toBe(201);
+    const created = await page.request.post(`/api/v1/projects/${key}/tasks`, {
+      headers,
+      data: { title: "Assigned card" },
+    });
+    expect(created.status()).toBe(201);
+    const task = (await created.json()) as { id: string; version: number };
+    expect(
+      (
+        await page.request.patch(`/api/v1/tasks/${task.id}`, {
+          headers,
+          data: { assigneeAccountId: me.id, version: task.version },
+        })
+      ).status(),
+    ).toBe(200);
+    await page.emulateMedia({ colorScheme });
+
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Account menu" });
+    await expect(trigger.locator("[data-avatar]")).toBeVisible();
+    expect(await violations(page), "account menu trigger").toEqual([]);
+    await trigger.click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByText("Ada Lovelace")).toBeVisible();
+    await expect(menu.locator("[data-avatar]")).toBeVisible();
+    const openMenu = await new AxeBuilder({ page })
+      .include('[role="menu"]')
+      .withTags(TAGS)
+      .analyze();
+    expect(
+      openMenu.violations.map((violation) => violation.id),
+      "account menu",
+    ).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    await page.goto("/people");
+    const person = page.getByRole("row", { name: /Ada Lovelace/ });
+    await expect(person.locator("[data-avatar]")).toBeVisible();
+    await expect(person.getByText("Ada Lovelace")).toBeVisible();
+    expect(await violations(page), "people").toEqual([]);
+
+    await page.goto(`/teams/${teamId}`);
+    const member = page.getByRole("row", { name: /Ada Lovelace/ });
+    await expect(member.locator("[data-avatar]")).toBeVisible();
+    await expect(member.getByText("Ada Lovelace")).toBeVisible();
+    expect(await violations(page), "team").toEqual([]);
+
+    await page.goto(`/projects/${key}`);
+    const card = page.locator("div.bg-card", {
+      has: page.getByRole("link", { name: "Assigned card" }),
+    });
+    await expect(card.locator("[data-avatar]")).toBeVisible();
+    await expect(card.getByText("Ada Lovelace")).toBeVisible();
+    expect(await violations(page), "board").toEqual([]);
+
+    await page.goto(`/tasks?projectId=${key}`);
+    const row = page.getByRole("row", { name: /Assigned card/ });
+    await expect(row.locator("[data-avatar]")).toBeVisible();
+    await expect(row.getByText("Ada Lovelace")).toBeVisible();
+    expect(await violations(page), "list").toEqual([]);
+  });
+}

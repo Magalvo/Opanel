@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import Link from "next/link";
 
+import { AccountAvatar } from "@/components/account-avatar";
 import { taskHref, TYPE_LABELS } from "@/components/board/task-card";
 import { relativeTime } from "@/components/task/activity-text";
 import { isOverdue } from "@/components/task/due-date";
@@ -46,9 +47,15 @@ function nextSort(current: TaskSort, column: ColumnSpec, sortField: TaskSortFiel
   return toDescending ? `-${sortField}` : sortField;
 }
 
-function assigneeOf(item: TaskListItem): string {
+function Assignee({ item }: Readonly<{ item: TaskListItem }>) {
   if (item.assignee !== null) {
-    return item.assignee.active ? item.assignee.name : `${item.assignee.name} (inactive)`;
+    const name = item.assignee.active ? item.assignee.name : `${item.assignee.name} (inactive)`;
+    return (
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <AccountAvatar accountId={item.assignee.id} name={item.assignee.name} />
+        <span>{name}</span>
+      </span>
+    );
   }
   return item.assigneeTeam?.name ?? "Unassigned";
 }
@@ -125,7 +132,9 @@ export function TaskListTable({
                 <td className="px-3 py-2">{item.column?.name ?? "Backlog"}</td>
                 <td className="px-3 py-2">{item.sprint?.name ?? ""}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{PRIORITY_LABELS[item.priority]}</td>
-                <td className="px-3 py-2">{assigneeOf(item)}</td>
+                <td className="px-3 py-2">
+                  <Assignee item={item} />
+                </td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <DueDateText
                     dueDate={item.dueDate}
