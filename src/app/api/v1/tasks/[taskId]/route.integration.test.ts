@@ -485,3 +485,86 @@ describe("task endpoints", () => {
     ]);
   });
 });
+
+// The sprint refusals that `placeFor` repeated until WI-172: each is the task-change module's,
+// for a creation and an update alike (WS-172 tests 1 to 3). They pass before and after.
+describe("the sprint refusals of a task write (WS-172)", () => {
+  it("refuses a sprint off, a sub-task's sprint not its parent's, and leaving a completed sprint", async () => {
+    const manager = await cookieFor("manager");
+    await projectsPost(
+      apiRequest("POST", "/api/v1/projects", { cookie: manager, body: { key: "OPA", name: "O" } }),
+      undefined,
+    );
+    const owner = testActor(
+      await createTestAccount({ email: "owner@example.com", role: "manager" }),
+    );
+    await updateProject(owner, "OPA", { sprintsEnabled: true, version: 1 });
+    const dates = { startDate: "2026-12-01", endDate: "2026-12-14" };
+    const planned = await createSprint(owner, "OPA", { name: "Sprint 1", ...dates });
+    const other = await createSprint(owner, "OPA", { name: "Sprint 2", ...dates });
+    const closed = await createSprint(owner, "OPA", { name: "Sprint 3", ...dates });
+    const cookie = await cookieFor("member");
+    const post = (body: unknown) =>
+      create(apiRequest("POST", "/api/v1/projects/OPA/tasks", { cookie, body }), project("OPA"));
+    const patch = async (key: string, body: object) => {
+      const read = await GET(apiRequest("GET", `/api/v1/tasks/${key}`, { cookie }), task(key));
+      const { version } = taskSchema.parse(await read.json());
+      return PATCH(
+        apiRequest("PATCH", `/api/v1/tasks/${key}`, { cookie, body: { ...body, version } }),
+        task(key),
+      );
+    };
+    const refusal = async (response: Response) => {
+      const problem = problemSchema.parse(await response.json());
+      return [response.status, problem.code, problem.errors?.map((field) => field.path)];
+    };
+    const notParents = [400, "invalid_request", ["sprintId"]];
+
+    expect((await post({ title: "Parent", sprintId: planned.id })).status).toBe(201); // OPA-1
+    expect((await post({ title: "Sub", parentId: "OPA-1" })).status).toBe(201); // OPA-2
+    expect((await post({ title: "Plain" })).status).toBe(201); // OPA-3
+
+    // A sub-task's sprint is its parent's (WS-172 test 2), with sprints on.
+    for (const sprintId of [other.id, null]) {
+      expect(await refusal(await post({ title: "S", parentId: "OPA-1", sprintId }))).toEqual(
+        notParents,
+      );
+      expect(await refusal(await patch("OPA-2", { sprintId }))).toEqual(notParents);
+    }
+
+    // No task leaves a completed sprint (WS-172 test 3); a creation cannot join one either.
+    await getDb().execute(sql`
+      update sprints set state = 'completed', started_at = now(), completed_at = now(),
+        total_points = 0, completed_points = 0, total_tasks = 0, completed_tasks = 0,
+        unestimated = 0
+      where id = ${closed.id}`);
+    const firstColumn = (
+      await getDb().execute<{ id: string }>(sql`select id from columns order by position limit 1`)
+    )[0]?.id;
+    expect((await post({ title: "Record" })).status).toBe(201); // OPA-4
+    await getDb().execute(
+      sql`update tasks set sprint_id = ${closed.id}, column_id = ${firstColumn ?? null} where number = 4`,
+    );
+    for (const sprintId of [planned.id, null]) {
+      expect(await refusal(await patch("OPA-4", { sprintId }))).toEqual([
+        409,
+        "sprint_completed",
+        undefined,
+      ]);
+    }
+    expect(
+      await refusal(await post({ title: "S", parentId: "OPA-4", sprintId: closed.id })),
+    ).toEqual([409, "sprint_completed", undefined]);
+
+    // A sprint on a project without sprints (WS-172 test 1).
+    await updateProject(owner, "OPA", { sprintsEnabled: false, version: 2 });
+    const disabled = [409, "sprints_disabled", undefined];
+    expect(await refusal(await post({ title: "S", sprintId: planned.id }))).toEqual(disabled);
+    expect(await refusal(await patch("OPA-3", { sprintId: planned.id }))).toEqual(disabled);
+    // Without sprints, a sub-task still keeps its parent's sprint, kept from before.
+    expect(await refusal(await post({ title: "S", parentId: "OPA-1", sprintId: null }))).toEqual(
+      notParents,
+    );
+    expect(await refusal(await patch("OPA-2", { sprintId: null }))).toEqual(notParents);
+  });
+});

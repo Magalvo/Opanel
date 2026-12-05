@@ -1,6 +1,6 @@
 # WI-172 — Sprint placement without the task-change module's copies
 
-- Status: Approved (approved by the owner with WS-172 on 2026-12-05)
+- Status: Done (approved by the owner with WS-172 on 2026-12-05; done on 2026-12-05)
 - Work-track: none (a follow-up of WT-20: WS-169 follow-up 1)
 - Depends on: [WI-169](WI-169-task-change-create.md)
 - Work-spec: [WS-172](../work-specs/WS-172-placement-without-follow.md)
@@ -23,14 +23,14 @@ the same problem, by the task-change module.
 
 ## Acceptance criteria
 
-- [ ] `placeFor` no longer refuses a sprint as disabled, as not the parent's, or as leaving
+- [x] `placeFor` no longer refuses a sprint as disabled, as not the parent's, or as leaving
       a completed sprint; `Wanted`'s `sprint` kind has no `follow` field.
-- [ ] Every caller that passed `follow: true` asks for the same sprint without it, and
+- [x] Every caller that passed `follow: true` asks for the same sprint without it, and
       places its tasks as before.
-- [ ] Creating or updating a task with a sprint on a project without sprints, a sub-task
+- [x] Creating or updating a task with a sprint on a project without sprints, a sub-task
       with a sprint other than its parent's, and a task leaving a completed sprint are each
       still refused with the same status, problem code and field, through the API.
-- [ ] WS-168's test "asks for the sprint sent, or a new parent's to follow, or nothing" no
+- [x] WS-168's test "asks for the sprint sent, or a new parent's to follow, or nothing" no
       longer mentions `follow`, and still asks what it asked before.
 
 ## Notes

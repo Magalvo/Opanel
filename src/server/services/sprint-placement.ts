@@ -7,7 +7,6 @@ import type { Database } from "@/server/db/client";
 import {
   invalidRequest,
   noActiveSprint,
-  sprintCompleted,
   sprintsDisabled,
   subtaskFollowsParent,
 } from "@/server/http/errors";
@@ -50,12 +49,13 @@ export interface PlacedTask {
 /**
  * What a write asks for: a column (a move onto the board, or a creation in a column), the
  * backlog (a move, with the planned sprint it names), a sprint (`sprintId` on a write, or a
- * sub-task following its parent with `follow`), or the place it has (a restore).
+ * sub-task following its parent), or the place it has (a restore). The task-change module
+ * has checked a sprint a write sends (WS-172): placement only decides where the task goes.
  */
 export type Wanted =
   | { kind: "column"; columnId: string }
   | { kind: "backlog"; sprintId?: string | null | undefined }
-  | { kind: "sprint"; sprintId: string | null; follow?: boolean }
+  | { kind: "sprint"; sprintId: string | null }
   | { kind: "stay" };
 
 /**
@@ -174,10 +174,6 @@ async function placeWithoutSprints(
         position: undefined,
       };
     case "sprint": {
-      if (wanted.sprintId !== null && wanted.follow !== true) throw sprintsDisabled();
-      if (wanted.follow !== true && task.parent && wanted.sprintId !== task.parent.sprintId) {
-        throw sprintError(SUBTASK_SPRINT);
-      }
       const planned =
         wanted.sprintId !== null &&
         (await stateOf(executor, context.projectId, wanted.sprintId)) === "planned";
@@ -226,10 +222,6 @@ async function placeWithSprints(
 
     case "sprint": {
       const target = wanted.sprintId;
-      if (wanted.follow !== true) {
-        if (task.sprintState === "completed" && target !== task.sprintId) throw sprintCompleted();
-        if (task.parent && target !== task.parent.sprintId) throw sprintError(SUBTASK_SPRINT);
-      }
       // A task of a sprint that has just started has no column yet: it goes on the board.
       const joining = task.sprintState === "active" && task.columnId === null;
       if (target === task.sprintId && task.position !== null && !joining) {
@@ -337,7 +329,7 @@ export async function unscheduleSprintTasks(
         columnId: task.column_id,
         position: task.position,
       },
-      { kind: "sprint", sprintId: null, follow: true },
+      { kind: "sprint", sprintId: null },
     );
     const [row] = await executor.execute<{ version: number }>(sql`
       update tasks set sprint_id = ${placed.sprintId}, column_id = ${placed.columnId},
@@ -472,7 +464,7 @@ export async function placeStartedSprintTasks(
     executor,
     context,
     { sprintId, sprintState: "active", columnId: first.column_id, position: first.position },
-    { kind: "sprint", sprintId, follow: true },
+    { kind: "sprint", sprintId },
   );
   const start = place.position ?? first.position;
   const positions = [start, ...positionsBetween(start, null, live.length - 1)];
