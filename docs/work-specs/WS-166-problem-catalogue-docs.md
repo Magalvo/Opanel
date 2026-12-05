@@ -144,6 +144,11 @@ Criterion 4 (no runtime change) is met by touching no file under `src/`.
   - `pnpm test:e2e` on `98a9698`, holding the e2e lock: 162 passed, 3 failed (two 30 s
     timeouts in the WS-171 avatar accessibility test, one `ECONNRESET` in the epics spec).
     Those again: all passed. Nothing under `src/`, `mcp/` or `tests/` changed in this item.
+  - Rebased on `origin/main` `89e59b1` (WI-173 merged meanwhile; no conflict), `744835a`:
+    `pnpm check` passed. `pnpm test`: 3616 passed, 11 `Test timed out in 5000ms` in 5 files;
+    those files again: 30 passed. `pnpm test:e2e`: 160 passed, 8 failed (timeouts, a reset
+    connection, and elements not found in time, in avatars, links, planning, priority,
+    projects and sprint-field specs); those again: 10 passed.
 
 ### Code review (against `main`)
 
