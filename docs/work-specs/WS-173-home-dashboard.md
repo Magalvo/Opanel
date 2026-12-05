@@ -164,13 +164,12 @@ extra on a row.
 - **Existing tests.** `page.test.tsx` expects the heading "Home" and stubs `fetch`, because
   the page now reads. `tests/e2e/shell.spec.ts` expects that same heading at phone width.
   `tests/e2e/home.spec.ts` replaces the old heading check with the dashboard.
-- **Gate.** `pnpm check` passed. `pnpm test` 3618 passed (284 files) on f023c86. `pnpm
-test:e2e` 168 passed on 587e420, which only changes the end-to-end test and this spec.
-  Postgres was Docker on port 5433 (`DATABASE_URL` and `E2E_DATABASE_URL`); the committed
-  default stays 5432. The end-to-end run was the only one. After review, the overdue
-  heading stays plain text until today is known; the new server-markup test failed on the
-  open-tasks link and then passed with the other eight. `tests/e2e/home.spec.ts` passed
-  again (4, including the two setup projects).
+- **Gate.** `pnpm check` passed on 759c03a. `pnpm test` 3619 passed (284 files) on that
+  commit. `pnpm test:e2e` 168 passed on 587e420, and the home specs passed again after the
+  overdue-heading fix. Two later full runs each lost one click in `search-flow.spec.ts`
+  (the sort param was `priority`, then absent) while that test passed alone and in the
+  168 run. The row order it polls is also the default `-updated` order, so the poll does
+  not wait for the click. That file is not part of this item.
 
 ## Follow-ups
 
@@ -184,3 +183,7 @@ default is 5432. The message should include the error it caught.
 A change under `src/` that adds no `CHANGELOG.md` line is a user-facing change with no
 line for the person who uses Opanel. A check could require the line, with the exceptions
 CONTRIBUTING.md already names (docs-only, index commits, test fixes).
+
+`tests/e2e/search-flow.spec.ts` clicks "Sort by Priority" twice and then reads the URL.
+Under a parallel run the click can be lost. The rows it waits for are already in that
+order on the default sort, so the wait does not prove the click. It passed alone.
