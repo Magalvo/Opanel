@@ -777,3 +777,16 @@ From WI-172 (sprint placement without the task-change module's copies, 2026-12-0
 <name>` works. One line in `CONTRIBUTING.md`'s test section.
 - Retro: a work-spec named callers from memory, not a search (WS-172 Deviations).
   `/to-spec` or `/implement` could ask that each caller be named from a search.
+
+From WI-174 (the bootstrap command, 2026-12-05; found by the coordinator re-running
+`pnpm test` on the merged branch, Windows, port 5433):
+
+- A local `pnpm test` on Windows fails intermittently in the integration project: two runs
+  on the same commit failed 52 and then 10 tests, in different files each time
+  (`sprint-start-complete`, `task-move`, `tasks/[taskId]` route, `audit`,
+  `route-failed-token`, `event-stream`). The causes are 5 s test timeouts, PostgreSQL
+  deadlocks (`40P01`) in the per-test cleanup's `delete from "projects"` and
+  `delete from "columns"`, and one `CONNECTION_ENDED`. CI on Ubuntu passes. A run took
+  about 12 minutes (286 files, one worker started per file). Needs a work-item: make the
+  cleanup deadlock-free (one statement, or a fixed lock order) and decide the local
+  timeout and worker count, or measure the cost of `isolate: false`.
