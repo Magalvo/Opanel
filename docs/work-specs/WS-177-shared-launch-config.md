@@ -15,13 +15,14 @@ whose origin is not the example `APP_URL` (`http://localhost:3000`), so Better A
 the sign-in.
 
 WT-21 decision 9: commit one configuration, `opanel-dev`, that runs
-`corepack pnpm dev --port 3000` with `port: 3000`. Corepack runs the pnpm that
-`packageManager` pins, so no global pnpm is needed. It names no folder (no `cwd`, no
-`--dir`): the app runs the command in the session's folder. No `autoPort`: the origin must
-stay the `APP_URL` origin.
+`corepack pnpm dev --port 3000` with `port: 3000` and `autoPort: false`. Corepack runs the
+pnpm that `packageManager` pins, so no global pnpm is needed. It names no folder (no `cwd`,
+no `--dir`): the app runs the command in the session's folder. No automatic port: when 3000
+is taken the desktop app moves the preview to another port unless `autoPort` is `false`,
+and the origin must stay the `APP_URL` origin.
 
 A test in `pnpm test` reads the committed file and fails if it drifts: it must parse, hold
-exactly that one configuration, name no fixed folder (an absolute path, a `worktrees`
+exactly that one configuration (with `autoPort: false`), name no fixed folder (an absolute path, a `worktrees`
 segment, `cwd` or `--dir`), name no end-to-end port (3100 and 3200, or 20000 to 21999, from
 WS-095), and carry no environment variables (where a secret would go).
 
@@ -55,30 +56,63 @@ None.
 
 - **The committed file, read by a Vitest check** (prior art: `scripts/*.test.ts` checks
   of committed files). Catches a fixed folder, an end-to-end port, a second configuration,
-  `autoPort`, an env block, a malformed file. Misses whether the desktop app honours the
+  a port that may move, an env block, a malformed file. Misses whether the desktop app honours the
   file, which the by-hand check covers.
 - **By hand, recorded below and in doc 0009 section 6:** the preview pane in the main
   checkout and in a worktree session.
 
 ## Test plan (written first, in this order)
 
-| #   | Level  | Test                                                                                                 | Covers criterion |
-| --- | ------ | ---------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | unit   | `.claude/launch.json` holds exactly `opanel-dev`: `corepack pnpm dev --port 3000`, port 3000         | 1                |
-| 2   | unit   | the file names no fixed folder (absolute path, `worktrees`, `cwd`, `--dir`), no `env`, no `autoPort` | 1, 2             |
-| 3   | unit   | no number in the file is an end-to-end port (3100, 3200, 20000 to 21999)                             | 2                |
-| 4   | unit   | `.prettierignore` formats `.claude/launch.json` (WS-154 test 8)                                      | 1                |
-| 5   | manual | the preview in the main checkout opens the sign-in page on 3000; signing in works                    | 3                |
-| 6   | manual | the preview in a worktree session: which folder it serves                                            | 4                |
+| #   | Level  | Test                                                                                                            | Covers criterion |
+| --- | ------ | --------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit   | `.claude/launch.json` holds exactly `opanel-dev`: `corepack pnpm dev --port 3000`, port 3000, `autoPort: false` | 1                |
+| 2   | unit   | the file names no fixed folder (absolute path, `worktrees`, `cwd`, `--dir`), no `env`                           | 1, 2             |
+| 3   | unit   | no number in the file is an end-to-end port (3100, 3200, 20000 to 21999)                                        | 2                |
+| 4   | unit   | `.prettierignore` formats `.claude/launch.json` (WS-154 test 8)                                                 | 1                |
+| 5   | manual | the preview in the main checkout opens the sign-in page on 3000; signing in works                               | 3                |
+| 6   | manual | the preview in a worktree session: which folder it serves                                                       | 4                |
+| 7   | manual | port 3000 taken: the preview does not move to another port                                                      | 1                |
 
 ## Risks and open questions
 
 - Only one dev server can hold port 3000. Two sessions previewing at once collide; the
-  second preview fails to start. Out of scope (WT-21: two dev servers at once).
+  second preview does not start (test 7). Out of scope (WT-21: two dev servers at once).
 - The by-hand checks depend on the desktop app's behaviour today, which may change.
 
 ## Deviations
 
+- **`autoPort: false`, where the brief said "no autoPort".** Test 7 showed that without the
+  key the desktop app moves a preview whose port is taken to the next free one (3001) and
+  rewrites `--port` to match, so the origin leaves `APP_URL`. WT-21 decision 9 says "No
+  automatic port"; `autoPort: false` is how the file says it. Within the track's decision,
+  so not asked; the text above is corrected. Commit `test: the preview never moves off port
+3000` turned the check red first.
+- **Test 5 ran in this worktree, not in the main checkout.** The main checkout keeps an
+  untracked `.claude/launch.json` on port 3100 and serves a dev server from it, and this
+  session does not edit the main checkout. The worktree ran the same file with a throwaway
+  `.env.local` (`APP_URL=http://localhost:3000`, a generated secret, the `opanel_test`
+  database), deleted afterwards. In the main checkout only the folder and its env files
+  differ; the owner repeats test 5 there after the merge (Merge Danger in the PR).
+
 ## Implementation record
+
+- **Reproduced first:** the main checkout's untracked file (port 3100) copied in fails
+  tests 1 and 3 (`3100: expected true to be false`).
+- **Red:** `c10e0c3`, 4 failing (the file missing, and WS-154 test 8 without the Prettier
+  exception); then the `autoPort` commit, 1 failing (test 1).
+- **Existing tests changed:** `scripts/agent-skills.test.ts`, "ignores the personal
+  settings, and formats the shared ones" (WS-154 test 8): it also expects
+  `!.claude/launch.json` in `.prettierignore`.
+- **By hand, 2026-12-05, Claude desktop app on Windows, in this worktree:**
+  - Test 6: with no env file, the preview ran `next dev --port 3000` in
+    `.claude/worktrees/wizardly-bouman-c65e10` (pnpm prints the folder) and exited with
+    "Invalid environment configuration: APP_URL, BETTER_AUTH_SECRET, DATABASE_URL
+    required". It read the worktree's committed file: the main checkout's says 3100.
+  - Test 5: with the throwaway `.env.local`, `/` led to first-run setup on
+    `http://localhost:3000`; creating a test administrator signed in; signing out led to
+    `/sign-in`; signing in again reached the home page.
+  - Test 7: with a stand-in server on 3000, the preview without `autoPort` started on 3001
+    (`next dev "--port" "3001"`); with `autoPort: false` nothing started, and the app named
+    the process on port 3000.
 
 ## Follow-ups

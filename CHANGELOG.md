@@ -13,6 +13,8 @@ Nothing.
 
 ### Added
 
+- The Claude desktop app's preview pane runs the app of the session's checkout on port 3000,
+  from a committed `.claude/launch.json` (WI-177).
 - People and agents show their initials on a colour of their own, in the account menu, on
   board cards, in the list, on the People page and in a team (WI-171).
 - The Next.js app, PostgreSQL, the quality gate and CI (WT-01).

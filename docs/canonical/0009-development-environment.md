@@ -32,7 +32,7 @@ manual, and a database port other than 5432 had to be repeated by hand in three 
    pins. The environment's setup script runs the command with `--skip-db` and pulls the
    database image; its exact text is in section 5.
 8. The committed preview configuration runs the dev server on port 3000, the example
-   `APP_URL`, never on an end-to-end port.
+   `APP_URL`, never on an end-to-end port, and never moves to another port.
 
 ## 3. The command
 
@@ -49,7 +49,27 @@ does: written by WI-176.
 
 ## 6. The preview server
 
-Written by WI-177, with how the preview behaves in a worktree session.
+The Claude desktop app's preview pane starts the dev server from the committed
+`.claude/launch.json` (WS-177): one configuration, `opanel-dev`, that runs
+`corepack pnpm dev --port 3000` with `port: 3000` and `autoPort: false`. Corepack runs the pinned pnpm. Port 3000
+is the origin of the example `APP_URL`, so Better Auth accepts the sign-in; the end-to-end
+ports (3100 and 3200 in the main checkout, 20000 to 21999 in a worktree, WS-095) stay free.
+The file names no folder and holds no secret.
+`scripts/launch-config.test.ts`, in `pnpm test`, fails if it names a fixed folder, an
+end-to-end port, an environment, a second configuration, or lets the port move.
+
+**In a worktree session** (checked by hand on 2026-12-05, Claude desktop app on Windows):
+the preview reads the worktree's own `.claude/launch.json` and runs the command in the
+worktree's folder, so it serves the worktree's code, not the main checkout's. It loads the
+worktree's own env files: with none, the server stops at once with "Invalid environment
+configuration" and the pane stays empty. Section 4 gives a new worktree the main
+checkout's env files; with them, the sign-in page opens on port 3000 and signing in works.
+
+**When port 3000 is taken** (checked the same day): by default the app moves the preview to
+the next free port and rewrites `--port` to match, so the origin stops being `APP_URL` and
+the sign-in is refused. `autoPort: false` stops that: the preview does not start, and the app
+names the process that holds the port. So only one checkout previews at a time; stop the
+other preview first (two dev servers at once are out of scope, section 7).
 
 ## 7. Out of scope
 
