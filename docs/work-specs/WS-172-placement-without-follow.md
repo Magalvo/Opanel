@@ -1,7 +1,116 @@
 # WS-172 — Sprint placement without the task-change module's copies
 
-- Status: Draft
+- Status: Proposed (a small change: the owner approves it, recorded on this line, before
+  any code is written)
 - Work-item: [WI-172](../work-items/WI-172-placement-without-follow.md)
-- Canonical docs:
+- Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9;
+  the placement rule is WT-10 decision 5 and WS-141 section 3
 
 ## Approach
+
+WT-20 moved the rules of a task write into the task-change module
+(`src/server/services/task-change.ts`): WI-168 for updates, WI-169 for creation. Its
+`sprintRule` refuses, before placement runs, a sprint on a project without sprints
+(`sprintsDisabled`), a task leaving a completed sprint (`sprintCompleted`), and a sub-task
+whose sprint is not its parent's (`SUBTASK_SPRINT` on `sprintId`).
+
+`placeFor` (`src/server/services/sprint-placement.ts`) still runs the same three checks in
+its `sprint` case, under `wanted.follow !== true`:
+
+| Where                 | Check                                                  |
+| --------------------- | ------------------------------------------------------ |
+| `placeWithoutSprints` | a sprint other than `null`: `sprintsDisabled`          |
+| `placeWithoutSprints` | a sub-task's sprint not its parent's: `SUBTASK_SPRINT` |
+| `placeWithSprints`    | leaving a completed sprint: `sprintCompleted`          |
+| `placeWithSprints`    | a sub-task's sprint not its parent's: `SUBTASK_SPRINT` |
+
+Every caller of `placeFor` with `kind: "sprint"` is one of two kinds:
+
+- **Without `follow`:** only the task-change module, for an update
+  (`checkUpdate`, after `sprintRule`) and for a creation (the creation's `wanted`, after
+  `sprintRule`). The checks repeat what `sprintRule` already refused.
+- **With `follow: true`:** a new parent's sprint for a sub-task (task-change, update and
+  creation), a restored sub-task following its parent, and the sub-tasks of a family moved
+  to a sprint (`tasks.ts` and `sprint-placement.ts`). The checks are skipped.
+
+So the checks never refuse anything. This item:
+
+1. **Proves it first.** Before any change, confirm that the API refuses each of the three
+   cases above, for both a creation and an update, with its status, problem code and field.
+   Where an existing test already covers a case, name it in the implementation record;
+   where none does, add one. These tests must pass on the old code and stay unchanged.
+2. **Removes the checks** in both `sprint` cases, and the `follow` field from `Wanted`.
+   Every `follow: true` goes from its callers. The `sprint` case then only decides the place:
+   the sprint's state, the board or the backlog, the position.
+3. **Drops the imports** that only those checks used: today that is `sprintCompleted`.
+   `sprintsDisabled`, `SUBTASK_SPRINT` and `sprintError` stay, because the `backlog` case
+   still uses them (a planned sprint asked on a project without sprints, and a sub-task's
+   backlog sprint). Those `backlog` checks are out of scope: the task-change module does
+   not ask for the backlog with a sprint of its own choosing.
+4. **Changes WS-168's test** "asks for the sprint sent, or a new parent's to follow, or
+   nothing" in `task-change.test.ts`: it keeps its three cases (the sprint sent, a new
+   parent's sprint, nothing) and drops the `follow` assertions. The test may be renamed
+   "asks for the sprint sent, or a new parent's, or nothing".
+
+If step 1 finds a case that the API does not refuse, or refuses differently, stop and raise
+it with the owner: the premise of this item would be wrong.
+
+## Files
+
+| Path                                                  | Change                                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `src/server/services/sprint-placement.ts`             | modify: remove the checks and `follow`, and its own two `follow: true` callers (restore, family move) |
+| `src/server/services/task-change.ts`                  | modify: the `wanted` values lose `follow: true`                                                       |
+| `src/server/services/tasks.ts`                        | modify: the sub-tasks following their parent lose `follow: true`                                      |
+| `src/server/services/task-change.test.ts`             | modify: WS-168's test, as in step 4                                                                   |
+| an API route test of task creation and of task update | modify, only where step 1 finds a case not yet covered                                                |
+| `CHANGELOG.md`                                        | modify: one line under "Unreleased"                                                                   |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None. Every request keeps its status, problem code and field; the OpenAPI document does
+not change.
+
+## Seams
+
+- **The API route handlers** for creating and updating a task (integration, real
+  PostgreSQL): the refusals clients see. They catch a rule that only placement enforced.
+  They miss nothing this item changes, since no other caller asks for a sprint of its own
+  choosing.
+- **`placeFor`** (`sprint-placement.integration.test.ts`): where a task goes. Its existing
+  tests of placement stay green, except any that asserts one of the removed refusals,
+  which moves to the API seam above (recorded under existing tests changed).
+- **The task-change module** (`task-change.test.ts`, unit): what each write asks placement.
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                                                 | Covers criterion           |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | integration | create and update with a sprint on a project without sprints: refused `sprintsDisabled` (passes before and after)    | still refused              |
+| 2   | integration | create and update of a sub-task with a sprint other than its parent's: refused `SUBTASK_SPRINT` on `sprintId` (both) | still refused              |
+| 3   | integration | update of a task of a completed sprint to another sprint: refused `sprintCompleted` (both)                           | still refused              |
+| 4   | unit        | WS-168's test without `follow`: the sprint sent, a new parent's, or nothing                                          | test no longer uses follow |
+| 5   | typecheck   | `Wanted` has no `follow`: `pnpm typecheck` fails on any caller still passing it                                      | no `follow` field          |
+| 6   | integration | the existing placement, restore and family-move tests stay green unchanged                                           | callers place as before    |
+
+Tests 1 to 3 are characterization tests: they pass on the old code, which is the point.
+Test 5 is the red step of the refactor: removing `follow` from `Wanted` first makes every
+caller fail to compile.
+
+## Risks and open questions
+
+- **A check that runs on a lock-time read.** `placeFor` runs after the locks of a task
+  write (its header comment) and the module's facts come from the same transaction. If
+  step 1 shows that a fact the module reads could differ from what placement reads (for
+  example, a sprint completed between the two reads), the item stops and asks the owner.
+  Recommendation: none expected, since both run in one transaction under the same locks.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
