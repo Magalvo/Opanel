@@ -15,12 +15,11 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WI-172 (sprint placement without the task-change module's copies, approved
-  with WS-172 on 2026-12-05), WS-169 follow-up 1.
-- **Also next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
-  factories) is done; WI-165 and WI-166 can run in parallel. WT-15 (releases), item B
-  (protect `main` and the release tags), which depends on nothing; then D and E. Items A
-  and C are done (WI-152, WI-153).
+- **Next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
+  factories) is done; WI-165 and WI-166 can run in parallel.
+- **Also next:** WT-15 (releases), item B (protect `main` and the release tags), which
+  depends on nothing; then D and E. Items A and C are done (WI-152, WI-153). WT-16 item A,
+  the home dashboard (WI-173), is in progress.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -31,7 +30,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Proposed, waiting for approval:** WI-170 (the home counts count up, with WS-170 and
   canonical doc 0008). It cannot start until WT-16 item A, the home dashboard (WI-173),
   is done.
-- **Done:** WT-20 (task changes decided in one place, WI-167 to WI-169, 2026-12-05).
+- **Done:** WI-172 (sprint placement without the task-change module's copies, WS-169
+  follow-up 1, 2026-12-05). WT-20 (task changes decided in one place, WI-167 to WI-169,
+  2026-12-05).
   WT-18 (live sync in one module: the board and the backlog on one shared core,
   WI-162 and WI-163, 2026-12-04). WT-17 (one contract client for the web UI and the MCP
   server, WI-159 to WI-161, 2026-12-04), after WI-158 (operations take their input from
@@ -743,3 +744,26 @@ From WI-163 (the backlog on the shared live-sync core, 2026-12-04; WS-163 "Follo
   would catch both cases.
 - Retro: scripts that rewrite files on Windows write CRLF; the local test-environment
   notes could say to write with `newline=''` or use the editor tools.
+
+From WI-169 (task creation decided by the task-change module, 2026-12-05; WS-169
+"Follow-ups"). Follow-up 1 is done by WI-172.
+
+- Retro: name the test database URL in a session's brief; `vitest.integration.global.ts`
+  could also name `DATABASE_URL` when authentication fails (`28P01`).
+- Retro: while writing a spec that removes a name, read the previous item's tests for it,
+  so a test it pins is raised with the owner then.
+
+From WI-172 (sprint placement without the task-change module's copies, 2026-12-05; WS-172
+"Follow-ups"):
+
+- Retro: a bare `docker compose up -d` recreated the shared database container on 5432,
+  where a native PostgreSQL may already listen, and took it down for every worktree. A
+  `pnpm db:up` that reads the port from a gitignored machine setting, used by `AGENTS.md`
+  and `CONTRIBUTING.md` in place of the bare command.
+- Retro: `CONTRIBUTING.md`'s worktree section could say to run
+  `corepack pnpm install --frozen-lockfile` first in a fresh worktree.
+- Retro: one integration file whose path has `[taskId]` cannot be run by path (Vitest
+  reads the brackets as a pattern); `pnpm vitest run --project integration <substring> -t
+<name>` works. One line in `CONTRIBUTING.md`'s test section.
+- Retro: a work-spec named callers from memory, not a search (WS-172 Deviations).
+  `/to-spec` or `/implement` could ask that each caller be named from a search.
