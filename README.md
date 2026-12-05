@@ -68,9 +68,10 @@ environment's secret store.
 
 In Opanel, an administrator creates a `qa_agent` account restricted to the matching
 project and issues a separate agent token. With `reports:write`, the agent can submit bugs
-through the REST API or use `opanel_submit_bug_report` through MCP. See the
-[agent setup guide](docs/agents.md#getting-a-token), the
-[bug report format](docs/agents.md#filing-bug-reports) and the [MCP guide](docs/mcp.md).
+through the REST API or use `opanel_submit_bug_report` through MCP. The
+[agents guide](docs/agents.md) explains tokens, scopes, errors and limits; see its
+[token setup](docs/agents.md#getting-a-token) and
+[bug report format](docs/agents.md#filing-bug-reports), and the [MCP guide](docs/mcp.md).
 
 ## Commands
 
