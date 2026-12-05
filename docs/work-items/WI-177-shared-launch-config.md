@@ -13,12 +13,13 @@ The desktop app's preview opens the app of the checkout the session is in: a com
 
 ## Acceptance criteria
 
-- [ ] `.claude/launch.json` is committed, runs the dev server with the pinned pnpm on port
+- [x] `.claude/launch.json` is committed, runs the dev server with the pinned pnpm on port
       3000, holds no secret and names no worktree.
-- [ ] A check fails if it names a fixed folder or the end-to-end port.
+- [x] A check fails if it names a fixed folder or the end-to-end port.
 - [ ] In the main checkout the preview opens the sign-in page and signing in works (by
-      hand, recorded in the work-spec).
-- [ ] How the preview behaves in a worktree session (which folder it serves) is checked
+      hand, recorded in the work-spec). Checked in a worktree; the owner repeats it in the
+      main checkout after the merge (WS-177 Deviations).
+- [x] How the preview behaves in a worktree session (which folder it serves) is checked
       and written in doc 0009 section 6.
 
 ## Notes
