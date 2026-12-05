@@ -12,6 +12,7 @@ import {
   writeFilter,
   writeSort,
 } from "@/components/filters/task-filter";
+import { HomeCount } from "@/components/home/home-count";
 import { dayBefore, isOverdue } from "@/components/task/due-date";
 import { DueDateText } from "@/components/task/task-meta";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ import { everyPage } from "@/lib/api-client";
 import { listProjectsContract, type Project } from "@/lib/schemas/projects";
 import { listAllTasksContract, type TaskListItem, type TaskSort } from "@/lib/schemas/tasks";
 
-// The home page (WS-173). The three counts are plain numbers, each the only text of its
-// element, so WI-170 can wrap them. This page does not animate them.
+// The home page (WS-173). Each of the three counts is a HomeCount, which rises to its number
+// once (canonical doc 0008, WS-170); the words beside it stay still.
 
 const PREVIEW = 5;
 
@@ -118,7 +119,9 @@ function Count({
 }: Readonly<{ value: number; singular: string; plural: string }>) {
   return (
     <p className="text-sm text-muted-foreground">
-      <span className="text-2xl font-semibold text-foreground tabular-nums">{value}</span>{" "}
+      <span className="text-2xl font-semibold text-foreground tabular-nums">
+        <HomeCount value={value} />
+      </span>{" "}
       {value === 1 ? singular : plural}
     </p>
   );

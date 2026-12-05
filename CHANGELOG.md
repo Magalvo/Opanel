@@ -13,6 +13,8 @@ Nothing.
 
 ### Added
 
+- The home page's three counts rise to their number once, in 0.4 seconds; with reduced
+  motion they show the number at once (WI-170).
 - The Claude desktop app's preview pane runs the app of the session's checkout on port 3000,
   from a committed `.claude/launch.json` (WI-177).
 - `node --run bootstrap` prepares a checkout in one command, and records a database port

@@ -28,26 +28,27 @@ Three pillars:
 
 ## 2. Tech stack
 
-| Concern                | Choice                                                             |
-| ---------------------- | ------------------------------------------------------------------ |
-| Language               | TypeScript, `strict` mode, no `any`                                |
-| App                    | Next.js (App Router) monolith: UI + API route handlers             |
-| API                    | Versioned REST under `/api/v1`, OpenAPI generated from Zod         |
-| Database               | PostgreSQL                                                         |
-| Human auth             | Better Auth (email + password, sessions in PostgreSQL)             |
-| Password hashing       | Argon2id via @node-rs/argon2                                       |
-| Agent auth             | Custom scoped API tokens (canonical doc 0001)                      |
-| Live sync              | Server-Sent Events + PostgreSQL LISTEN/NOTIFY (canonical doc 0002) |
-| Agent tools            | MCP server over stdio, a client of `/api/v1` (canonical doc 0005)  |
-| ORM, migrations        | Drizzle ORM + drizzle-kit                                          |
-| Validation             | Zod (single source for runtime validation, types and OpenAPI)      |
-| UI                     | React, Tailwind CSS, shadcn/ui                                     |
-| Unit/integration tests | Vitest                                                             |
-| End-to-end tests       | Playwright                                                         |
-| Lint, format           | ESLint + Prettier                                                  |
-| Package manager        | pnpm                                                               |
-| Local infra            | Docker Compose (PostgreSQL)                                        |
-| CI                     | GitHub Actions                                                     |
+| Concern                | Choice                                                                     |
+| ---------------------- | -------------------------------------------------------------------------- |
+| Language               | TypeScript, `strict` mode, no `any`                                        |
+| App                    | Next.js (App Router) monolith: UI + API route handlers                     |
+| API                    | Versioned REST under `/api/v1`, OpenAPI generated from Zod                 |
+| Database               | PostgreSQL                                                                 |
+| Human auth             | Better Auth (email + password, sessions in PostgreSQL)                     |
+| Password hashing       | Argon2id via @node-rs/argon2                                               |
+| Agent auth             | Custom scoped API tokens (canonical doc 0001)                              |
+| Live sync              | Server-Sent Events + PostgreSQL LISTEN/NOTIFY (canonical doc 0002)         |
+| Agent tools            | MCP server over stdio, a client of `/api/v1` (canonical doc 0005)          |
+| Interface motion       | The `motion` package, for Count Up on the home counts (canonical doc 0008) |
+| ORM, migrations        | Drizzle ORM + drizzle-kit                                                  |
+| Validation             | Zod (single source for runtime validation, types and OpenAPI)              |
+| UI                     | React, Tailwind CSS, shadcn/ui                                             |
+| Unit/integration tests | Vitest                                                                     |
+| End-to-end tests       | Playwright                                                                 |
+| Lint, format           | ESLint + Prettier                                                          |
+| Package manager        | pnpm                                                                       |
+| Local infra            | Docker Compose (PostgreSQL)                                                |
+| CI                     | GitHub Actions                                                             |
 
 Exact versions are pinned in `package.json` by the work-spec that adds each dependency, not
 here. Adding, removing or swapping a dependency in this table requires a canonical doc
@@ -65,6 +66,7 @@ src/
   app/                  Next.js routes: pages and /api/v1 route handlers
   components/           React components (app-specific)
     ui/                 shadcn/ui components, copied in and owned by this repo
+    motion/             Vendored motion components, upstream license kept on the file
   hooks/                Shared React hooks
   styles/               Vendored CSS that globals.css imports
   server/

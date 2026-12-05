@@ -28,6 +28,21 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
     }) as MediaQueryList;
 }
 
+// jsdom has no IntersectionObserver; Count Up's `useInView` creates one (WS-170). This one
+// never reports an intersection, so a count stays on its first frame unless a test says so.
+if (typeof window !== "undefined" && typeof window.IntersectionObserver !== "function") {
+  window.IntersectionObserver = class implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = "0px";
+    readonly scrollMargin = "0px";
+    readonly thresholds: readonly number[] = [];
+    observe = (): void => undefined;
+    unobserve = (): void => undefined;
+    disconnect = (): void => undefined;
+    takeRecords = (): IntersectionObserverEntry[] => [];
+  };
+}
+
 // jsdom lacks the pointer-capture and scrolling APIs that Radix's Select calls when it
 // opens (the Admin People page uses it). These do nothing, which is all the tests need.
 function polyfill(target: object, name: string, value: unknown): void {

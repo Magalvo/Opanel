@@ -9,6 +9,8 @@ import { calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { item, OPS_ID, todo } from "@/components/task-list/test-data";
 import type { Project } from "@/lib/schemas/projects";
 
+import { readableText } from "./readable-text";
+
 // The home dashboard (WS-173 tests 2 to 6). Today is frozen so overdue is a known day.
 
 const YESTERDAY = "2026-12-04";
@@ -29,14 +31,17 @@ function paths(): string[] {
   return calls("GET").map(([url]) => url);
 }
 
-/** The count is the number alone; the words sit outside it (WS-173, for WI-170). */
+/** The count is a HomeCount, read as its number; the words sit outside it (WS-173, WS-170). */
 function expectCount(region: HTMLElement, value: string, words: string): void {
-  const number = within(region).getByText(value, { exact: true });
-  expect(number).toHaveProperty("textContent", value);
-  const line = number.parentElement;
+  const counts = region.querySelectorAll("[data-home-count]");
+  expect(counts).toHaveLength(1);
+  const [count] = counts;
+  if (count === undefined) return;
+  expect(readableText(count)).toBe(value);
+  const line = count.closest("p");
   expect(line).not.toBeNull();
   if (line === null) return;
-  expect(line.textContent.replace(/\s+/g, " ").trim()).toBe(`${value} ${words}`);
+  expect(readableText(line)).toBe(`${value} ${words}`);
 }
 
 function answer(urls: Record<string, () => Response> = {}): void {
