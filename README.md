@@ -5,35 +5,33 @@
 Opanel is an open-source project management web app: a modern Jira alternative built from
 day one for human engineering teams and autonomous AI agents working side by side.
 
-- **Task management** — projects, epics, tasks, kanban boards, assignments to teams and
-  people.
-- **Agents as first-class accounts** — an AI agent has its own identity, role, scopes and
-  credentials, and every action it takes is attributable to it.
-- **Automated triage** — external AI QA agents submit structured bug reports, and Opanel
-  turns each one into a ticket routed to the responsible team.
+- **Task management** — projects with live kanban boards, backlogs, epics, sprints and
+  assignments to teams and people.
+- **Agent accounts** — agents act under their own identity, with scoped API tokens and
+  access that can be restricted to specific projects.
+- **Automated triage** — Opanel turns structured bug reports into tickets, groups repeat
+  reports and routes new tickets using the project's triage rules.
 
 ## Status
 
-Opanel is in early development. Accounts are in place: a first-run setup that creates the
-first Admin, sign-in with email and password, four roles, and an API with which Admins
-invite people, change roles and deactivate accounts. There are no projects, boards or
-agents yet. The roadmap and the status of every piece of work are in
-[docs/README.md](docs/README.md).
+Opanel is in active development and is designed to be self-hosted, with one organisation
+per installation. See the [roadmap](docs/README.md#where-the-project-stands) for ongoing and
+planned work.
 
 ## Prerequisites
 
-| Tool    | Version | Notes                                                                      |
-| ------- | ------- | -------------------------------------------------------------------------- |
-| Node.js | 22      | Pinned in [.nvmrc](.nvmrc).                                                |
-| pnpm    | 10      | Pinned in [package.json](package.json). `corepack enable` installs it.     |
-| Docker  | recent  | With Docker Compose. Runs PostgreSQL 18 for development and for the tests. |
+| Tool    | Version | Notes                                                                                      |
+| ------- | ------- | ------------------------------------------------------------------------------------------ |
+| Node.js | 22      | Pinned in [.nvmrc](.nvmrc).                                                                |
+| pnpm    | 10      | `corepack enable` enables the shim for the version pinned in [package.json](package.json). |
+| Docker  | recent  | With Docker Compose. Runs PostgreSQL 18 for development and for the tests.                 |
 
 ## Getting started
 
 ```bash
 pnpm install
-cp .env.example .env   # then replace BETTER_AUTH_SECRET: openssl rand -base64 32
-docker compose up -d
+cp .env.example .env
+docker compose up -d --wait
 pnpm db:migrate
 pnpm dev
 ```
@@ -46,6 +44,7 @@ are asked to sign in. Local development needs no setup token. A production serve
 <http://localhost:3000/api/v1/health> and the OpenAPI document at
 <http://localhost:3000/api/v1/openapi.json>.
 
+For a local setup, `.env.example` includes a development value for `BETTER_AUTH_SECRET`.
 If port 5432 is already in use on your machine, see
 [CONTRIBUTING.md](CONTRIBUTING.md#local-database).
 
@@ -61,35 +60,51 @@ The [operations guide](docs/operations.md) covers installing, the reverse proxy 
 upgrading, backing up and restoring, recovering the last Admin, maintenance, storage and
 logs. CI rehearses its commands on every change to the image.
 
-Writing a program that uses Opanel's API with an agent token? The
-[agents guide](docs/agents.md) explains tokens, scopes, errors and limits. To connect an AI
-assistant such as Claude Code through the MCP server, see
-[Connecting an AI assistant](docs/mcp.md).
+## Connecting an external QA agent
+
+Run the agent in your own environment, such as a CI runner, and give it access to the
+repository or test environment it needs to check. Store those credentials in that
+environment's secret store.
+
+In Opanel, an administrator creates a `qa_agent` account restricted to the matching
+project and issues a separate agent token. With `reports:write`, the agent can submit bugs
+through the REST API or use `opanel_submit_bug_report` through MCP. The
+[agents guide](docs/agents.md) explains tokens, scopes, errors and limits; see its
+[token setup](docs/agents.md#getting-a-token) and
+[bug report format](docs/agents.md#filing-bug-reports), and the [MCP guide](docs/mcp.md).
 
 ## Commands
 
-The five commands marked **gate** are the quality gate: all of them must pass before a
-change is accepted, and CI runs the same five on every pull request.
+Run `pnpm check`, `pnpm test` and `pnpm test:e2e` for the quality gate. CI runs the same
+checks, with the three static checks as separate steps. See
+[CONTRIBUTING.md](CONTRIBUTING.md#quality-gate) for the test setup.
 
-| Command                 | What it does                                                         |
-| ----------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`              | Starts the app in development mode on port 3000.                     |
-| `pnpm build`            | Builds the app for production.                                       |
-| `pnpm start`            | Serves the production build.                                         |
-| `pnpm typecheck`        | **Gate.** Type-checks the whole project.                             |
-| `pnpm lint`             | **Gate.** Runs ESLint; warnings count as failures.                   |
-| `pnpm lint:fix`         | Runs ESLint and fixes what it can.                                   |
-| `pnpm format:check`     | **Gate.** Checks formatting with Prettier.                           |
-| `pnpm format`           | Formats every file with Prettier.                                    |
-| `pnpm test`             | **Gate.** Runs unit and integration tests (needs the database).      |
-| `pnpm test:unit`        | Runs unit tests only: Node and jsdom projects (no database needed).  |
-| `pnpm test:integration` | Runs integration tests only.                                         |
-| `pnpm test:watch`       | Runs Vitest in watch mode.                                           |
-| `pnpm test:e2e`         | **Gate.** Builds the app and runs the Playwright end-to-end tests.   |
-| `pnpm db:generate`      | Generates a migration from changes to the Drizzle schema.            |
-| `pnpm db:check`         | Checks the migrations for collisions (CI also checks the schema).    |
-| `pnpm db:migrate`       | Applies pending migrations to the database in `DATABASE_URL`.        |
-| `pnpm openapi:generate` | Regenerates [docs/api/openapi.json](docs/api/openapi.json) from Zod. |
+| Command                 | What it does                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm dev`              | Starts the app in development mode on port 3000.                                      |
+| `pnpm build`            | Builds the app for production.                                                        |
+| `pnpm start`            | Serves the production build.                                                          |
+| `pnpm check`            | Runs type checking, linting and formatting checks in parallel.                        |
+| `pnpm typecheck`        | Generates route types and type-checks the app and MCP server.                         |
+| `pnpm lint`             | Runs ESLint with zero warnings allowed.                                               |
+| `pnpm lint:fix`         | Runs ESLint and fixes what it can.                                                    |
+| `pnpm format:check`     | Checks formatting with Prettier.                                                      |
+| `pnpm format`           | Formats every file with Prettier.                                                     |
+| `pnpm test`             | Runs unit, UI and integration tests. Requires PostgreSQL.                             |
+| `pnpm test:unit`        | Runs unit and UI tests without PostgreSQL.                                            |
+| `pnpm test:integration` | Runs integration tests only.                                                          |
+| `pnpm test:watch`       | Runs Vitest in watch mode.                                                            |
+| `pnpm test:e2e`         | Builds MCP and runs the Playwright tests against a production build.                  |
+| `pnpm test:db:drop`     | Drops this checkout's test databases.                                                 |
+| `pnpm db:generate`      | Generates a migration from changes to the Drizzle schema.                             |
+| `pnpm db:check`         | Checks Drizzle migrations for collisions.                                             |
+| `pnpm db:migrate`       | Applies migrations using `MIGRATION_DATABASE_URL` when set, otherwise `DATABASE_URL`. |
+| `pnpm admin:recover`    | Resets a locked-out administrator's password.                                         |
+| `pnpm maintenance`      | Runs database housekeeping.                                                           |
+| `pnpm build:commands`   | Bundles the production migration, recovery and maintenance commands.                  |
+| `pnpm openapi:generate` | Regenerates [docs/api/openapi.json](docs/api/openapi.json) from Zod.                  |
+| `pnpm skills:sync`      | Synchronises the repository's Claude Code skills.                                     |
+| `pnpm mcp:build`        | Builds the Opanel MCP server.                                                         |
 
 ## Project layout
 
@@ -101,6 +116,8 @@ src/components/ React components (ui/ holds shadcn/ui)
 src/server/     Database, domain services, auth
 src/lib/        Zod schemas shared by API, UI and OpenAPI
 tests/e2e/      Playwright end-to-end tests
+mcp/            MCP server for external assistants
+addons/         Optional API integrations
 ```
 
 The full layout and the layering rules are in [AGENTS.md](AGENTS.md), section 3.
