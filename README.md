@@ -107,7 +107,7 @@ checks, with the three static checks as separate steps. See
 | `pnpm maintenance`      | Runs database housekeeping.                                                           |
 | `pnpm build:commands`   | Bundles the production migration, recovery and maintenance commands.                  |
 | `pnpm openapi:generate` | Regenerates [docs/api/openapi.json](docs/api/openapi.json) from Zod.                  |
-| `pnpm skills:sync`      | Synchronises the repository's Claude Code skills.                                     |
+| `pnpm skills:sync`      | Publishes the selected project skills for Codex, Claude Code and Grok Build.          |
 | `pnpm mcp:build`        | Builds the Opanel MCP server.                                                         |
 
 ## Project layout
