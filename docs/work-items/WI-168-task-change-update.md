@@ -3,7 +3,7 @@
 - Status: Approved (with WT-20, approved by the owner on 2026-12-04)
 - Work-track: [WT-20](../work-tracks/WT-20-task-changes.md)
 - Depends on: WI-167
-- Work-spec: WS-168 (once written)
+- Work-spec: [WS-168](../work-specs/WS-168-task-change-update.md)
 
 ## What to build
 
