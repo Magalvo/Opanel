@@ -1,10 +1,8 @@
+import { HomeDashboard } from "@/components/home/home-dashboard";
+
+export const metadata = { title: "Home" };
+
+/** The signed-in home page (WS-173). The shell has already required an account. */
 export default function HomePage() {
-  return (
-    <div className="flex max-w-2xl flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">Opanel</h1>
-      <p className="text-muted-foreground">
-        Open-source project management for human teams and AI agents.
-      </p>
-    </div>
-  );
+  return <HomeDashboard />;
 }

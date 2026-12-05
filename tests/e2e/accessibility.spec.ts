@@ -887,3 +887,39 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await violations(page), "list").toEqual([]);
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the home dashboard has no accessibility violations in ${colorScheme} mode (WS-173)`, async ({
+    page,
+  }) => {
+    const email = `a11y-home-${crypto.randomUUID()}@example.com`;
+    const password = "an e2e accessibility password";
+    await seedAccount({ email, password, role: "admin", name: "Ada Lovelace" });
+    const headers = { Origin: E2E_BASE_URL };
+    expect(
+      (
+        await page.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
+      ).status(),
+    ).toBe(200);
+    const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+    const key = `H${crypto.randomUUID().replace(/-/g, "").slice(0, 7).toUpperCase()}`;
+    expect(
+      (await page.request.post("/api/v1/projects", { headers, data: { key, name: key } })).status(),
+    ).toBe(201);
+    expect(
+      (
+        await page.request.post(`/api/v1/projects/${key}/tasks`, {
+          headers,
+          data: { title: "Assigned card", assigneeAccountId: me.id },
+        })
+      ).status(),
+    ).toBe(201);
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+
+    const open = page.getByRole("region", { name: "Open tasks" });
+    await expect(open.locator("[data-avatar]")).toBeVisible();
+    await expect(open.getByText("Ada Lovelace")).toBeVisible();
+    expect(await violations(page), "home dashboard").toEqual([]);
+  });
+}
