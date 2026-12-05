@@ -159,3 +159,24 @@ describe("a card's colours (WS-155)", () => {
     expect(screen.getByRole("img", { name: "Priority: Urgent" })).toHaveClass("text-destructive");
   });
 });
+
+describe("a card's assignee (WS-171 test 4)", () => {
+  const ada = {
+    id: "66666666-6666-4666-8666-666666666666",
+    name: "Ada Lovelace",
+    active: true,
+  };
+
+  it("shows the assignee's initials on their colour, beside the name", () => {
+    render(<CardBody task={task(1, todo.id, { assignee: ada })} />);
+
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("AL")).toHaveClass("bg-avatar-1", "text-avatar-fg");
+  });
+
+  it("shows no avatar when nobody is assigned", () => {
+    const { container } = render(<CardBody task={task(1, todo.id)} />);
+
+    expect(container.querySelector("[data-avatar]")).toBeNull();
+  });
+});

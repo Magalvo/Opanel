@@ -34,10 +34,13 @@ describe("AccountMenu", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("shows the person's initial on its trigger", () => {
+  it("shows the person's initials on their colour (WS-171 test 3)", () => {
     render(<AccountMenu account={account} version="1.2.3" />);
 
-    expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("A");
+    const trigger = screen.getByRole("button", { name: "Account menu" });
+    const avatar = trigger.querySelector("[data-avatar]");
+    expect(avatar).toHaveTextContent("AA");
+    expect(avatar).toHaveClass("bg-avatar-6", "text-avatar-fg");
   });
 
   it("opens to the name, email and role", async () => {
@@ -47,6 +50,7 @@ describe("AccountMenu", () => {
     await user.click(screen.getByRole("button", { name: "Account menu" }));
 
     expect(screen.getByText("Ada Admin")).toBeInTheDocument();
+    expect(screen.getByRole("menu").querySelector("[data-avatar]")).toHaveTextContent("AA");
     expect(screen.getByText("ada@example.com")).toBeInTheDocument();
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
