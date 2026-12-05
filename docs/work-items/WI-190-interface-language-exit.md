@@ -1,6 +1,6 @@
 # WI-190 — The interface-language catalog is complete
 
-- Status: Proposed
+- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-180](WI-180-signed-out-interface-language.md),
   [WI-181](WI-181-shell-and-home-language.md),

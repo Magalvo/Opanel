@@ -1,6 +1,6 @@
 # WI-179 — The profile speaks the interface language
 
-- Status: Proposed
+- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: none
 - Work-spec: WS-179 (once written)

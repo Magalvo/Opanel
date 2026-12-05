@@ -1,6 +1,6 @@
 # WI-182 — The board and the backlog follow the interface language
 
-- Status: Proposed
+- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
 - Work-spec: WS-182 (once written)
