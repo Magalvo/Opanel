@@ -1,6 +1,6 @@
 # WS-164 — Problem catalogue, derived codes and factories
 
-- Status: Approved (within WT-19)
+- Status: Done (approved within WT-19; done on 2026-12-04)
 - Work-item: [WI-164](../work-items/WI-164-problem-catalogue-core.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) section 4; work-track
   [WT-19](../work-tracks/WT-19-problem-catalogue.md) (decisions 1, 2, 6, 7 slice 1, 8)

@@ -15,8 +15,8 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-20 (task changes decided in one place, approved on 2026-12-04): WI-167,
-  then WI-168, then WI-169.
+- **Next:** WT-20 (task changes decided in one place, approved on 2026-12-04): WI-167 is
+  done; WI-168, then WI-169.
 - **Also next:** WT-19 (problem catalogue, approved on 2026-12-04): WI-164 (catalogue and
   factories) is done; WI-165 and WI-166 can run in parallel. WT-15 (releases), item B
   (protect `main` and the release tags), which depends on nothing; then D and E. Items A
