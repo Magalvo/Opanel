@@ -1,6 +1,6 @@
 # WS-172 — Sprint placement without the task-change module's copies
 
-- Status: Approved (approved by the owner on 2026-12-05, by merging PR #182)
+- Status: Done (approved by the owner on 2026-12-05, by merging PR #182; done on 2026-12-05)
 - Work-item: [WI-172](../work-items/WI-172-placement-without-follow.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9;
   the placement rule is WT-10 decision 5 and WS-141 section 3
@@ -144,7 +144,8 @@ caller fail to compile.
   the whole answer with `toEqual` in place of the `not.toMatchObject({ follow })`.
 - **Premise.** Both reads happen in one transaction under the same locks, and the update and
   the creation pass placement the same parent row the module checked: no fact could differ.
-- **Gate.** See the pull request.
+- **Gate** (on 69dd44d, code unchanged since): `pnpm check` passed; `pnpm test` 3609
+  passed (283 files); `pnpm test:e2e` 165 passed on the first run, alone.
 
 ### Code review (against `main`)
 
@@ -169,3 +170,25 @@ Standards: no hard violations. Spec: nothing missing, no scope creep, nothing wr
   to leave. See the deviation above.
 
 ## Follow-ups
+
+From `/retro` on this session, most severe first. None blocks this item.
+
+1. **A bare `docker compose up -d` takes down the shared database** (automated checks). On
+   this machine a native PostgreSQL holds 5432. The shared container `opanel-dev-db-1` must be
+   published on 5433 (`OPANEL_DB_PORT=5433`). Running the command AGENTS.md section 5 gives,
+   without that variable, recreated the container on 5432. It failed to bind, and the
+   database was down for every worktree until it was started again with the variable. Proposal:
+   a `pnpm db:up` script that reads the port from a gitignored machine-level setting, used
+   by AGENTS.md and CONTRIBUTING.md in place of the bare command. Alternatively, have
+   `scripts/` refuse to recreate a running container on another port.
+2. **A fresh worktree has no `node_modules`** (navigation). The first `pnpm vitest` failed
+   with "Command not found". A pointer in CONTRIBUTING's worktree section, "run
+   `corepack pnpm install --frozen-lockfile` first", would save the round trip.
+3. **Running one integration file by path fails on `[taskId]`** (navigation). Vitest reads
+   the brackets as a pattern. `pnpm vitest run --project integration <substring> -t <name>`
+   works. That is worth one line in CONTRIBUTING's test section.
+4. **The work-spec named callers it had not checked** (coding standards, judgement call).
+   WS-172's Files table named the restore and the family move as `sprint-placement.ts`'s
+   `follow: true` callers. The real callers were the sprint delete and the sprint start
+   (see Deviations). For a work-spec, `/to-spec` or `/implement` could ask that each caller
+   be named from a search, not from memory.
