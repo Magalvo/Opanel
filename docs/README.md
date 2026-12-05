@@ -97,6 +97,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-19](work-tracks/WT-19-problem-catalogue.md)                 | Problem catalogue                                       |
 | [WT-20](work-tracks/WT-20-task-changes.md)                      | Task changes decided in one place                       |
 | [WT-21](work-tracks/WT-21-dev-environment.md)                   | One-command development environment                     |
+| [WT-22](work-tracks/WT-22-interface-language.md)                | Interface language                                      |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
