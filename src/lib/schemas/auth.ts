@@ -130,12 +130,7 @@ export const signInContract = {
     200: { description: "Signed in. The session cookie is set.", schema: accountSummarySchema },
     401: { description: "Invalid email or password.", problem: true },
     403: { description: "The request does not come from the app's own origin.", problem: true },
-    429: {
-      description:
-        "Too many attempts (code `rate_limited`), or the server is busy hashing passwords " +
-        "(code `server_busy`). See Retry-After.",
-      problem: true,
-    },
+    429: { problems: ["rate_limited", "server_busy"] },
   },
 } satisfies EndpointContract;
 
@@ -196,14 +191,7 @@ export const setupContract = {
       description: "The Admin was created. The session cookie is set when `signedIn` is true.",
       schema: setupResponseSchema,
     },
-    403: {
-      description:
-        "The request does not come from the app's own origin (code `forbidden`), or the " +
-        "server has a setup token configured and the body's is missing or wrong (code " +
-        "`invalid_setup_token`), or the server runs in production with no setup token " +
-        "configured, so setup is locked until one is (code `setup_token_not_configured`).",
-      problem: true,
-    },
+    403: { problems: ["forbidden", "invalid_setup_token", "setup_token_not_configured"] },
     404: { description: "The installation is already set up.", problem: true },
     429: {
       description: "The server is busy hashing passwords (code `server_busy`). See Retry-After.",
@@ -230,12 +218,7 @@ export const acceptLinkContract = {
     },
     403: { description: "The request does not come from the app's own origin.", problem: true },
     404: { description: "The link is not valid (code `invalid_link`).", problem: true },
-    429: {
-      description:
-        "Too many attempts from this address (code `rate_limited`), or the server is busy " +
-        "hashing passwords (code `server_busy`). See Retry-After.",
-      problem: true,
-    },
+    429: { problems: ["rate_limited", "server_busy"] },
   },
 } satisfies EndpointContract;
 
@@ -272,11 +255,6 @@ export const changePasswordContract = {
       problem: true,
     },
     403: { description: "The request does not come from the app's own origin.", problem: true },
-    429: {
-      description:
-        "Too many attempts for this account (code `rate_limited`), or the server is busy " +
-        "hashing passwords (code `server_busy`). See Retry-After.",
-      problem: true,
-    },
+    429: { problems: ["rate_limited", "server_busy"] },
   },
 } satisfies EndpointContract;

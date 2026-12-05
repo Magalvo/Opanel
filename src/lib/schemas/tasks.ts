@@ -596,15 +596,15 @@ export const createTaskContract = {
     201: { description: "The new task.", schema: taskSchema },
     404: { description: "There is no such project.", problem: true },
     409: {
-      description:
-        "The project is archived (code `project_archived`), the person is deactivated " +
-        "(code `account_inactive`), the parent has 100 sub-tasks (code " +
-        "`too_many_subtasks`), a column is asked with no active sprint (code " +
-        "`no_active_sprint`), the place disagrees with the parent's sprint (code " +
-        "`subtask_follows_parent`), the parent's sprint is completed (code " +
-        "`sprint_completed`), or a sprint is given in a project without sprints (code " +
-        "`sprints_disabled`).",
-      problem: true,
+      problems: [
+        "project_archived",
+        "account_inactive",
+        "too_many_subtasks",
+        "no_active_sprint",
+        "subtask_follows_parent",
+        "sprint_completed",
+        "sprints_disabled",
+      ],
     },
   },
 } satisfies EndpointContract;
@@ -685,12 +685,7 @@ export const deleteTaskContract = {
       problem: true,
     },
     404: NO_TASK,
-    409: {
-      description:
-        "The project is archived (code `project_archived`), or the task has live sub-tasks " +
-        "(code `has_subtasks`).",
-      problem: true,
-    },
+    409: { problems: ["project_archived", "has_subtasks"] },
   },
 } satisfies EndpointContract;
 

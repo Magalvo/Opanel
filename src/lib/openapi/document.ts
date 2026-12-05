@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { createDocument } from "zod-openapi";
 
-import { PROBLEM_CONTENT_TYPE, problemSchema } from "@/lib/schemas/problem";
+import {
+  PROBLEM_CATALOGUE,
+  PROBLEM_CONTENT_TYPE,
+  type ProblemCatalogueEntry,
+  type ProblemCode,
+  problemSchema,
+} from "@/lib/schemas/problem";
 import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
 import { OPANEL_VERSION } from "@/lib/version";
 
@@ -125,26 +131,86 @@ function versionConflictSchema(entity: z.ZodType): z.ZodType {
   return schema;
 }
 
-function toResponse(response: ResponseContract, status: string): Responses[StatusCode] {
-  const documented = toBody(response);
+/** Matches a word in backticks, which names a **Problem code** when the catalogue has it. */
+const BACKTICKED = /`([a-z_]+)`/g;
+
+function isProblemCode(word: string): word is ProblemCode {
+  return Object.hasOwn(PROBLEM_CATALOGUE, word);
+}
+
+/**
+ * A listed response's description: one line per **Problem code**, its catalogue
+ * documentation (WT-19 decision 3). Refuses a code the catalogue lacks, one whose catalogue
+ * status is not the status it is listed under, and a code listed twice.
+ */
+function describeCodes(codes: readonly string[], where: string, status: string): string {
+  const seen = new Set<string>();
+  const lines = codes.map((code) => {
+    if (!isProblemCode(code)) {
+      throw new Error(`${where} lists \`${code}\`, which is not in the Problem catalogue.`);
+    }
+    const entry: ProblemCatalogueEntry = PROBLEM_CATALOGUE[code];
+    if (String(entry.status) !== status) {
+      throw new Error(
+        `${where} lists \`${code}\` under ${status}, ` +
+          `but its catalogue status is ${String(entry.status)}.`,
+      );
+    }
+    if (seen.has(code)) throw new Error(`${where} ${status} lists \`${code}\` twice.`);
+    seen.add(code);
+    return `- \`${code}\`: ${entry.documentation}`;
+  });
+  return lines.join("\n");
+}
+
+/** A prose problem response may name one code; more must be listed (WS-165). */
+function checkProse(description: string, where: string, status: string): void {
+  const named = new Set<string>();
+  for (const [, word = ""] of description.matchAll(BACKTICKED)) {
+    if (isProblemCode(word)) named.add(word);
+  }
+  if (named.size > 1) {
+    const codes = [...named].map((code) => `\`${code}\``).join(", ");
+    throw new Error(
+      `${where} ${status} names ${codes} in prose: list them as \`problems\` (WS-165).`,
+    );
+  }
+}
+
+/**
+ * A response's description: a code-listed one and a version conflict (`version_conflict`
+ * first) are built from the catalogue (WS-165); the others keep their prose.
+ */
+function descriptionOf(response: ResponseContract, where: string, status: string): string {
+  if ("problems" in response) return describeCodes(response.problems, where, status);
+  if ("conflictOf" in response) {
+    return describeCodes(["version_conflict", ...response.otherCodes], where, status);
+  }
+  if ("problem" in response) checkProse(response.description, where, status);
+  return response.description;
+}
+
+function toResponse(
+  response: ResponseContract,
+  where: string,
+  status: string,
+): Responses[StatusCode] {
+  const documented = toBody(response, descriptionOf(response, where, status));
   return status === "429" ? { ...documented, headers: RETRY_AFTER } : documented;
 }
 
-function toBody(response: ResponseContract): Responses[StatusCode] {
+function toBody(response: ResponseContract, description: string): Responses[StatusCode] {
   if ("noContent" in response) {
-    return { description: response.description };
+    return { description };
   }
   if ("eventStream" in response) {
-    return {
-      description: response.description,
-      content: { "text/event-stream": { schema: response.eventStream } },
-    };
+    return { description, content: { "text/event-stream": { schema: response.eventStream } } };
   }
   if ("conflictOf" in response) {
     const conflict = versionConflictSchema(response.conflictOf);
     // anyOf, not oneOf: a version conflict is a Problem too (WS-083).
     return {
-      description: response.description,
+      description,
       content: {
         [PROBLEM_CONTENT_TYPE]: {
           schema: response.otherCodes.length === 0 ? conflict : z.union([conflict, problemSchema]),
@@ -153,18 +219,30 @@ function toBody(response: ResponseContract): Responses[StatusCode] {
     };
   }
   return {
-    description: response.description,
+    description,
     content:
-      "problem" in response
-        ? { [PROBLEM_CONTENT_TYPE]: { schema: problemSchema } }
-        : { "application/json": { schema: response.schema } },
+      "schema" in response
+        ? { "application/json": { schema: response.schema } }
+        : { [PROBLEM_CONTENT_TYPE]: { schema: problemSchema } },
   };
 }
 
-/** The token's `429`, added to an operation's own `429` when it has one. */
-function withTokenLimit(own: ResponseContract | undefined): ResponseContract {
+/**
+ * The token's `429`, joined to an operation's own `429` when it has one: `rate_limited`
+ * added to its codes (WS-165). An own `429` in prose would then name two codes, so it is
+ * refused.
+ */
+function withTokenLimit(own: ResponseContract | undefined, where: string): ResponseContract {
   if (own === undefined) return { description: TOKEN_RATE_LIMITED, problem: true };
-  return { ...own, description: `${own.description} ${TOKEN_RATE_LIMITED}` };
+  if (!("problems" in own)) {
+    throw new Error(
+      `${where} lists its own 429 in prose: list its \`problems\`, which the token's ` +
+        "`rate_limited` joins (WS-165).",
+    );
+  }
+  return own.problems.includes("rate_limited")
+    ? own
+    : { problems: [...own.problems, "rate_limited"] };
 }
 
 function toOperation(contract: EndpointContract): Operation {
@@ -175,10 +253,11 @@ function toOperation(contract: EndpointContract): Operation {
     ...derivedRequestResponses(contract),
     ...contract.responses,
   };
-  if (byToken) all[429] = withTokenLimit(contract.responses[429]);
+  const operation = `${contract.method.toUpperCase()} ${contract.path}`;
+  if (byToken) all[429] = withTokenLimit(contract.responses[429], operation);
   const responses: Responses = {};
   for (const [status, response] of Object.entries(all)) {
-    responses[status as StatusCode] = toResponse(response, status);
+    responses[status as StatusCode] = toResponse(response, operation, status);
   }
 
   const { params, query, body } = contract.request ?? {};

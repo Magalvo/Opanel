@@ -1580,7 +1580,11 @@ describe("buildOpenApiDocument", () => {
     });
 
     describe("on every endpoint contract", () => {
-      type Listed = { where: string; status: string; codes: readonly ProblemCode[] };
+      interface Listed {
+        where: string;
+        status: string;
+        codes: readonly ProblemCode[];
+      }
 
       function listedResponses(): Listed[] {
         const listed: Listed[] = [];

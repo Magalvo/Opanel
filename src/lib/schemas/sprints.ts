@@ -196,12 +196,7 @@ export const createSprintContract = {
   responses: {
     201: { description: "The new sprint, planned.", schema: sprintSchema },
     404: { description: "There is no such project.", problem: true },
-    409: {
-      description:
-        "The project does not use sprints (code `sprints_disabled`), or it is archived " +
-        "(code `project_archived`).",
-      problem: true,
-    },
+    409: { problems: ["sprints_disabled", "project_archived"] },
   },
 } satisfies EndpointContract;
 
@@ -247,12 +242,7 @@ export const deleteSprintContract = {
   responses: {
     204: { description: "The sprint is deleted.", noContent: true },
     404: NO_SPRINT,
-    409: {
-      description:
-        "The sprint is active or completed (code `sprint_not_planned`), or the project is " +
-        "archived (code `project_archived`).",
-      problem: true,
-    },
+    409: { problems: ["sprint_not_planned", "project_archived"] },
   },
 } satisfies EndpointContract;
 

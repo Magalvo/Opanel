@@ -116,13 +116,7 @@ export const createLabelContract = {
   responses: {
     201: { description: "The new label.", schema: labelSchema },
     404: { description: "There is no such project.", problem: true },
-    409: {
-      description:
-        "Another label of the project has the name, ignoring case (code `label_name_taken`), " +
-        "the project has its maximum of labels (code `too_many_labels`), or it is archived " +
-        "(code `project_archived`).",
-      problem: true,
-    },
+    409: { problems: ["label_name_taken", "too_many_labels", "project_archived"] },
   },
 } satisfies EndpointContract;
 

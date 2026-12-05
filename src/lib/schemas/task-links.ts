@@ -65,12 +65,7 @@ export const addTaskLinkContract = {
     },
     403: REACH,
     404: NO_TASK,
-    409: {
-      description:
-        "The link exists (code `link_exists`), either task has 100 links " +
-        "(`too_many_links`), or either project is archived (`project_archived`).",
-      problem: true,
-    },
+    409: { problems: ["link_exists", "too_many_links", "project_archived"] },
   },
 } satisfies EndpointContract;
 

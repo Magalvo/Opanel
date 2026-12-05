@@ -240,12 +240,7 @@ export const createApiTokenContract = {
   responses: {
     201: { description: "The token and its details.", schema: createdApiTokenSchema },
     404: NO_AGENT,
-    409: {
-      description:
-        "The agent already has 10 usable tokens (code `too_many_tokens`), or is disabled " +
-        "(code `agent_disabled`).",
-      problem: true,
-    },
+    409: { problems: ["too_many_tokens", "agent_disabled"] },
   },
 } satisfies EndpointContract;
 

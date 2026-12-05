@@ -160,7 +160,7 @@
             }
           },
           "429": {
-            "description": "Too many attempts (code `rate_limited`), or the server is busy hashing passwords (code `server_busy`). See Retry-After.",
+            "description": "- `rate_limited`: Too many requests; retry after the stated seconds.\n- `server_busy`: A password hash is needed while the hashing queue is full.",
             "headers": {
               "Retry-After": {
                 "required": true,
@@ -463,7 +463,7 @@
             }
           },
           "429": {
-            "description": "Too many attempts for this account (code `rate_limited`), or the server is busy hashing passwords (code `server_busy`). See Retry-After.",
+            "description": "- `rate_limited`: Too many requests; retry after the stated seconds.\n- `server_busy`: A password hash is needed while the hashing queue is full.",
             "headers": {
               "Retry-After": {
                 "required": true,
@@ -524,7 +524,7 @@
             }
           },
           "403": {
-            "description": "The request does not come from the app's own origin (code `forbidden`), or the server has a setup token configured and the body's is missing or wrong (code `invalid_setup_token`), or the server runs in production with no setup token configured, so setup is locked until one is (code `setup_token_not_configured`).",
+            "description": "- `forbidden`: The caller is not allowed to do this.\n- `invalid_setup_token`: The first-run setup's token is missing or wrong.\n- `setup_token_not_configured`: A production server has no setup token configured.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -665,7 +665,7 @@
             }
           },
           "429": {
-            "description": "Too many attempts from this address (code `rate_limited`), or the server is busy hashing passwords (code `server_busy`). See Retry-After.",
+            "description": "- `rate_limited`: Too many requests; retry after the stated seconds.\n- `server_busy`: A password hash is needed while the hashing queue is full.",
             "headers": {
               "Retry-After": {
                 "required": true,
@@ -2613,7 +2613,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or a sprint is active, so sprints cannot be turned off (code `sprint_active`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `sprint_active`: A sprint is active: sprints cannot be turned off, nor another start.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3102,7 +3102,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3801,7 +3801,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or it would leave the project without a Done column (code `last_done_column`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `last_done_column`: The change would leave the project without a Done column.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3930,7 +3930,7 @@
             }
           },
           "409": {
-            "description": "It is the last `done` column (code `last_done_column`), a task is still in it (code `column_not_empty`), or the project is archived (code `project_archived`).",
+            "description": "- `last_done_column`: The change would leave the project without a Done column.\n- `column_not_empty`: The column still holds tasks.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4051,7 +4051,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4318,7 +4318,7 @@
             }
           },
           "409": {
-            "description": "Another label of the project has the name, ignoring case (code `label_name_taken`), the project has its maximum of labels (code `too_many_labels`), or it is archived (code `project_archived`).",
+            "description": "- `label_name_taken`: Another label of the project has that name, ignoring case.\n- `too_many_labels`: The project already has 200 labels.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4459,7 +4459,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or code `label_name_taken`; or the project is archived (code `project_archived`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `label_name_taken`: Another label of the project has that name, ignoring case.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5331,7 +5331,7 @@
             }
           },
           "409": {
-            "description": "The project is archived (code `project_archived`), the person is deactivated (code `account_inactive`), the parent has 100 sub-tasks (code `too_many_subtasks`), a column is asked with no active sprint (code `no_active_sprint`), the place disagrees with the parent's sprint (code `subtask_follows_parent`), the parent's sprint is completed (code `sprint_completed`), or a sprint is given in a project without sprints (code `sprints_disabled`).",
+            "description": "- `project_archived`: The project is archived, so read-only.\n- `account_inactive`: The person to assign or add is deactivated.\n- `too_many_subtasks`: The parent already has 100 live sub-tasks.\n- `no_active_sprint`: A column is asked in a project with sprints, and none is active.\n- `subtask_follows_parent`: A sub-task's place disagrees with its parent's sprint.\n- `sprint_completed`: The sprint is completed, so it cannot change.\n- `sprints_disabled`: The project does not use sprints.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6759,7 +6759,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or the person to assign is deactivated (code `account_inactive`); or code `too_many_subtasks`; or a column is asked while no sprint is active (code `no_active_sprint`); or the place disagrees with the parent's sprint, which a sub-task follows (code `subtask_follows_parent`); or the sprint is completed (code `sprint_completed`); or the project does not use sprints (code `sprints_disabled`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `account_inactive`: The person to assign or add is deactivated.\n- `too_many_subtasks`: The parent already has 100 live sub-tasks.\n- `no_active_sprint`: A column is asked in a project with sprints, and none is active.\n- `subtask_follows_parent`: A sub-task's place disagrees with its parent's sprint.\n- `sprint_completed`: The sprint is completed, so it cannot change.\n- `sprints_disabled`: The project does not use sprints.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6898,7 +6898,7 @@
             }
           },
           "409": {
-            "description": "The project is archived (code `project_archived`), or the task has live sub-tasks (code `has_subtasks`).",
+            "description": "- `project_archived`: The project is archived, so read-only.\n- `has_subtasks`: The task has live sub-tasks, so it cannot be deleted.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7029,7 +7029,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or a column is asked while no sprint is active (code `no_active_sprint`); or the place disagrees with the parent's sprint, which a sub-task follows (code `subtask_follows_parent`); or the project does not use sprints (code `sprints_disabled`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `no_active_sprint`: A column is asked in a project with sprints, and none is active.\n- `subtask_follows_parent`: A sub-task's place disagrees with its parent's sprint.\n- `sprints_disabled`: The project does not use sprints.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7308,7 +7308,7 @@
             }
           },
           "409": {
-            "description": "The link exists (code `link_exists`), either task has 100 links (`too_many_links`), or either project is archived (`project_archived`).",
+            "description": "- `link_exists`: The two tasks already have that link.\n- `too_many_links`: A task of the link already has 100 links.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8001,7 +8001,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8308,7 +8308,7 @@
             }
           },
           "409": {
-            "description": "The project does not use sprints (code `sprints_disabled`), or it is archived (code `project_archived`).",
+            "description": "- `sprints_disabled`: The project does not use sprints.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8548,7 +8548,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or the sprint is completed (code `sprint_completed`); or the project does not use sprints (code `sprints_disabled`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `sprint_completed`: The sprint is completed, so it cannot change.\n- `sprints_disabled`: The project does not use sprints.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8677,7 +8677,7 @@
             }
           },
           "409": {
-            "description": "The sprint is active or completed (code `sprint_not_planned`), or the project is archived (code `project_archived`).",
+            "description": "- `sprint_not_planned`: Only a planned sprint can be deleted or started.\n- `project_archived`: The project is archived, so read-only.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8798,7 +8798,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or the project does not use sprints (code `sprints_disabled`); or the sprint is not planned (code `sprint_not_planned`); or a sprint is active, so sprints cannot be turned off (code `sprint_active`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `sprints_disabled`: The project does not use sprints.\n- `sprint_not_planned`: Only a planned sprint can be deleted or started.\n- `sprint_active`: A sprint is active: sprints cannot be turned off, nor another start.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8946,7 +8946,7 @@
             }
           },
           "409": {
-            "description": "The entity was changed since the `version` that was sent (code `version_conflict`). `current` is the entity as it is now. Or the project is archived (code `project_archived`); or the project does not use sprints (code `sprints_disabled`); or the sprint is not active (code `sprint_not_active`).",
+            "description": "- `version_conflict`: The entity changed since the `version` sent; `current` holds it as its `GET` returns it.\n- `project_archived`: The project is archived, so read-only.\n- `sprints_disabled`: The project does not use sprints.\n- `sprint_not_active`: Only the active sprint can be completed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9503,7 +9503,7 @@
             }
           },
           "429": {
-            "description": "The account has too many open streams (code `too_many_streams`); `Retry-After` says when to try again. The API token made too many requests (code `rate_limited`).",
+            "description": "- `too_many_streams`: The account holds 10 event streams on this app process.\n- `rate_limited`: Too many requests; retry after the stated seconds.",
             "headers": {
               "Retry-After": {
                 "required": true,
@@ -10170,7 +10170,7 @@
             }
           },
           "409": {
-            "description": "The agent already has 10 usable tokens (code `too_many_tokens`), or is disabled (code `agent_disabled`).",
+            "description": "- `too_many_tokens`: The agent already holds 10 usable tokens.\n- `agent_disabled`: The agent is disabled.",
             "content": {
               "application/problem+json": {
                 "schema": {
