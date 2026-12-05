@@ -73,23 +73,20 @@ a creation refused by an earlier rule may read a team, person, parent, epic or l
 then does not use, and, with a column not found, takes the active sprint's and the
 parent's locks before it is refused. No lock is added or moved.
 
-**Removed from the service and placement**: `checkedParent`, `assertTeam`,
-`assertAssignablePerson`, `assertEpic`, `projectLabels`, `createWanted`, the sub-task epic
-and completed sprint checks of `createTask`, and `placeFor`'s checks of a `sprint` asked
-without `follow` (rule 11 and its unreachable siblings), which the module now decides
-for both writes before `placeFor` runs. With them gone `follow` decides nothing, so it
-leaves `Wanted`.
+**Removed from the service**: `checkedParent`, `assertTeam`, `assertAssignablePerson`,
+`assertEpic`, `projectLabels`, `createWanted` (with its message), and the sub-task epic,
+completed sprint and sprints-disabled checks of `createTask`. `placeFor`'s checks of a
+`sprint` asked without `follow` stay, and can no longer fail: see Deviations.
 
 ## Files
 
-| Path                                                     | Change                                                                     |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `src/server/services/task-change.ts`                     | modify: `checkCreate`, `decideCreate`, the shared rule helpers             |
-| `src/server/services/task-change.test.ts`                | modify: the create rules at the module's interface                         |
-| `src/server/services/tasks.ts`                           | modify: `createTask` reads facts, asks the module; the copies removed      |
-| `src/server/services/sprint-placement.ts`                | modify: `placeFor`'s copies of the sprint rule removed, `follow` with them |
-| `src/server/services/project-access.integration.test.ts` | modify: classify the new exports, as WS-168                                |
-| `CHANGELOG.md`                                           | modify                                                                     |
+| Path                                                     | Change                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `src/server/services/task-change.ts`                     | modify: `checkCreate`, `decideCreate`, the shared rule helpers        |
+| `src/server/services/task-change.test.ts`                | modify: the create rules at the module's interface                    |
+| `src/server/services/tasks.ts`                           | modify: `createTask` reads facts, asks the module; the copies removed |
+| `src/server/services/project-access.integration.test.ts` | modify: classify the new exports, as WS-168                           |
+| `CHANGELOG.md`                                           | modify                                                                |
 
 ## Data model changes
 
@@ -128,8 +125,7 @@ its path and message.
 | 11  | unit        | "answers the new task's values: defaults, the parent's epic and the placement's sprint"          | 1, 3             |
 | 12  | integration | every existing integration test, unchanged                                                       | 4                |
 
-Criterion 2 (no copy left in the service) is checked by review of `createTask` and
-`placeFor`; the existing update tests of the module (WS-168) keep passing on the shared
+Criterion 2 (no copy left in the service) is checked by review of `createTask`; the existing update tests of the module (WS-168) keep passing on the shared
 helpers.
 
 ## Risks and open questions
@@ -145,6 +141,22 @@ None for the owner: the track decided every choice above.
 
 ## Deviations
 
+- **`placeFor`'s copies of the sprint rule stay.** The approach first removed `placeFor`'s
+  checks of a `sprint` asked without `follow` (sprints disabled, leaving a completed
+  sprint, a sub-task's sprint other than its parent's), and `follow` with them, since the
+  module now decides them for both writes before `placeFor` runs. Dropping `follow` breaks
+  WS-168's unit test "asks for the sprint sent, or a new parent's to follow, or nothing",
+  which pins it; changing an existing test is the owner's decision (template), and sprint
+  placement is outside the service the work-item names. So `sprint-placement.ts` is not
+  touched: its checks still run and cannot fail. Follow-up 1.
+
 ## Implementation record
 
 ## Follow-ups
+
+1. **Remove `placeFor`'s copies of the sprint rule, and `follow`** (read, not run): the
+   three checks under `wanted.follow !== true` in `placeWithoutSprints` and
+   `placeWithSprints` can no longer fail, the module deciding them for creating and
+   updating a task, the only writes that ask a sprint without `follow`. Removing them
+   drops `follow` from `Wanted` and changes WS-168's test "asks for the sprint sent, or a
+   new parent's to follow, or nothing": the owner's call.
