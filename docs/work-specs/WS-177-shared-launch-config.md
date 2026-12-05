@@ -119,4 +119,16 @@ None.
 
 ## Follow-ups
 
-None.
+From `/code-review` and the retrospective (run inline: the `retro` skill is user-invoked
+only); none is in this item's scope:
+
+1. **A flaky docs-index check (automated checks).** `scripts/docs-index.test.ts`, "lists
+   every doc once, and every doc has a status of its own", timed out at 12 s against
+   Vitest's 5 s default in the first full `pnpm test` here, on a loaded machine (lint took
+   509 s), and passed alone. It reads every doc from disk; give it an explicit timeout, as
+   other file-reading checks may need. Run, not only read.
+2. **The main checkout's untracked `.claude/launch.json` (one-time).** It blocks the pull
+   of this change until deleted; the pull request's Merge Danger says so. No change needed
+   after that.
+3. **A worktree previews only with env files.** Doc 0009 section 6 records it; WI-175's
+   `.worktreeinclude` closes it. No new item.
