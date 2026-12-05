@@ -176,13 +176,13 @@ None for the owner: the track decided every choice above.
 
 - **Reproduced first:** nothing is broken; this is a refactor. The baseline is the
   existing integration suite on `main` bdcd034, all green.
-- **Red:** 19310ec. `task-change.test.ts` could not load the module (16 tests), and
+- **Red:** 155ee4b. `task-change.test.ts` could not load the module (16 tests), and
   test 17 failed (`placeChangeEvents is not a function`).
-- **Green:** bcfe82a. Review fixes on top (a comment on the missing-fact defaults, a test
+- **Green:** 7a970a2. Review fixes on top (a comment on the missing-fact defaults, a test
   constant renamed), with the changelog and this record.
 - **Existing tests changed:** none, but the classification lines of the third deviation.
 - **Quality gate** (Docker PostgreSQL on 5433):
-  - bcfe82a: `pnpm check` passed; `pnpm test` 3592 passed (282 files); `pnpm test:e2e` 163
+  - bcfe82a (7a970a2 after the rebase): `pnpm check` passed; `pnpm test` 3592 passed (282 files); `pnpm test:e2e` 163
     passed, alone. A first `pnpm test` run, before the classification lines, failed only
     `project-access` (the new exports) and a 5 s timeout in `docs-index.test.ts` that
     passed when run again.
