@@ -28,6 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
+- **Proposed, waiting for approval:** WI-170 (the home counts count up, with WS-170 and
+  canonical doc 0008). It cannot start until WT-16 item A, the home dashboard, is done;
+  that item has no number yet.
 - **Done:** WT-18 (live sync in one module: the board and the backlog on one shared core,
   WI-162 and WI-163, 2026-12-04). WT-17 (one contract client for the web UI and the MCP
   server, WI-159 to WI-161, 2026-12-04), after WI-158 (operations take their input from
@@ -59,6 +62,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [0005](canonical/0005-mcp-server.md)              | MCP server: Opanel as tools for AI assistants               |
 | [0006](canonical/0006-operations.md)              | Operations: deployment, database roles, backup and recovery |
 | [0007](canonical/0007-releases-and-versioning.md) | Releases and versioning                                     |
+| [0008](canonical/0008-interface-motion.md)        | Interface motion                                            |
 
 ## Work-tracks (`work-tracks/`)
 
@@ -262,6 +266,7 @@ operations (doc 0006), are done.
 | [WI-167](work-items/WI-167-task-field-catalogue.md)             | One catalogue of task fields, and one task history writer         | [WS-167](work-specs/WS-167-task-field-catalogue.md)             |
 | [WI-168](work-items/WI-168-task-change-update.md)               | Task updates decided by the task-change module                    | [WS-168](work-specs/WS-168-task-change-update.md)               |
 | [WI-169](work-items/WI-169-task-change-create.md)               | Task creation decided by the task-change module                   | [WS-169](work-specs/WS-169-task-change-create.md)               |
+| [WI-170](work-items/WI-170-home-count-up.md)                    | The home counts count up to their number                          | [WS-170](work-specs/WS-170-home-count-up.md)                    |
 
 ## Follow-ups
 
