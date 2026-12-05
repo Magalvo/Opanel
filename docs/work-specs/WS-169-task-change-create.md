@@ -1,6 +1,6 @@
 # WS-169 — Task creation decided by the task-change module
 
-- Status: Approved (within WT-20)
+- Status: Done (approved within WT-20; done on 2026-12-05)
 - Work-item: [WI-169](../work-items/WI-169-task-change-create.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md) section 9,
   [0004 API conventions](../canonical/0004-api-conventions.md) section 8
@@ -151,6 +151,43 @@ None for the owner: the track decided every choice above.
   touched: its checks still run and cannot fail. Follow-up 1.
 
 ## Implementation record
+
+- **Reproduced first:** nothing is broken; this is a refactor. The baseline is the
+  existing integration suite on `main` 102e63b, all green.
+- **Red:** 94738f5. `task-change.test.ts`: the 11 new tests failed
+  (`checkCreate is not a function`); the 16 of WS-168 passed.
+- **Green:** cbf7d3a. Review fixes on top (one comment), with the changelog and this record.
+- **Existing tests changed:** none, but two classification lines in
+  `project-access.integration.test.ts` (`checkCreate`, `decideCreate` internal and pure, as
+  WS-168 did). A first Green that dropped `follow` failed WS-168's test "asks for the
+  sprint sent, or a new parent's to follow, or nothing"; it was reverted, not the test
+  (first deviation).
+- **Quality gate** (Docker PostgreSQL on 5433, `DATABASE_URL` set to it):
+  - A first `pnpm test` failed on every integration file with `28P01` (the committed
+    `.env.test` points at 5432, where a native PostgreSQL refuses `opanel`); rerun with
+    `DATABASE_URL` on 5433.
+  - cbf7d3a: `pnpm check` passed; `pnpm test` 3603 passed (282 files); `pnpm test:e2e`
+    163 passed, alone (the shared `E2E-LOCK.md` held).
+  - Final commit (a comment, docs and the changelog on top): `pnpm check` and `pnpm test`
+    run again before the pull request; see the pull request.
+- **Review** (`/code-review` against `main` 102e63b): no hard violation; the spec review
+  found no creation accepted or refused differently, in the same order, and no change to
+  updates. Answered:
+  - `createTask`'s `parent` re-derived from `parentRow`: a comment now says the module
+    accepts the parent and the service keeps its full row for placement and the insert.
+  - `labelsRule` answers `Refused | NamedLabel[]`, told apart by `Array.isArray`: kept; the
+    labels are what the rule hands back, and a wrapper kind for one rule adds a type for
+    two call sites.
+  - `placeFor` still checks what `createWanted` now checks: the first deviation and
+    follow-up 1.
+  - `decideCreate` and `decideUpdate` both list every field: kept, each with
+    `satisfies Record<TaskFieldName, unknown>` so a new catalogue field fails to compile
+    in both; their defaults differ.
+  - The insert copies `values` field by field: kept; the insert also takes columns the
+    catalogue does not hold (project, number, position, reporter).
+  - The four `x === undefined ? undefined : await read(…)` facts, read before any rule:
+    kept, as WS-168's answer; the spec accepts the extra reads on refused creations.
+  - `feat:` on a behaviour-preserving change: kept, as WI-167 and WI-168's commits.
 
 ## Follow-ups
 

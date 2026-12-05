@@ -972,6 +972,7 @@ export async function createTask(
           : await labelsAmong(tx, project.id, input.labelIds),
     });
     if (checked.kind === "refused") throw checked.problem;
+    // The parent the module accepted, as the full row placement and the insert read.
     const parent = checked.parent === undefined ? undefined : parentRow;
     const { labels } = checked;
 
