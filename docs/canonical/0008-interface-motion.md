@@ -1,6 +1,6 @@
 # 0008 — Interface motion
 
-- Status: Proposed (the owner approves this doc with WS-170; approval is recorded on this line)
+- Status: Approved (approved by the owner with WS-170 on 2026-12-05)
 - Related: [WS-170](../work-specs/WS-170-home-count-up.md),
   [WT-16](../work-tracks/WT-16-ui-polish.md) item A,
   [WS-111](../work-specs/WS-111-board-drag-accessibility.md) decision 4 (reduced motion
