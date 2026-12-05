@@ -30,8 +30,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue, WI-164 to WI-166, 2026-12-05). WI-173 (the home page
-  as a personal dashboard, WT-16 item A, 2026-12-05).
+- **Done:** WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
+  WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
+  A, 2026-12-05).
   WI-172 (sprint placement without the task-change module's copies, WS-169
   follow-up 1, 2026-12-05). WT-20 (task changes decided in one place, WI-167 to WI-169,
   2026-12-05).
