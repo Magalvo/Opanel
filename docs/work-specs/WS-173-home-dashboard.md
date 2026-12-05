@@ -120,6 +120,10 @@ The count is still every task. No total is added to the API.
 is listed after one created yesterday. Raising a project sort would be a new API
 parameter, which this item does not add.
 
+The end-to-end run shares one install. Open and overdue belong to the signed-in person.
+Unpicked bugs and projects do not, so test 7 counts at least the bug it files and reads
+that bug's own avatar, and test 8 leaves the two shared empty sentences to tests 4 and 5.
+
 ## Deviations
 
 None yet.

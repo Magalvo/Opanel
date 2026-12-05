@@ -94,20 +94,20 @@ test("shows your open work, what is overdue, bugs no one has taken, and recent p
     baseURL: E2E_BASE_URL,
     extraHTTPHeaders: { Authorization: `Bearer ${token}` },
   });
+  // Created last, so it is among the newest projects even while other tests create theirs.
+  await created(page, "/api/v1/projects", { key: newer, name: `Newer ${suffix}` });
+  const bugTitle = `Checkout ${suffix}`;
   try {
     expect(
       (
         await agent.post(`/api/v1/projects/${older}/tasks`, {
-          data: { title: "Checkout answers 500", type: "bug" },
+          data: { title: bugTitle, type: "bug" },
         })
       ).status(),
     ).toBe(201);
   } finally {
     await agent.dispose();
   }
-
-  // Created last, so it is among the newest projects even while other tests create theirs.
-  await created(page, "/api/v1/projects", { key: newer, name: `Newer ${suffix}` });
   await page.goto("/");
   await expect(page).toHaveTitle("Home");
 
@@ -135,10 +135,11 @@ test("shows your open work, what is overdue, bugs no one has taken, and recent p
   );
 
   const bugs = page.getByRole("region", { name: "Unpicked bugs" });
-  await expect(bugs.getByText("Checkout answers 500")).toBeVisible();
-  await expect(bugs.getByText(botName)).toBeVisible();
-  await expect(bugs.locator("[data-avatar]")).toBeVisible();
-  await expect(bugs.getByText("1 unpicked bug", { exact: true })).toBeVisible();
+  // Other tests file bugs too, so the count is at least this one and the avatar is this row's.
+  const mine = bugs.getByRole("listitem").filter({ hasText: bugTitle });
+  await expect(mine.getByText(botName)).toBeVisible();
+  await expect(mine.locator("[data-avatar]")).toHaveCount(1);
+  await expect(bugs.locator("p").first()).toHaveText(/^[1-9]\d* unpicked bugs?$/);
   await expect(bugs.getByRole("link", { name: "Unpicked bugs" })).toHaveAttribute(
     "href",
     "/tasks?type=bug&done=false&assigneeAccountId=none&reporterKind=agent&sort=-created",
