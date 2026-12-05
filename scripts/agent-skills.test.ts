@@ -194,6 +194,7 @@ describe("what Git and Prettier read (WS-154 test 8)", () => {
     const prettier = lines(".prettierignore");
     expect(prettier).toContain(".claude/*");
     expect(prettier).toContain("!.claude/settings.json");
+    expect(prettier).toContain("!.claude/launch.json"); // WS-177
     expect(prettier).not.toContain(".claude/");
   });
 });
