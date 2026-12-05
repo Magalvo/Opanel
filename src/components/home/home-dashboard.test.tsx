@@ -28,6 +28,16 @@ function paths(): string[] {
   return calls("GET").map(([url]) => url);
 }
 
+/** The count is the number alone; the words sit outside it (WS-173, for WI-170). */
+function expectCount(region: HTMLElement, value: string, words: string): void {
+  const number = within(region).getByText(value, { exact: true });
+  expect(number).toHaveProperty("textContent", value);
+  const line = number.parentElement;
+  expect(line).not.toBeNull();
+  if (line === null) return;
+  expect(line.textContent.replace(/\s+/g, " ").trim()).toBe(`${value} ${words}`);
+}
+
 function answer(urls: Record<string, () => Response> = {}): void {
   on(OPEN, urls[OPEN] ?? page([]));
   on(OVERDUE, urls[OVERDUE] ?? page([]));
@@ -51,8 +61,8 @@ describe("open tasks (WS-173 test 2)", () => {
     render(<HomePage />);
 
     const open = await screen.findByRole("region", { name: "Open tasks" });
-    expect(within(open).getByText("6 open tasks")).toBeVisible();
-    expect(within(open).getByText("6", { exact: true })).toHaveProperty("textContent", "6");
+    expect(await within(open).findByText("Task 1")).toBeVisible();
+    expectCount(open, "6", "open tasks");
     expect(within(open).getByRole("link", { name: "Open tasks" })).toHaveAttribute(
       "href",
       "/tasks?done=false&assigneeAccountId=me",
@@ -80,7 +90,7 @@ describe("open tasks (WS-173 test 2)", () => {
 
     await release(page([]));
     expect(await within(open).findByText("No open tasks are assigned to you.")).toBeVisible();
-    expect(within(open).getByText("0 open tasks")).toBeVisible();
+    expectCount(open, "0", "open tasks");
   });
 });
 
@@ -91,7 +101,7 @@ describe("overdue tasks (WS-173 test 3)", () => {
 
     const overdue = await screen.findByRole("region", { name: "Overdue" });
     expect(await within(overdue).findByText("Nothing assigned to you is overdue.")).toBeVisible();
-    expect(within(overdue).getByText("0 overdue tasks")).toBeVisible();
+    expectCount(overdue, "0", "overdue tasks");
     expect(within(overdue).getByRole("link", { name: "Overdue" })).toHaveAttribute(
       "href",
       `/tasks?done=false&assigneeAccountId=me&dueTo=${YESTERDAY}&sort=dueDate`,
@@ -112,7 +122,7 @@ describe("unpicked bugs (WS-173 test 4)", () => {
 
     const bugs = await screen.findByRole("region", { name: "Unpicked bugs" });
     expect(await within(bugs).findByText("Checkout answers 500")).toBeVisible();
-    expect(within(bugs).getByText("1 unpicked bug")).toBeVisible();
+    expectCount(bugs, "1", "unpicked bug");
     expect(within(bugs).getByText("QA Bot")).toBeVisible();
     expect(bugs.querySelectorAll("[data-avatar]")).toHaveLength(1);
     expect(within(bugs).getByRole("link", { name: "Unpicked bugs" })).toHaveAttribute(
@@ -134,7 +144,7 @@ describe("unpicked bugs (WS-173 test 4)", () => {
     expect(
       await within(bugs).findByText("No bugs from agents are waiting to be picked up."),
     ).toBeVisible();
-    expect(within(bugs).getByText("0 unpicked bugs")).toBeVisible();
+    expectCount(bugs, "0", "unpicked bugs");
   });
 });
 
@@ -194,6 +204,6 @@ describe("a failed read (WS-173 test 6)", () => {
     on(OPEN, page([openTask(1)]));
     await userEvent.setup().click(within(open).getByRole("button", { name: "Retry" }));
     expect(await within(open).findByText("Task 1")).toBeVisible();
-    expect(within(open).getByText("1 open task")).toBeVisible();
+    expectCount(open, "1", "open task");
   });
 });
