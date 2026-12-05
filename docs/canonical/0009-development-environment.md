@@ -53,8 +53,8 @@ The Claude desktop app's preview pane starts the dev server from the committed
 `.claude/launch.json` (WS-177): one configuration, `opanel-dev`, that runs
 `corepack pnpm dev --port 3000` with `port: 3000` and `autoPort: false`. Corepack runs the
 pinned pnpm. Port 3000 is the origin of the example `APP_URL`, so Better Auth accepts the
-sign-in; the end-to-end ports (3100 and 3200 in the main checkout, 20000 to 21999 in a worktree, WS-095) stay free.
-The file names no folder and holds no secret.
+sign-in; the end-to-end ports (3100 and 3200 in the main checkout, 20000 to 21999 in a
+worktree, WS-095) stay free. The file names no folder and holds no secret.
 `scripts/launch-config.test.ts`, in `pnpm test`, fails if the file names a fixed folder, an
 end-to-end port (as a number or inside a string), an environment or a second
 configuration, or lets the port move.
