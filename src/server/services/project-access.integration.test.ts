@@ -226,6 +226,8 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "task-events.placeChangeEvents": "internal: pure, builds a place change's history (WS-168)",
   "task-change.checkUpdate": "internal: pure, called by updateTask (WS-168)",
   "task-change.decideUpdate": "internal: pure, called by updateTask (WS-168)",
+  "task-change.checkCreate": "internal: pure, called by createTask (WS-169)",
+  "task-change.decideCreate": "internal: pure, called by createTask (WS-169)",
   "sprint-placement.lockFirstColumn": "internal: called by a task write that has checked",
   "sprint-placement.lockSprintContext": "internal: called by a task write that has checked",
   "sprint-placement.placeFor": "internal: called by a task write that has checked (WS-141)",

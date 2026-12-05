@@ -1,9 +1,9 @@
 # WI-169 — Task creation decided by the task-change module
 
-- Status: Approved (with WT-20, approved by the owner on 2026-12-04)
+- Status: Done (with WT-20, approved by the owner on 2026-12-04; done on 2026-12-05)
 - Work-track: [WT-20](../work-tracks/WT-20-task-changes.md)
 - Depends on: WI-168
-- Work-spec: WS-169 (once written)
+- Work-spec: [WS-169](../work-specs/WS-169-task-change-create.md)
 
 ## What to build
 
@@ -14,11 +14,11 @@ refused exactly as today.
 
 ## Acceptance criteria
 
-- [ ] Creating a task decides the parent checks, the sub-task's epic, the completed
+- [x] Creating a task decides the parent checks, the sub-task's epic, the completed
       sprint, the severity rule and the team, person, epic and label checks through the module.
-- [ ] The service's copies of rules the module now decides are gone.
-- [ ] Each create rule has a unit test at the module's interface, with no database.
-- [ ] Every existing integration test of creating a task passes unchanged.
+- [x] The service's copies of rules the module now decides are gone.
+- [x] Each create rule has a unit test at the module's interface, with no database.
+- [x] Every existing integration test of creating a task passes unchanged.
 
 ## Notes
 

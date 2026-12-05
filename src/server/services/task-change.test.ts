@@ -1,14 +1,17 @@
-// The rules of updating a task, at the task-change module's interface (WT-20 decisions 6
-// and 8, WS-168): plain values in, the answer out, no database.
+// The rules of creating and updating a task, at the task-change module's interface (WT-20
+// decisions 6 to 8, WS-168, WS-169): plain values in, the answer out, no database.
 import { describe, expect, it } from "vitest";
 
-import type { UpdateTaskRequest } from "@/lib/schemas/tasks";
+import type { CreateTaskRequest, UpdateTaskRequest } from "@/lib/schemas/tasks";
 import { humanActor } from "@/server/auth/actor";
 
 import {
   type ChangingTask,
+  checkCreate,
   type CheckFacts,
   checkUpdate,
+  type CreateFacts,
+  decideCreate,
   type DecideFacts,
   decideUpdate,
   type ParentTask,
@@ -434,5 +437,236 @@ describe("decideUpdate: the rules after placement, the values and the history (W
       kind: "decided",
       history: [],
     });
+  });
+});
+
+function creation(overrides: Partial<CreateTaskRequest> = {}): CreateTaskRequest {
+  return { title: "New", ...overrides };
+}
+
+function checkNew(request: CreateTaskRequest, facts: Partial<CreateFacts> = {}) {
+  return checkCreate(request, {
+    projectId: "project",
+    sprintsEnabled: false,
+    activeSprintId: null,
+    column: "todo",
+    ...facts,
+  });
+}
+
+describe("checkCreate: the rules of a creation before placement (WS-169)", () => {
+  it("refuses a sprint without sprints, before the column", () => {
+    expect(checkNew(creation({ sprintId: "next" }), { column: undefined })).toMatchObject(
+      refused("sprints_disabled"),
+    );
+  });
+
+  it("refuses a column it did not find, before the team", () => {
+    expect(
+      checkNew(creation({ columnId: "gone", assigneeTeamId: "gone" }), { column: undefined }),
+    ).toMatchObject(invalid("columnId", "Not a column of this project."));
+  });
+
+  it("refuses a team that does not exist, and a person who is not one or is disabled", () => {
+    expect(checkNew(creation({ assigneeTeamId: "team" }), { teamExists: false })).toMatchObject(
+      invalid("assigneeTeamId", "There is no such team."),
+    );
+    expect(checkNew(creation({ assigneeTeamId: "team" }))).toMatchObject(
+      invalid("assigneeTeamId", "There is no such team."),
+    );
+    expect(
+      checkNew(creation({ assigneeTeamId: "team", assigneeAccountId: "agent" }), {
+        teamExists: true,
+        person: null,
+      }),
+    ).toMatchObject(invalid("assigneeAccountId", "Not a person who can be assigned."));
+    expect(
+      checkNew(creation({ assigneeAccountId: "gone" }), { person: { active: false } }),
+    ).toMatchObject(refused("account_inactive"));
+    expect(
+      checkNew(creation({ assigneeAccountId: "ana" }), { person: { active: true } }),
+    ).toMatchObject({ kind: "checked" });
+  });
+
+  it("refuses a parent that is missing, of another project, a sub-task, or too full", () => {
+    expect(
+      checkNew(creation({ parentId: "OPA-9", assigneeAccountId: "ana" }), {
+        person: { active: true },
+      }),
+    ).toMatchObject(invalid("parentId", "No live task with this id or key."));
+    expect(
+      checkNew(creation({ parentId: "parent" }), {
+        parent: parentTask({ project_id: "other" }),
+        parentSubtasks: 0,
+      }),
+    ).toMatchObject(invalid("parentId", "Not a task of this project."));
+    expect(
+      checkNew(creation({ parentId: "parent" }), {
+        parent: parentTask({ parent_task_id: "grandparent" }),
+        parentSubtasks: 0,
+      }),
+    ).toMatchObject(invalid("parentId", "A sub-task cannot have sub-tasks."));
+    expect(
+      checkNew(creation({ parentId: "parent" }), { parent: parentTask(), parentSubtasks: 100 }),
+    ).toMatchObject(refused("too_many_subtasks"));
+    expect(checkNew(creation({ parentId: "parent" }), { parent: parentTask() })).toMatchObject(
+      refused("too_many_subtasks"),
+    );
+    expect(
+      checkNew(creation({ parentId: "parent" }), { parent: parentTask(), parentSubtasks: 99 }),
+    ).toMatchObject({ kind: "checked", parent: { id: "parent" } });
+  });
+
+  it("refuses a sub-task's epic other than its parent's, and a parent in a completed sprint", () => {
+    const parent = parentTask({ epic_id: "epic", sprint_id: "done", sprint_state: "completed" });
+    expect(
+      checkNew(creation({ parentId: "parent", epicId: "other" }), { parent, parentSubtasks: 0 }),
+    ).toMatchObject(invalid("epicId", "A sub-task's epic is its parent's."));
+    expect(
+      checkNew(creation({ parentId: "parent", epicId: "epic" }), { parent, parentSubtasks: 0 }),
+    ).toMatchObject(refused("sprint_completed"));
+  });
+
+  it("refuses an epic of another project, and a label not of the project", () => {
+    expect(checkNew(creation({ epicId: "epic" }), { epicInProject: false })).toMatchObject(
+      invalid("epicId", "Not an epic of this project."),
+    );
+    expect(
+      checkNew(creation({ epicId: "epic", labelIds: ["bug", "gone"] }), {
+        epicInProject: true,
+        labels: [{ id: "bug", name: "bug" }],
+      }),
+    ).toMatchObject(invalid("labelIds", "Not a label of this project."));
+    expect(
+      checkNew(creation({ labelIds: ["bug"] }), { labels: [{ id: "bug", name: "bug" }] }),
+    ).toMatchObject({ kind: "checked", labels: [{ id: "bug", name: "bug" }] });
+    expect(checkNew(creation())).toMatchObject({ kind: "checked", labels: undefined });
+  });
+
+  it("refuses a column with a sprint other than the active one, and the active sprint in the backlog", () => {
+    const sprints = { sprintsEnabled: true, activeSprintId: "now" };
+    const message = "A column goes with the active sprint, the backlog with any other.";
+    expect(
+      checkNew(creation({ columnId: "todo", sprintId: "next", labelIds: ["gone"] }), {
+        ...sprints,
+        labels: [],
+      }),
+    ).toMatchObject(invalid("labelIds", "Not a label of this project."));
+    expect(checkNew(creation({ columnId: "todo", sprintId: "next" }), sprints)).toMatchObject(
+      invalid("sprintId", message),
+    );
+    expect(
+      checkNew(creation({ columnId: null, sprintId: "now" }), { ...sprints, column: null }),
+    ).toMatchObject(invalid("sprintId", message));
+  });
+
+  it("refuses a sub-task's sprint other than its parent's", () => {
+    const parent = parentTask({ sprint_id: "next", sprint_state: "planned" });
+    expect(
+      checkNew(creation({ parentId: "parent", sprintId: "later" }), {
+        sprintsEnabled: true,
+        column: null,
+        parent,
+        parentSubtasks: 0,
+      }),
+    ).toMatchObject(invalid("sprintId", "A sub-task's sprint is its parent's."));
+    expect(
+      checkNew(creation({ parentId: "parent", columnId: null, sprintId: "next" }), {
+        sprintsEnabled: true,
+        column: null,
+        parent,
+        parentSubtasks: 0,
+      }),
+    ).toMatchObject({ kind: "checked", wanted: { kind: "sprint", sprintId: "next" } });
+  });
+
+  it("asks for the column, the sprint sent, the backlog, or the parent's sprint to follow", () => {
+    expect(checkNew(creation())).toEqual({
+      kind: "checked",
+      parent: undefined,
+      wanted: { kind: "column", columnId: "todo" },
+      labels: undefined,
+    });
+    const sprints = { sprintsEnabled: true, activeSprintId: "now", column: null };
+    expect(checkNew(creation({ sprintId: "next" }), sprints)).toMatchObject({
+      wanted: { kind: "sprint", sprintId: "next" },
+    });
+    expect(checkNew(creation({ columnId: null }), sprints)).toMatchObject({
+      wanted: { kind: "backlog" },
+    });
+    expect(
+      checkNew(creation({ parentId: "parent" }), {
+        ...sprints,
+        parent: parentTask({ sprint_id: "now", sprint_state: "active" }),
+        parentSubtasks: 0,
+      }),
+    ).toMatchObject({ wanted: { kind: "sprint", sprintId: "now" } });
+    expect(checkNew(creation(), sprints)).toMatchObject({
+      wanted: { kind: "sprint", sprintId: null },
+    });
+  });
+});
+
+describe("decideCreate: the new task's values (WS-169)", () => {
+  const placement = { sprintId: null, columnId: "todo" };
+
+  it("refuses a severity on a task that is not a bug", () => {
+    expect(
+      decideCreate(creation({ severity: "high" }), { parent: undefined, placement }),
+    ).toMatchObject(invalid("severity", "Only a bug has a severity."));
+    expect(
+      decideCreate(creation({ type: "bug", severity: "high" }), { parent: undefined, placement }),
+    ).toMatchObject({ kind: "decided", values: { type: "bug", severity: "high" } });
+  });
+
+  it("answers the new task's values: defaults, the parent's epic and the placement's sprint", () => {
+    expect(decideCreate(creation(), { parent: undefined, placement })).toEqual({
+      kind: "decided",
+      values: {
+        title: "New",
+        description: "",
+        type: "task",
+        severity: null,
+        priority: "none",
+        dueDate: null,
+        storyPoints: null,
+        assigneeTeamId: null,
+        assigneeAccountId: null,
+        epicId: null,
+        parentId: null,
+        sprintId: null,
+      },
+    });
+    expect(
+      decideCreate(
+        creation({
+          description: "Body",
+          priority: "high",
+          dueDate: "2026-12-31",
+          storyPoints: 2.5,
+          assigneeTeamId: "team",
+          assigneeAccountId: "ana",
+        }),
+        {
+          parent: parentTask({ epic_id: "epic" }),
+          placement: { sprintId: "now", columnId: "todo" },
+        },
+      ),
+    ).toMatchObject({
+      values: {
+        description: "Body",
+        priority: "high",
+        dueDate: "2026-12-31",
+        storyPoints: 2.5,
+        assigneeTeamId: "team",
+        assigneeAccountId: "ana",
+        epicId: "epic",
+        parentId: "parent",
+        sprintId: "now",
+      },
+    });
+    expect(
+      decideCreate(creation({ epicId: "epic" }), { parent: undefined, placement }),
+    ).toMatchObject({ values: { epicId: "epic" } });
   });
 });
