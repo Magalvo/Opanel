@@ -184,6 +184,12 @@ and no audit of services against contracts is in scope.
     with `--maxWorkers=2`: 3654 passed, 1 failed (`mcp/src/write-tools.test.ts`, a 5 s
     timeout); that file alone: 26 passed.
   - `pnpm test:e2e`: 168 passed.
+- **Quality gate on `5bba7ed`** (`main` taken in again, after WI-166, WI-174, WI-177 and
+  WI-178 merged; only `CHANGELOG.md` conflicted, both lines kept; `openapi:generate`
+  unchanged):
+  - `pnpm check`: passed.
+  - `pnpm test --maxWorkers=2`: 3702 passed, 2 failed, both 5 s timeouts
+    (`task-restore`, `viewer-writes` integration); those two files alone: 50 passed.
 
 ## Code review
 
