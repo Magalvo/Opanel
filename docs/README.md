@@ -827,7 +827,10 @@ owner), most severe first:
   force-push, which was refused. The pull request opens last, with the record complete;
   once it is open, `main` comes in by merge (section 8 allows it); a record written
   after the merge goes to `main` as one docs-only commit.
-- Infrastructure: worktrees running `pnpm test` at once share `opanel_test` and fail
-  (WI-165 passed only on a database of its own), and 5 s timeouts under load appear in
-  most gate records. `node --run bootstrap` could give each worktree its own test
-  database name in `.env.test.local`; this belongs with WI-175.
+- Infrastructure: test databases are already per worktree (WI-095,
+  `worktreeDatabaseUrl`). When several sessions run full `pnpm test` suites at once on one
+  machine and one PostgreSQL, the integration tests' 5 s timeouts trip, even on `main`
+  (most recent gate records show them). Options for the owner: a longer `testTimeout` for
+  the integration project, fewer workers when sessions run in parallel, or a shared lock
+  for full `pnpm test` runs like the one sessions take for e2e. Triage as a Draft
+  work-item once the owner picks one; it overlaps the WI-174 follow-up above.
