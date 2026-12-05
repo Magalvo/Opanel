@@ -1,6 +1,6 @@
 # WS-171 — Avatars
 
-- Status: Approved (within WT-16)
+- Status: Done (approved within WT-16; done on 2026-12-05)
 - Work-item: [WI-171](../work-items/WI-171-avatars.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md)
 
@@ -110,7 +110,25 @@ as that character. The tests use ordinary names.
 
 ## Implementation record
 
-Added while implementing.
+- **Reproduced first:** the five places showed a name and no coloured initials.
+- **Red:** `9a2c4f5`, 6 failing. The avatar module was missing, and the menu, card, list,
+  People page and team member row had no initials.
+- **Green:** `1ecf3fa`. `e9b42a9` puts the initials in the account menu's accessible name,
+  after axe reported `label-content-name-mismatch` (deviation 1).
+- **Existing tests changed:** the account menu expected one letter and the name "Account
+  menu"; it now expects "AA" and "Account menu, AA". The shell's top-bar test expects the
+  same. Two list-view rows that read the assignee cell's text now include the initials,
+  `AL`, with no space between the initials and the name (the cell's text content).
+- **Code review** (`/code-review` against `main` `20efe43`). Standards: one hard finding,
+  the missing changelog line, added. Two judgement calls. Fixed: the six fills were copied
+  into `.dark`; `:root` is enough, because `.dark` inherits them. Answered: the new axe
+  test seeds its own Admin, team and assignee. The file's other tests each seed their own
+  account the same way, and `projectWithATask` makes a Manager with an unassigned task, so
+  this test keeps its own setup. Spec: nothing missing, nothing extra, nothing wrong.
+- **Quality gate** on `e9b42a9`, PostgreSQL on port 5433, this worktree alone: `pnpm check`
+  passed; `pnpm test` 3580 passed; `pnpm test:e2e` 165 passed. The changelog line and the
+  single copy of the fills came after that run. `pnpm check` passed again after them, and
+  the changelog test passed (11).
 
 ## Follow-ups
 

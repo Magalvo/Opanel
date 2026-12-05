@@ -90,7 +90,7 @@
   --warning-strong: oklch(0.473 0.137 46.2);
   --info: oklch(0.623 0.214 259.8);
   --info-strong: oklch(0.424 0.199 265.6);
-  /* Avatar fills, the same in both themes, white text at 4.5:1 or more (WS-171). */
+  /* Avatar fills. Set once: .dark inherits them, so the pair does not change with the theme (WS-171). */
   --avatar-fg: oklch(1 0 0);
   --avatar-1: oklch(0.5 0.16 262);
   --avatar-2: oklch(0.48 0.14 150);
@@ -140,13 +140,6 @@
   --warning-strong: oklch(0.924 0.12 95.7);
   --info: oklch(0.707 0.165 254.6);
   --info-strong: oklch(0.882 0.059 254.1);
-  --avatar-fg: oklch(1 0 0);
-  --avatar-1: oklch(0.5 0.16 262);
-  --avatar-2: oklch(0.48 0.14 150);
-  --avatar-3: oklch(0.48 0.16 25);
-  --avatar-4: oklch(0.48 0.14 310);
-  --avatar-5: oklch(0.48 0.12 200);
-  --avatar-6: oklch(0.45 0.12 55);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.623 0.214 259.815);

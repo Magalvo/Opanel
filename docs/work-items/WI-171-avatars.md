@@ -1,6 +1,6 @@
 # WI-171 — Avatars
 
-- Status: Approved (with WT-16)
+- Status: Done (with WT-16, approved within the track; done on 2026-12-05)
 - Work-track: [WT-16](../work-tracks/WT-16-ui-polish.md) item D
 - Depends on: none
 - Work-spec: [WS-171](../work-specs/WS-171-avatars.md)
