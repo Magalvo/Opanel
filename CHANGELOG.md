@@ -38,6 +38,8 @@ Nothing.
 
 - Every **Problem code** lives in one **Problem catalogue**; error factories take status
   and default detail from it (WI-164).
+- Canonical doc 0004's error code tables give each code the catalogue's status and meaning,
+  and tests keep them and the agents guide in step with the catalogue (WI-166).
 - Development runs as the Compose project `opanel-dev`, so it never shares data with the
   example install (WI-152).
 - A calmer, more colourful look: greys tinted toward the blue accent, success, warning and

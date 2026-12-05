@@ -123,7 +123,7 @@ describe("guideCodeDrift (WS-166)", () => {
     expect(
       guideCodeDrift(
         [
-          "`made_up_code`, `400 link_exists`, `409 nope_nope`",
+          "`made_up_code`, `400 link_exists`, `409 nope_nope`, `403 conflict`",
           "| `403`  | `not_found` | It does not exist |",
         ].join("\n"),
       ),
@@ -131,6 +131,7 @@ describe("guideCodeDrift (WS-166)", () => {
       "made_up_code is not in the catalogue",
       "link_exists is 409, not 400",
       "nope_nope is not in the catalogue",
+      "conflict is 409, not 403",
       "not_found is 404, not 403",
     ]);
   });

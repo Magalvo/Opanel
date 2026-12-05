@@ -2,7 +2,7 @@
 // canonical doc 0004 section 4 and the agents guide, docs/agents.md.
 import { TASK_LINK_TYPES } from "@/lib/schemas/bug-reports";
 import { AGENT_ROLES } from "@/lib/schemas/permissions";
-import { PROBLEM_CATALOGUE } from "@/lib/schemas/problem";
+import { PROBLEM_CATALOGUE, type ProblemCatalogueEntry } from "@/lib/schemas/problem";
 
 import { codeSpans } from "./doc-checks";
 
@@ -13,8 +13,7 @@ export interface CodeRow {
   readonly meaning: string | undefined;
 }
 
-const CATALOGUE: Readonly<Record<string, { status: number; documentation: string }>> =
-  PROBLEM_CATALOGUE;
+const CATALOGUE: Readonly<Record<string, ProblemCatalogueEntry>> = PROBLEM_CATALOGUE;
 
 /** Every row of a table whose first cell is a status and second a code. */
 export function codeRows(markdown: string): CodeRow[] {
@@ -40,17 +39,17 @@ export function statusDrift(status: number, code: string): string[] {
 /** What each row says that its catalogue entry does not; empty when they agree. */
 export function catalogueDrift(rows: readonly CodeRow[]): string[] {
   return rows.flatMap((row) => {
-    const drift = statusDrift(row.status, row.code);
     const entry = CATALOGUE[row.code];
-    if (entry !== undefined && row.meaning !== entry.documentation) {
-      drift.push(`${row.code} means "${entry.documentation}", not "${row.meaning ?? ""}"`);
-    }
-    return drift;
+    const meaning =
+      entry !== undefined && row.meaning !== entry.documentation
+        ? [`${row.code} means "${entry.documentation}", not "${row.meaning ?? ""}"`]
+        : [];
+    return [...statusDrift(row.status, row.code), ...meaning];
   });
 }
 
 /** Snake_case names a guide may use that are not **Problem codes**. */
-function otherName(span: string): boolean {
+function isOtherGuideName(span: string): boolean {
   return (
     (AGENT_ROLES as readonly string[]).includes(span) ||
     (TASK_LINK_TYPES as readonly string[]).includes(span) ||
@@ -67,11 +66,11 @@ function otherName(span: string): boolean {
 export function guideCodeDrift(guide: string): string[] {
   const drift = new Set<string>();
   for (const span of codeSpans(guide)) {
-    const withStatus = /^(\d{3}) ([a-z]+(?:_[a-z]+)+)$/.exec(span);
+    const withStatus = /^(\d{3}) ([a-z]+(?:_[a-z]+)*)$/.exec(span);
     if (withStatus) {
       const [, status = "", code = ""] = withStatus;
       for (const problem of statusDrift(Number(status), code)) drift.add(problem);
-    } else if (/^[a-z]+(_[a-z]+)+$/.test(span) && !otherName(span)) {
+    } else if (/^[a-z]+(_[a-z]+)+$/.test(span) && !isOtherGuideName(span)) {
       if (CATALOGUE[span] === undefined) drift.add(`${span} is not in the catalogue`);
     }
   }

@@ -1,6 +1,6 @@
 # WS-166 — Doc 0004 and agents guide track the catalogue
 
-- Status: Approved (within WT-19)
+- Status: Done (approved within WT-19; done on 2026-12-05)
 - Work-item: [WI-166](../work-items/WI-166-problem-catalogue-docs.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) section 4; work-track
   [WT-19](../work-tracks/WT-19-problem-catalogue.md) (decisions 5 and 7 slice 3, seam 3);
@@ -102,6 +102,66 @@ Criterion 4 (no runtime change) is met by touching no file under `src/`.
 
 ## Deviations
 
+- **A shared module, `scripts/problem-docs.ts`.** Not in the first files table: both tests
+  read `| status | code |` rows, so the readers (`codeRows`, `statusDrift`,
+  `catalogueDrift`, `guideCodeDrift`) live once there, beside `doc-checks.ts` rather than
+  in it, so that `pnpm skills:sync` and the image-pin check, which import `doc-checks.ts`,
+  do not load the API schemas. The table above now lists it.
+- **One more doc 0004 test**: the section still says codes are never renamed or reused
+  (the work-item's rule), so the sentence cannot be lost when the tables are edited.
+- **`docs/agents.md` unchanged.** Every code it names is in the catalogue with the status
+  it gives; no drift was found.
+
 ## Implementation record
+
+- **Reproduced first:** doc 0004's `Meaning` cells differed from the catalogue's
+  documentation sentences for every specific code (no final full stop; `version_conflict`
+  also lacked "as its `GET` returns it"), and the base table had no meanings.
+- **Red:** `f0e2ed1` (rebased from `e23359c`). `api-conventions.test.ts` failed 1 of 6:
+  "gives every code the catalogue's status and documentation sentence", 39 drifts. The guide
+  had no drift, so its new tests passed on the real guide; with drift planted by hand
+  (`400 link_exists`, a `400 payload_too_large` table row, `429 too_many_stream`) both new
+  guide tests failed with those three findings, and the guide was restored.
+- **Green:** `9b1cf47`, the tables rewritten from the catalogue by a throwaway script (not
+  committed), then Prettier; the sentence naming the test now names the catalogue.
+- **Existing tests changed** (`scripts/agents-guide.test.ts`): "names only real problem
+  codes in its errors section" became two tests over the whole guide (catalogue codes with
+  their status; the errors table's rows); the sprint test and "names only real problem
+  codes, and the four of sub-tasks and links (WS-138)" (now "names the four codes of
+  sub-tasks and links") keep their must-name checks and drop their realness checks, which
+  the whole-guide test covers. `scripts/api-conventions.test.ts` keeps its WS-083 test.
+- **Quality gate:**
+  - `0849289`: `pnpm check` passed. `pnpm test`: 3611 passed, 6 failed, all
+    `Test timed out in 5000ms` in integration files this item does not touch
+    (event-stream, audit, task-filter, task-move), while another worktree ran its own
+    tests on the same PostgreSQL and lint ran here.
+  - Rebased on `origin/main` (`a27c4ea`, docs-only commits). The four files alone, still
+    under that load: 12 timeouts.
+
+### Code review (against `main`)
+
+Standards: no hard violations. Spec: nothing implemented wrong, no scope creep.
+
+- **The catalogue entry's shape written out again** (standards). Fixed: `problem-docs.ts`
+  and the `Retry-After` test use the exported `ProblemCatalogueEntry`.
+- **`otherName` says nothing** (standards). Fixed: renamed `isOtherGuideName`.
+- **`catalogueDrift` pushed onto the array `statusDrift` returned** (standards). Fixed: it
+  builds a new array.
+- **Near-duplicate code patterns** (standards). Answered: the three patterns read three
+  different things (a table row, a span with a status, a bare snake_case span); the older
+  sprint test keeps its own, which only picks spans to look for. One shared constant would
+  join them for little gain.
+- **The errors-table test repeats part of `guideCodeDrift`** (standards). Answered: kept on
+  purpose. It says the errors section has a table of codes (more than three rows), which the
+  whole-guide check does not; its status check costs nothing.
+- **No `problem-docs.test.ts`** (standards). Answered: as with `doc-checks.ts`, the helpers'
+  fixture tests sit in the two tests that use them.
+- **A `NNN code` span with a one-word code was not checked** (spec). Fixed: the span pattern
+  takes one-word codes; the fixture has `403 conflict`.
+- **A bare one-word span (`conflict`) is not checked** (spec). Answered: a one-word span
+  cannot be told from a field name (`errors`, `current`), so it is not a code to the check;
+  the guide names such codes in its errors table or with a status, which are checked.
+- **The `Retry-After` check depended on key order** (spec). Fixed: it compares sets.
+- **Statuses, deviations, CHANGELOG** (both). Done in this commit and the one before.
 
 ## Follow-ups

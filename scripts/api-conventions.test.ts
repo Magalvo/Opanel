@@ -3,7 +3,11 @@
 // status and documentation sentence (WS-166).
 import { describe, expect, it } from "vitest";
 
-import { PROBLEM_CATALOGUE, PROBLEM_CODES } from "@/lib/schemas/problem";
+import {
+  PROBLEM_CATALOGUE,
+  PROBLEM_CODES,
+  type ProblemCatalogueEntry,
+} from "@/lib/schemas/problem";
 
 import { read } from "./doc-checks";
 import { catalogueDrift, codeRows } from "./problem-docs";
@@ -67,11 +71,10 @@ describe("canonical doc 0004, section 4 (WS-083, WS-166)", () => {
 
   it("says every 429 carries Retry-After, as the catalogue flags", () => {
     expect(errorsSection()).toContain("Every `429` carries `Retry-After`");
-    const entries: [string, { status: number; retryAfter?: true }][] =
-      Object.entries(PROBLEM_CATALOGUE);
+    const entries: [string, ProblemCatalogueEntry][] = Object.entries(PROBLEM_CATALOGUE);
     const flagged = entries.filter(([, entry]) => entry.retryAfter === true).map(([code]) => code);
     const tooMany = entries.filter(([, entry]) => entry.status === 429).map(([code]) => code);
-    expect(flagged).toEqual(tooMany);
+    expect(new Set(flagged)).toEqual(new Set(tooMany));
   });
 
   it("keeps the rule that codes are never renamed or reused", () => {
