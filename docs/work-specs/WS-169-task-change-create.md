@@ -44,14 +44,14 @@ with its rule 6. Rules 1 to 11 and the severity rule move to the module.
 sits between the rules and the values here too:
 
 - `checkCreate(input, facts)` decides rules 1 to 11 in today's order and answers the
-  parent and what to ask `placeFor`, or a refusal. Its facts: the project, whether it uses
+  parent, what to ask `placeFor` and the labels by name, or a refusal. Its facts: the project, whether it uses
   sprints and its active sprint, the column as read (rule 2), and for each named thing the
   input sends what the service read: whether the team exists, the person, the parent and
   its live sub-task count, whether the epic is the project's, the project's labels among
   `labelIds`. `createWanted` moves into it, with its message.
 - `decideCreate(input, facts)` decides the severity rule and answers the new task's
   values (`TaskValues`, as for an update: a sub-task's epic is its parent's, the sprint is
-  the placement's) and its labels. Its facts: the parent and the placement.
+  the placement's). Its facts: the parent and the placement.
 
 The column is a fact so that rule 1, which the module decides, still comes before it.
 The service reads the column as today (with its lock) but no longer throws; a column it
@@ -113,20 +113,20 @@ None. Every creation is accepted or refused as today, with the same problem.
 All in `task-change.test.ts`; each rule test checks the refusal's code and, for a `400`,
 its path and message.
 
-| #   | Level       | Test                                                                                                 | Covers criterion |
-| --- | ----------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | unit        | "refuses a sprint without sprints, before the column"                                                | 1, 3             |
-| 2   | unit        | "refuses a column it did not find, before the team"                                                  | 1, 3             |
-| 3   | unit        | "refuses a team that does not exist, and a person who is not one or is disabled"                     | 1, 3             |
-| 4   | unit        | "refuses a parent that is missing, of another project, a sub-task, or too full"                      | 1, 3             |
-| 5   | unit        | "refuses a sub-task's epic other than its parent's, and a parent in a completed sprint"              | 1, 3             |
-| 6   | unit        | "refuses an epic of another project, and a label not of the project"                                 | 1, 3             |
-| 7   | unit        | "refuses a column with a sprint other than the active one, and the active sprint in the backlog"     | 1, 3             |
-| 8   | unit        | "refuses a sub-task's sprint other than its parent's"                                                | 1, 3             |
-| 9   | unit        | "asks for the column, the sprint sent, the backlog, or the parent's sprint to follow"                | 1, 3             |
-| 10  | unit        | "refuses a severity on a task that is not a bug"                                                     | 1, 3             |
-| 11  | unit        | "answers the new task's values: defaults, the parent's epic, the placement's sprint, and its labels" | 1, 3             |
-| 12  | integration | every existing integration test, unchanged                                                           | 4                |
+| #   | Level       | Test                                                                                             | Covers criterion |
+| --- | ----------- | ------------------------------------------------------------------------------------------------ | ---------------- |
+| 1   | unit        | "refuses a sprint without sprints, before the column"                                            | 1, 3             |
+| 2   | unit        | "refuses a column it did not find, before the team"                                              | 1, 3             |
+| 3   | unit        | "refuses a team that does not exist, and a person who is not one or is disabled"                 | 1, 3             |
+| 4   | unit        | "refuses a parent that is missing, of another project, a sub-task, or too full"                  | 1, 3             |
+| 5   | unit        | "refuses a sub-task's epic other than its parent's, and a parent in a completed sprint"          | 1, 3             |
+| 6   | unit        | "refuses an epic of another project, and a label not of the project"                             | 1, 3             |
+| 7   | unit        | "refuses a column with a sprint other than the active one, and the active sprint in the backlog" | 1, 3             |
+| 8   | unit        | "refuses a sub-task's sprint other than its parent's"                                            | 1, 3             |
+| 9   | unit        | "asks for the column, the sprint sent, the backlog, or the parent's sprint to follow"            | 1, 3             |
+| 10  | unit        | "refuses a severity on a task that is not a bug"                                                 | 1, 3             |
+| 11  | unit        | "answers the new task's values: defaults, the parent's epic and the placement's sprint"          | 1, 3             |
+| 12  | integration | every existing integration test, unchanged                                                       | 4                |
 
 Criterion 2 (no copy left in the service) is checked by review of `createTask` and
 `placeFor`; the existing update tests of the module (WS-168) keep passing on the shared

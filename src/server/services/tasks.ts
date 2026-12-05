@@ -35,14 +35,10 @@ import {
 import { type Database, getDb } from "@/server/db/client";
 import { taskLabels, tasks } from "@/server/db/schema";
 import {
-  accountInactive,
   forbidden,
   hasSubtasks,
   invalidRequest,
   notFound,
-  sprintCompleted,
-  sprintsDisabled,
-  tooManySubtasks,
   versionConflict,
 } from "@/server/http/errors";
 import {
@@ -67,14 +63,15 @@ import {
   recordPlaceChange,
   type SprintContext,
   sprintsEnabled,
-  type Wanted,
 } from "./sprint-placement";
 import {
+  checkCreate,
   checkUpdate,
+  decideCreate,
   decideUpdate,
   MAX_SUBTASKS,
   type NamedLabel,
-  SUBTASK_EPIC,
+  NOT_A_COLUMN,
 } from "./task-change";
 import { recordTaskEvent, recordTaskEvents } from "./task-events";
 import { taskFilterWhere } from "./task-filter";
@@ -376,13 +373,6 @@ async function teamExists(executor: Executor, teamId: string): Promise<boolean> 
   return team !== undefined;
 }
 
-/** Throws unless the team exists. */
-async function assertTeam(executor: Executor, teamId: string): Promise<void> {
-  if (!(await teamExists(executor, teamId))) {
-    throw fieldError("assigneeTeamId", "There is no such team.");
-  }
-}
-
 /** Whether the epic belongs to the project (WS-033); open and closed epics both do. */
 async function epicInProject(
   executor: Executor,
@@ -395,13 +385,6 @@ async function epicInProject(
   return epic !== undefined;
 }
 
-/** Throws unless the epic belongs to the project. */
-async function assertEpic(executor: Executor, epicId: string, projectId: string): Promise<void> {
-  if (!(await epicInProject(executor, epicId, projectId))) {
-    throw fieldError("epicId", "Not an epic of this project.");
-  }
-}
-
 /** The account if it is a person, and whether it is active (WS-026); `null` if not. */
 async function personOf(
   executor: Executor,
@@ -411,13 +394,6 @@ async function personOf(
     select a.disabled_at is null as active from accounts a
     where a.id = ${accountId} and ${isPerson("a")}`);
   return person ?? null;
-}
-
-/** Throws unless the account is an active person. */
-async function assertAssignablePerson(executor: Executor, accountId: string): Promise<void> {
-  const person = await personOf(executor, accountId);
-  if (!person) throw fieldError("assigneeAccountId", "Not a person who can be assigned.");
-  if (!person.active) throw accountInactive();
 }
 
 /** How many live sub-tasks a task has. */
@@ -442,31 +418,6 @@ async function lockTasks(executor: Executor, ids: readonly string[]): Promise<vo
 /** The id of a live task by id or key, without a lock; for locking rows in order first. */
 async function liveTaskId(executor: Executor, ref: string): Promise<string | undefined> {
   return (await findTask(executor, ref))?.id;
-}
-
-/**
- * The parent a write names, checked against WT-09 decision 1 (WS-133 section 3), with its
- * row locked by the caller. `taskId` is the task that becomes a sub-task, or undefined when
- * it is being created. Throws `400` on `parentId`, or `409 too_many_subtasks`.
- */
-async function checkedParent(
-  executor: Executor,
-  ref: string,
-  projectId: string,
-  taskId: string | undefined,
-): Promise<TaskRow> {
-  const parent = await findTask(executor, ref);
-  if (!parent) throw fieldError("parentId", "No live task with this id or key.");
-  if (parent.id === taskId) throw fieldError("parentId", "A task cannot be its own parent.");
-  if (parent.project_id !== projectId) throw fieldError("parentId", "Not a task of this project.");
-  if (parent.parent_task_id !== null) {
-    throw fieldError("parentId", "A sub-task cannot have sub-tasks.");
-  }
-  if (taskId !== undefined && (await liveSubtasks(executor, taskId)) > 0) {
-    throw fieldError("parentId", "A task with sub-tasks cannot become a sub-task.");
-  }
-  if ((await liveSubtasks(executor, parent.id)) >= MAX_SUBTASKS) throw tooManySubtasks();
-  return parent;
 }
 
 /**
@@ -942,17 +893,6 @@ async function labelsAmong(
   return rows.map((row) => ({ id: row.id, name: row.name }));
 }
 
-/** The labels of `ids`, by name, all of the project, else `400` naming `labelIds`. */
-async function projectLabels(
-  executor: Executor,
-  projectId: string,
-  ids: readonly string[],
-): Promise<NamedLabel[]> {
-  const labels = await labelsAmong(executor, projectId, ids);
-  if (labels.length !== ids.length) throw fieldError("labelIds", "Not a label of this project.");
-  return labels;
-}
-
 /** Replaces the task's labels with `labels`. */
 async function setLabels(
   executor: Executor & Pick<Database, "insert">,
@@ -965,35 +905,6 @@ async function setLabels(
       .insert(taskLabels)
       .values(labels.map((label) => ({ taskId, labelId: label.id })));
   }
-}
-
-const SPRINT_AND_COLUMN = "A column goes with the active sprint, the backlog with any other.";
-
-/** What a creation asks of `placeFor` (WS-141 section 4). */
-function createWanted(
-  context: SprintContext,
-  input: CreateTaskRequest,
-  columnId: string | null,
-  parent: TaskRow | undefined,
-): Wanted {
-  if (columnId !== null) {
-    if (
-      context.enabled &&
-      input.sprintId !== undefined &&
-      input.sprintId !== context.activeSprintId
-    ) {
-      throw fieldError("sprintId", SPRINT_AND_COLUMN);
-    }
-    return { kind: "column", columnId };
-  }
-  if (input.sprintId !== undefined) {
-    if (input.columnId === null && input.sprintId === context.activeSprintId) {
-      throw fieldError("sprintId", SPRINT_AND_COLUMN);
-    }
-    return { kind: "sprint", sprintId: input.sprintId };
-  }
-  if (input.columnId === null) return { kind: "backlog" };
-  return { kind: "sprint", sprintId: parent?.sprint_id ?? null, follow: true };
 }
 
 export async function createTask(
@@ -1011,49 +922,58 @@ export async function createTask(
     const project = await claimTaskNumber(tx, actor, projectRef);
 
     const enabled = await sprintsEnabled(tx, project.id);
-    if (!enabled && typeof input.sprintId === "string") throw sprintsDisabled();
     // Locks the column: creations and moves into it run one at a time (WS-031 section 3).
     // The backlog has no row of its own: the project row, locked above, guards it (WS-101).
     // In a project with sprints a task goes to the backlog unless a column is given
     // (WT-10 decision 5), or to the first column with the active sprint.
-    let columnId: string | null = null;
+    let column: string | null | undefined = null;
     if (input.columnId !== null && (input.columnId !== undefined || !enabled)) {
-      const [column] = await tx.execute<{ id: string }>(
+      const [found] = await tx.execute<{ id: string }>(
         input.columnId === undefined
           ? sql`select id from columns where project_id = ${project.id}
                 order by position limit 1 for no key update`
           : sql`select id from columns where id = ${input.columnId} and project_id = ${project.id}
                 for no key update`,
       );
-      if (!column) throw fieldError("columnId", "Not a column of this project.");
-      columnId = column.id;
+      column = found?.id;
     } else if (enabled && (input.sprintId !== undefined || input.parentId !== undefined)) {
       await lockFirstColumn(tx, project.id);
     }
     const context = await lockSprintContext(tx, project.id, enabled);
-
-    if (input.assigneeTeamId !== undefined) await assertTeam(tx, input.assigneeTeamId);
-    if (input.assigneeAccountId !== undefined) {
-      await assertAssignablePerson(tx, input.assigneeAccountId);
-    }
-    // A sub-task takes its parent's epic (WS-133 sections 3 and 4).
-    let parent: TaskRow | undefined;
+    // The parent's row is locked before it is read (WS-133 section 3).
+    let parentRow: TaskRow | undefined;
     if (input.parentId !== undefined) {
       const parentId = await liveTaskId(tx, input.parentId);
       if (parentId !== undefined) await lockTasks(tx, [parentId]);
-      parent = await checkedParent(tx, input.parentId, project.id, undefined);
-      if (input.epicId !== undefined && input.epicId !== parent.epic_id) {
-        throw fieldError("epicId", SUBTASK_EPIC);
-      }
-      // A completed sprint is a record: no task joins it (WS-141 deviation B).
-      if (parent.sprint_state === "completed") throw sprintCompleted();
-    } else if (input.epicId !== undefined) {
-      await assertEpic(tx, input.epicId, project.id);
+      parentRow = await findTask(tx, input.parentId);
     }
-    const labels =
-      input.labelIds === undefined
-        ? undefined
-        : await projectLabels(tx, project.id, input.labelIds);
+
+    // The rules are the task-change module's (WS-169); the service reads their facts.
+    const checked = checkCreate(input, {
+      projectId: project.id,
+      sprintsEnabled: enabled,
+      activeSprintId: context.activeSprintId,
+      column,
+      teamExists:
+        input.assigneeTeamId === undefined ? undefined : await teamExists(tx, input.assigneeTeamId),
+      person:
+        input.assigneeAccountId === undefined
+          ? undefined
+          : await personOf(tx, input.assigneeAccountId),
+      parent: parentRow,
+      parentSubtasks: parentRow === undefined ? undefined : await liveSubtasks(tx, parentRow.id),
+      epicInProject:
+        input.epicId === undefined || input.parentId !== undefined
+          ? undefined
+          : await epicInProject(tx, input.epicId, project.id),
+      labels:
+        input.labelIds === undefined
+          ? undefined
+          : await labelsAmong(tx, project.id, input.labelIds),
+    });
+    if (checked.kind === "refused") throw checked.problem;
+    const parent = checked.parent === undefined ? undefined : parentRow;
+    const { labels } = checked;
 
     const place = await placeFor(
       tx,
@@ -1065,8 +985,11 @@ export async function createTask(
         position: null,
         parent: parent && { sprintId: parent.sprint_id, sprintState: parent.sprint_state },
       },
-      createWanted(context, input, columnId, parent),
+      checked.wanted,
     );
+    const decided = decideCreate(input, { parent, placement: place });
+    if (decided.kind === "refused") throw decided.problem;
+    const { values } = decided;
     // Deleted tasks keep their place, so they count here too.
     const [last] =
       place.position === undefined
@@ -1075,26 +998,26 @@ export async function createTask(
                 order by position desc limit 1`,
           )
         : [];
-    const type = input.type ?? "task";
+    const { type } = values;
     const [row] = await tx
       .insert(tasks)
       .values({
         projectId: project.id,
         number: project.number,
         type,
-        title: input.title,
-        description: input.description ?? "",
+        title: values.title,
+        description: values.description,
         columnId: place.columnId,
-        sprintId: place.sprintId,
+        sprintId: values.sprintId,
         position: place.position ?? positionBetween(last?.position ?? null, null),
-        assigneeTeamId: input.assigneeTeamId ?? null,
-        assigneeAccountId: input.assigneeAccountId ?? null,
-        epicId: parent === undefined ? (input.epicId ?? null) : parent.epic_id,
-        parentTaskId: parent?.id ?? null,
-        severity: input.severity ?? null,
-        priority: input.priority ?? "none",
-        dueDate: input.dueDate ?? null,
-        storyPoints: input.storyPoints ?? null,
+        assigneeTeamId: values.assigneeTeamId,
+        assigneeAccountId: values.assigneeAccountId,
+        epicId: values.epicId,
+        parentTaskId: values.parentId,
+        severity: values.severity,
+        priority: values.priority,
+        dueDate: values.dueDate,
+        storyPoints: values.storyPoints,
         reporterAccountId: actor.accountId,
       })
       .returning({ id: tasks.id });
@@ -1282,7 +1205,7 @@ export async function moveTask(
         )})
         order by id for no key update`);
       if (input.columnId !== null && !locked.some((column) => column.id === input.columnId)) {
-        throw fieldError("columnId", "Not a column of this project.");
+        throw fieldError("columnId", NOT_A_COLUMN);
       }
     }
     const context = await lockSprintContext(tx, found.project_id, enabled);
