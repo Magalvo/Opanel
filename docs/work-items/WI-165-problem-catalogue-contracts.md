@@ -1,6 +1,6 @@
 # WI-165 — Contracts and OpenAPI list catalogue codes
 
-- Status: Approved (with WT-19)
+- Status: In progress (approved with WT-19)
 - Work-track: [WT-19](../work-tracks/WT-19-problem-catalogue.md), item B
 - Depends on: [WI-164](WI-164-problem-catalogue-core.md)
 - Work-spec: [WS-165](../work-specs/WS-165-problem-catalogue-contracts.md)
