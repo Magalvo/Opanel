@@ -1,6 +1,6 @@
 # WS-165 — Contracts and OpenAPI list catalogue codes
 
-- Status: Approved (within WT-19)
+- Status: Done (approved within WT-19; done on 2026-12-05)
 - Work-item: [WI-165](../work-items/WI-165-problem-catalogue-contracts.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) sections 4 and 6; work-track
   [WT-19](../work-tracks/WT-19-problem-catalogue.md) (decisions 3, 4 and 7, slice 2)
@@ -135,6 +135,92 @@ and no audit of services against contracts is in scope.
 
 ## Deviations
 
+1. **Three schema tests read descriptions from the document.** `auth.test.ts`,
+   `columns.test.ts` and `teams.test.ts` read `responses[n].description` straight off the
+   contracts; a code-listed or versioned response has no `description` any more, so they
+   now read the OpenAPI document's description through a new test helper,
+   `documentedDescription` in `src/lib/openapi/document-testing.ts` (beside
+   `documentedStatuses`). The assertions (which codes each response names) are unchanged.
+   Behaviour, scope and the wire are unchanged.
+2. **Eleven versioned writes, not twelve.** The migration table said 12; the throwaway
+   listing finds 11. Corrected above.
+3. **The token's `429` on the events stream reads the catalogue's `rate_limited`
+   sentence**, no longer "The API token made too many requests". The approach above says
+   so; noted here because the WS-083 test "documents the token's 429 on every operation a
+   token may call" changed with it (implementation record).
+
 ## Implementation record
 
+- **Reproduced first:** contracts carried hand-written prose for 13 multi-code responses
+  and `OTHER_CONFLICTS` built the versioned `409`s' prose; nothing refused a code missing
+  from the catalogue or listed under the wrong status. Listed with a throwaway script over
+  `contracts` (every problem response, its status and description).
+- **Red:** `7a93b43`: 25 failing tests in `document.test.ts` (no `problems` kind, no
+  builder checks, migrated operations not listing codes); the one-code prose test passed,
+  as it should.
+- **Green:** `601c966`: `ProblemCodesResponseContract`, catalogue-built descriptions,
+  checks 1 to 4, the token `429` merge, 13 contracts migrated, `openapi.json` regenerated
+  (24 `description` lines changed, nothing else).
+- **Existing tests changed:**
+  - `document.test.ts` "documents the token's 429 on every operation a token may call, and
+    nowhere else (WS-083)": a token operation's `429` names `rate_limited` (the token's
+    sentence, or the code added to the operation's list); a non-token one never carries the
+    token's sentence. Before, it looked for the sentence only, which a listed `429` no
+    longer has.
+  - `document.test.ts` "keeps an operation's own 429 and adds the token's to it (WS-083,
+    WS-165)": the test contract's own `429` lists `problems`, since a prose own `429` on a
+    token operation is now refused.
+  - `auth.test.ts` (setup `403`, busy-server `429`s), `columns.test.ts` (delete-column
+    `409`), `teams.test.ts` (delete-team `409`): deviation 1.
+- **Quality gate** (on `835ec9b`, `main` taken in; another two sessions ran their suites on
+  the same machine and PostgreSQL throughout):
+  - `pnpm check`: typecheck and lint passed; format:check failed once on this file,
+    formatted, then clean.
+  - `pnpm test`: four full runs failed only on load: 30, 76, 18, then 9 failures, a
+    different set each time, all `Test timed out in 5000ms` or deadlocks in test cleanup
+    after a timeout. The files that failed passed alone, except `bug-reports` and
+    `task-move` integration, which failed the same way on an unchanged `origin/main`
+    checkout (6 failures, same timeouts and deadlocks), so not this change. A fifth run
+    with `--maxWorkers=2`: 3654 passed, 1 failed (`mcp/src/write-tools.test.ts`, a 5 s
+    timeout); that file alone: 26 passed.
+  - `pnpm test:e2e`: 168 passed.
+
+## Code review
+
+`/code-review` against `main` (Standards and Spec sub-agents, fresh context each).
+
+- **Fixed** (`5d2c23d`):
+  - `otherCodes` listing `version_conflict` was refused only through the duplicate check
+    ("listed twice"); it now has its own message naming the rule (spec c1).
+  - Test 7 did not pin the versioned writes' codes; the eleven are now rows of the same
+    `it.each` (spec a2).
+  - `documentedDescription` returned `""` for a missing status, so a `not.toContain` could
+    pass vacuously; it throws (standards).
+  - `auth.test.ts` imported from `document-testing` twice (standards).
+  - Test 7's name described history ("answered … in prose before"); now "%s lists its %s
+    codes" (standards).
+  - The Files table missed the test helper and three schema tests; added (both).
+- **Answered, not changed:**
+  - _No prose response names two codes over the real contracts is not its own test (spec
+    a1)._ The builder refuses one, so every test that builds the real document (and the
+    committed-snapshot test) fails on it; a separate test would repeat that.
+  - _`where, status` travel together; data clump (standards)._ Four private functions in one
+    module; a type would add more than it removes. The test's `where.split(" ")` stays a
+    test-local detail.
+  - _`describeCodes` takes `string`, not `ProblemCode` (standards)._ Deliberate: check 1
+    exists for a code that is not one (a cast, or JSON), so the runtime type is `string`.
+  - _Duplicated document-parsing in tests (standards)._ Each parses a different shape it
+    asserts on; shared helpers would hide what each checks.
+  - _`teams.test.ts` mixes the contract and the document (standards)._ It checks the
+    contract's kind (`problem: true`) and the documented text; both are its subject.
+  - _The events `429` lost the "API token" wording (spec c2)._ As the approach decides
+    (deviation 3); the catalogue sentence is what WT-19 decision 3 asks for.
+  - _`checkProse` sees only backticked codes, and operation-level descriptions are not
+    checked (spec c3)._ As specified: codes are written in backticks throughout, and the
+    item covers responses.
+
 ## Follow-ups
+
+None from implementation. `/retro` is not run yet: it is started only by the owner, so its
+proposals are still to be recorded. Worth weighing there: the integration suite times out
+under parallel sessions on one machine (5 s per test), even on `main`.
