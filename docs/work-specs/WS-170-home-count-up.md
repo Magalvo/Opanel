@@ -186,7 +186,8 @@ file in a test.
    the parent's text. With Count Up mounted, the count holds a hidden `0` and a visually
    hidden final number, so the helper now reads the one `[data-home-count]` in the region
    and the line around it as assistive technology does (`aria-hidden` subtrees left out),
-   through the new test helper `src/components/home/readable-text.ts`.
+   through the new test helper `src/components/home/readable-text.ts`. Accepted by the owner on
+   2026-12-05, after the change was made.
 5. **Two tests beyond the plan.** In test 2's group, a count that comes into view runs to
    its end and becomes the plain number, with the visually hidden duplicate gone (the
    `onEnd` swap in section 3). In test 4's group, a number that changes and changes back
