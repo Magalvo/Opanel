@@ -1,6 +1,6 @@
 # WI-173 — Home page as a personal dashboard
 
-- Status: Approved (with WT-16)
+- Status: Done
 - Work-track: [WT-16](../work-tracks/WT-16-ui-polish.md) item A
 - Depends on: WI-171
 - Work-spec: [WS-173](../work-specs/WS-173-home-dashboard.md)
@@ -9,12 +9,30 @@
 
 The home page shows the signed-in person's open tasks, their overdue tasks, the bugs
 filed by agents that nobody has picked up, and recent projects. Each section links to
-its full view.
+its full view. Each section has an empty state. The three task sections show a count of
+every matching task, as a plain number that WI-170 can later wrap.
 
 ## Acceptance criteria
 
-- [ ] ...
+- [x] The signed-in person's open tasks are listed, up to five, with the count of all of
+      them. Open means assigned to them and not in a done column.
+- [x] Their overdue tasks are listed the same way. Overdue means open and due before
+      today in their browser.
+- [x] Bugs filed by agents that no person has taken, and that are not done, are listed
+      the same way. A bug assigned only to a team is still listed.
+- [x] Up to five active projects are listed, newest created first. Each links to its
+      board. The section links to the projects page.
+- [x] Each task section's heading links to the task list with that section's filter.
+- [x] Each section has an empty state. A failed read shows an error and Retry, not the
+      empty state.
+- [x] A person or an agent named on the page has their avatar, and the name is written
+      beside it.
+- [x] The three counts are plain numbers, each the only text of its element, including 0.
+      Recent projects are not a count.
+- [x] The signed-in home page passes axe in light and dark mode.
+- [x] The full quality gate passes.
 
 ## Notes
 
-- Number reserved when the work-spec is written (WT-16). The spec fills the criteria.
+- Number reserved on `main` before this spec (WT-16). WI-170 builds on these counts and
+  is not part of this item.
