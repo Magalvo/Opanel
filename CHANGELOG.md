@@ -67,6 +67,8 @@ Nothing.
   tested on its own; every update is accepted or refused as before (WI-168).
 - Creating a task is decided by the same module as updating it, so each rule of the two is
   written once; every creation is accepted or refused as before (WI-169).
+- Sprint placement no longer repeats the sprint rules of that module, so they are written
+  once; every task write is accepted or refused as before (WI-172).
 - The development and test tooling: dependency triage, parallel test databases and
   worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
   (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).

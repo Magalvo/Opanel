@@ -211,13 +211,12 @@ describe("checkUpdate: the rules before placement (WS-168)", () => {
     });
   });
 
-  it("asks for the sprint sent, or a new parent's to follow, or nothing", () => {
+  it("asks for the sprint sent, or a new parent's, or nothing", () => {
     const enabled = { sprintsEnabled: true };
-    expect(check(task(), input({ sprintId: "next" }), enabled)).toMatchObject({
+    expect(check(task(), input({ sprintId: "next" }), enabled)).toEqual({
+      kind: "checked",
+      parent: undefined,
       wanted: { kind: "sprint", sprintId: "next" },
-    });
-    expect(check(task(), input({ sprintId: "next" }), enabled)).not.toMatchObject({
-      wanted: { follow: true },
     });
     const parent = parentTask({ sprint_id: "active", sprint_state: "active" });
     expect(
@@ -225,7 +224,7 @@ describe("checkUpdate: the rules before placement (WS-168)", () => {
     ).toEqual({
       kind: "checked",
       parent,
-      wanted: { kind: "sprint", sprintId: "active", follow: true },
+      wanted: { kind: "sprint", sprintId: "active" },
     });
     expect(check(task(), input({ title: "New" }), enabled)).toEqual({
       kind: "checked",

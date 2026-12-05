@@ -258,7 +258,7 @@ export function checkUpdate(
     if (failed) return failed;
     wanted = { kind: "sprint", sprintId: input.sprintId };
   } else if (newParent) {
-    wanted = { kind: "sprint", sprintId: parent?.sprint_id ?? null, follow: true };
+    wanted = { kind: "sprint", sprintId: parent?.sprint_id ?? null };
   }
   return { kind: "checked", parent, wanted };
 }
@@ -476,7 +476,7 @@ function createWanted(
     );
   }
   if (input.columnId === null) return { kind: "backlog" };
-  return { kind: "sprint", sprintId: parent?.sprint_id ?? null, follow: true };
+  return { kind: "sprint", sprintId: parent?.sprint_id ?? null };
 }
 
 /**

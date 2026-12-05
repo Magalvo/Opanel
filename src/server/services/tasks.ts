@@ -522,7 +522,6 @@ async function syncSubtaskSprints(
     const place = await placeFor(executor, context, placed(subtask), {
       kind: "sprint",
       sprintId,
-      follow: true,
     });
     const [row] = await executor.execute<{ version: number }>(sql`
       update tasks set sprint_id = ${place.sprintId}, column_id = ${place.columnId},
