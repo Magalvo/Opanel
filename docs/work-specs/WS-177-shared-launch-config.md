@@ -105,6 +105,16 @@ None.
 - **Existing tests changed:** `scripts/agent-skills.test.ts`, "ignores the personal
   settings, and formats the shared ones" (WS-154 test 8): it also expects
   `!.claude/launch.json` in `.prettierignore`.
+- **Quality gate** (Windows, one machine shared with other sessions' builds and tests):
+  - `ef7c86b`: `pnpm check` passed; `pnpm test` 3613 passed, 1 failed (`docs-index`
+    timed out at 12 s against 5 s; it passed alone).
+  - `7b18481` (`main` taken in): `pnpm check` failed on Prettier for WS-177, edited during
+    the run, fixed in `741128f`; `pnpm test` 44 failed, all timeouts or a dropped
+    database connection, in files this change does not touch.
+  - `741128f`: `pnpm check` passed; `pnpm test` 3606 passed, 8 failed, every one a 5 s
+    timeout with the processor at 100%, a different set from the run before.
+  - `pnpm test:e2e` not run: this change touches no app code, and the brief runs it only
+    when no other worktree does. CI runs the whole gate on the pull request.
 - **By hand, 2026-12-05, Claude desktop app on Windows, in this worktree:**
   - Test 6: with no env file, the preview ran `next dev --port 3000` in
     `.claude/worktrees/wizardly-bouman-c65e10` (pnpm prints the folder) and exited with
