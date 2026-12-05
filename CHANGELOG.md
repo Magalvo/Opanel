@@ -13,6 +13,8 @@ Nothing.
 
 ### Added
 
+- People and agents show their initials on a colour of their own, in the account menu, on
+  board cards, in the list, on the People page and in a team (WI-171).
 - The Next.js app, PostgreSQL, the quality gate and CI (WT-01).
 - Accounts, email and password sign-in, invitations, roles and the permission layer (WT-02).
 - Projects, teams, kanban columns, epics and tasks, assigned to teams and people (WT-03).

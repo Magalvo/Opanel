@@ -66,6 +66,10 @@ describe("TeamPage: reading", () => {
         .map((header) => header.textContent),
     ).toEqual(["Member"]);
     expect(within(screen.getByRole("row", { name: /Bob/ })).getByText("Deactivated")).toBeVisible();
+    expect(within(screen.getByRole("row", { name: /Ada/ })).getByText("A")).toHaveClass(
+      "bg-avatar-1",
+      "text-avatar-fg",
+    );
     expect(within(screen.getByRole("row", { name: /Ada/ })).queryByText("Deactivated")).toBeNull();
     expect(screen.getByRole("link", { name: "All teams" })).toHaveAttribute("href", "/teams");
   });

@@ -76,7 +76,7 @@ describe("TaskListTable: the rows (WS-130 test 5)", () => {
       "In progress",
       "",
       "High",
-      "Ada Lovelace",
+      "ALAda Lovelace",
       "Due Dec 1, 2026",
       "",
       "3 hours ago",
@@ -112,11 +112,15 @@ describe("TaskListTable: the rows (WS-130 test 5)", () => {
 
     const rows = bodyRows();
     expect(rows.map((row) => cells(row)[6])).toEqual([
-      "Ada Lovelace",
+      "ALAda Lovelace",
       "Frontend",
       "Unassigned",
-      "Ada Lovelace (inactive)",
+      "ALAda Lovelace (inactive)",
     ]);
+    expect(rows[0]?.querySelector("[data-avatar]")).toHaveClass("bg-avatar-1", "text-avatar-fg");
+    expect(rows[1]?.querySelector("[data-avatar]")).toBeNull();
+    expect(rows[2]?.querySelector("[data-avatar]")).toBeNull();
+    expect(rows[3]?.querySelector("[data-avatar]")).toHaveTextContent("AL");
   });
 
   it("says overdue in text, but never for a done task, and in the backlog too", () => {

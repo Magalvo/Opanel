@@ -54,9 +54,9 @@ Each item gets its number when its work-spec is written.
 | Item   | Title                                               | Depends on |
 | ------ | --------------------------------------------------- | ---------- |
 | WI-156 | B. The task page in two columns                     | none       |
-| (A)    | The home page as a personal dashboard               | D          |
+| (A)    | The home page as a personal dashboard               | WI-171     |
 | (C)    | Colour in the list view                             | none       |
-| (D)    | Avatars                                             | none       |
+| WI-171 | D. Avatars                                          | none       |
 | (E)    | People page emphasis                                | none       |
 | (F)    | One set of page rules: widths, empty states, danger | none       |
 

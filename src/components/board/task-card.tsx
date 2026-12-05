@@ -11,12 +11,12 @@ import {
   ListChecksIcon,
   RepeatIcon,
   SquareCheckIcon,
-  UserIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AccountAvatar } from "@/components/account-avatar";
 import { LabelChips } from "@/components/labels/label-chip";
 import { SEVERITY_LABELS } from "@/components/task/bug-labels";
 import { isOverdue } from "@/components/task/due-date";
@@ -123,9 +123,9 @@ export function CardBody({
             {task.occurrences} reports
           </span>
         )}
-        {person !== null && (
+        {task.assignee !== null && person !== null && (
           <span className="inline-flex min-w-0 items-center gap-1">
-            <UserIcon aria-hidden="true" className="size-3 shrink-0" />
+            <AccountAvatar accountId={task.assignee.id} name={task.assignee.name} />
             <span className="break-words">{person}</span>
           </span>
         )}

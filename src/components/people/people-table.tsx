@@ -2,6 +2,7 @@
 
 import { MoreHorizontalIcon } from "lucide-react";
 
+import { AccountAvatar } from "@/components/account-avatar";
 import { FieldHelp } from "@/components/field-help/field-help";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,9 +82,12 @@ export function PeopleTable({
         {people.map((person) => (
           <TableRow key={person.id}>
             <TableCell>
-              <div className="grid">
-                <span className="font-medium">{person.name}</span>
-                <span className="text-xs text-muted-foreground">{person.email}</span>
+              <div className="flex items-center gap-2">
+                <AccountAvatar accountId={person.id} name={person.name} />
+                <div className="grid">
+                  <span className="font-medium">{person.name}</span>
+                  <span className="text-xs text-muted-foreground">{person.email}</span>
+                </div>
               </div>
             </TableCell>
             <TableCell>

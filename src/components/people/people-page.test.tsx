@@ -128,6 +128,7 @@ describe("PeoplePage: the list", () => {
       // The Role heading holds a help button and is named "Role" (WS-151).
       .map((h) => h.getAttribute("aria-label") ?? h.textContent);
     expect(headers).toEqual(["Person", "Role", "Status", "Last seen", "Actions"]);
+    expect(within(row("Ada")).getByText("A")).toHaveClass("bg-avatar-1", "text-avatar-fg");
     expect(within(row("Ada")).getByText("ada@example.com")).toBeInTheDocument();
     expect(within(row("Ada")).getByText("Active")).toBeInTheDocument();
     expect(
