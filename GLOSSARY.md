@@ -26,6 +26,13 @@ sentence, and any extra body fields or Retry-After rule. Factories, contracts an
 derive from it.
 _Avoid_: error registry, PROBLEM_CODES list (as a separate source of truth)
 
+## Language
+
+**Interface language**:
+The language of the copy Opanel writes for a person to read. Each person has their own.
+It is not the language of text people write, and not the language of the API.
+_Avoid_: i18n, locale, UI language, translation
+
 ## Boards
 
 **Live sync**:

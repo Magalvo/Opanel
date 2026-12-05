@@ -69,6 +69,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [0007](canonical/0007-releases-and-versioning.md) | Releases and versioning                                     |
 | [0008](canonical/0008-interface-motion.md)        | Interface motion                                            |
 | [0009](canonical/0009-development-environment.md) | Development environment                                     |
+| [0010](canonical/0010-interface-language.md)      | Interface language                                          |
 
 ## Work-tracks (`work-tracks/`)
 
