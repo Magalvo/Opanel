@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
+import { documentedDescription } from "@/lib/openapi/document-testing";
 
 import {
   columnParamsSchema,
@@ -77,12 +78,9 @@ describe("column contracts", () => {
 
 describe("the delete-column contract", () => {
   it("names column_not_empty, which the endpoint answers when a task is in the column (WS-036)", () => {
-    const remove = contracts.find(
-      (contract) => contract.method === "delete" && contract.path === "/api/v1/columns/{columnId}",
-    );
-    const conflict = remove?.responses[409];
+    const conflict = documentedDescription("delete", "/api/v1/columns/{columnId}", 409);
 
-    expect(conflict?.description).toContain("column_not_empty");
-    expect(conflict?.description).toContain("last_done_column");
+    expect(conflict).toContain("column_not_empty");
+    expect(conflict).toContain("last_done_column");
   });
 });

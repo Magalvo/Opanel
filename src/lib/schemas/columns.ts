@@ -146,11 +146,6 @@ export const deleteColumnContract = {
   responses: {
     204: { description: "The column was deleted.", noContent: true },
     404: NO_COLUMN,
-    409: {
-      description:
-        "It is the last `done` column (code `last_done_column`), a task is still in it " +
-        "(code `column_not_empty`), or the project is archived (code `project_archived`).",
-      problem: true,
-    },
+    409: { problems: ["last_done_column", "column_not_empty", "project_archived"] },
   },
 } satisfies EndpointContract;

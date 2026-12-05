@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
+import { documentedDescription } from "@/lib/openapi/document-testing";
 
 import { peopleQuerySchema } from "./people";
 import {
@@ -78,6 +79,6 @@ describe("the delete-team contract", () => {
     );
 
     expect(remove?.responses[409]).toMatchObject({ problem: true });
-    expect(remove?.responses[409]?.description).toContain("team_in_use");
+    expect(documentedDescription("delete", "/api/v1/teams/{teamId}", 409)).toContain("team_in_use");
   });
 });

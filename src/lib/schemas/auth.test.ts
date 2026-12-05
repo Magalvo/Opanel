@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { contracts } from "@/lib/openapi/contracts";
-import { documentedStatuses as documented } from "@/lib/openapi/document-testing";
+import {
+  documentedDescription,
+  documentedStatuses as documented,
+} from "@/lib/openapi/document-testing";
 
 import {
   acceptLinkRequestSchema,
@@ -204,9 +207,7 @@ describe("setupRequestSchema", () => {
   });
 
   it("documents the 403 of a missing or wrong setup token (WS-050)", () => {
-    const setup = contracts.find((c) => c.method === "post" && c.path === "/api/v1/setup");
-
-    expect(setup?.responses[403]?.description).toContain("invalid_setup_token");
+    expect(documentedDescription("post", "/api/v1/setup", 403)).toContain("invalid_setup_token");
   });
 
   it.each([
@@ -215,15 +216,13 @@ describe("setupRequestSchema", () => {
     ["post", "/api/v1/account-links/accept"],
     ["post", "/api/v1/me/password"],
   ])("%s %s documents the 429 of a busy server (WS-056)", (method, path) => {
-    const contract = contracts.find((c) => c.method === method && c.path === path);
-
-    expect(contract?.responses[429]?.description).toContain("server_busy");
+    expect(documentedDescription(method, path, 429)).toContain("server_busy");
   });
 
   it("documents the 403 of a production server with no setup token (WS-055)", () => {
-    const setup = contracts.find((c) => c.method === "post" && c.path === "/api/v1/setup");
-
-    expect(setup?.responses[403]?.description).toContain("setup_token_not_configured");
+    expect(documentedDescription("post", "/api/v1/setup", 403)).toContain(
+      "setup_token_not_configured",
+    );
   });
 
   it("is documented as a public operation", () => {

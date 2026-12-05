@@ -132,11 +132,6 @@ export const projectEventsContract = {
       eventStream: projectEventSchema,
     },
     404: { description: "There is no such project.", problem: true },
-    429: {
-      description:
-        "The account has too many open streams (code `too_many_streams`); `Retry-After` says " +
-        "when to try again.",
-      problem: true,
-    },
+    429: { problems: ["too_many_streams"] },
   },
 } satisfies EndpointContract;

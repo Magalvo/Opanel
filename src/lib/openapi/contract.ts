@@ -12,7 +12,11 @@ export interface JsonResponseContract {
   schema: z.ZodType;
 }
 
-/** An error response: problem details, as `application/problem+json` (doc 0004). */
+/**
+ * An error response: problem details, as `application/problem+json` (doc 0004). Its prose
+ * may name one **Problem code**; a response with more lists them instead
+ * (`ProblemCodesResponseContract`, WS-165).
+ */
 export interface ProblemResponseContract {
   description: string;
   problem: true;
@@ -25,14 +29,24 @@ export interface NoContentResponseContract {
 }
 
 /**
+ * An error response that lists its **Problem codes** (WT-19, WS-165): every response that
+ * can answer more than one code under its status does. It has no hand-written description:
+ * the OpenAPI document describes each code from its **Problem catalogue** entry, in this
+ * order. Each code's catalogue status must be the status it is listed under.
+ */
+export interface ProblemCodesResponseContract {
+  problems: readonly [ProblemCode, ...ProblemCode[]];
+}
+
+/**
  * `409 version_conflict` for an entity (WS-027): a problem body whose `current` is the
  * entity. Write it with `versionConflictResponse(entitySchema, otherCodes)`. The entity
  * schema needs a `meta({ id })`, which names the conflict schema `<id>VersionConflict`.
  * `otherCodes` are the other `409`s the operation can answer (WS-083), plain problems; the
- * document then offers both schemas.
+ * document then offers both schemas. Like a code-listed response, it is described from the
+ * catalogue: `version_conflict`, then each other code (WS-165).
  */
 export interface VersionConflictResponseContract {
-  description: string;
   conflictOf: z.ZodType;
   otherCodes: readonly ProblemCode[];
 }
@@ -50,6 +64,7 @@ export type ResponseContract =
   | JsonResponseContract
   | EventStreamResponseContract
   | ProblemResponseContract
+  | ProblemCodesResponseContract
   | NoContentResponseContract
   | VersionConflictResponseContract;
 

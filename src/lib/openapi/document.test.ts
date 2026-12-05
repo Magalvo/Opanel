@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { healthResponseSchema } from "@/lib/schemas/health";
-import { problemSchema } from "@/lib/schemas/problem";
+import { PROBLEM_CATALOGUE, type ProblemCode, problemSchema } from "@/lib/schemas/problem";
 import { taskSchema } from "@/lib/schemas/tasks";
 import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
 
@@ -861,7 +861,10 @@ describe("buildOpenApiDocument", () => {
         // Sign-in and the other public operations have their own `rate_limited`, by email or
         // address; the token's is its own sentence.
         const limited = operation.responses["429"]?.description ?? "";
-        expect(limited.includes("The API token made too many requests"), where).toBe(byToken);
+        // The token's limit is its own sentence, or `rate_limited` added to the operation's
+        // own list of codes (WS-165).
+        if (byToken) expect(limited, where).toContain("`rate_limited`");
+        else expect(limited, where).not.toContain("The API token made too many requests");
         if (byToken) counted += 1;
       }
     }
@@ -1224,7 +1227,7 @@ describe("buildOpenApiDocument", () => {
       expect(paths[sessionThing.path]?.post?.responses["429"]).toBeUndefined();
     });
 
-    it("keeps an operation's own 429 and adds the token's to it (WS-083)", () => {
+    it("keeps an operation's own 429 and adds the token's to it (WS-083, WS-165)", () => {
       const streamThing = {
         method: "get",
         path: "/api/v1/things/stream",
@@ -1232,7 +1235,7 @@ describe("buildOpenApiDocument", () => {
         access: { kind: "authenticated" },
         responses: {
           200: { description: "Things.", noContent: true },
-          429: { description: "Too many streams (code `too_many_streams`).", problem: true },
+          429: { problems: ["too_many_streams"] },
         },
       } satisfies EndpointContract;
       const paths = z
@@ -1240,7 +1243,7 @@ describe("buildOpenApiDocument", () => {
         .parse(JSON.parse(JSON.stringify(buildOpenApiDocument([streamThing])))).paths;
       const limited = paths[streamThing.path]?.get?.responses["429"];
 
-      expect(limited?.description).toContain("Too many streams (code `too_many_streams`).");
+      expect(limited?.description).toContain("`too_many_streams`");
       expect(limited?.description).toContain("`rate_limited`");
     });
 
@@ -1413,6 +1416,343 @@ describe("buildOpenApiDocument", () => {
           `${String(status)} is derived`,
         );
       }
+    });
+  });
+
+  describe("lists Problem codes from the Problem catalogue (WS-165)", () => {
+    const thingSchema = z
+      .strictObject({ id: z.uuid(), title: z.string() })
+      .meta({ id: "CatalogueThing" });
+
+    function thingWith(
+      responses: EndpointContract["responses"],
+      access: EndpointContract["access"] = { kind: "permission", permission: "tasks:write" },
+    ): EndpointContract {
+      return {
+        method: "delete",
+        path: "/api/v1/catalogue-things/{thingId}",
+        summary: "Delete a thing",
+        access,
+        request: { params: z.strictObject({ thingId: z.uuid() }) },
+        responses: { 204: { description: "Deleted.", noContent: true }, ...responses },
+      };
+    }
+
+    const listedSchema = z.object({
+      description: z.string(),
+      content: z.record(z.string(), z.object({ schema: z.unknown() })),
+    });
+
+    function responseOf(contract: EndpointContract, status: string) {
+      const document = z
+        .object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())) })
+        .parse(JSON.parse(JSON.stringify(buildOpenApiDocument([contract]))));
+      return listedSchema.parse(
+        z
+          .object({ responses: z.record(z.string(), z.unknown()) })
+          .parse(document.paths[contract.path]?.[contract.method]).responses[status],
+      );
+    }
+
+    /** What the builder writes for a code: one line, the catalogue's documentation. */
+    function lineOf(code: ProblemCode): string {
+      return `- \`${code}\`: ${PROBLEM_CATALOGUE[code].documentation}`;
+    }
+
+    it("describes a listed response from each code's catalogue entry, in order, as a Problem", () => {
+      const listed = responseOf(
+        thingWith({ 409: { problems: ["project_archived", "has_subtasks"] } }),
+        "409",
+      );
+
+      expect(listed.description).toBe(
+        [lineOf("project_archived"), lineOf("has_subtasks")].join("\n"),
+      );
+      expect(listed.content).toEqual({
+        "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } },
+      });
+    });
+
+    it("refuses a code missing from the catalogue", () => {
+      const missing = thingWith({
+        409: { problems: ["project_archived", "no_such_code" as ProblemCode] },
+      });
+
+      expect(() => buildOpenApiDocument([missing])).toThrow(
+        "`no_such_code`, which is not in the Problem catalogue",
+      );
+    });
+
+    it("refuses a code listed under another status than its entry's", () => {
+      const misplaced = thingWith({ 409: { problems: ["project_archived", "not_found"] } });
+
+      expect(() => buildOpenApiDocument([misplaced])).toThrow(
+        "`not_found` under 409, but its catalogue status is 404",
+      );
+    });
+
+    it("refuses a code listed twice", () => {
+      const twice = thingWith({ 409: { problems: ["project_archived", "project_archived"] } });
+
+      expect(() => buildOpenApiDocument([twice])).toThrow("lists `project_archived` twice");
+    });
+
+    it("refuses a prose response that names more than one code", () => {
+      const prose = thingWith({
+        409: {
+          description: "The project is archived (code `project_archived`), or `has_subtasks`.",
+          problem: true,
+        },
+      });
+
+      expect(() => buildOpenApiDocument([prose])).toThrow(
+        "names `project_archived`, `has_subtasks` in prose",
+      );
+    });
+
+    it("keeps a prose response that names one code", () => {
+      const prose = thingWith({
+        409: { description: "The project is archived (code `project_archived`).", problem: true },
+      });
+
+      expect(responseOf(prose, "409").description).toBe(
+        "The project is archived (code `project_archived`).",
+      );
+    });
+
+    it("describes a version conflict from the catalogue, version_conflict first, keeping anyOf", () => {
+      const versioned = {
+        ...thingWith({}),
+        method: "patch",
+        responses: {
+          409: versionConflictResponse(thingSchema, ["project_archived", "last_done_column"]),
+        },
+      } satisfies EndpointContract;
+      const conflict = responseOf(versioned, "409");
+
+      expect(conflict.description).toBe(
+        [lineOf("version_conflict"), lineOf("project_archived"), lineOf("last_done_column")].join(
+          "\n",
+        ),
+      );
+      expect(conflict.content["application/problem+json"]?.schema).toEqual({
+        anyOf: [
+          { $ref: "#/components/schemas/CatalogueThingVersionConflict" },
+          { $ref: "#/components/schemas/Problem" },
+        ],
+      });
+      // The entity that fills `current` stays on the contract (WT-19 decision 4).
+      expect(versioned.responses[409].conflictOf).toBe(thingSchema);
+      expect(versioned.responses[409]).not.toHaveProperty("description");
+    });
+
+    it("refuses version_conflict among a versioned write's other codes", () => {
+      const versioned = thingWith({
+        409: versionConflictResponse(thingSchema, ["version_conflict"]),
+      });
+
+      expect(() => buildOpenApiDocument([versioned])).toThrow(
+        "lists `version_conflict` among its other codes",
+      );
+    });
+
+    it("adds the token's rate_limited to an own 429 that lists codes", () => {
+      const limited = responseOf(thingWith({ 429: { problems: ["too_many_streams"] } }), "429");
+
+      expect(limited.description).toBe(
+        [lineOf("too_many_streams"), lineOf("rate_limited")].join("\n"),
+      );
+    });
+
+    it("keeps an own 429 that lists codes as it is where no token may call", () => {
+      const limited = responseOf(
+        thingWith({ 429: { problems: ["rate_limited", "server_busy"] } }, { kind: "public" }),
+        "429",
+      );
+
+      expect(limited.description).toBe([lineOf("rate_limited"), lineOf("server_busy")].join("\n"));
+    });
+
+    it("refuses a prose own 429 where a token may call, which would name two codes", () => {
+      const prose = thingWith({
+        429: { description: "Too many streams (code `too_many_streams`).", problem: true },
+      });
+
+      expect(() => buildOpenApiDocument([prose])).toThrow("429 in prose");
+    });
+
+    describe("on every endpoint contract", () => {
+      interface Listed {
+        where: string;
+        status: string;
+        codes: readonly ProblemCode[];
+      }
+
+      function listedResponses(): Listed[] {
+        const listed: Listed[] = [];
+        for (const contract of contracts) {
+          for (const [status, response] of Object.entries(contract.responses)) {
+            const where = `${contract.method.toUpperCase()} ${contract.path}`;
+            if ("problems" in response) listed.push({ where, status, codes: response.problems });
+            if ("conflictOf" in response) {
+              listed.push({ where, status, codes: ["version_conflict", ...response.otherCodes] });
+            }
+          }
+        }
+        return listed;
+      }
+
+      it("describes each listed response from its codes' catalogue entries", () => {
+        const { paths } = z
+          .object({
+            paths: z.record(
+              z.string(),
+              z.record(
+                z.string(),
+                z.object({
+                  responses: z.record(z.string(), z.object({ description: z.string() })),
+                }),
+              ),
+            ),
+          })
+          .parse(documentAsJson());
+        const listed = listedResponses();
+
+        for (const { where, status, codes } of listed) {
+          const [method = "", path = ""] = where.split(" ");
+          const description = paths[path]?.[method.toLowerCase()]?.responses[status]?.description;
+          for (const code of codes) {
+            expect(PROBLEM_CATALOGUE[code].status, `${where} ${status} ${code}`).toBe(
+              Number(status),
+            );
+            expect(description, `${where} ${status}`).toContain(lineOf(code));
+          }
+        }
+        expect(listed.length).toBeGreaterThan(20);
+      });
+
+      it.each([
+        ["POST /api/v1/auth/sign-in", "429", ["rate_limited", "server_busy"]],
+        ["POST /api/v1/me/password", "429", ["rate_limited", "server_busy"]],
+        [
+          "POST /api/v1/setup",
+          "403",
+          ["forbidden", "invalid_setup_token", "setup_token_not_configured"],
+        ],
+        ["POST /api/v1/account-links/accept", "429", ["rate_limited", "server_busy"]],
+        [
+          "DELETE /api/v1/columns/{columnId}",
+          "409",
+          ["last_done_column", "column_not_empty", "project_archived"],
+        ],
+        [
+          "POST /api/v1/projects/{projectId}/labels",
+          "409",
+          ["label_name_taken", "too_many_labels", "project_archived"],
+        ],
+        [
+          "POST /api/v1/projects/{projectId}/tasks",
+          "409",
+          [
+            "project_archived",
+            "account_inactive",
+            "too_many_subtasks",
+            "no_active_sprint",
+            "subtask_follows_parent",
+            "sprint_completed",
+            "sprints_disabled",
+          ],
+        ],
+        ["DELETE /api/v1/tasks/{taskId}", "409", ["project_archived", "has_subtasks"]],
+        [
+          "POST /api/v1/tasks/{taskId}/links",
+          "409",
+          ["link_exists", "too_many_links", "project_archived"],
+        ],
+        [
+          "POST /api/v1/projects/{projectId}/sprints",
+          "409",
+          ["sprints_disabled", "project_archived"],
+        ],
+        ["DELETE /api/v1/sprints/{sprintId}", "409", ["sprint_not_planned", "project_archived"]],
+        ["POST /api/v1/agents/{agentId}/tokens", "409", ["too_many_tokens", "agent_disabled"]],
+        ["GET /api/v1/projects/{projectId}/events", "429", ["too_many_streams"]],
+        // The versioned writes: `version_conflict`, then their other codes, as before.
+        [
+          "PATCH /api/v1/projects/{projectId}",
+          "409",
+          ["version_conflict", "project_archived", "sprint_active"],
+        ],
+        [
+          "PATCH /api/v1/projects/{projectId}/triage",
+          "409",
+          ["version_conflict", "project_archived"],
+        ],
+        [
+          "PATCH /api/v1/columns/{columnId}",
+          "409",
+          ["version_conflict", "project_archived", "last_done_column"],
+        ],
+        ["POST /api/v1/columns/{columnId}/move", "409", ["version_conflict", "project_archived"]],
+        [
+          "PATCH /api/v1/labels/{labelId}",
+          "409",
+          ["version_conflict", "label_name_taken", "project_archived"],
+        ],
+        [
+          "PATCH /api/v1/tasks/{taskId}",
+          "409",
+          [
+            "version_conflict",
+            "project_archived",
+            "account_inactive",
+            "too_many_subtasks",
+            "no_active_sprint",
+            "subtask_follows_parent",
+            "sprint_completed",
+            "sprints_disabled",
+          ],
+        ],
+        [
+          "POST /api/v1/tasks/{taskId}/move",
+          "409",
+          [
+            "version_conflict",
+            "project_archived",
+            "no_active_sprint",
+            "subtask_follows_parent",
+            "sprints_disabled",
+          ],
+        ],
+        ["PATCH /api/v1/epics/{epicId}", "409", ["version_conflict", "project_archived"]],
+        [
+          "PATCH /api/v1/sprints/{sprintId}",
+          "409",
+          ["version_conflict", "project_archived", "sprint_completed", "sprints_disabled"],
+        ],
+        [
+          "POST /api/v1/sprints/{sprintId}/start",
+          "409",
+          [
+            "version_conflict",
+            "project_archived",
+            "sprints_disabled",
+            "sprint_not_planned",
+            "sprint_active",
+          ],
+        ],
+        [
+          "POST /api/v1/sprints/{sprintId}/complete",
+          "409",
+          ["version_conflict", "project_archived", "sprints_disabled", "sprint_not_active"],
+        ],
+      ])("%s lists its %s codes", (where, status, codes) => {
+        const found = listedResponses().find(
+          (listed) => listed.where === where && listed.status === status,
+        );
+
+        expect(found?.codes).toEqual(codes);
+      });
     });
   });
 
