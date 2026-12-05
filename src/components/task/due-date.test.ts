@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDueDate, isOverdue, localDate } from "./due-date";
+import { dayBefore, formatDueDate, isOverdue, localDate } from "./due-date";
 
 // Today and overdue (WS-110 section 1, test 1). Dates are built from local parts, so the
 // results are the same in every time zone.
@@ -36,6 +36,14 @@ describe("isOverdue", () => {
     expect(isOverdue(null, false, today)).toBe(false);
     expect(isOverdue("2026-11-22", true, today)).toBe(false);
     expect(isOverdue("2026-11-22", false, null)).toBe(false);
+  });
+});
+
+describe("dayBefore (WS-173 test 1)", () => {
+  it("is the previous calendar day, across a month and a leap day", () => {
+    expect(dayBefore("2026-12-05")).toBe("2026-12-04");
+    expect(dayBefore("2026-03-01")).toBe("2026-02-28");
+    expect(dayBefore("2024-03-01")).toBe("2024-02-29");
   });
 });
 
