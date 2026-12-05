@@ -126,8 +126,7 @@ ports above.
   [Several contributors at once](#several-contributors-at-once).
 
 **Port 5432 already in use?** `node --run bootstrap` uses the port of the existing
-`opanel-dev` database container; else the port `OPANEL_DB_PORT` in `.env` records, when
-free; else 5432 when free; else the next free port. It records the port as
+`opanel-dev` database container; else 5432 when free; else the next free port. It records the port as
 `OPANEL_DB_PORT` and in `DATABASE_URL` in `.env`, which Compose reads, so a bare
 `docker compose up -d` keeps it, and in `DATABASE_URL` and `E2E_DATABASE_URL` in
 `.env.test.local`, which the integration and end-to-end tests load before `.env.test`. A

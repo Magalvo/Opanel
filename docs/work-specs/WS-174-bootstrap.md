@@ -44,12 +44,10 @@ before an env file names a port it could not check.
 The command runs pnpm through `corepack pnpm`, so it works whether or not the shim could
 be enabled, and sets `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` so corepack never waits for a key.
 
-**The port** (decision 4) is the existing container's; else the port already recorded as
-`OPANEL_DB_PORT` in `.env`, when it is free; else 5432 when free; else the next free port
-up to 5532. The recorded port comes before 5432 because doc 0009 decision 3 chooses the
-port once: after a `--skip-db` run, or after the container was removed, the env files
-already name a port the command cannot change (decision 2). A port is free when nothing
-accepts a connection on `localhost` and the command can listen on `127.0.0.1`.
+**The port** (decision 4) is the existing container's; else 5432 when free; else the next
+free port, up to 5532. A port is free when nothing accepts a connection on `localhost` and
+the command can listen on `127.0.0.1`. An existing env file that names another port gets a
+warning naming the line to change (decision 2).
 
 **Starting the database never recreates the container.** `docker compose up` on an
 existing container from another checkout would recreate it (its bind mount names that
@@ -71,11 +69,14 @@ summary naming the line to change.
 test mode; `process.loadEnvFile` never overrides a variable already set, so the shell wins
 and the first file wins over the second. It gains an optional mode, and
 `tests/e2e/environment.ts`, which Playwright loads without `NODE_ENV=test`, calls it in
-test mode before reading `E2E_DATABASE_URL`.
+test mode before reading `E2E_DATABASE_URL`. It also gains the environment to fill
+(`process.env` by default), so its test needs no global state, and reads each file with
+`node:util`'s `parseEnv` to fill only what is unset, as `process.loadEnvFile` did.
 
 **Failures** stop the command: the remaining steps show as `not run`, the summary names
-the next step, and the exit code is 1. Node.js older than 22.18, corepack missing, Docker
-missing (or `--skip-db`), Docker not running, the database not healthy in time, and a
+the next step, and the exit code is 1. Node.js 22.0 to 22.17 (older Node.js has no `node --run`
+and prints its own error), corepack missing, Docker missing (the message offers
+`--skip-db`), Docker not running, the database not healthy in time, and a
 failed install, migration or browser download each have their own message.
 
 **CI.** The `vitest` job prepares itself with `node --run bootstrap -- --skip-browsers`
@@ -128,7 +129,7 @@ None.
 | 1   | unit  | test mode loads `.env.test.local` before `.env.test`; the shell wins; other mode unchanged            | env loading            |
 | 2   | unit  | options: none, `--skip-db`, `--skip-browsers`, `--help`, an unknown one refused                       | skip options           |
 | 3   | unit  | steps for each option set: skipped steps marked, order kept                                           | skip options           |
-| 4   | unit  | port: container's; recorded and free; 5432 free; 5432 taken gives 5433; next free after several taken | port                   |
+| 4   | unit  | port: container's; 5432 free; 5432 taken gives 5433; next free after several taken                    | port                   |
 | 5   | unit  | container from `docker inspect`: port, running, healthy, stopped; no container                        | port, database         |
 | 6   | unit  | new `.env`: random secret, never the placeholder, two runs differ; port in URL; `OPANEL_DB_PORT`      | env file, secret, port |
 | 7   | unit  | existing `.env`: no change, warnings for a missing `OPANEL_DB_PORT` and another port; none when equal | never overwritten      |
@@ -152,6 +153,19 @@ None.
   Ubuntu is.
 
 ## Deviations
+
+1. **Step order.** Decision 3 lists the env files before the database; the command starts
+   the database first, because the env files record the port it runs on and Docker
+   missing or stopped must stop the command before a file names an unchecked port. The
+   steps are the same.
+2. **The port search stops at 5532.** Decision 4 says "the next free port"; a hundred
+   ports bound the search and the failure names `OPANEL_DB_PORT`.
+3. **A container without a published port** fails the command instead of choosing a
+   port no env file could match (found by `/code-review`).
+4. **Considered and dropped:** taking the port already in `.env` before 5432. The first
+   draft did, so that a run after `--skip-db` kept its port; `/code-review` found it
+   departs from decision 4, and the command now follows the decision, warning instead.
+   Raised as a follow-up.
 
 ## Implementation record
 

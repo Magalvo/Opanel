@@ -66,18 +66,14 @@ export const DEFAULT_PORT = 5432;
 const LAST_PORT = 5532;
 
 /**
- * The database port: the existing container's; else the one recorded in `.env`, when free
- * (the port is chosen once, doc 0009); else 5432 when free; else the next free one.
+ * The database port (WT-21 decision 4): the existing container's; else 5432 when free; else
+ * the next free one. An env file that names another port gets a warning, never a change.
  */
 export async function choosePort(input: {
   readonly containerPort?: number | undefined;
-  readonly recordedPort?: number | undefined;
   readonly isFree: (port: number) => Promise<boolean>;
 }): Promise<number> {
   if (input.containerPort !== undefined) return input.containerPort;
-  if (input.recordedPort !== undefined && (await input.isFree(input.recordedPort))) {
-    return input.recordedPort;
-  }
   for (let port = DEFAULT_PORT; port <= LAST_PORT; port += 1) {
     if (await input.isFree(port)) return port;
   }
@@ -394,7 +390,7 @@ async function waitHealthy(id: string): Promise<void> {
 }
 
 /** The state shared by the steps of one run. */
-interface Run {
+interface RunState {
   readonly options: Options;
   readonly warnings: string[];
   port?: number;
@@ -406,13 +402,18 @@ interface Outcome {
   readonly detail?: string;
 }
 
-async function port(state: Run): Promise<number> {
+async function resolvePort(state: RunState): Promise<number> {
   if (state.port === undefined) {
     state.container ??= findContainer();
-    const recorded = toPort(parseEnv(readIfExists(".env") ?? "").get("OPANEL_DB_PORT"));
+    if (state.container !== undefined && state.container.port === undefined) {
+      throw new StepFailure(
+        "The opanel-dev database container publishes no port, so no env file can name it: " +
+          "recreate it with `docker compose up -d` when no other checkout is using it, then " +
+          "run the command again.",
+      );
+    }
     state.port = await choosePort({
       containerPort: state.container?.port,
-      recordedPort: recorded,
       isFree: isPortFree,
     });
   }
@@ -425,7 +426,7 @@ function packageManagerVersion(): string {
   return typeof value === "string" ? (value.split("@")[1]?.split("+")[0] ?? "") : "";
 }
 
-const STEPS: Record<StepId, (state: Run) => Promise<Outcome> | Outcome> = {
+const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
   pnpm(state) {
     const version = packageManagerVersion();
     if (!run("corepack", ["--version"]).ok) {
@@ -471,7 +472,7 @@ const STEPS: Record<StepId, (state: Run) => Promise<Outcome> | Outcome> = {
       throw new StepFailure("Docker is not running: start Docker, then run the command again.");
     }
     state.container = findContainer();
-    const chosen = await port(state);
+    const chosen = await resolvePort(state);
     const detail = `port ${String(chosen)}`;
     const container = state.container;
     if (container?.running === true && container.healthy) {
@@ -501,7 +502,7 @@ const STEPS: Record<StepId, (state: Run) => Promise<Outcome> | Outcome> = {
   },
 
   async "dev-env"(state) {
-    const chosen = await port(state);
+    const chosen = await resolvePort(state);
     const existing = readIfExists(".env");
     if (existing !== undefined) {
       state.warnings.push(...checkDevEnv(existing, chosen));
@@ -509,18 +510,19 @@ const STEPS: Record<StepId, (state: Run) => Promise<Outcome> | Outcome> = {
     }
     const example = readIfExists(".env.example");
     if (example === undefined) throw new StepFailure(".env.example is missing: restore it.");
-    writeFileSync(file(".env"), newDevEnv(example, chosen, newSecret()));
+    // "wx": never overwrite, even a file created since it was checked.
+    writeFileSync(file(".env"), newDevEnv(example, chosen, newSecret()), { flag: "wx" });
     return { status: "done", detail: `.env written, port ${String(chosen)}` };
   },
 
   async "test-env"(state) {
-    const chosen = await port(state);
+    const chosen = await resolvePort(state);
     const existing = readIfExists(".env.test.local");
     if (existing !== undefined) {
       state.warnings.push(...checkTestEnv(existing, chosen));
       return { status: "already done", detail: ".env.test.local kept" };
     }
-    writeFileSync(file(".env.test.local"), newTestEnv(chosen));
+    writeFileSync(file(".env.test.local"), newTestEnv(chosen), { flag: "wx" });
     return { status: "done", detail: `.env.test.local written, port ${String(chosen)}` };
   },
 
@@ -595,7 +597,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
 
-  const state: Run = { options, warnings: [] };
+  const state: RunState = { options, warnings: [] };
   const results: StepResult[] = [];
   let failure: string | undefined;
   for (const step of planSteps(options)) {

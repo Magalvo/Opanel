@@ -83,16 +83,11 @@ describe("the database port (WS-174, B16)", () => {
 
   it("WS-174 test 4: the existing container's port, whatever is free", async () => {
     const isFree = () => Promise.reject(new Error("not asked"));
-    expect(await choosePort({ containerPort: 5433, recordedPort: 5440, isFree })).toBe(5433);
-  });
-
-  it("WS-174 test 4: else the port recorded in .env, when free", async () => {
-    expect(await choosePort({ recordedPort: 5440, isFree: freeExcept() })).toBe(5440);
+    expect(await choosePort({ containerPort: 5433, isFree })).toBe(5433);
   });
 
   it("WS-174 test 4: else 5432 when free", async () => {
     expect(await choosePort({ isFree: freeExcept() })).toBe(5432);
-    expect(await choosePort({ recordedPort: 5440, isFree: freeExcept(5440) })).toBe(5432);
   });
 
   it("WS-174 test 4: else the next free port", async () => {

@@ -57,8 +57,8 @@ could be enabled.
 **Options.** `--skip-db` leaves out the database and the migrations; `--skip-browsers` the
 browser; `--help` prints the usage. Any other option is refused.
 
-**The port** is the existing container's; else `OPANEL_DB_PORT` from `.env`, when free (the
-port is chosen once); else 5432 when free; else the next free port up to 5532. A port is
+**The port** is the existing container's; else 5432 when free; else the next free port up
+to 5532. A port is
 free when nothing accepts a connection on `localhost` and the command can listen on
 `127.0.0.1`. The database step comes before the env files because the port it runs on is
 the one they record.
@@ -72,7 +72,8 @@ warning naming the line to change.
 **Output.** Each step's own output, then a summary of every step with its status, the
 warnings, and either the next step of a failure or how to start the app. A failure stops
 the command, marks the remaining steps `not run` and exits with code 1. Each failure names
-what to do: Node.js older than 22.18 (install the version in `.nvmrc`), corepack missing
+what to do: Node.js 22.0 to 22.17 (install the version in `.nvmrc`; an older Node.js has
+no `node --run` and prints its own error), corepack missing
 (`npm install -g corepack`), Docker missing (install it, or `--skip-db`), Docker not
 running (start it), the database not healthy within 60 seconds (`docker compose logs db`),
 and a failed install, migration or browser download (read its output; `--skip-browsers`).
