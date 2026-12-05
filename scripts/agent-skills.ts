@@ -1,6 +1,6 @@
 // WS-178: publish the curated project skills as real directories for the three clients.
 import { cpSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { z } from "zod";
@@ -42,11 +42,14 @@ export const AGENT_SKILLS: readonly AgentSkill[] = [
   { name: "writing-for-agents", step: "session", why: "editing AGENTS.md and skills" },
 ];
 
-/** The files of a skill directory, relative to it with `/`, sorted. */
+/** Files and links relative to a skill directory, without following links. */
 export function skillFiles(directory: string): string[] {
-  return readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) =>
+      entry.isDirectory() && !entry.isSymbolicLink()
+        ? skillFiles(join(directory, entry.name)).map((file) => `${entry.name}/${file}`)
+        : [entry.name],
+    )
     .sort();
 }
 

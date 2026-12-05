@@ -24,6 +24,7 @@ Before finalizing the upstream update instructions, verify the installer and loc
 | `scripts/agent-skills.ts`      | Publish the selection to both directories                 |
 | `scripts/agent-skills.test.ts` | Extend the existing checks to both outputs and invocation |
 | `AGENTS.md`                    | Update the section on skill locations with owner approval |
+| `README.md`                    | Describe the shared sync command                          |
 | `docs/agents/`                 | Document how to update the imported skills                |
 
 ## Data model changes
@@ -58,4 +59,15 @@ Exercise the sync entry point against a temporary tree with two output directori
 
 ## Implementation record
 
+- **Red:** The publication test failed because the sync function accepted only one destination. The missing-manifest test then showed that a skill without `SKILL.md` was copied anyway. The repository checks failed with 41 entries in `.agents/skills/` and no vendored source directory. A review regression test also showed that directory links in a generated skill were followed during file comparison.
+- **Green:** `pnpm skills:sync` copied 22 skills to each destination. Comparing the migration against `main` confirmed all 132 original files and 41 lock entries are intact. The skill and index tests pass, including the missing-manifest check, a second sync and the check for unexpected links.
+- **Upstream update:** `skills@1.10.1 update --project --yes code-review` ran from a temporary Git checkout seeded with the 41 imported skills and the lockfile. It reported the skill up to date and retained all 41 directories and lock entries. The test did not require a change to the checked-in lockfile.
+- **Quality gate:** `pnpm check` passed after fixing a lint finding in the new test. The first `pnpm test` run, concurrent with other checks, reported four failures in existing networking and database tests. Those four files passed in isolation and the full rerun passed all 3,612 tests. Playwright passed all 165 tests.
+- **Codex:** App Server `skills/list` in 0.173.0-alpha.4.1 reported 22 enabled project skills, including `implement` and `tdd`.
+- **Grok Build:** On Windows, 3.33.23 listed 44 rows under Opanel in Customize because it displays both copies. The composer offered single results for `/implement` and `/tdd` on the local WI-178 branch. No prompt was submitted.
+- **Claude Code:** Both representative manifests are present in the generated directory and match their sources. The desktop check stopped at the local workspace trust prompt. The owner must grant trust in Claude before checking discovery there.
+- **Code review:** The spec review verified the exact imported and generated Git trees. Follow-up fixes updated the README, documented whole-directory replacement for upstream updates and made the tests detect unexpected links. The standards review found work had started in the primary checkout. The branch is moved to its own worktree for subsequent work, and the primary checkout returns to `main`.
+
 ## Follow-ups
+
+- Check whether a future Grok Build release deduplicates entries in Customize. The command selector already presents single entries in the tested release.

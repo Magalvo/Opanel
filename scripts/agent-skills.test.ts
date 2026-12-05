@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -84,11 +85,26 @@ describe("syncSkills", () => {
       writeFileSync(join(target, "previous.md"), "previous output\n");
     }
 
-    expect(() => syncSkills(source, targets, ["missing"])).toThrow(/missing.*SKILL\.md/);
+    expect(() => {
+      syncSkills(source, targets, ["missing"]);
+    }).toThrow(/missing.*SKILL\.md/);
     for (const target of targets) {
       expect(readdirSync(target)).toEqual(["previous.md"]);
       expect(readFileSync(join(target, "previous.md"), "utf8")).toBe("previous output\n");
     }
+  });
+
+  it("includes unexpected links when listing a generated skill's files", () => {
+    temporary = mkdtempSync(join(tmpdir(), "agent-skills-"));
+    const output = join(temporary, "output");
+    const linked = join(temporary, "linked");
+    mkdirSync(output);
+    mkdirSync(linked);
+    writeFileSync(join(output, "SKILL.md"), "# Skill\n");
+    writeFileSync(join(linked, "hidden.md"), "# Linked file\n");
+    symlinkSync(linked, join(output, "extra"), "junction");
+
+    expect(skillFiles(output)).toEqual(["SKILL.md", "extra"]);
   });
 });
 
@@ -111,9 +127,11 @@ describe("the curated skills (WS-154 and WS-178)", () => {
       for (const output of OUTPUTS) {
         expect(skillFiles(join(output, name)), name).toEqual(source);
         for (const file of source) {
+          const generated = join(output, name, file);
+          expect(lstatSync(generated).isFile(), generated).toBe(true);
           expect(
-            readFileSync(join(output, name, file)).equals(readFileSync(join(VENDORED, name, file))),
-            join(output, name, file),
+            readFileSync(generated).equals(readFileSync(join(VENDORED, name, file))),
+            generated,
           ).toBe(true);
         }
       }
@@ -162,7 +180,9 @@ describe("the curated skills (WS-154 and WS-178)", () => {
         const metadata = join(output, name, "agents", "openai.yaml");
         return (
           existsSync(metadata) &&
-          /^  allow_implicit_invocation: false$/m.test(readFileSync(metadata, "utf8"))
+          /^policy:\r?\n  allow_implicit_invocation: false\r?$/m.test(
+            readFileSync(metadata, "utf8"),
+          )
         );
       });
       expect(claudeAndGrok.toSorted(), output).toEqual(manual);
