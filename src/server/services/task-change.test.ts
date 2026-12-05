@@ -7,10 +7,10 @@ import { humanActor } from "@/server/auth/actor";
 
 import {
   type ChangingTask,
-  checkUpdate,
   type CheckFacts,
-  decideUpdate,
+  checkUpdate,
   type DecideFacts,
+  decideUpdate,
   type ParentTask,
 } from "./task-change";
 
@@ -229,9 +229,9 @@ describe("checkUpdate: the rules before placement (WS-168)", () => {
 describe("decideUpdate: the rules after placement, the values and the history (WS-168)", () => {
   it("refuses a severity on a task that is not a bug, and clears it when a bug stops being one", () => {
     const onlyBugs = invalid("severity", "Only a bug has a severity.");
-    expect(decide(task(), input({ severity: "major" }))).toMatchObject(onlyBugs);
-    const bug = task({ type: "bug", severity: "major" });
-    expect(decide(bug, input({ type: "story", severity: "minor" }))).toMatchObject(onlyBugs);
+    expect(decide(task(), input({ severity: "high" }))).toMatchObject(onlyBugs);
+    const bug = task({ type: "bug", severity: "high" });
+    expect(decide(bug, input({ type: "story", severity: "low" }))).toMatchObject(onlyBugs);
     expect(decide(bug, input({ type: "story" }))).toMatchObject({
       kind: "decided",
       values: { type: "story", severity: null },
@@ -239,8 +239,8 @@ describe("decideUpdate: the rules after placement, the values and the history (W
     expect(decide(bug, input({ severity: null }))).toMatchObject({
       values: { severity: null },
     });
-    expect(decide(task(), input({ type: "bug", severity: "minor" }))).toMatchObject({
-      values: { type: "bug", severity: "minor" },
+    expect(decide(task(), input({ type: "bug", severity: "low" }))).toMatchObject({
+      values: { type: "bug", severity: "low" },
     });
   });
 
@@ -321,7 +321,7 @@ describe("decideUpdate: the rules after placement, the values and the history (W
   it("answers every field's new value, kept when not sent", () => {
     const before = task({
       type: "bug",
-      severity: "minor",
+      severity: "low",
       priority: "high",
       due_date: "2026-12-31",
       story_points: 3,
@@ -337,7 +337,7 @@ describe("decideUpdate: the rules after placement, the values and the history (W
         title: "New",
         description: "",
         type: "bug",
-        severity: "minor",
+        severity: "low",
         priority: "high",
         dueDate: "2026-12-31",
         storyPoints: 3,
