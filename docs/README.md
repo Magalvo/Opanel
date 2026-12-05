@@ -281,6 +281,7 @@ operations (doc 0006), are done.
 | [WI-175](work-items/WI-175-worktree-ready.md)                   | A new worktree is ready on its own                                | [WS-175](work-specs/WS-175-worktree-ready.md)                   |
 | [WI-176](work-items/WI-176-cloud-session-ready.md)              | A cloud session is ready on its own                               | [WS-176](work-specs/WS-176-cloud-session-ready.md)              |
 | [WI-177](work-items/WI-177-shared-launch-config.md)             | A shared preview server configuration                             | [WS-177](work-specs/WS-177-shared-launch-config.md)             |
+| [WI-178](work-items/WI-178-shared-agent-skills.md)              | Shared project skills for Codex, Claude Code and Grok Build       | [WS-178](work-specs/WS-178-shared-agent-skills.md)              |
 
 ## Follow-ups
 
