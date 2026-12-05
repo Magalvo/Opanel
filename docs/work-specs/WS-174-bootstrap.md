@@ -212,3 +212,17 @@ None.
 - **CI's `vitest` job has no pnpm store cache.** `setup-node`'s `cache: pnpm` needs pnpm
   before the command enables it. A cache step on `~/.local/share/pnpm/store` would restore
   it. (Read, not run.)
+
+Retro, written by hand (no `/retro` skill was loaded in this session). Proposals for the environment:
+
+- **An entry script never shares its name with the module it runs.** `scripts/bootstrap.mjs`
+  beside `scripts/bootstrap.ts` made Vitest's `./bootstrap` resolve to the `.mjs`, which ran
+  the command's effects during a unit test. Proposed as a `CODING_STANDARDS.md` line, with
+  a `scripts/*.test.ts` check that no two `scripts/` files share a base name.
+- **A local full gate is not evidence while other worktrees run theirs.** Twice here,
+  30 to 36 integration tests timed out against a shared database at about 300% CPU. The
+  coordinator could hand out a quiet slot for each item's final `pnpm test`, as it
+  already does for `pnpm test:e2e`.
+- **Try the command in a scratch clone.** A session cannot read or delete `.env`
+  (secrets), so a fresh `git clone` in a scratch folder is how to prove a fresh-clone
+  path by hand. WI-175 and WI-176 will need the same.
