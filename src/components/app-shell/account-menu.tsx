@@ -14,11 +14,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { callApi } from "@/lib/api-client";
+import type { MessageKey, T } from "@/lib/i18n";
 import { type AccountSummary, meContract, signOutContract } from "@/lib/schemas/auth";
 
-function roleLabel(role: string): string {
-  return `${role.charAt(0).toUpperCase()}${role.slice(1)}`;
+const ROLE_NAMES: ReadonlyMap<string, MessageKey> = new Map([
+  ["viewer", "role.viewer"],
+  ["member", "role.member"],
+  ["manager", "role.manager"],
+  ["admin", "role.admin"],
+]);
+
+/** A human role's name in the interface language; any other role as its capitalised code. */
+function roleLabel(t: T, role: string): string {
+  const key = ROLE_NAMES.get(role);
+  return key === undefined ? `${role.charAt(0).toUpperCase()}${role.slice(1)}` : t(key);
 }
 
 /**
@@ -30,6 +41,7 @@ export function AccountMenu({
   version,
 }: Readonly<{ account: AccountSummary; version: string }>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
 
   // A page render cannot set cookies, so Better Auth's cookie refresh is lost when only
   // server components read the session. One request to the API per full page load lets it
@@ -48,7 +60,11 @@ export function AccountMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Account menu, ${initials(account.name)}`}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("shell.account.menu", { initials: initials(account.name) })}
+        >
           <AccountAvatar accountId={account.id} name={account.name} />
         </Button>
       </DropdownMenuTrigger>
@@ -61,19 +77,19 @@ export function AccountMenu({
           {account.email !== null && (
             <span className="text-xs text-muted-foreground">{account.email}</span>
           )}
-          <span className="text-xs text-muted-foreground">{roleLabel(account.role)}</span>
+          <span className="text-xs text-muted-foreground">{roleLabel(t, account.role)}</span>
           <span className="text-xs text-muted-foreground">Opanel {version}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/profile">Profile</Link>
+          <Link href="/profile">{t("shell.account.profile")}</Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
             void signOut();
           }}
         >
-          Sign out
+          {t("shell.account.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

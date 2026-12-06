@@ -7,10 +7,10 @@ import {
   SignalMediumIcon,
 } from "lucide-react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
+import { formatCalendarDate } from "@/lib/i18n";
 import type { Priority } from "@/lib/schemas/tasks";
 import { cn } from "@/lib/utils";
-
-import { formatDueDate } from "./due-date";
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   none: "None",
@@ -48,14 +48,16 @@ export function DueDateText({
   dueDate,
   overdue,
 }: Readonly<{ dueDate: string | null; overdue: boolean }>) {
+  const { language, t } = useInterfaceLanguage();
   if (dueDate === null) return null;
+  const date = formatCalendarDate(language, dueDate);
   const Icon = overdue ? CalendarClockIcon : CalendarIcon;
   return (
     <span
       className={cn("inline-flex items-center gap-1", overdue && "font-medium text-destructive")}
     >
       <Icon aria-hidden="true" className="size-3 shrink-0" />
-      <span>{`${overdue ? "Overdue, due" : "Due"} ${formatDueDate(dueDate)}`}</span>
+      <span>{t(overdue ? "dueDate.overdue" : "dueDate.due", { date })}</span>
     </span>
   );
 }

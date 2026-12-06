@@ -3,6 +3,8 @@
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,18 +15,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const THEMES = [
-  { value: "light", label: "Light", Icon: SunIcon },
-  { value: "dark", label: "Dark", Icon: MoonIcon },
-  { value: "system", label: "System", Icon: MonitorIcon },
+  { value: "light", label: "shell.theme.light", Icon: SunIcon },
+  { value: "dark", label: "shell.theme.dark", Icon: MoonIcon },
+  { value: "system", label: "shell.theme.system", Icon: MonitorIcon },
 ] as const;
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const { t } = useInterfaceLanguage();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Theme">
+        <Button variant="ghost" size="icon" aria-label={t("shell.theme.label")}>
           <SunIcon className="dark:hidden" aria-hidden="true" />
           <MoonIcon className="hidden dark:block" aria-hidden="true" />
         </Button>
@@ -34,7 +37,7 @@ export function ThemeToggle() {
           {THEMES.map(({ value, label, Icon }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               <Icon aria-hidden="true" />
-              {label}
+              {t(label)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
