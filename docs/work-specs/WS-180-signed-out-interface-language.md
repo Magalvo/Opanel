@@ -71,23 +71,23 @@ it. It stays English here and is a follow-up for the coordinator.
 
 ## Files
 
-| Path                                                                | Change                                         |
-| ------------------------------------------------------------------- | ---------------------------------------------- |
-| `src/lib/i18n/signed-out.ts`                                        | create                                         |
-| `src/lib/i18n/languages.ts`, `index.ts`                             | `INTERFACE_LANGUAGE_NAMES`; the re-exports     |
-| `src/lib/i18n/messages/signed-out.ts`, `messages/index.ts`          | create the `signedOut` area; its lines         |
-| `src/server/auth/interface-language.ts`                             | The signed-out branch                          |
-| `src/app/layout.integration.test.ts`                                | Test 1                                         |
-| `src/components/signed-out-page.tsx`, `.test.tsx`                   | create (test 4)                                |
-| `src/components/profile/profile-page.tsx`                           | Uses `INTERFACE_LANGUAGE_NAMES`                |
-| `src/lib/sign-in-notice.ts`                                         | Returns a key                                  |
-| `src/app/sign-in/page.tsx`, `page.integration.test.ts`              | `SignedOutPage`, `generateMetadata`; test 2    |
-| `src/app/setup/page.tsx`, `page.integration.test.ts`                | The same; test 2                               |
-| `src/app/accept/page.tsx`, `page.test.tsx`                          | The same; test 2                               |
-| `src/components/sign-in-form.tsx`, `setup-form.tsx`, `accept-form.tsx` and their tests | The catalog copy; test 5          |
-| `src/app/api/v1/setup/route.integration.test.ts`, `auth/sign-in/…`  | Test 3                                         |
-| `tests/e2e/signed-out-language.spec.ts`                             | create (test 6)                                |
-| `CHANGELOG.md`                                                      | One line                                       |
+| Path                                                                                   | Change                                      |
+| -------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `src/lib/i18n/signed-out.ts`                                                           | create                                      |
+| `src/lib/i18n/languages.ts`, `index.ts`                                                | `INTERFACE_LANGUAGE_NAMES`; the re-exports  |
+| `src/lib/i18n/messages/signed-out.ts`, `messages/index.ts`                             | create the `signedOut` area; its lines      |
+| `src/server/auth/interface-language.ts`                                                | The signed-out branch                       |
+| `src/app/layout.integration.test.ts`                                                   | Test 1                                      |
+| `src/components/signed-out-page.tsx`, `.test.tsx`                                      | create (test 4)                             |
+| `src/components/profile/profile-page.tsx`                                              | Uses `INTERFACE_LANGUAGE_NAMES`             |
+| `src/lib/sign-in-notice.ts`                                                            | Returns a key                               |
+| `src/app/sign-in/page.tsx`, `page.integration.test.ts`                                 | `SignedOutPage`, `generateMetadata`; test 2 |
+| `src/app/setup/page.tsx`, `page.integration.test.ts`                                   | The same; test 2                            |
+| `src/app/accept/page.tsx`, `page.test.tsx`                                             | The same; test 2                            |
+| `src/components/sign-in-form.tsx`, `setup-form.tsx`, `accept-form.tsx` and their tests | The catalog copy; test 5                    |
+| `src/app/api/v1/setup/route.integration.test.ts`, `auth/sign-in/…`                     | Test 3                                      |
+| `tests/e2e/signed-out-language.spec.ts`                                                | create (test 6)                             |
+| `CHANGELOG.md`                                                                         | One line                                    |
 
 ## Data model changes
 
@@ -119,14 +119,14 @@ WT-22's three seams, as WS-179 used them.
 
 ## Test plan (written first, in this order)
 
-| #   | Level       | Test                                                                                                                                                                                                       | Covers criterion |
-| --- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | integration | Root layout signed out: `pt`, `pt-PT`, `PT-pt` → `pt-PT`; `en`, `pt-BR`, `fr, pt;q=0.9`, none → `en`; `pt-BR;q=0.5, pt-PT` → `pt-PT`; cookie `pt-PT` over `en`, `en` over `pt`; cookie `fr` with `pt` → `en`; signed in with cookie `pt-PT` → the account's `en` | 1, 3, 4 |
-| 2   | integration | Sign-in, setup and accept titles in English and Portuguese; sign-in hands the notice's key, nothing for an unknown notice; the setup and accept pages keep their checks                                       | 1, 5             |
-| 3   | integration | `POST /api/v1/setup` and `POST /api/v1/auth/sign-in` with the cookie `pt-PT` and `Accept-Language: pt-PT`: the account reads `en`                                                                          | 4                |
-| 4   | component   | The switch: "English" and "Português" in their own `lang`; choosing Português changes the heading, the paragraphs and `document.documentElement.lang` at once, writes the cookie, refreshes, sends no request | 2, 5             |
-| 5   | component   | In Português: the sign-in form's copy, its `401` and its `429` plural; setup's labels and a field error as the catalog sentence; accept's invalid link and its password error. In English, field errors are the catalog sentences | 5 |
-| 6   | e2e         | A `pt-PT` browser: sign-in in Portuguese at first response (`lang`, heading, title); switch to English at once; a reload stays English; back to Português and a reload stays; sign in: the app and the profile are English. A `pt-BR` browser gets English; `/accept` in a `pt` browser is Portuguese | 1, 2, 3, 4 |
+| #   | Level       | Test                                                                                                                                                                                                                                                                                                  | Covers criterion |
+| --- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | integration | Root layout signed out: `pt`, `pt-PT`, `PT-pt` → `pt-PT`; `en`, `pt-BR`, `fr, pt;q=0.9`, none → `en`; `pt-BR;q=0.5, pt-PT` → `pt-PT`; cookie `pt-PT` over `en`, `en` over `pt`; cookie `fr` with `pt` → `en`; signed in with cookie `pt-PT` → the account's `en`                                      | 1, 3, 4          |
+| 2   | integration | Sign-in, setup and accept titles in English and Portuguese; sign-in hands the notice's key, nothing for an unknown notice; the setup and accept pages keep their checks                                                                                                                               | 1, 5             |
+| 3   | integration | `POST /api/v1/setup` and `POST /api/v1/auth/sign-in` with the cookie `pt-PT` and `Accept-Language: pt-PT`: the account reads `en`                                                                                                                                                                     | 4                |
+| 4   | component   | The switch: "English" and "Português" in their own `lang`; choosing Português changes the heading, the paragraphs and `document.documentElement.lang` at once, writes the cookie, refreshes, sends no request                                                                                         | 2, 5             |
+| 5   | component   | In Português: the sign-in form's copy, its `401` and its `429` plural; setup's labels and a field error as the catalog sentence; accept's invalid link and its password error. In English, field errors are the catalog sentences                                                                     | 5                |
+| 6   | e2e         | A `pt-PT` browser: sign-in in Portuguese at first response (`lang`, heading, title); switch to English at once; a reload stays English; back to Português and a reload stays; sign in: the app and the profile are English. A `pt-BR` browser gets English; `/accept` in a `pt` browser is Portuguese | 1, 2, 3, 4       |
 
 ## Risks and open questions
 
