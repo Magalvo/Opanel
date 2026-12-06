@@ -87,14 +87,15 @@ describe("buildOpenApiDocument", () => {
     expect(document.info.description).toMatch(/^Symdeck /);
 
     // Doc 0011 decision 6: the vendor field and the cookie's name stay spelled opanel.
-    const text = JSON.stringify(documentAsJson())
+    const json = documentAsJson();
+    const text = JSON.stringify(json)
       .replaceAll('"x-opanel-permission"', "")
       .replaceAll(SESSION_COOKIE_NAMES[1], "")
       .replaceAll(SESSION_COOKIE_NAMES[0], "");
     expect(text).not.toMatch(/opanel/i);
-    expect(JSON.stringify(documentAsJson())).toContain('"x-opanel-permission"');
+    expect(JSON.stringify(json)).toContain('"x-opanel-permission"');
 
-    const cookie = documentAsJson() as {
+    const cookie = json as {
       components: { securitySchemes: { sessionCookie: { description: string } } };
     };
     expect(cookie.components.securitySchemes.sessionCookie.description).toMatch(

@@ -24,7 +24,7 @@ import type { EndpointContract } from "@/lib/openapi/contract";
  */
 export type ToolFailure<Current = unknown> = Failure<Current> | Unreachable;
 
-/** No answer at all: Symdeck is down, or the request timed out. */
+/** No answer at all: Opanel is down, or the request timed out. */
 interface Unreachable {
   kind: "unreachable";
   message: string;

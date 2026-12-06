@@ -3,7 +3,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { prepare } from "./start";
 import { buildServer, TOOLS } from "./tools";
 
-// Symdeck's MCP server (doc 0005): `node mcp/dist/index.js`, started by the assistant with
+// Opanel's MCP server (doc 0005): `node mcp/dist/index.js`, started by the assistant with
 // OPANEL_URL and OPANEL_TOKEN. Stdout carries MCP messages only; everything else is stderr.
 
 const prepared = await prepare({

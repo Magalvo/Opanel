@@ -4,7 +4,7 @@ import { z } from "zod";
 // section 6, hard rule 4). Messages name the variable and never quote its value.
 
 export interface Config {
-  /** The Symdeck base URL, without a trailing `/`. */
+  /** The Opanel base URL, without a trailing `/`. */
   url: string;
   /** The agent's API token, `opk_…`. */
   token: string;

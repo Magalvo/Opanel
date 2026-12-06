@@ -71,10 +71,11 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
 
 ## 4. Tools
 
-Named `symdeck_<verb>_<thing>`. The prefix is the product name (doc 0011 decision 4). Each tool's description names its permission. The first
-set follows the scopes of doc 0001 section 3; WI-132 added the reads of WT-07 and WT-08
-(the backlog, labels, epics, search and activity), WI-137 the links of WT-09, and
-WI-143 the sprints of WT-10 (proposal P4):
+Named `symdeck_<verb>_<thing>`. The prefix is the product name (doc 0011 decision 4).
+Each tool's description names its permission. The first set follows the scopes of doc
+0001 section 3; WI-132 added the reads of WT-07 and WT-08 (the backlog, labels, epics,
+search and activity), WI-137 the links of WT-09, and WI-143 the sprints of WT-10
+(proposal P4):
 
 | Tool                        | API                                                       | Permission                    |
 | --------------------------- | --------------------------------------------------------- | ----------------------------- |
