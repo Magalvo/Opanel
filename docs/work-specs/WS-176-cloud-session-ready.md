@@ -194,6 +194,10 @@ install; long lines rewrapped. Answered, not changed:
     reading the URL before the sort reached it); the three alone: passed. This branch
     changes only `scripts/`, `.claude/settings.json` and docs, which no UI, integration or
     end-to-end test runs. CI runs the whole gate on the pull request.
+  - 12c3f7a (`origin/main` e80d494 taken in, docs only: WT-23 and its items): `scripts/`
+    254 of 254, `pnpm format:check` passed.
+- **Statuses:** WI-176 and this work-spec stay `Approved` until test 9 is recorded; the
+  last criterion needs the owner's environment.
 - **Not run: test 9**, the owner's cloud environment (Risks).
 
 ## Follow-ups
