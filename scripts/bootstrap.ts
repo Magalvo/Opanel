@@ -6,10 +6,19 @@
 // database (doc 0009 section 3).
 //
 // The decisions are pure and exported for scripts/bootstrap.test.ts; `main` does the rest.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { constants, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  copyFileSync,
+  existsSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { connect, createServer } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 // ---------------------------------------------------------------------------------------
@@ -203,6 +212,35 @@ export function dependenciesInstalled(
   return ifNeeded || installedLock === lockfile;
 }
 
+/**
+ * What the database step does about Docker: go on when its daemon answers; in a cloud session
+ * (`CLAUDE_CODE_REMOTE=true`), whose daemon may not run at start, start it (WS-176); else
+ * report it missing or not running.
+ */
+export function dockerAction(facts: {
+  readonly cli: boolean;
+  readonly daemon: boolean;
+  readonly remote: boolean;
+}): "ready" | "missing" | "not running" | "start daemon" {
+  if (!facts.cli) return "missing";
+  if (facts.daemon) return "ready";
+  return facts.remote ? "start daemon" : "not running";
+}
+
+/**
+ * What the pnpm step does: install a missing corepack with npm (WS-176); keep a `pnpm` shim
+ * that already is the version `packageManager` names; else enable corepack's. pnpm itself is
+ * never installed: every pnpm command here runs through `corepack pnpm`.
+ */
+export function pnpmAction(facts: {
+  readonly corepack: boolean;
+  readonly pnpmVersion: string;
+  readonly wanted: string;
+}): "install corepack" | "already" | "enable" {
+  if (!facts.corepack) return "install corepack";
+  return facts.pnpmVersion === facts.wanted ? "already" : "enable";
+}
+
 /** A random session secret: 32 bytes, base64url. */
 export function newSecret(): string {
   return randomBytes(32).toString("base64url");
@@ -340,6 +378,8 @@ const PROJECT_LABELS = [
   "label=com.docker.compose.service=db",
 ];
 const HEALTH_TIMEOUT_SECONDS = 60;
+const DAEMON_TIMEOUT_SECONDS = 30;
+const WINDOWS_SHIMS = ["corepack", "pnpm", "npm"];
 
 const HELP = `Usage: node --run bootstrap [-- options]
 
@@ -369,7 +409,7 @@ interface RunResult {
 }
 
 /**
- * Runs a command in the checkout. On Windows, corepack and pnpm are `.cmd` shims, which
+ * Runs a command in the checkout. On Windows, corepack, pnpm and npm are `.cmd` shims, which
  * only a shell runs; their arguments here never need quoting.
  */
 function run(
@@ -377,7 +417,7 @@ function run(
   args: readonly string[],
   options: { readonly show?: boolean; readonly env?: Record<string, string> } = {},
 ): RunResult {
-  const shell = process.platform === "win32" && (command === "corepack" || command === "pnpm");
+  const shell = process.platform === "win32" && WINDOWS_SHIMS.includes(command);
   const env = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0", ...options.env };
   const stdio = options.show === true ? "inherit" : "pipe";
   const result = shell
@@ -469,6 +509,42 @@ async function waitHealthy(id: string): Promise<void> {
   );
 }
 
+function daemonAnswers(): boolean {
+  return run("docker", ["version", "--format", "{{.Server.Version}}"]).ok;
+}
+
+/**
+ * Starts Docker's daemon in a cloud session, where it may not run at start (WS-176): detached,
+ * so it outlives the command, its output in a log in the temporary folder. Resolves to the
+ * problem when it does not answer in time, else undefined.
+ */
+async function startDaemon(): Promise<string | undefined> {
+  const log = path.join(tmpdir(), "opanel-dockerd.log");
+  say(`Starting Docker's daemon (dockerd), its output in ${log}`);
+  let out: number | undefined;
+  try {
+    out = openSync(log, "a");
+    const daemon = spawn("dockerd", [], { detached: true, stdio: ["ignore", out, out] });
+    daemon.on("error", () => {
+      // Reported below: the daemon does not answer.
+    });
+    daemon.unref();
+  } catch {
+    // Reported below: the daemon does not answer.
+  } finally {
+    // The daemon has its own copy of the descriptor.
+    if (out !== undefined) closeSync(out);
+  }
+  for (let second = 0; second < DAEMON_TIMEOUT_SECONDS; second += 1) {
+    if (daemonAnswers()) return undefined;
+    await sleep(1000);
+  }
+  return (
+    `Docker's daemon did not start within ${String(DAEMON_TIMEOUT_SECONDS)} seconds: read ` +
+    `${log}, start \`dockerd\` (as root), then run the command again.`
+  );
+}
+
 /** The state shared by the steps of one run. */
 interface RunState {
   readonly options: Options;
@@ -544,12 +620,29 @@ function prepareEnvFile(
 const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
   pnpm(state) {
     const version = packageManagerVersion();
-    if (!run("corepack", ["--version"]).ok) {
-      throw new StepFailure(
-        "corepack not found: install it with `npm install -g corepack`, then run the command again.",
-      );
+    const facts = () => ({
+      corepack: run("corepack", ["--version"]).ok,
+      pnpmVersion: run("pnpm", ["--version"]).stdout.trim(),
+      wanted: version,
+    });
+    let action = pnpmAction(facts());
+    if (action === "install corepack") {
+      // Node.js 25 and later no longer bundle corepack (WS-176).
+      if (!run("npm", ["install", "-g", "corepack"], { show: true }).ok) {
+        throw new StepFailure(
+          "corepack not found, and `npm install -g corepack` failed: run it by hand (as an " +
+            "administrator if npm asks), then run the command again.",
+        );
+      }
+      action = pnpmAction(facts());
+      if (action === "install corepack") {
+        throw new StepFailure(
+          "corepack was installed but is not on the PATH: open a new shell, then run the " +
+            "command again.",
+        );
+      }
     }
-    if (run("pnpm", ["--version"]).stdout.trim() === version) {
+    if (action === "already") {
       return { status: "already done", detail: `pnpm ${version}` };
     }
     if (!run("corepack", ["enable", "pnpm"], { show: true }).ok) {
@@ -578,12 +671,20 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
 
   async database(state) {
     let problem: string | undefined;
-    if (!run("docker", ["--version"]).ok) {
+    const cli = run("docker", ["--version"]).ok;
+    const action = dockerAction({
+      cli,
+      daemon: cli && daemonAnswers(),
+      remote: process.env.CLAUDE_CODE_REMOTE === "true",
+    });
+    if (action === "missing") {
       problem =
         "Docker not found: install Docker Desktop (or Docker Engine with Compose), then run " +
         "the command again; or run `node --run bootstrap -- --skip-db`.";
-    } else if (!run("docker", ["version", "--format", "{{.Server.Version}}"]).ok) {
+    } else if (action === "not running") {
       problem = "Docker is not running: start Docker, then run the command again.";
+    } else if (action === "start daemon") {
+      problem = await startDaemon();
     }
     if (problem !== undefined) {
       // A session-start hook must still copy the env files (WS-175).

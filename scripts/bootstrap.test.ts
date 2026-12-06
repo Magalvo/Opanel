@@ -12,6 +12,7 @@ import {
   choosePort,
   containerFromInspect,
   dependenciesInstalled,
+  dockerAction,
   envSource,
   formatSummary,
   mainCheckoutOf,
@@ -22,6 +23,7 @@ import {
   parseEnv,
   parseOptions,
   planSteps,
+  pnpmAction,
   recordedPort,
   type StepResult,
 } from "./bootstrap";
@@ -427,5 +429,51 @@ describe("--if-needed (WS-175)", () => {
     const isFree = () => Promise.reject(new Error("not asked"));
     expect(await choosePort({ containerPort: 5433, recordedPort: 5434, isFree })).toBe(5433);
     expect(await choosePort({ recordedPort: 5434, isFree })).toBe(5434);
+  });
+});
+
+describe("cloud sessions (WS-176)", () => {
+  const facts = { cli: true, daemon: true, remote: false };
+
+  it("WS-176 test 4: Docker is ready when its daemon answers, in a cloud session or not", () => {
+    expect(dockerAction(facts)).toBe("ready");
+    expect(dockerAction({ ...facts, remote: true })).toBe("ready");
+  });
+
+  it("WS-176 test 4: no docker command is Docker missing, everywhere", () => {
+    expect(dockerAction({ ...facts, cli: false, daemon: false })).toBe("missing");
+    expect(dockerAction({ ...facts, cli: false, daemon: false, remote: true })).toBe("missing");
+  });
+
+  it("WS-176 test 4: a stopped daemon is started only in a cloud session", () => {
+    expect(dockerAction({ ...facts, daemon: false })).toBe("not running");
+    expect(dockerAction({ ...facts, daemon: false, remote: true })).toBe("start daemon");
+  });
+
+  it("WS-176 test 5: corepack missing is installed with npm", () => {
+    expect(pnpmAction({ corepack: false, pnpmVersion: "", wanted: "10.1.0" })).toBe(
+      "install corepack",
+    );
+    expect(pnpmAction({ corepack: false, pnpmVersion: "10.1.0", wanted: "10.1.0" })).toBe(
+      "install corepack",
+    );
+  });
+
+  it("WS-176 test 5: the shim of the wanted version is enough; any other enables corepack", () => {
+    const wanted = "10.1.0";
+    expect(pnpmAction({ corepack: true, pnpmVersion: wanted, wanted })).toBe("already");
+    expect(pnpmAction({ corepack: true, pnpmVersion: "9.15.0", wanted })).toBe("enable");
+    expect(pnpmAction({ corepack: true, pnpmVersion: "", wanted })).toBe("enable");
+  });
+
+  it("WS-176 test 6: runs bare pnpm only for its version, and never installs pnpm", () => {
+    const source = read("scripts/bootstrap.ts");
+    const bare = [...source.matchAll(/run\(\s*"pnpm",\s*\[([^\]]*)\]/g)].map((match) => match[1]);
+    expect(bare).toEqual(['"--version"']);
+    expect(source).toMatch(/run\("npm", \["install", "-g", "corepack"\]/);
+    expect(source).not.toMatch(/"install",\s*"-g",\s*"pnpm/);
+    for (const match of source.matchAll(/run\(\s*"corepack",\s*\[\s*"([^"]+)"/g)) {
+      expect(["--version", "enable", "pnpm"]).toContain(match[1]);
+    }
   });
 });

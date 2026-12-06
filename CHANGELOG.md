@@ -16,6 +16,10 @@ Nothing.
 - Sign-in, first-time setup and the invitation page open in your browser's language when it
   is English or European Portuguese, and in English otherwise; a switch there keeps your
   choice for the next visit without changing your account (WI-180).
+- A Claude Code cloud session prepares itself: the environment's setup script, written in
+  doc 0009 and the contributing guide, installs everything but the database, and the
+  session-start hook starts Docker if needed, starts the database and migrates it in every
+  session. `node --run bootstrap` installs a missing corepack with npm (WI-176).
 - Your profile sets your interface language, English or Português; the open page follows at
   once, and so does your other tab when you come back to it. `GET` and `PATCH /api/v1/me`
   carry `interfaceLanguage` for a person only (WI-179).
