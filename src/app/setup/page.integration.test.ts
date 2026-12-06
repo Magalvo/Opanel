@@ -1,9 +1,12 @@
+import { headers } from "next/headers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createTestAccount } from "@/server/auth/testing";
 import type * as Env from "@/server/env";
 
-import SetupPage from "./page";
+vi.mock("next/headers", () => ({ headers: vi.fn(() => Promise.resolve(new Headers())) }));
+
+const { default: SetupPage, generateMetadata } = await import("./page");
 
 // The configured setup token (WS-050) and mode (WS-055), changed per test; unset and the
 // test runner's own mode unless a test sets them.
@@ -26,12 +29,13 @@ vi.mock("@/server/env", async (importOriginal) => {
   };
 });
 
-/** Every text in the rendered element tree, joined. */
-function textOf(element: unknown): string {
-  if (typeof element === "string" || typeof element === "number") return String(element);
-  if (Array.isArray(element)) return element.map(textOf).join("");
+/** The `lines` the page hands the signed-out shell (WS-180), as JSON. */
+function linesOf(element: unknown): string {
   if (element === null || typeof element !== "object" || !("props" in element)) return "";
-  return textOf((element as { props: { children?: unknown } }).props.children);
+  const props = (element as { props: { lines?: unknown; children?: unknown } }).props;
+  if (props.lines !== undefined) return JSON.stringify(props.lines);
+  const children = props.children;
+  return (Array.isArray(children) ? children : [children]).map(linesOf).join("");
 }
 
 /** The props the page gives the setup form, found in the rendered element tree. */
@@ -50,6 +54,17 @@ function formProps(element: unknown): { tokenRequired?: unknown } | undefined {
 describe("the /setup page", () => {
   it("renders on an empty install", async () => {
     expect(await SetupPage()).toBeTruthy();
+  });
+
+  it("is titled in the browser's language (WS-180)", async () => {
+    expect((await generateMetadata()).title).toBe("Set up Opanel");
+
+    vi.mocked(headers).mockResolvedValue(new Headers({ "accept-language": "pt" }));
+    try {
+      expect((await generateMetadata()).title).toBe("Configurar o Opanel");
+    } finally {
+      vi.mocked(headers).mockResolvedValue(new Headers());
+    }
   });
 
   it("is a not-found page as soon as an account exists", async () => {
@@ -81,8 +96,9 @@ describe("the /setup page", () => {
       const page = await SetupPage();
 
       expect(formProps(page)).toBeUndefined();
-      expect(textOf(page)).toContain("SETUP_TOKEN");
-      expect(textOf(page)).toContain(".env.example");
+      expect(linesOf(page)).toContain("signedOut.setup.locked");
+      expect(linesOf(page)).toContain("SETUP_TOKEN");
+      expect(linesOf(page)).toContain(".env.example");
     });
 
     it("shows the form with the token field when a token is configured", async () => {

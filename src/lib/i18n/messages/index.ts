@@ -4,6 +4,7 @@ import { board } from "./board";
 import { categories } from "./categories";
 import { dueDate } from "./due-date";
 import { profile } from "./profile";
+import { signedOut } from "./signed-out";
 import { taskMeta } from "./task-meta";
 import { time } from "./time";
 
@@ -14,6 +15,7 @@ const en = {
   ...categories.en,
   ...dueDate.en,
   ...profile.en,
+  ...signedOut.en,
   ...taskMeta.en,
   ...time.en,
 };
@@ -26,6 +28,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...categories["pt-PT"],
   ...dueDate["pt-PT"],
   ...profile["pt-PT"],
+  ...signedOut["pt-PT"],
   ...taskMeta["pt-PT"],
   ...time["pt-PT"],
 };

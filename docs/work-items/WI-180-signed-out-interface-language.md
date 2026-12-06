@@ -1,9 +1,9 @@
 # WI-180 — Sign-in, setup, and the invitation follow the browser
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-06)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-180 (once written)
+- Work-spec: [WS-180](../work-specs/WS-180-signed-out-interface-language.md)
 
 ## What to build
 
@@ -14,16 +14,16 @@ the choice onto the account.
 
 ## Acceptance criteria
 
-- [ ] The first response of those three pages follows `Accept-Language`. `pt` and `pt-PT`
+- [x] The first response of those three pages follows `Accept-Language`. `pt` and `pt-PT`
       are European Portuguese. `en` is English. `pt-BR` and any other language are English.
-- [ ] The switch says "English" and "Português" and updates the open page at once. The next
+- [x] The switch says "English" and "Português" and updates the open page at once. The next
       request is already in the chosen language, with no flash of the other.
-- [ ] A stored choice other than the two languages is ignored, and the page is English.
+- [x] A stored choice other than the two languages is ignored, and the page is English.
       The choice overrides `Accept-Language`.
-- [ ] Signing in, and finishing setup, does not write the choice onto the account. The
+- [x] Signing in, and finishing setup, does not write the choice onto the account. The
       admin created by setup, and a person who signs in, stay English until they change
       the profile.
-- [ ] The fixed copy of these three pages comes from the catalog. There is no new operation
+- [x] The fixed copy of these three pages comes from the catalog. There is no new operation
       for the choice.
 
 ## Notes
