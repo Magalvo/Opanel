@@ -4,6 +4,7 @@
 // and how a change lands in what they show.
 import { sprintRuleSentence } from "@/components/sprints/messages";
 import { ApiFailure } from "@/lib/api-client";
+import { DEFAULT_INTERFACE_LANGUAGE, type MessageKey, type T, translatorFor } from "@/lib/i18n";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Label } from "@/lib/schemas/labels";
 import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
@@ -27,11 +28,17 @@ export interface LivePort {
   move(taskId: string, request: MoveTaskRequest): Promise<Task>;
 }
 
-/** What a view tells its page: why a move failed, and that the project is archived. */
+/**
+ * What a view tells its page: why a move failed, and that the project is archived. `t`
+ * writes its sentences in the page's language; without it they are English (WS-182).
+ */
 export interface LivePage {
   announce: (message: string) => void;
   onArchived: () => void;
+  t?: T | undefined;
 }
+
+const ENGLISH = translatorFor(DEFAULT_INTERFACE_LANGUAGE);
 
 /** The commands every view takes, and its store, as the hooks wire them. */
 export interface LiveSync<Snapshot> {
@@ -102,6 +109,8 @@ export interface LiveCore<State> {
   load: () => Promise<void>;
   reload: () => Promise<void>;
   announce: (message: string) => void;
+  /** The page's sentences, in its language. */
+  t: () => T;
   /**
    * Saves a move under the hold (WS-082): `start` shows it at once, `moved` takes the
    * API's answer, `end` is what the view shows once it ends. A failure loads the whole
@@ -136,17 +145,32 @@ export function summaryOf(task: Task): TaskSummary {
 /** What a failed move says was refreshed. */
 export type LiveNoun = "board" | "backlog";
 
-function moveFailure(failure: unknown, key: string, noun: LiveNoun): string {
+/** Each view's sentences for a failed move, whole, so a language need not compose them. */
+const MOVE_FAILED: Record<LiveNoun, Record<"conflict" | "gone" | "other", MessageKey>> = {
+  board: {
+    conflict: "board.moveFailed.conflict",
+    gone: "board.moveFailed.gone",
+    other: "board.moveFailed.other",
+  },
+  backlog: {
+    conflict: "backlog.moveFailed.conflict",
+    gone: "backlog.moveFailed.gone",
+    other: "backlog.moveFailed.other",
+  },
+};
+
+function moveFailure(failure: unknown, key: string, noun: LiveNoun, t: T): string {
   // A refusal of the sprint rules reads as on the task page (WS-144 section 9).
   const rule = sprintRuleSentence(failure);
   if (rule !== null) return rule;
   const code = failure instanceof ApiFailure ? failure.code : null;
-  if (code === "version_conflict") return `Someone else changed ${key}. The ${noun} was refreshed.`;
-  if (code === "project_archived") return "The project is archived.";
+  const sentences = MOVE_FAILED[noun];
+  if (code === "version_conflict") return t(sentences.conflict, { key });
+  if (code === "project_archived") return t("board.projectArchived");
   if (failure instanceof ApiFailure && failure.status === 404) {
-    return `${key} no longer exists. The ${noun} was refreshed.`;
+    return t(sentences.gone, { key });
   }
-  return `Could not move ${key}. The ${noun} was refreshed.`;
+  return t(sentences.other, { key });
 }
 
 function isColumnChange(item: Held): boolean {
@@ -484,6 +508,11 @@ export function createLiveSync<State extends object, Loaded>({
     held.queue.push(item);
   }
 
+  /** The page's sentences, English until the page gives its own. */
+  function pageT(): T {
+    return page.t ?? ENGLISH;
+  }
+
   const core: LiveCore<State> = {
     state: () => own,
     publish,
@@ -495,6 +524,7 @@ export function createLiveSync<State extends object, Loaded>({
     announce: (message) => {
       page.announce(message);
     },
+    t: pageT,
     move: async (taskId, request, { key, start, moved, end = {} }) => {
       supersede();
       start();
@@ -512,7 +542,7 @@ export function createLiveSync<State extends object, Loaded>({
         if (!isAttached()) return false;
         // This move owns the hold: its reload lands before the announcement.
         await load();
-        page.announce(moveFailure(failure, key, noun));
+        page.announce(moveFailure(failure, key, noun, pageT()));
         if (failure instanceof ApiFailure && failure.code === "project_archived") page.onArchived();
         return false;
       } finally {

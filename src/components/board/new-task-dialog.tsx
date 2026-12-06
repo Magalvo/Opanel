@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +24,7 @@ import {
   taskTypeSchema,
 } from "@/lib/schemas/tasks";
 
-import { TYPE_LABELS } from "./task-card";
+import { TYPE_KEYS } from "./task-card";
 
 /**
  * Adds a task to a column, or to the backlog when `column` is null (WS-109 section 4), with
@@ -51,6 +52,7 @@ export function NewTaskDialog({
   parent?: { id: string; key: string } | undefined;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [title, setTitle] = useState("");
   const [type, setType] = useState<TaskType>("task");
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -61,7 +63,9 @@ export function NewTaskDialog({
     event.preventDefault();
     const parsed = taskTitleSchema.safeParse(title);
     if (!parsed.success) {
-      setTitleError(title.trim() === "" ? "Enter a title." : "Use at most 200 characters.");
+      setTitleError(
+        t(title.trim() === "" ? "board.newTask.titleRequired" : "board.newTask.titleTooLong"),
+      );
       return;
     }
     setTitleError(null);
@@ -89,10 +93,12 @@ export function NewTaskDialog({
         failure instanceof ApiFailure
           ? failure.errors.find((item) => item.path === "title")
           : undefined;
+      // The page's sentence, never the wire's `message` (WT-22 decision 7): the title
+      // was checked as not empty before it was sent.
       if (atTitle === undefined) {
-        setError("Could not add the task. Try again.");
+        setError(t("board.newTask.failed"));
       } else {
-        setTitleError(atTitle.message);
+        setTitleError(t("board.newTask.titleTooLong"));
       }
     } finally {
       setPending(false);
@@ -110,21 +116,19 @@ export function NewTaskDialog({
         <DialogHeader>
           <DialogTitle>
             {parent !== undefined
-              ? `Add a sub-task to ${parent.key}`
+              ? t("board.newTask.toSubtask", { key: parent.key })
               : column === null
-                ? "Add a task to the backlog"
-                : `Add a task to ${column.name}`}
+                ? t("board.newTask.toBacklog")
+                : t("board.newTask.toColumn", { column: column.name })}
           </DialogTitle>
           <DialogDescription>
-            {column === null
-              ? "It goes to the end of the backlog."
-              : "It goes to the end of the column."}
+            {t(column === null ? "board.newTask.endOfBacklog" : "board.newTask.endOfColumn")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
             <label htmlFor={`${id}-title`} className="text-sm font-medium">
-              Title
+              {t("board.newTask.title")}
             </label>
             <Input
               id={`${id}-title`}
@@ -145,7 +149,7 @@ export function NewTaskDialog({
           <div className="grid gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-type`} className="text-sm font-medium">
-                Type
+                {t("board.newTask.type")}
               </label>
               <FieldHelp field="taskType" />
             </div>
@@ -159,7 +163,7 @@ export function NewTaskDialog({
             >
               {taskTypeSchema.options.map((option) => (
                 <option key={option} value={option}>
-                  {TYPE_LABELS[option]}
+                  {t(TYPE_KEYS[option])}
                 </option>
               ))}
             </select>
@@ -171,7 +175,7 @@ export function NewTaskDialog({
           )}
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              Add task
+              {t("board.newTask.submit")}
             </Button>
           </DialogFooter>
         </form>

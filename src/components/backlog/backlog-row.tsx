@@ -6,6 +6,7 @@ import { ArrowRightIcon, GripVerticalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CardBody } from "@/components/board/task-card";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function SortableBacklogRow({
   /** The row's own control in place of "Move to board": the sections' "Move to" menu. */
   action?: ReactNode;
 }>) {
+  const { t } = useInterfaceLanguage();
   const {
     attributes,
     listeners,
@@ -70,7 +72,7 @@ export function SortableBacklogRow({
       type="button"
       ref={setActivatorNodeRef}
       {...attributes}
-      aria-label={`Move ${task.key} ${task.title}`}
+      aria-label={t("board.card.move", { key: task.key, title: task.title })}
       data-task-id={task.id}
       className="-my-1 -mr-1 inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
     >
@@ -98,7 +100,7 @@ export function SortableBacklogRow({
           >
             <ArrowRightIcon aria-hidden="true" />
             {/* The visible text starts the name, then the task (WCAG 2.5.3). */}
-            {"Move to board "}
+            {`${t("backlog.moveToBoard")} `}
             <span className="sr-only">{task.key}</span>
           </Button>
         )}

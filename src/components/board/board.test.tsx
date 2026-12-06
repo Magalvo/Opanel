@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { sprint } from "@/components/sprints/test-data";
 import { FakeSource } from "@/hooks/fake-event-source";
+import type { InterfaceLanguage } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
 
 import {
@@ -48,13 +50,16 @@ const t3 = task(3, doing.id, { title: "A story", type: "story" });
 async function renderBoard({
   project = opa,
   canWriteTasks = true,
-}: { project?: Project; canWriteTasks?: boolean } = {}) {
+  language = "en",
+}: { project?: Project; canWriteTasks?: boolean; language?: InterfaceLanguage } = {}) {
   on(PROJECT, json(project));
   const user = userEvent.setup();
   render(
-    <ProjectFrame projectKey="OPA" canManageProjects={false}>
-      <Board canWriteTasks={canWriteTasks} />
-    </ProjectFrame>,
+    <InterfaceLanguageProvider language={language}>
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        <Board canWriteTasks={canWriteTasks} />
+      </ProjectFrame>
+    </InterfaceLanguageProvider>,
   );
   await screen.findByRole("region", { name: /^Done/ });
   return user;
@@ -224,7 +229,7 @@ describe("Board: adding a task", () => {
     expect(calls("POST")).toEqual([]);
   });
 
-  it("shows the API's field errors at the field", async () => {
+  it("shows the page's sentence for the API's field error, not the wire's message (WS-182)", async () => {
     on(
       "POST /api/v1/projects/OPA/tasks",
       problem(400, "invalid_request", [{ path: "title", message: "Too long." }]),
@@ -236,7 +241,9 @@ describe("Board: adding a task", () => {
     await user.type(within(dialog).getByLabelText("Title"), "Something");
     await user.click(within(dialog).getByRole("button", { name: "Add task" }));
 
-    expect(within(dialog).getByLabelText("Title")).toHaveAccessibleDescription("Too long.");
+    expect(within(dialog).getByLabelText("Title")).toHaveAccessibleDescription(
+      "Use at most 200 characters.",
+    );
   });
 
   it("turns the board read-only when the project turns out to be archived", async () => {
@@ -706,5 +713,127 @@ describe("Board: field help (WS-151)", () => {
       type: "bug",
       columnId: doing.id,
     });
+  });
+});
+
+// WS-182 test 1: the board in the reader's interface language; stored text stays stored.
+describe("Board: in Português (WS-182)", () => {
+  it("writes its own copy in Portuguese and keeps the stored column names, titles and order", async () => {
+    on(TASKS, page([t1, t2, t3]));
+    await renderBoard({ language: "pt-PT" });
+
+    const board = screen.getByRole("region", { name: "Quadro" });
+    expect(screen.getByRole("group", { name: "Quadro do projeto" })).toBeInTheDocument();
+    expect(
+      within(board)
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["To do", "In progress", "Done"]);
+    // The category is the app's word; the column title is the project's.
+    expect(within(columnRegion("To do")).getByText("Por fazer")).toBeInTheDocument();
+    expect(within(columnRegion("In progress")).getByText("Em curso")).toBeInTheDocument();
+    expect(within(columnRegion("Done")).getByText("Concluído")).toBeInTheDocument();
+    expect(columnRegion("To do")).toHaveTextContent("2 tarefas");
+    expect(columnRegion("In progress")).toHaveTextContent("1 tarefa");
+    expect(within(columnRegion("Done")).getByText("Sem tarefas")).toBeInTheDocument();
+    expect(
+      within(columnRegion("To do")).getByRole("button", { name: "Adicionar tarefa" }),
+    ).toBeInTheDocument();
+    const cards = within(columnRegion("To do")).getAllByRole("listitem");
+    expect(cards.map((card) => card.querySelector("[data-title]")?.textContent)).toEqual([
+      "Write the board",
+      "Fix the login",
+    ]);
+    expect(cards[0]).toHaveTextContent("Tarefa");
+    expect(cards[1]).toHaveTextContent("Erro");
+    expect(cards[1]).toHaveTextContent("Bob Ross (conta inativa)");
+    expect(screen.getByRole("status", { name: "Mensagens do quadro" })).toBeInTheDocument();
+  });
+
+  it("says how many tasks a filter keeps, and which columns have none, in Portuguese", async () => {
+    navigation.search = new URLSearchParams("type=bug");
+    on("GET /api/v1/projects/OPA/tasks?limit=100&type=bug", page([t2]));
+    await renderBoard({ language: "pt-PT" });
+
+    await waitFor(() => {
+      expect(within(columnRegion("To do")).queryByText("Write the board")).not.toBeInTheDocument();
+    });
+    expect(
+      within(columnRegion("In progress")).getByText("Nenhuma tarefa corresponde"),
+    ).toBeVisible();
+    expect(screen.getByText("1 de 3 tarefas correspondem.")).toBeInTheDocument();
+  });
+
+  it("says it is loading, and why it could not load, in Portuguese", async () => {
+    on(TASKS, problem(500, "internal_error"));
+    on(PROJECT, json(opa));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={false}>
+          <Board canWriteTasks />
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(await screen.findByText("A carregar o quadro…")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar o quadro.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+  });
+
+  it("offers a card's moves in Portuguese, names other columns as stored, and announces a move", async () => {
+    on(`POST /api/v1/tasks/${t1.id}/move`, json(full({ ...t1, columnId: doing.id, version: 2 })));
+    const user = await renderBoard({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Ações de OPA-1" }));
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Mover para o topo",
+      "Mover para cima",
+      "Mover para baixo",
+      "Mover para o fim",
+      "In progress",
+      "Done",
+    ]);
+    expect(within(menu).getByText("Mover para")).toBeInTheDocument();
+    await user.click(within(menu).getByRole("menuitem", { name: "In progress" }));
+
+    expect(screen.getByRole("status", { name: "Mensagens do quadro" })).toHaveTextContent(
+      "OPA-1 foi movida para In progress, posição 2 de 2.",
+    );
+  });
+
+  it("adds a task through a Portuguese dialog that names the stored column", async () => {
+    on(
+      "POST /api/v1/projects/OPA/tasks",
+      problem(400, "invalid_request", [{ path: "title", message: "Too long." }]),
+    );
+    const user = await renderBoard({ language: "pt-PT" });
+
+    await user.click(
+      within(columnRegion("In progress")).getByRole("button", { name: "Adicionar tarefa" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Adicionar uma tarefa a In progress" });
+    expect(within(dialog).getByText("Fica no fim da coluna.")).toBeInTheDocument();
+    expect(
+      within(within(dialog).getByLabelText("Tipo"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Tarefa", "Erro", "História"]);
+    await user.click(within(dialog).getByRole("button", { name: "Adicionar tarefa" }));
+    expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription(
+      "Introduza um título.",
+    );
+    await user.type(within(dialog).getByLabelText("Título"), "Algo");
+    await user.click(within(dialog).getByRole("button", { name: "Adicionar tarefa" }));
+
+    expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription(
+      "Use no máximo 200 carateres.",
+    );
   });
 });

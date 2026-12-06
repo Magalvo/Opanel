@@ -3,6 +3,7 @@
 import { EllipsisIcon } from "lucide-react";
 import { useRef } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +33,7 @@ export function CardMenu({
   disabled: boolean;
   onMove: (move: MenuMove) => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   // Set when a move is chosen: the board then puts the focus on the moved card's menu.
   const chosen = useRef(false);
   const within = moves.slice(0, 4);
@@ -39,7 +41,7 @@ export function CardMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Actions for ${taskKey}`}
+        aria-label={t("board.menu.actions", { key: taskKey })}
         data-card-menu={taskId}
         // Disabled while a move is saved, as the drag handle is: it keeps the focus, so the
         // keyboard stays on the card that just moved, and opens nothing until the save ends.
@@ -78,7 +80,7 @@ export function CardMenu({
         {columns.length > 0 && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>Move to</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("board.menu.moveTo")}</DropdownMenuLabel>
             {columns.map((move) => (
               <DropdownMenuItem
                 key={move.columnId}
