@@ -1,6 +1,6 @@
 # WI-191 — A person sees Symdeck
 
-- Status: In progress
+- Status: Done (with WT-23, approved by the owner on 2026-12-06; done on 2026-12-06)
 - Work-track: [WT-23](../work-tracks/WT-23-product-name.md)
 - Depends on: none
 - Work-spec: [WS-191](../work-specs/WS-191-person-sees-symdeck.md)
@@ -16,18 +16,18 @@ old name still shows that stored name.
 
 ## Acceptance criteria
 
-- [ ] The home brand, the document title, and the account-menu version line show
+- [x] The home brand, the document title, and the account-menu version line show
       Symdeck. The version line still shows the version. The version constant keeps its
       name (doc 0011 decision 6).
-- [ ] A system comment, and an activity sentence with no actor, name Symdeck as the
+- [x] A system comment, and an activity sentence with no actor, name Symdeck as the
       speaker. No stored comment is rewritten.
-- [ ] An interface sentence that explains what an agent is, and names the product, says
+- [x] An interface sentence that explains what an agent is, and names the product, says
       Symdeck.
-- [ ] A project fixture named Opanel, including the key `OPA`, still shows that name.
+- [x] A project fixture named Opanel, including the key `OPA`, still shows that name.
       Tests that assert the product's own name expect Symdeck (WT-23 seam 1).
-- [ ] The glossary title is Symdeck, and the definition is still a project-management
+- [x] The glossary title is Symdeck, and the definition is still a project-management
       app shared by human engineering teams and autonomous AI agents. No new term.
-- [ ] If a sentence in this list already lives in the **interface language** catalog,
+- [x] If a sentence in this list already lives in the **interface language** catalog,
       both languages use Symdeck. This item does not build the catalog.
 
 ## Notes
