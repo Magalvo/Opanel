@@ -30,9 +30,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   WI-179 to WI-182 are done; WI-183 to WI-189 can start (at most a few sessions at once,
   e2e one worktree at a time); WI-190 closes the catalog.
 - **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
-  request #198): WI-191 (a person sees Symdeck) is in review (pull request #202); WI-192
+  request #198): WI-191 (a person sees Symdeck, pull request #202) is done; WI-192
   (an agent sees Symdeck tools, and the packages take the name) can start; WI-193 waits
-  until both are done.
+  until WI-192 is done.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -40,7 +40,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
