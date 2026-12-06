@@ -3,7 +3,7 @@
 - Status: Approved (with WT-22, approved by the owner on 2026-12-05)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-183 (once written)
+- Work-spec: [WS-183](../work-specs/WS-183-task-list-and-filters-language.md)
 
 ## What to build
 
