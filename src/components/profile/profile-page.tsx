@@ -7,7 +7,12 @@ import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
-import { INTERFACE_LANGUAGES, type InterfaceLanguage, type T } from "@/lib/i18n";
+import {
+  INTERFACE_LANGUAGE_NAMES,
+  INTERFACE_LANGUAGES,
+  type InterfaceLanguage,
+  type T,
+} from "@/lib/i18n";
 import { changePasswordContract, updateMeContract } from "@/lib/schemas/auth";
 
 function waitMessage(t: T, retryAfter: string | null): string {
@@ -246,13 +251,6 @@ function PasswordForm() {
   );
 }
 
-// Each language is named in itself, so it can be found while the page is in the other one
-// (canonical doc 0010 decision 14).
-const LANGUAGE_NAMES: Readonly<Record<InterfaceLanguage, string>> = {
-  en: "English",
-  "pt-PT": "Português",
-};
-
 /**
  * The interface language switch (WS-179). The page follows the choice at once; a failed save
  * puts back the language the account still holds.
@@ -296,7 +294,7 @@ function LanguageForm({ labelledBy }: Readonly<{ labelledBy: string }>) {
               onChange={() => void choose(option)}
               className="size-4 accent-primary"
             />
-            <span lang={option}>{LANGUAGE_NAMES[option]}</span>
+            <span lang={option}>{INTERFACE_LANGUAGE_NAMES[option]}</span>
           </label>
         ))}
       </div>

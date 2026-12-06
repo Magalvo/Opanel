@@ -59,8 +59,12 @@ describe("the /setup page", () => {
   it("is titled in the browser's language (WS-180)", async () => {
     expect((await generateMetadata()).title).toBe("Set up Opanel");
 
-    vi.mocked(headers).mockResolvedValueOnce(new Headers({ "accept-language": "pt" }));
-    expect((await generateMetadata()).title).toBe("Configurar o Opanel");
+    vi.mocked(headers).mockResolvedValue(new Headers({ "accept-language": "pt" }));
+    try {
+      expect((await generateMetadata()).title).toBe("Configurar o Opanel");
+    } finally {
+      vi.mocked(headers).mockResolvedValue(new Headers());
+    }
   });
 
   it("is a not-found page as soon as an account exists", async () => {

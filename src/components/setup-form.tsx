@@ -4,30 +4,49 @@ import { useRouter } from "next/navigation";
 import { type SubmitEvent, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { setupContract } from "@/lib/schemas/auth";
 
 type Field = "setupToken" | "name" | "email" | "password" | "confirmation";
 type FieldErrors = Partial<Record<Field, string>>;
 
-const FIELDS: readonly { name: Field; label: string; type: string; autoComplete: string }[] = [
-  { name: "setupToken", label: "Setup token", type: "password", autoComplete: "off" },
-  { name: "name", label: "Name", type: "text", autoComplete: "name" },
-  { name: "email", label: "Email", type: "email", autoComplete: "email" },
-  { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
+const FIELDS: readonly {
+  name: Field;
+  label: MessageKey;
+  type: string;
+  autoComplete: string;
+}[] = [
+  { name: "setupToken", label: "signedOut.setup.token", type: "password", autoComplete: "off" },
+  { name: "name", label: "signedOut.setup.name", type: "text", autoComplete: "name" },
+  { name: "email", label: "signedOut.email", type: "email", autoComplete: "email" },
+  {
+    name: "password",
+    label: "signedOut.password",
+    type: "password",
+    autoComplete: "new-password",
+  },
   {
     name: "confirmation",
-    label: "Confirm password",
+    label: "signedOut.confirmPassword",
     type: "password",
     autoComplete: "new-password",
   },
 ];
 
-// A server error or a lost response may come after the Admin was created (WS-057).
-const UNCONFIRMED =
-  "We could not confirm the setup. The administrator may already exist: try signing in.";
+/**
+ * The page's sentence for a field the server refused (WT-22 decision 7): never the wire's
+ * English `message`.
+ */
+const FIELD_ERRORS: Readonly<Record<Exclude<Field, "confirmation">, MessageKey>> = {
+  setupToken: "signedOut.setup.tokenWrong",
+  name: "signedOut.setup.nameInvalid",
+  email: "signedOut.setup.emailInvalid",
+  password: "signedOut.passwordInvalid",
+};
 
 function isField(path: string): path is "setupToken" | "name" | "email" | "password" {
   return path === "setupToken" || path === "name" || path === "email" || path === "password";
@@ -39,6 +58,7 @@ function isField(path: string): path is "setupToken" | "name" | "email" | "passw
  */
 export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const [values, setValues] = useState<Record<Field, string>>({
     setupToken: "",
     name: "",
@@ -56,7 +76,7 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
 
     // Checked here and never sent: the confirmation is a typing aid, not data.
     if (values.password !== values.confirmation) {
-      setErrors({ confirmation: "The passwords do not match." });
+      setErrors({ confirmation: t("signedOut.mismatch") });
       return;
     }
     setErrors({});
@@ -76,31 +96,29 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
     } catch (failure) {
       if (!(failure instanceof ApiFailure)) {
         // A lost response may come after the Admin was created (WS-057).
-        setFormError(UNCONFIRMED);
+        setFormError(t("signedOut.setup.unconfirmed"));
       } else if (failure.status === 404) {
-        setFormError(
-          "This installation is already set up. If you just created the administrator, sign in.",
-        );
+        setFormError(t("signedOut.setup.alreadyDone"));
       } else if (failure.status === 429) {
         // Setup has no limiter: a 429 means the server is busy hashing (WS-056).
-        setFormError("The server is busy. Try again in a moment.");
+        setFormError(t("signedOut.setup.busy"));
       } else if (failure.code === "invalid_setup_token") {
-        setErrors({ setupToken: "The setup token is not correct." });
+        setErrors({ setupToken: t("signedOut.setup.tokenWrong") });
       } else if (failure.status === 400) {
         const next: FieldErrors = {};
         for (const error of failure.errors) {
           if (isField(error.path)) {
-            next[error.path] = error.message;
+            next[error.path] = t(FIELD_ERRORS[error.path]);
           }
         }
         setErrors(next);
         if (Object.keys(next).length === 0) {
-          setFormError("Please check the details and try again.");
+          setFormError(t("signedOut.check"));
         }
       } else if (failure.status >= 500) {
-        setFormError(UNCONFIRMED);
+        setFormError(t("signedOut.setup.unconfirmed"));
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError(t("signedOut.failed"));
       }
     } finally {
       setPending(false);
@@ -115,7 +133,7 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
           <div key={field.name} className="grid gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`setup-${field.name}`} className="text-sm font-medium">
-                {field.label}
+                {t(field.label)}
               </label>
               {field.name === "password" && <FieldHelp field="password" />}
             </div>
@@ -146,7 +164,7 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
         </p>
       )}
       <Button type="submit" disabled={pending}>
-        {pending ? "Creating…" : "Create administrator"}
+        {pending ? t("signedOut.setup.pending") : t("signedOut.setup.submit")}
       </Button>
     </form>
   );
