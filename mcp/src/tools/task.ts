@@ -19,9 +19,9 @@ import {
   readResult,
 } from "./results";
 
-// `opanel_get_task`: a task with one page of its comments (doc 0005 section 4, WS-100).
+// `symdeck_get_task`: a task with one page of its comments (doc 0005 section 4, WS-100).
 
-const NAME = "opanel_get_task";
+const NAME = "symdeck_get_task";
 
 const inputSchema = taskParamsSchema.extend({
   commentsLimit: limitSchema.optional(),
@@ -62,7 +62,7 @@ export const getTask: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Get an Opanel task",
+        title: "Get a Symdeck task",
         description:
           "Answers a task, with its description, links and version, and one page of its " +
           "comments, oldest first. taskId is the task's id or key, such as OPA-12; pass the " +

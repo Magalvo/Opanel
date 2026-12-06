@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { EndpointContract } from "@/lib/openapi/contract";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 import { projectParamsSchema } from "./projects";
 
@@ -71,7 +72,7 @@ export const submitBugReportRequestSchema = z
       .regex(/^[\x20-\x7E]{1,128}$/, "1 to 128 printable ASCII characters.")
       .meta({
         description:
-          "Opaque to Opanel. A hash of the layer, the normalised route or endpoint and the " +
+          `Opaque to ${PRODUCT_NAME}. A hash of the layer, the normalised route or endpoint and the ` +
           "error signature, without timestamps or ids.",
       }),
     originLayer: originLayerSchema.default("unknown"),

@@ -89,7 +89,7 @@ export async function startServer(token: string) {
   });
   let stderr = "";
   transport.stderr?.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-  const client = new Client({ name: "opanel-e2e", version: "0.0.0" });
+  const client = new Client({ name: "symdeck-e2e", version: "0.0.0" });
   await client.connect(transport);
   return { client, stderr: () => stderr };
 }

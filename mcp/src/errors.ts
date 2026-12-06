@@ -12,10 +12,10 @@ function sentence(failure: ToolFailure): string {
   switch (failure.kind) {
     case "problem":
     case "unknown_problem":
-      return `Opanel answered ${String(failure.status)} ${failure.code}: ${failure.detail} (request ${failure.requestId})`;
+      return `Symdeck answered ${String(failure.status)} ${failure.code}: ${failure.detail} (request ${failure.requestId})`;
     case "unexpected_response":
       return (
-        `Opanel gave an unexpected answer (status ${String(failure.status)})` +
+        `Symdeck gave an unexpected answer (status ${String(failure.status)})` +
         (failure.requestId === null ? "." : ` (request ${failure.requestId}).`)
       );
     case "unreachable":

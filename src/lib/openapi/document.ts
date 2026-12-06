@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createDocument } from "zod-openapi";
 
+import { PRODUCT_NAME } from "@/lib/product-name";
 import {
   PROBLEM_CATALOGUE,
   PROBLEM_CONTENT_TYPE,
@@ -317,10 +318,10 @@ export function buildOpenApiDocument(
   return createDocument({
     openapi: "3.1.0",
     info: {
-      title: "Opanel API",
+      title: `${PRODUCT_NAME} API`,
       version: OPANEL_VERSION,
       description:
-        "Opanel is an open-source project management tool for human teams and AI agents. " +
+        `${PRODUCT_NAME} is an open-source project management tool for human teams and AI agents. ` +
         "Agent authors: see docs/agents.md in the repository.",
       license: { name: "MIT", identifier: "MIT" },
     },
@@ -333,7 +334,7 @@ export function buildOpenApiDocument(
           in: "cookie",
           name: SESSION_COOKIE,
           description:
-            "The session cookie set by `POST /api/v1/auth/sign-in`. When Opanel is served " +
+            `The session cookie set by \`POST /api/v1/auth/sign-in\`. When ${PRODUCT_NAME} is served ` +
             `over https the cookie is named \`${SECURE_SESSION_COOKIE}\`.`,
         },
         [BEARER_SCHEME]: {

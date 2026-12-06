@@ -17,9 +17,9 @@ import {
   readResult,
 } from "./results";
 
-// `opanel_list_projects`: one page of projects (doc 0005 section 4, WS-100).
+// `symdeck_list_projects`: one page of projects (doc 0005 section 4, WS-100).
 
-const NAME = "opanel_list_projects";
+const NAME = "symdeck_list_projects";
 
 const inputSchema = projectQuerySchema.extend({ limit: limitSchema.optional() });
 
@@ -39,7 +39,7 @@ export const listProjects: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "List Opanel projects",
+        title: "List Symdeck projects",
         description:
           "Lists the projects the agent may see, ordered by name, one page at a time: pass " +
           "the answer's nextCursor as cursor for the next page. By default only active " +

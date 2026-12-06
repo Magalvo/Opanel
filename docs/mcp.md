@@ -73,11 +73,11 @@ laptop") and an expiry. 90 days is a good default.
 Add the server once for your user, so it is there in every project:
 
 ```sh
-claude mcp add opanel --scope user -e OPANEL_URL=https://opanel.your-company.com -e OPANEL_TOKEN=opk_… -- node /path/to/opanel/mcp/dist/index.js
+claude mcp add symdeck --scope user -e OPANEL_URL=https://opanel.your-company.com -e OPANEL_TOKEN=opk_… -- node /path/to/opanel/mcp/dist/index.js
 ```
 
-- **`opanel`** is the server's name in Claude Code; its tools appear as
-  `mcp__opanel__opanel_whoami` and so on.
+- **`symdeck`** is the server's name in Claude Code; its tools appear as
+  `mcp__symdeck__symdeck_whoami` and so on.
 - **`--`** ends Claude Code's own options: what follows is the command that starts the
   server. Give the absolute path of `mcp/dist/index.js`. On Windows, write it with forward
   slashes, for example `C:/src/opanel/mcp/dist/index.js`; the same command works in
@@ -86,18 +86,18 @@ claude mcp add opanel --scope user -e OPANEL_URL=https://opanel.your-company.com
   it, the server is added for the current directory only (`local`).
 
 Claude Code keeps the two variables in its settings file in your home directory
-(`.claude.json`), in plain text. Keep that file private. `claude mcp get opanel` prints
+(`.claude.json`), in plain text. Keep that file private. `claude mcp get symdeck` prints
 the token too, so never paste its output anywhere.
 
 To look at it and remove it:
 
 ```sh
 claude mcp list
-claude mcp get opanel
-claude mcp remove opanel --scope user
+claude mcp get symdeck
+claude mcp remove symdeck --scope user
 ```
 
-`claude mcp list` starts the server to check it: `opanel: … - ✔ Connected` means it
+`claude mcp list` starts the server to check it: `symdeck: … - ✔ Connected` means it
 started and Opanel accepted the token.
 
 ## Sharing with a team
@@ -108,7 +108,7 @@ takes the address and the token from the environment, so no token is in the file
 ```json
 {
   "mcpServers": {
-    "opanel": {
+    "symdeck": {
       "command": "node",
       "args": ["/path/to/opanel/mcp/dist/index.js"],
       "env": {
@@ -151,11 +151,11 @@ its own, which this guide does not cover.
 
 ## Checking it works
 
-1. In a Claude Code session, run `/mcp`: `opanel` is listed as connected. If it failed to
+1. In a Claude Code session, run `/mcp`: `symdeck` is listed as connected. If it failed to
    connect, see [Troubleshooting](#troubleshooting).
-2. Ask "Who are you in Opanel?". The assistant calls `opanel_whoami`, which answers the
+2. Ask "Who are you in Opanel?". The assistant calls `symdeck_whoami`, which answers the
    agent's name, role, permissions and projects. Check that they are the ones you chose.
-3. Ask it to list the projects it can see, with `opanel_list_projects`.
+3. Ask it to list the projects it can see, with `symdeck_list_projects`.
 
 After you change the agent's scopes or projects, reconnect the server in `/mcp`, or start
 a new session: the server reads the agent's permissions when it starts.
@@ -164,7 +164,7 @@ a new session: the server reads the agent's permissions when it starts.
 
 When the server cannot start, Claude Code shows only `✘ Failed to connect`. To see why,
 start it by hand with the same two variables. It writes one line to stderr, beginning
-`opanel-mcp:`, and stops:
+`symdeck-mcp:`, and stops:
 
 ```sh
 OPANEL_URL=https://opanel.your-company.com OPANEL_TOKEN=opk_… node /path/to/opanel/mcp/dist/index.js
@@ -181,12 +181,12 @@ When it starts, it waits silently for Claude Code: stop it with Ctrl+C.
 | The server says                                                                                   | What to do                                                                                  |
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Opanel's address alone, for example `https://opanel.your-company.com`   |
-| `OPANEL_TOKEN is missing or not an Opanel agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created                         |
+| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created                         |
 | `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | Have an Admin create a new token, and replace the old one                                   |
 | `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page                                               |
 | `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                              |
-| `<OPANEL_URL> does not look like an Opanel server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Opanel's own, without `/api/v1`, and no proxy answers in its place |
-| `Opanel is unreachable at <OPANEL_URL>.`                                                          | Check the address and the network from that machine                                         |
+| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Opanel's own, without `/api/v1`, and no proxy answers in its place |
+| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                         |
 | `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                     |
 
 Any other message names the request's id: an Admin can find that request in Opanel's logs.
@@ -204,8 +204,8 @@ Once it runs:
 ## Rotating and revoking
 
 - **Rotating.** Before the token expires, create a new one on the agent's page. Put it in
-  place: run `claude mcp remove opanel --scope user`, then `claude mcp add` again, or
-  change the environment variable. Reconnect in `/mcp`, check with `opanel_whoami`, then
+  place: run `claude mcp remove symdeck --scope user`, then `claude mcp add` again, or
+  change the environment variable. Reconnect in `/mcp`, check with `symdeck_whoami`, then
   revoke the old token.
 - **Stopping an assistant.** Revoke its token, or disable its agent, on the Agents page.
   Either takes effect at once: its next request is refused.

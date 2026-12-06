@@ -18,10 +18,10 @@ import {
   readResult,
 } from "./results";
 
-// `opanel_list_epics`: one page of a project's epics, by title (WS-132 section 2; the
+// `symdeck_list_epics`: one page of a project's epics, by title (WS-132 section 2; the
 // follow-up of WS-104 question 2).
 
-const NAME = "opanel_list_epics";
+const NAME = "symdeck_list_epics";
 
 const inputSchema = projectParamsSchema.extend({
   status: epicQuerySchema.shape.status,
@@ -45,10 +45,10 @@ export const listEpics: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "List an Opanel project's epics",
+        title: "List a Symdeck project's epics",
         description:
           "Answers one page of a project's epics, by title, with their ids, dates and " +
-          "progress; an epic id goes in a task's epicId and filters opanel_search_tasks. " +
+          "progress; an epic id goes in a task's epicId and filters symdeck_search_tasks. " +
           "projectId is the project's id or key, such as OPA. status is open by default, " +
           "closed or all. Pass the answer's nextCursor as cursor for the next page. Needs " +
           "tasks:read. " +
