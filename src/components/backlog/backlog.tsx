@@ -307,7 +307,7 @@ export function Backlog({
           people={people}
           projectKey={project.key}
           sprints={project.sprintsEnabled}
-          status={t("board.match", { shown: tasks.length, total: allTasks.length })}
+          status={t("board.match", { shown: tasks.length, count: allTasks.length })}
           ignored={ignored}
         />
       )}

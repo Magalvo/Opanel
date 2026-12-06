@@ -508,6 +508,11 @@ export function createLiveSync<State extends object, Loaded>({
     held.queue.push(item);
   }
 
+  /** The page's sentences, English until the page gives its own. */
+  function pageT(): T {
+    return page.t ?? ENGLISH;
+  }
+
   const core: LiveCore<State> = {
     state: () => own,
     publish,
@@ -519,7 +524,7 @@ export function createLiveSync<State extends object, Loaded>({
     announce: (message) => {
       page.announce(message);
     },
-    t: () => page.t ?? ENGLISH,
+    t: pageT,
     move: async (taskId, request, { key, start, moved, end = {} }) => {
       supersede();
       start();
@@ -537,7 +542,7 @@ export function createLiveSync<State extends object, Loaded>({
         if (!isAttached()) return false;
         // This move owns the hold: its reload lands before the announcement.
         await load();
-        page.announce(moveFailure(failure, key, noun, page.t ?? ENGLISH));
+        page.announce(moveFailure(failure, key, noun, pageT()));
         if (failure instanceof ApiFailure && failure.code === "project_archived") page.onArchived();
         return false;
       } finally {

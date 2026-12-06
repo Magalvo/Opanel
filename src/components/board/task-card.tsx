@@ -125,7 +125,7 @@ export function CardBody({
                 "border-destructive/60 text-destructive",
             )}
           >
-            <span className="sr-only">{t("taskMeta.severity")}</span>
+            <span className="sr-only">{t("taskMeta.severityLabel")}</span>
             {t(SEVERITY_KEYS[task.severity])}
           </Badge>
         )}

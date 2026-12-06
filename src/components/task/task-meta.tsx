@@ -42,7 +42,7 @@ export function PriorityIcon({ priority }: Readonly<{ priority: Priority }>) {
   const { t } = useInterfaceLanguage();
   if (priority === "none") return null;
   const { Icon, className } = PRIORITY_ICONS[priority];
-  const name = t("taskMeta.priority", { priority: t(PRIORITY_KEYS[priority]) });
+  const name = t("taskMeta.priorityLabel", { priority: t(PRIORITY_KEYS[priority]) });
   return (
     <span role="img" aria-label={name} title={name} className={cn("inline-flex", className)}>
       <Icon aria-hidden="true" className="size-3.5 shrink-0" />

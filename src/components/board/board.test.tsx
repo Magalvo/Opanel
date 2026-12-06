@@ -746,7 +746,7 @@ describe("Board: in Português (WS-182)", () => {
     ]);
     expect(cards[0]).toHaveTextContent("Tarefa");
     expect(cards[1]).toHaveTextContent("Erro");
-    expect(cards[1]).toHaveTextContent("Bob Ross (inativo)");
+    expect(cards[1]).toHaveTextContent("Bob Ross (conta inativa)");
     expect(screen.getByRole("status", { name: "Mensagens do quadro" })).toBeInTheDocument();
   });
 
@@ -796,7 +796,7 @@ describe("Board: in Português (WS-182)", () => {
       "Mover para o topo",
       "Mover para cima",
       "Mover para baixo",
-      "Mover para o fundo",
+      "Mover para o fim",
       "In progress",
       "Done",
     ]);
