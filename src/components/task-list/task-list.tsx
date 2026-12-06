@@ -45,12 +45,13 @@ interface ProjectOption {
   id: string;
 }
 
-/**
- * What a failed read says: the refused fields of a `400`, named as the API's parameters, or
- * that it failed. The fields, not the failure, are kept, so the sentence follows a switch.
- */
+/** A failed read: the refused fields of a `400`, or `null` for any other failure. */
 type Failure = { fields: string } | null;
 
+/**
+ * What a failed read keeps: the refused fields, named as the API's parameters. The fields,
+ * not the sentence, are kept, so the sentence follows a switch of language.
+ */
 function failureOf(error: unknown): Failure {
   if (error instanceof ApiFailure && error.status === 400 && error.errors.length > 0) {
     return { fields: [...new Set(error.errors.map((field) => field.path))].join(", ") };
@@ -58,6 +59,7 @@ function failureOf(error: unknown): Failure {
   return null;
 }
 
+/** What a failed read says, in the page's language. */
 function failureText(t: T, failure: Failure): string {
   return failure === null ? t("taskList.failed") : t("taskList.invalid", failure);
 }

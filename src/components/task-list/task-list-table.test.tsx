@@ -290,7 +290,7 @@ describe("TaskListTable in Portuguese (WS-183 test 4)", () => {
       "Responsável",
       "Prazo",
       "Pontos",
-      "Atualizada",
+      "Última atualização",
     ]);
     const [first, second] = bodyRows();
     if (first === undefined || second === undefined) throw new Error("two rows");

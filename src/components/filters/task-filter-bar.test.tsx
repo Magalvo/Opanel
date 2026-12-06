@@ -393,7 +393,7 @@ describe("TaskFilterBar: the Sprint menu (WS-143 test 7)", () => {
       "Sprint",
       "Equipa",
       "Responsável",
-      "Autor do relato",
+      "Relator",
       "Prazo",
       "Remover Categoria da coluna: Concluído",
       "Remover Coluna: In progress",
@@ -429,7 +429,7 @@ describe("TaskFilterBar: the Sprint menu (WS-143 test 7)", () => {
     await user.keyboard("{Escape}");
     expect(await menuItems("Equipa")).toEqual(["Sem equipa"]);
     expect(await menuItems("Responsável")).toEqual(["Eu", "Sem responsável", "Ada Lovelace"]);
-    expect(await menuItems("Autor do relato")).toEqual(["Eu", "Pessoas", "Agentes"]);
+    expect(await menuItems("Relator")).toEqual(["Eu", "Pessoas", "Agentes"]);
     expect(await menuItems("Prazo")).toEqual(["Em atraso", "Prazo nos próximos 7 dias"]);
   });
 

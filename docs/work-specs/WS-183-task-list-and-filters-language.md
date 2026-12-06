@@ -23,9 +23,9 @@ through `TYPE_KEYS`, `PRIORITY_KEYS` and `SEVERITY_KEYS`; a category's words are
 unchanged). The English `*_LABELS` maps stay for the screens that still use them; the
 filters stop importing them, and `task-filter.ts` loses its own `CATEGORY_LABELS`.
 
-**The chips.** `chipsOf(filter, names, t)` takes the bound translator, English by default
-(as `menuMoves` does in WS-182), so its pure tests keep their English and the filter bar
-passes the page's `t`. Each chip is one sentence with its value in a named place
+**The chips.** `chipsOf(filter, names, language)` takes the interface language, English by
+default, so its pure tests keep their English and the filter bar passes the page's language
+(deviation 1). Each chip is one sentence with its value in a named place
 (`filters.chip.type` = "Type: {value}"), so the Portuguese places the value itself. A
 category chip reads the category's words (`category.*`): "Categoria da coluna: Por
 fazer". A column chip reads the column's stored name, or "Backlog" from the catalog for
@@ -65,18 +65,18 @@ the API's, the chips follow `FILTER_KEYS`, and the menus keep their option order
 
 ## Files
 
-| Path                                                            | Change                       |
-| --------------------------------------------------------------- | ---------------------------- |
-| `src/lib/i18n/messages/filters.ts`, `task-list.ts`              | create                       |
-| `src/lib/i18n/messages/index.ts`                                | the two areas                |
-| `src/components/filters/task-filter.ts`, `task-filter.test.ts`  | `chipsOf` takes `t`; test 1  |
-| `src/components/filters/task-filter-bar.tsx`, its test          | the catalog; test 2          |
-| `src/components/task-list/task-list.tsx`, `task-list-table.tsx` | the catalog; dates           |
-| `src/components/task-list/task-list.test.tsx`, table test       | tests 3 and 4                |
-| `src/components/board/board.tsx`, `board.test.tsx`              | `columns` to the bar; test 5 |
-| `src/app/(app)/tasks/page.tsx`                                  | `generateMetadata`           |
-| `tests/e2e/task-list-language.spec.ts`                          | create (test 6)              |
-| `CHANGELOG.md`                                                  | one line                     |
+| Path                                                            | Change                               |
+| --------------------------------------------------------------- | ------------------------------------ |
+| `src/lib/i18n/messages/filters.ts`, `task-list.ts`              | create                               |
+| `src/lib/i18n/messages/index.ts`                                | the two areas                        |
+| `src/components/filters/task-filter.ts`, `task-filter.test.ts`  | `chipsOf` takes the language; test 1 |
+| `src/components/filters/task-filter-bar.tsx`, its test          | the catalog; test 2                  |
+| `src/components/task-list/task-list.tsx`, `task-list-table.tsx` | the catalog; dates                   |
+| `src/components/task-list/task-list.test.tsx`, table test       | tests 3 and 4                        |
+| `src/components/board/board.tsx`, `board.test.tsx`              | `columns` to the bar; test 5         |
+| `src/app/(app)/tasks/page.tsx`                                  | `generateMetadata`                   |
+| `tests/e2e/task-list-language.spec.ts`                          | create (test 6)                      |
+| `CHANGELOG.md`                                                  | one line                             |
 
 ## Data model changes
 
@@ -102,14 +102,14 @@ WT-22's three, plus the component seam WS-179 and WS-182 used.
 
 ## Test plan (written first, in this order)
 
-| #   | Level     | Test                                                                                                                                                                                                                                                         | Covers criterion |
-| --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| 1   | unit      | `chipsOf` with a Portuguese `t`: every chip in Portuguese; a category chip reads "Por fazer" while a column chip reads the stored "To do"; `columnId=backlog` reads "Backlog"; due chips via `formatCalendarDate("pt-PT", …)`; English unchanged without `t` | 2, 3             |
-| 2   | component | The filter bar in `pt-PT`: search, menu names and choices (type, priority, severity, sprint states), "Clear filters", the ignored-link alert, chips; stored names as stored; menu option order as in English                                                 | 1, 2, 4          |
-| 3   | component | The list in `pt-PT`: heading, Refresh, the status plural, empty states, the load failure, "Load more"; row order as in English                                                                                                                               | 1, 4             |
-| 4   | component | The table in `pt-PT`: caption, headings and sort names, type, priority, "Backlog" for no column, a stored column name as stored, "Unassigned"; "Updated" via `formatRelativeTime`/`formatTimestamp("pt-PT", …)`; due date words                              | 1, 2, 3          |
-| 5   | component | The board with a `columnId` link: the chip names the stored column                                                                                                                                                                                           | 2                |
-| 6   | e2e       | A Member switched to Português opens the list with a `category` link: chrome and chip in Portuguese, the task titles and their order as for an English Member                                                                                                | 1, 2, 4          |
+| #   | Level     | Test                                                                                                                                                                                                                                              | Covers criterion |
+| --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit      | `chipsOf` in `pt-PT`: every chip in Portuguese; a category chip reads "Por fazer" while a column chip reads the stored "To do"; `columnId=backlog` reads "Backlog"; due chips via `formatCalendarDate("pt-PT", …)`; English unchanged without `t` | 2, 3             |
+| 2   | component | The filter bar in `pt-PT`: search, menu names and choices (type, priority, severity, sprint states), "Clear filters", the ignored-link alert, chips; stored names as stored; menu option order as in English                                      | 1, 2, 4          |
+| 3   | component | The list in `pt-PT`: heading, Refresh, the status plural, empty states, the load failure, "Load more"; row order as in English                                                                                                                    | 1, 4             |
+| 4   | component | The table in `pt-PT`: caption, headings and sort names, type, priority, "Backlog" for no column, a stored column name as stored, "Unassigned"; "Updated" via `formatRelativeTime`/`formatTimestamp("pt-PT", …)`; due date words                   | 1, 2, 3          |
+| 5   | component | The board with a `columnId` link: the chip names the stored column                                                                                                                                                                                | 2                |
+| 6   | e2e       | A Member switched to Português opens the list with a `category` link: chrome and chip in Portuguese, the task titles and their order as for an English Member                                                                                     | 1, 2, 4          |
 
 Criterion 5 (a missing Portuguese sentence shows the English one) is the translator's,
 covered by WS-179's tests; this item ships both languages complete.
@@ -126,6 +126,30 @@ Risks:
   spread lines, resolved by keeping both.
 
 ## Deviations
+
+1. **`chipsOf` takes the language, not a bound `t`.** The due chips write their date with
+   `formatCalendarDate(language, …)`, and the bound translator `T` does not carry its
+   language. `chipsOf` builds one translator from the language per call.
+2. **"Reporter" is "Relator"**, the word WI-184 uses for the task page's field, so the two
+   screens agree.
+
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards: the one breach was deviation 1 not yet written here; written. Fixed: one
+translator per `chipsOf` call instead of one per chip; `word` renamed `catalogWord`; the
+list's failure comments sit on the functions they describe. Answered, not changed:
+
+- `taskList.clear`, `taskList.unassigned`, `taskList.backlog` repeat `filters.*` sentences.
+  Each area keeps its own screen's words (WS-179's one area per screen), so a later change
+  to one screen's wording does not move the other's.
+- The `none` / `me` / `active` choices of the menus and the chips' cascade predate this item;
+  a table of sentinel words is a refactor of `task-filter.ts`, not this item's.
+- `Failure = { fields } | null`: two cases, named by the comments; a tagged union adds
+  nothing a reader needs here.
+
+Spec: every criterion and the test plan are present; no scope creep. Fixed: this text
+(deviation 1); "Atualizada" became "Última atualização", a noun like the other headings;
+"Autor do relato" became "Relator" (deviation 2).
 
 ## Implementation record
 

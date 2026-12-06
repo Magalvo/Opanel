@@ -302,7 +302,7 @@ describe("chipsOf in Portuguese (WS-183 test 1)", () => {
       "Responsável: Eu",
       "Responsável: Sem responsável",
       "Responsável: uma pessoa desconhecida",
-      "Autor do relato: Agentes",
+      "Relator: Agentes",
       "Etiqueta: release",
       "Épico: Sem épico",
       "Sprint: Sprint ativo",

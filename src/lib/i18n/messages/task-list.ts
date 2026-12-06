@@ -68,7 +68,7 @@ export const taskList = {
     "taskList.column.assignee": "Responsável",
     "taskList.column.due": "Prazo",
     "taskList.column.points": "Pontos",
-    "taskList.column.updated": "Atualizada",
+    "taskList.column.updated": "Última atualização",
     "taskList.sortBy": "Ordenar por {column}",
     "taskList.backlog": "Backlog",
     "taskList.unassigned": "Sem responsável",

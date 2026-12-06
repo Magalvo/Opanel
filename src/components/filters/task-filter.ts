@@ -192,7 +192,7 @@ function named(
 }
 
 /** A value the API accepted for `key`, read through its catalog keys, or as itself. */
-function word(t: T, keys: Readonly<Record<string, MessageKey>>, value: string): string {
+function catalogWord(t: T, keys: Readonly<Record<string, MessageKey>>, value: string): string {
   const key = keys[value];
   return key === undefined ? value : t(key);
 }
@@ -202,8 +202,8 @@ function chipLabel(
   value: string,
   names: FilterNames,
   language: InterfaceLanguage,
+  t: T,
 ): string {
-  const t = translatorFor(language);
   const chip = (sentence: MessageKey, shown: string) => t(sentence, { value: shown });
   const person = (id: string) => named(names.people, id, t("filters.unknown.person"));
   switch (key) {
@@ -212,9 +212,9 @@ function chipLabel(
     case "q":
       return chip("filters.chip.search", value);
     case "type":
-      return chip("filters.chip.type", word(t, TYPE_KEYS, value));
+      return chip("filters.chip.type", catalogWord(t, TYPE_KEYS, value));
     case "category":
-      return chip("filters.chip.category", word(t, CATEGORY_KEYS, value));
+      return chip("filters.chip.category", catalogWord(t, CATEGORY_KEYS, value));
     case "done":
       return t(value === "true" ? "filters.chip.done" : "filters.chip.notDone");
     case "columnId":
@@ -266,9 +266,9 @@ function chipLabel(
             : named(names.sprints, value, t("filters.unknown.sprint")),
       );
     case "priority":
-      return chip("filters.chip.priority", word(t, PRIORITY_KEYS, value));
+      return chip("filters.chip.priority", catalogWord(t, PRIORITY_KEYS, value));
     case "severity":
-      return chip("filters.chip.severity", word(t, SEVERITY_KEYS, value));
+      return chip("filters.chip.severity", catalogWord(t, SEVERITY_KEYS, value));
     case "dueFrom":
       return t("filters.chip.dueFrom", { date: formatCalendarDate(language, value) });
     case "dueTo":
@@ -285,11 +285,12 @@ export function chipsOf(
   names: FilterNames,
   language: InterfaceLanguage = DEFAULT_INTERFACE_LANGUAGE,
 ): FilterChip[] {
+  const t = translatorFor(language);
   return FILTER_KEYS.flatMap((key) =>
     (filter[key] ?? []).map((value) => ({
       key,
       value,
-      label: chipLabel(key, value, names, language),
+      label: chipLabel(key, value, names, language, t),
       without: withoutValue(filter, key, value),
     })),
   );
