@@ -184,8 +184,10 @@ pnpm test:e2e     # Playwright
 
 `pnpm check` is exactly the other three checks, each of which also runs alone:
 `pnpm typecheck` (route types, then `tsc --noEmit`), `pnpm lint` (ESLint, zero warnings)
-and `pnpm format:check` (Prettier). `test` and `test:e2e` need the database:
-`docker compose up -d`.
+and `pnpm format:check` (Prettier). `test` and `test:e2e` need the database, which
+`node --run bootstrap` starts without recreating it. A new worktree prepares itself: Claude
+Code copies the env files into it and its first session installs what is missing (canonical
+doc 0009 section 4); elsewhere, run `node --run bootstrap` by hand.
 
 ## 6. Hard rules
 

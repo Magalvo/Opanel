@@ -91,11 +91,26 @@ export function lockedSkills(json: string): string[] {
   return Object.keys(lockSchema.parse(JSON.parse(json)).skills);
 }
 
+const commandHookSchema = z.object({
+  type: z.literal("command"),
+  command: z.string(),
+  args: z.array(z.string()).optional(),
+  timeout: z.number().optional(),
+});
+
 const settingsSchema = z.object({
   permissions: z.object({
     allow: z.array(z.string()),
     deny: z.array(z.string()),
   }),
+  // The session-start hook (WS-175).
+  hooks: z
+    .object({
+      SessionStart: z
+        .array(z.object({ matcher: z.string().optional(), hooks: z.array(commandHookSchema) }))
+        .optional(),
+    })
+    .optional(),
 });
 
 /** The parts of `.claude/settings.json` this repository relies on. */
