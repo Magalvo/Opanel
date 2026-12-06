@@ -4,26 +4,14 @@ import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState, useSyncExternalStore } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
+import { waitSentence } from "@/components/signed-out-wait";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import { acceptLinkContract } from "@/lib/schemas/auth";
 
 type Field = "password" | "confirmation";
-
-// A server error or a lost response may come after the password was saved (WS-057).
-const UNCONFIRMED =
-  "We could not confirm the change. Your password may already be set: try signing in with " +
-  "it. If that does not work, ask an administrator for a new link.";
-
-function waitMessage(retryAfter: string | null): string {
-  const seconds = Number(retryAfter);
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "Too many attempts. Try again later.";
-  }
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  return `Too many attempts. Try again in ${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}.`;
-}
 
 /**
  * The token in the address fragment, read once and remembered. The fragment is cleared from
@@ -53,6 +41,7 @@ function createFragmentStore() {
  */
 export function AcceptForm() {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const [store] = useState(createFragmentStore);
   const token = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const [password, setPassword] = useState("");
@@ -71,7 +60,7 @@ export function AcceptForm() {
     return null;
   }
   if (token === null) {
-    return <p role="alert">This link is not valid.</p>;
+    return <p role="alert">{t("signedOut.accept.invalidLink")}</p>;
   }
   // `token` is known here, but not inside `onSubmit`, a closure TypeScript does not narrow.
   const linkToken = token;
@@ -82,7 +71,7 @@ export function AcceptForm() {
 
     // Checked here and never sent: the confirmation is a typing aid, not data.
     if (password !== confirmation) {
-      setErrors({ confirmation: "The passwords do not match." });
+      setErrors({ confirmation: t("signedOut.mismatch") });
       return;
     }
     setErrors({});
@@ -100,25 +89,22 @@ export function AcceptForm() {
     } catch (failure) {
       if (!(failure instanceof ApiFailure)) {
         // A lost response may come after the password was saved (WS-057).
-        setFormError(UNCONFIRMED);
+        setFormError(t("signedOut.accept.unconfirmed"));
       } else if (failure.status === 404) {
-        setFormError(
-          "This link is no longer valid. If you just set your password with it, sign in with " +
-            "that password; otherwise ask an administrator for a new one.",
-        );
+        setFormError(t("signedOut.accept.noLongerValid"));
       } else if (failure.status === 429) {
-        setFormError(waitMessage(failure.retryAfter));
+        setFormError(waitSentence(t, failure.retryAfter));
       } else if (failure.status === 400) {
-        const passwordError = failure.errors.find((error) => error.path === "password");
-        if (passwordError) {
-          setErrors({ password: passwordError.message });
+        // The page's sentence for the field, never the wire's `message` (WT-22 decision 7).
+        if (failure.errors.some((error) => error.path === "password")) {
+          setErrors({ password: t("signedOut.passwordInvalid") });
         } else {
-          setFormError("Please check the details and try again.");
+          setFormError(t("signedOut.check"));
         }
       } else if (failure.status >= 500) {
-        setFormError(UNCONFIRMED);
+        setFormError(t("signedOut.accept.unconfirmed"));
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError(t("signedOut.failed"));
       }
     } finally {
       setPending(false);
@@ -130,7 +116,7 @@ export function AcceptForm() {
       <div className="grid gap-1.5">
         <div className="flex items-center gap-1">
           <label htmlFor="accept-password" className="text-sm font-medium">
-            Password
+            {t("signedOut.password")}
           </label>
           <FieldHelp field="password" />
         </div>
@@ -155,7 +141,7 @@ export function AcceptForm() {
       </div>
       <div className="grid gap-1.5">
         <label htmlFor="accept-confirmation" className="text-sm font-medium">
-          Confirm password
+          {t("signedOut.confirmPassword")}
         </label>
         <Input
           id="accept-confirmation"
@@ -184,9 +170,9 @@ export function AcceptForm() {
         </p>
       )}
       <Button type="submit" disabled={pending}>
-        {pending ? "Setting password…" : "Set password"}
+        {pending ? t("signedOut.accept.pending") : t("signedOut.accept.submit")}
       </Button>
-      <p className="text-sm text-muted-foreground">You will be signed out everywhere else.</p>
+      <p className="text-sm text-muted-foreground">{t("signedOut.accept.signedOutElsewhere")}</p>
     </form>
   );
 }

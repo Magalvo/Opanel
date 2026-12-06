@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 
 const push = vi.fn();
 
@@ -83,17 +84,25 @@ describe("SetupForm", () => {
     });
   });
 
-  it("shows the server's field errors next to their fields on a 400", async () => {
+  it("shows the page's sentence for each field error of a 400, not the wire's (WS-180)", async () => {
     fetchMock.mockResolvedValue(
       problem(400, {
         code: "invalid_request",
-        errors: [{ path: "email", message: "Invalid email address" }],
+        errors: [
+          { path: "name", message: "Wire-Name-Text" },
+          { path: "email", message: "Invalid email address" },
+          { path: "password", message: "Must be at least 12 characters" },
+        ],
       }),
     );
 
     await fillAndSubmit();
 
-    expect(await screen.findByText("Invalid email address")).toBeInTheDocument();
+    expect(await screen.findByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(screen.getByText("Use 1 to 100 characters.")).toBeInTheDocument();
+    expect(screen.getByText("Use 12 to 128 characters.")).toBeInTheDocument();
+    expect(screen.queryByText("Invalid email address")).not.toBeInTheDocument();
+    expect(screen.queryByText("Wire-Name-Text")).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -261,5 +270,41 @@ describe("SetupForm", () => {
       email: "ada@example.com",
       password,
     });
+  });
+});
+
+describe("SetupForm in Português (WS-180)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("labels its fields and says a field error in the catalog's Portuguese", async () => {
+    fetchMock.mockResolvedValue(
+      problem(400, {
+        code: "invalid_request",
+        errors: [{ path: "email", message: "Invalid email address" }],
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <SetupForm tokenRequired />
+      </InterfaceLanguageProvider>,
+    );
+
+    await user.type(screen.getByLabelText("Token de configuração"), "a token");
+    await user.type(screen.getByLabelText("Nome"), "Ada Admin");
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Palavra-passe"), password);
+    await user.type(screen.getByLabelText("Confirmar palavra-passe"), "something else");
+    await user.click(screen.getByRole("button", { name: "Criar administrador" }));
+    expect(screen.getByText("As palavras-passe não coincidem.")).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Confirmar palavra-passe"));
+    await user.type(screen.getByLabelText("Confirmar palavra-passe"), password);
+    await user.click(screen.getByRole("button", { name: "Criar administrador" }));
+
+    expect(await screen.findByText("Introduza um endereço de email válido.")).toBeInTheDocument();
   });
 });

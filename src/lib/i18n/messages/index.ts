@@ -7,6 +7,7 @@ import { home } from "./home";
 import { profile } from "./profile";
 import { roles } from "./roles";
 import { shell } from "./shell";
+import { signedOut } from "./signed-out";
 import { taskMeta } from "./task-meta";
 import { time } from "./time";
 
@@ -20,6 +21,7 @@ const en = {
   ...profile.en,
   ...roles.en,
   ...shell.en,
+  ...signedOut.en,
   ...taskMeta.en,
   ...time.en,
 };
@@ -35,6 +37,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...profile["pt-PT"],
   ...roles["pt-PT"],
   ...shell["pt-PT"],
+  ...signedOut["pt-PT"],
   ...taskMeta["pt-PT"],
   ...time["pt-PT"],
 };

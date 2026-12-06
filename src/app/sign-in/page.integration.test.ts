@@ -6,7 +6,7 @@ import { createTestAccount, signInCookie } from "@/server/auth/testing";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 
-const { default: SignInPage } = await import("./page");
+const { default: SignInPage, generateMetadata } = await import("./page");
 
 function withCookie(cookie: string | undefined): void {
   vi.mocked(headers).mockResolvedValue(new Headers(cookie === undefined ? {} : { cookie }));
@@ -21,14 +21,6 @@ function props(next?: string | string[], notice?: string) {
   };
 }
 
-/** Every text in the rendered element tree, joined. */
-function textOf(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return (node as ReactNode[]).map(textOf).join("");
-  if (typeof node !== "object" || node === null || !("props" in node)) return "";
-  return textOf((node as ReactElement<{ children?: ReactNode }>).props.children);
-}
-
 async function redirectTarget(promise: Promise<unknown>): Promise<string | null> {
   try {
     await promise;
@@ -39,19 +31,23 @@ async function redirectTarget(promise: Promise<unknown>): Promise<string | null>
   return null;
 }
 
-/** The `next` prop of the first element in the tree that has one. */
-function findNext(node: ReactNode): unknown {
+/** The `name` prop of the first element in the tree that has one. */
+function findProp(node: ReactNode, name: string): unknown {
   if (typeof node !== "object" || node === null || !("props" in node)) return undefined;
-  const element = node as ReactElement<{ next?: unknown; children?: ReactNode }>;
-  if (element.props.next !== undefined) return element.props.next;
+  const element = node as ReactElement<Record<string, unknown> & { children?: ReactNode }>;
+  if (element.props[name] !== undefined) return element.props[name];
   const children = Array.isArray(element.props.children)
     ? (element.props.children as ReactNode[])
     : [element.props.children];
   for (const child of children) {
-    const found = findNext(child);
+    const found = findProp(child, name);
     if (found !== undefined) return found;
   }
   return undefined;
+}
+
+function findNext(node: ReactNode): unknown {
+  return findProp(node, "next");
 }
 
 describe("the /sign-in page", () => {
@@ -80,17 +76,24 @@ describe("the /sign-in page", () => {
     expect(findNext(await SignInPage(props()))).toBe("/");
   });
 
-  it("shows the notice of a known value and nothing for another (WS-057)", async () => {
+  it("shows the notice of a known value and nothing for another (WS-057, WS-180)", async () => {
     await createTestAccount();
 
-    expect(textOf(await SignInPage(props(undefined, "password-set")))).toContain(
-      "Your password is set. Sign in with it.",
+    expect(findProp(await SignInPage(props(undefined, "password-set")), "notice")).toBe(
+      "signedOut.signIn.passwordSet",
     );
-    expect(textOf(await SignInPage(props(undefined, "admin-created")))).toContain(
-      "The administrator was created. Sign in with your password.",
+    expect(findProp(await SignInPage(props(undefined, "admin-created")), "notice")).toBe(
+      "signedOut.signIn.adminCreated",
     );
-    const other = textOf(await SignInPage(props(undefined, "Injected-Text-77")));
-    expect(other).not.toContain("Injected-Text-77");
-    expect(other).not.toContain("Your password is set");
+    expect(
+      findProp(await SignInPage(props(undefined, "Injected-Text-77")), "notice"),
+    ).toBeUndefined();
+  });
+
+  it("is titled in the browser's language (WS-180)", async () => {
+    expect((await generateMetadata()).title).toBe("Sign in");
+
+    vi.mocked(headers).mockResolvedValue(new Headers({ "accept-language": "pt-PT" }));
+    expect((await generateMetadata()).title).toBe("Iniciar sessão");
   });
 });

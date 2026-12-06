@@ -1,9 +1,11 @@
+import { headers } from "next/headers";
 import { cache } from "react";
 
 import {
   DEFAULT_INTERFACE_LANGUAGE,
   type InterfaceLanguage,
   readInterfaceLanguage,
+  signedOutInterfaceLanguage,
   type T,
   translatorFor,
 } from "@/lib/i18n";
@@ -11,13 +13,20 @@ import {
 import { getSession } from "./session";
 
 /**
- * The interface language of the page request being rendered (WS-179): the signed-in
- * person's stored language, or English. Cached for the request, like `getSession`.
- * WI-180 gives the signed-out branch the browser's language.
+ * The interface language of the page request being rendered: the signed-in person's stored
+ * language (WS-179); without a session, the signed-out page's stored choice or the
+ * browser's language (WS-180). Cached for the request, like `getSession`.
  */
 export const getInterfaceLanguage = cache(async (): Promise<InterfaceLanguage> => {
   const session = await getSession();
-  if (session?.account.kind !== "human") return DEFAULT_INTERFACE_LANGUAGE;
+  if (session === null) {
+    const incoming = await headers();
+    return signedOutInterfaceLanguage({
+      cookie: incoming.get("cookie"),
+      acceptLanguage: incoming.get("accept-language"),
+    });
+  }
+  if (session.account.kind !== "human") return DEFAULT_INTERFACE_LANGUAGE;
   return readInterfaceLanguage(session.account.interfaceLanguage);
 });
 
