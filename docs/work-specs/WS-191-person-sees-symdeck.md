@@ -1,0 +1,64 @@
+# WS-191 — A person sees Symdeck
+
+- Status: Approved (within WT-23)
+- Work-item: [WI-191](../work-items/WI-191-person-sees-symdeck.md)
+- Canonical docs: [0011](../canonical/0011-product-name.md)
+
+## Approach
+
+One constant holds the prose name from doc 0011 decision 1. Every sentence a person reads
+in this item uses it, so the brand, the document title, the version line, the system
+speaker, the signed-out headings, the agent explanation, and the operator's schema and
+startup sentences cannot drift apart. The mark beside the brand is the name's first
+letter, and it stays hidden from the accessible name. Comments that mention the product,
+machine identifiers, and a stored project name are left for their own decisions (doc 0011
+decisions 6, 9, and 11; WI-193).
+
+## Files
+
+| Path | Change |
+| ---- | ------ |
+| `src/lib/product-name.ts` | create: the prose name |
+| Interface modules that show the product name | modify: read the constant |
+| `src/server/db/schema-version.ts`, `src/server/env.ts` | modify: operator sentences |
+| `GLOSSARY.md` | modify: title and the two sentences that name the product |
+| The seam tests below | modify: expect Symdeck |
+| `CHANGELOG.md` | modify: one Unreleased line |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None. The OpenAPI title is WI-192.
+
+## Seams
+
+WT-23 seam 1, what a person sees. Catches the brand, the document title, the version
+line, the system speaker, the agent explanation, the signed-out headings, and the
+operator sentences that name the product. Misses the documents, the tools, and the
+packages (seams 2 and 3). A project fixture named Opanel is not this seam.
+
+## Test plan (written first, in this order)
+
+| # | Level | Test | Covers criterion |
+| - | ----- | ---- | ---------------- |
+| 1 | unit | Home brand link and account-menu version line | Brand and version |
+| 2 | integration | Root layout document title | Document title |
+| 3 | unit | Activity sentence and system comment with no actor | System speaker |
+| 4 | unit | Agents empty state and the new-agent description | Agent explanation |
+| 5 | e2e | Sign-in heading, and the account menu on the profile journey | Signed-out heading and version |
+| 6 | unit | Schema mismatch sentences | Operator sentence |
+
+## Risks and open questions
+
+None for the owner. The signed-out headings and the operator sentences are interface
+sentences that name the product (WT-23 implementation decisions); they were not a separate
+bullet on the work-item, and they follow the same constant. Comments stay in WI-193.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
