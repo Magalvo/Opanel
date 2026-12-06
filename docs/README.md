@@ -16,14 +16,18 @@ What a new session needs to start: what comes next, and what waits for the owner
 an index commit when a work-track is approved or done, or when what comes next changes.
 
 - **Next:** WT-15 (releases), item B (protect `main` and the release tags), which
-  depends on nothing; then D and E. Items A and C are done (WI-152, WI-153).
+  depends on nothing and waits for the owner's ruleset in GitHub; then D and E. Items A
+  and C are done (WI-152, WI-153). Open for the owner: does WT-22 finish before
+  `1.0.0-rc.1`? WI-179 already offers Português, so a release before WI-190 shows a
+  partly translated interface.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
-  configuration) are done; WI-175 (a new worktree is ready on its own) is in review
-  (pull request #196); WI-176 starts once it is merged.
+  configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
+  done; WI-176 (a cloud session is ready on its own) is in progress.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 (the profile speaks the interface language) is in review (pull request #197);
-  once it is merged, WI-180 to WI-189 can run in parallel; WI-190 closes the catalog.
+  WI-179 (the profile speaks the interface language, pull request #197) is done; WI-180
+  to WI-182 are in progress, WI-183 to WI-189 can start (at most a few sessions at once,
+  e2e one worktree at a time); WI-190 closes the catalog.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -31,7 +35,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
