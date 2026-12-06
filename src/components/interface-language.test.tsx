@@ -112,6 +112,31 @@ describe("InterfaceLanguageFollower", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("writes the document language in the same commit as the copy (WS-180)", async () => {
+    // The language seen at the moment the heading changes, before any later task runs:
+    // what `findByRole` sees when it resolves on that change.
+    document.documentElement.lang = "en";
+    fetchMock.mockResolvedValue(me("pt-PT"));
+    renderFollower();
+    const heading = screen.getByRole("heading", { name: "Profile" });
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => {
+      seen.push(`${heading.textContent ?? ""} ${document.documentElement.lang}`);
+    });
+    observer.observe(heading, { childList: true, characterData: true, subtree: true });
+
+    becomeVisible();
+
+    try {
+      await waitFor(() => {
+        expect(seen.length).toBeGreaterThan(0);
+      });
+      expect(seen[0]).toBe("Perfil pt-PT");
+    } finally {
+      observer.disconnect();
+    }
+  });
+
   it("asks nothing before the tab becomes visible", () => {
     renderFollower();
 
