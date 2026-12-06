@@ -205,6 +205,13 @@ checks `<html lang>` after the Portuguese reload and opens `/accept` in a `pt` b
   passed alone in 0.3 s. `pnpm test:e2e`: first run on `9892637`, 166 passed and 7 failed
   (accessibility and links-flow, elements not found in 5 s under load; the new journey
   passed); second run on `f6fa9eb`, 173 passed.
+- **With `main` taken in** (merge of `65f3cd1`: WI-176's scripts and the WT-23 docs; one
+  conflict, the `CHANGELOG.md` lines, both kept), 2026-12-06: `pnpm check` passed.
+  `pnpm test`: 3803 passed, 20 failed in 6 files, 17 of them 5 s timeouts under the other
+  sessions' load (setup-form's typing tests among them); the 6 files then passed alone
+  (324 tests). `pnpm test:e2e`: 172 passed, 1 failed (`live-board.spec.ts`, the archive
+  message not yet shown); `live-board.spec.ts` and this item's journey then passed alone
+  (13 tests).
 
 ## Follow-ups
 
