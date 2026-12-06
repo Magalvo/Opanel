@@ -112,7 +112,13 @@ describe("opanel_whoami", () => {
   });
 
   it("answers a person's account as a tool error, in start-up's words (WS-161)", async () => {
-    const person = { ...QA_AGENT, kind: "human", email: "a@example.com", role: "admin" };
+    const person = {
+      ...QA_AGENT,
+      kind: "human",
+      email: "a@example.com",
+      role: "admin",
+      interfaceLanguage: "en",
+    };
     const client = await serve(() => jsonResponse(200, person));
 
     const result = await client.callTool({ name: "opanel_whoami", arguments: {} });

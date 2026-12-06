@@ -1,5 +1,6 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 
+import { type InterfaceLanguage, readInterfaceLanguage } from "@/lib/i18n";
 import type { Actor } from "@/server/auth/actor";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { type Database, getDb } from "@/server/db/client";
@@ -11,21 +12,27 @@ import type { AccountRow } from "./accounts";
 import { recordAudit } from "./audit";
 import { CHANGE_PASSWORD_RULE, consumeRateLimit, purgeExpiredRateLimits } from "./rate-limit";
 
+/** What a person may change about their own account (WS-021, WS-179). */
+export interface SelfUpdate {
+  name?: string | undefined;
+  interfaceLanguage?: InterfaceLanguage | undefined;
+}
+
 /**
- * Changes the caller's own name (WS-021). The audit entry carries no names: the
- * append-only log is not a place for personal data. Nothing is audited when the name is
- * the same.
+ * Changes the caller's own name, interface language, or both (WS-021, WS-179). The name's
+ * audit entry carries no names: the append-only log is not a place for personal data. The
+ * language's carries the old and new codes. Nothing is audited for a value that is the same.
  */
-export async function renameSelf(
+export async function updateSelf(
   actor: Actor,
-  name: string,
+  update: SelfUpdate,
   db: Database = getDb(),
 ): Promise<AccountRow> {
-  const trimmed = name.trim();
+  const name = update.name?.trim();
 
   return db.transaction(async (tx) => {
     const [before] = await tx
-      .select({ name: accounts.name })
+      .select({ name: accounts.name, interfaceLanguage: accounts.interfaceLanguage })
       .from(accounts)
       .where(eq(accounts.id, actor.accountId))
       .for("update")
@@ -36,19 +43,35 @@ export async function renameSelf(
 
     const [account] = await tx
       .update(accounts)
-      .set({ name: trimmed, updatedAt: new Date() })
+      .set({
+        ...(name === undefined ? {} : { name }),
+        ...(update.interfaceLanguage === undefined
+          ? {}
+          : { interfaceLanguage: update.interfaceLanguage }),
+        updatedAt: new Date(),
+      })
       .where(eq(accounts.id, actor.accountId))
       .returning();
     if (!account) {
       throw notFound();
     }
 
-    if (before.name !== trimmed) {
+    if (name !== undefined && before.name !== name) {
       await recordAudit(tx, {
         actor,
         action: "account.name_changed",
         entity: "account",
         entityId: actor.accountId,
+      });
+    }
+    const language = update.interfaceLanguage;
+    if (language !== undefined && before.interfaceLanguage !== language) {
+      await recordAudit(tx, {
+        actor,
+        action: "account.interface_language_changed",
+        entity: "account",
+        entityId: actor.accountId,
+        data: { from: readInterfaceLanguage(before.interfaceLanguage), to: language },
       });
     }
     return account;

@@ -90,7 +90,12 @@ describe("account response schemas", () => {
 
   it("describe the account and, for me, its permissions", () => {
     expect(accountSummarySchema.parse(account)).toEqual(account);
-    const me = { ...account, permissions: ["tasks:read"], projectIds: null };
+    const me = {
+      ...account,
+      permissions: ["tasks:read"],
+      projectIds: null,
+      interfaceLanguage: "en",
+    };
     expect(meResponseSchema.parse(me).permissions).toEqual(["tasks:read"]);
     expect(meResponseSchema.safeParse({ ...me, permissions: ["tasks:fly"] }).success).toBe(false);
   });
@@ -105,6 +110,7 @@ describe("meResponseSchema (WS-076)", () => {
     role: "member",
     permissions: ["tasks:read", "tasks:write"],
     projectIds: null,
+    interfaceLanguage: "pt-PT",
   };
   const agent = {
     id: "1a2b3c4d-3a52-4d7b-9a51-0c1f1c2d3e4f",

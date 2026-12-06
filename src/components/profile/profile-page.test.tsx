@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { ProfilePage } = await import("./profile-page");
+const { InterfaceLanguageProvider } = await import("@/components/interface-language");
 
 const fetchMock = vi.fn<typeof fetch>();
 const CURRENT = "my current password";
@@ -23,6 +24,7 @@ const ME = {
   role: "member",
   permissions: [],
   projectIds: null,
+  interfaceLanguage: "en",
 };
 
 function problem(
@@ -93,7 +95,7 @@ describe("ProfilePage: name", () => {
     expect(bodyOf(fetchMock.mock.calls[0])).toEqual({ name: "Ada King" });
   });
 
-  it("shows the field error of a 400", async () => {
+  it("shows the page's own sentence for the field error of a 400, not the wire's message", async () => {
     fetchMock.mockResolvedValue(
       problem(400, { errors: [{ path: "name", message: "Too long, at most 100." }] }),
     );
@@ -101,7 +103,8 @@ describe("ProfilePage: name", () => {
 
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
-    expect(await screen.findByText("Too long, at most 100.")).toBeInTheDocument();
+    expect(await screen.findByText("Use 1 to 100 characters.")).toBeInTheDocument();
+    expect(screen.queryByText("Too long, at most 100.")).not.toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -160,7 +163,7 @@ describe("ProfilePage: password", () => {
   it("shows a wrong current password next to its field", async () => {
     fetchMock.mockResolvedValue(
       problem(400, {
-        errors: [{ path: "currentPassword", message: "Is not your current password." }],
+        errors: [{ path: "currentPassword", message: "Wire wording." }],
       }),
     );
     const user = renderPage();
@@ -188,5 +191,88 @@ describe("ProfilePage: password", () => {
     await changePassword(user);
 
     expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument();
+  });
+});
+
+describe("ProfilePage: interface language (WS-179)", () => {
+  beforeEach(() => {
+    refresh.mockReset();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    document.documentElement.lang = "en";
+  });
+
+  function renderWithLanguage() {
+    render(
+      <InterfaceLanguageProvider language="en">
+        <ProfilePage name="Ada Lovelace" email="ada@example.com" />
+      </InterfaceLanguageProvider>,
+    );
+    return userEvent.setup();
+  }
+
+  it("offers English and Português, each named in its own language, with English chosen", () => {
+    renderWithLanguage();
+
+    const group = screen.getByRole("radiogroup", { name: "Interface language" });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Português" })).not.toBeChecked();
+  });
+
+  it("speaks Portuguese at once when chosen, sends only the language, and refreshes", async () => {
+    fetchMock.mockResolvedValue(Response.json({ ...ME, interfaceLanguage: "pt-PT" }));
+    const user = renderWithLanguage();
+
+    await user.click(screen.getByRole("radio", { name: "Português" }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Perfil" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar nome" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Idioma da interface" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "English" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("pt-PT");
+    await waitFor(() => {
+      expect(refresh).toHaveBeenCalled();
+    });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("/api/v1/me");
+    expect(init?.method).toBe("PATCH");
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({ interfaceLanguage: "pt-PT" });
+  });
+
+  it("goes back to the language the account still holds when the save fails, and says so", async () => {
+    fetchMock.mockResolvedValue(problem(500));
+    const user = renderWithLanguage();
+
+    await user.click(screen.getByRole("radio", { name: "Português" }));
+
+    expect(
+      await screen.findByText("Your interface language could not be saved. Please try again."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    expect(document.documentElement.lang).toBe("en");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("writes its own sentences in Portuguese, the field errors and the wait included", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ ...ME, interfaceLanguage: "pt-PT" }));
+    fetchMock.mockResolvedValueOnce(
+      problem(400, { errors: [{ path: "name", message: "Too long, at most 100." }] }),
+    );
+    fetchMock.mockResolvedValueOnce(problem(429, {}, { "Retry-After": "60" }));
+    const user = renderWithLanguage();
+    await user.click(screen.getByRole("radio", { name: "Português" }));
+
+    await user.click(screen.getByRole("button", { name: "Guardar nome" }));
+    expect(await screen.findByText("Use entre 1 e 100 carateres.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Palavra-passe atual"), CURRENT);
+    await user.type(screen.getByLabelText("Nova palavra-passe"), NEXT);
+    await user.type(screen.getByLabelText("Confirmar nova palavra-passe"), NEXT);
+    await user.click(screen.getByRole("button", { name: "Alterar palavra-passe" }));
+    expect(
+      await screen.findByText("Demasiadas tentativas. Tente novamente dentro de 1 minuto."),
+    ).toBeInTheDocument();
   });
 });

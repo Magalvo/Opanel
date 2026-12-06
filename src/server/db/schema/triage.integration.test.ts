@@ -37,8 +37,8 @@ async function one(rows: Promise<{ id: string }[]>): Promise<string> {
 
 const insertAgent = () =>
   one(client()<{ id: string }[]>`
-    insert into accounts (kind, name, role, all_projects)
-    values ('agent', ${`Agent ${crypto.randomUUID()}`}, 'qa_agent', true) returning id`);
+    insert into accounts (kind, name, role, all_projects, interface_language)
+    values ('agent', ${`Agent ${crypto.randomUUID()}`}, 'qa_agent', true, null) returning id`);
 
 const insertHuman = () =>
   one(client()<{ id: string }[]>`

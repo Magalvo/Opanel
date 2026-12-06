@@ -26,9 +26,9 @@ async function insertAgent(
   overrides: { role?: string; email?: string | null; allProjects?: boolean | null } = {},
 ): Promise<string> {
   const [row] = await client()<{ id: string }[]>`
-    insert into accounts (kind, name, email, role, all_projects)
+    insert into accounts (kind, name, email, role, all_projects, interface_language)
     values ('agent', ${name}, ${overrides.email ?? null}, ${overrides.role ?? "qa_agent"},
-      ${overrides.allProjects === undefined ? true : overrides.allProjects})
+      ${overrides.allProjects === undefined ? true : overrides.allProjects}, null)
     returning id`;
   if (!row) throw new Error("no agent");
   return row.id;

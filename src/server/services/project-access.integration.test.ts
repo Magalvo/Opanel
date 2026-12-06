@@ -207,7 +207,7 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "people.isPerson": "people are not project-scoped",
   "people.toPerson": "people are not project-scoped",
   "people.listPeople": "people are not project-scoped",
-  "profile.renameSelf": "the caller's own account",
+  "profile.updateSelf": "the caller's own account",
   "profile.changeOwnPassword": "the caller's own account",
   "projects.createProject": "no project yet; needs projects:manage, which no agent holds",
   "rate-limit.consumeRateLimit": "infrastructure",

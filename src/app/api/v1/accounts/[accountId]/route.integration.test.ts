@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { managedAccountSchema } from "@/lib/schemas/accounts";
@@ -61,7 +62,14 @@ describe("PATCH /api/v1/accounts/{accountId}", () => {
     const cookie = await adminCookie();
     const [agent] = await getDb()
       .insert(accounts)
-      .values({ kind: "agent", name: "bot", email: null, role: "qa_agent", allProjects: true })
+      .values({
+        kind: "agent",
+        name: "bot",
+        email: null,
+        role: "qa_agent",
+        allProjects: true,
+        interfaceLanguage: null,
+      })
       .returning();
 
     for (const id of [crypto.randomUUID(), agent?.id ?? ""]) {
@@ -88,5 +96,24 @@ describe("PATCH /api/v1/accounts/{accountId}", () => {
 
     expect(response.status).toBe(409);
     expect(problemSchema.parse(await response.json()).code).toBe("last_admin");
+  });
+});
+
+describe("PATCH /api/v1/accounts/{accountId} and the interface language (WS-179)", () => {
+  it("does not let an Admin set someone else's interface language", async () => {
+    const cookie = await adminCookie();
+    const member = await createTestAccount({ email: "m@example.com" });
+
+    const response = await PATCH(
+      apiRequest("PATCH", `/api/v1/accounts/${member.id}`, {
+        cookie,
+        body: { interfaceLanguage: "pt-PT" },
+      }),
+      context(member.id),
+    );
+
+    expect(response.status).toBe(400);
+    const [stored] = await getDb().select().from(accounts).where(eq(accounts.id, member.id));
+    expect(stored?.interfaceLanguage).toBe("en");
   });
 });

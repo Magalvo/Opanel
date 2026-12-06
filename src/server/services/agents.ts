@@ -210,9 +210,10 @@ export async function createAgent(
     return await db.transaction(async (tx) => {
       if (body.projectIds) await assertProjectsExist(tx, body.projectIds);
       const [row] = await tx.execute<{ id: string }>(sql`
-        insert into accounts (kind, name, description, role, all_projects, created_by)
+        insert into accounts (kind, name, description, role, all_projects, created_by,
+          interface_language)
         values ('agent', ${body.name}, ${body.description ?? null}, ${body.role},
-          ${body.projectIds === null}, ${actor.accountId})
+          ${body.projectIds === null}, ${actor.accountId}, null)
         returning id`);
       if (!row) throw new Error("The agent was not created.");
       await writeScopesAndProjects(tx, row.id, scopes, body.projectIds);

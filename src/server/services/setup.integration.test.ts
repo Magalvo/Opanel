@@ -90,9 +90,14 @@ describe("createFirstAdmin", () => {
   });
 
   it("answers 404 when the only existing account is an agent", async () => {
-    await getDb()
-      .insert(accounts)
-      .values({ kind: "agent", name: "bot", email: null, role: "qa_agent", allProjects: true });
+    await getDb().insert(accounts).values({
+      kind: "agent",
+      name: "bot",
+      email: null,
+      role: "qa_agent",
+      allProjects: true,
+      interfaceLanguage: null,
+    });
 
     await expect(createFirstAdmin(input)).rejects.toMatchObject({ status: 404 });
   });
@@ -117,6 +122,7 @@ describe("createFirstAdmin", () => {
             email: null,
             role: "qa_agent",
             allProjects: true,
+            interfaceLanguage: null,
           }),
       ],
     ])("with %s: 404, nothing hashed, nothing created", async (_case, existing) => {

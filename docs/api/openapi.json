@@ -308,8 +308,8 @@
         }
       },
       "patch": {
-        "summary": "Change one's own name",
-        "description": "Changes the caller's name and returns the caller as `GET /api/v1/me` does. Needs a session, no permission. Must come from the app's own origin.\n\nNot available to API tokens.",
+        "summary": "Change one's own name or interface language",
+        "description": "Changes the caller's name, interface language, or both, and returns the caller as `GET /api/v1/me` does. Only the caller reads or sets their interface language. Needs a session, no permission. Must come from the app's own origin.\n\nNot available to API tokens.",
         "security": [
           {
             "sessionCookie": []
@@ -327,7 +327,7 @@
         },
         "responses": {
           "200": {
-            "description": "The name was changed.",
+            "description": "The change was saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10358,12 +10358,20 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "interfaceLanguage": {
+            "$ref": "#/components/schemas/InterfaceLanguage"
           }
         },
-        "required": [
-          "name"
-        ],
         "additionalProperties": false
+      },
+      "InterfaceLanguage": {
+        "type": "string",
+        "enum": [
+          "en",
+          "pt-PT"
+        ],
+        "description": "The language the web interface speaks to this person: `en` (English) or `pt-PT` (European Portuguese). The API itself stays English."
       },
       "ChangePasswordRequest": {
         "type": "object",
@@ -11949,6 +11957,9 @@
           "projectIds": {
             "type": "null",
             "description": "The projects the caller may reach, or null for all of them (WT-05 decision 7)."
+          },
+          "interfaceLanguage": {
+            "$ref": "#/components/schemas/InterfaceLanguage"
           }
         },
         "required": [
@@ -11958,7 +11969,8 @@
           "email",
           "role",
           "permissions",
-          "projectIds"
+          "projectIds",
+          "interfaceLanguage"
         ],
         "additionalProperties": false
       },

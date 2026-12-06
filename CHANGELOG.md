@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- Your profile sets your interface language, English or Português; the open page follows at
+  once, and so does your other tab when you come back to it. `GET` and `PATCH /api/v1/me`
+  carry `interfaceLanguage` for a person only (WI-179).
 - A new worktree prepares itself: Claude Code copies the env files into it, its first
   session installs the dependencies and starts the database if it is down, and
   `node --run bootstrap` copies the env files from the main checkout (WI-175).

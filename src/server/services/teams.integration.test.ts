@@ -151,7 +151,13 @@ describe("team membership", () => {
     const team = await createTeam(actor, { name: "Frontend" });
     const [agentRow] = await getDb()
       .insert(accounts)
-      .values({ kind: "agent", name: "Bot", role: "qa_agent", allProjects: true })
+      .values({
+        kind: "agent",
+        name: "Bot",
+        role: "qa_agent",
+        allProjects: true,
+        interfaceLanguage: null,
+      })
       .returning();
     const [invitedRow] = await getDb()
       .insert(accounts)

@@ -1,3 +1,4 @@
+import { readInterfaceLanguage } from "@/lib/i18n";
 import {
   type AgentMe,
   type HumanMe,
@@ -9,7 +10,7 @@ import { agentScopeSchema } from "@/lib/schemas/permissions";
 import type { Actor, AgentActor, HumanActor } from "@/server/auth/actor";
 import { json, route } from "@/server/http/route";
 import type { AccountRow } from "@/server/services/accounts";
-import { renameSelf } from "@/server/services/profile";
+import { updateSelf } from "@/server/services/profile";
 
 // Authentication only (WS-015, WS-021): both describe or change the caller.
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ function humanMe(actor: HumanActor, account: AccountRow): HumanMe {
     role: actor.role,
     permissions: sorted(actor.permissions),
     projectIds: null,
+    interfaceLanguage: readInterfaceLanguage(account.interfaceLanguage),
   };
 }
 
@@ -52,6 +54,6 @@ function me(actor: Actor, account: AccountRow): MeResponse {
 export const GET = route(meContract, (_input, { actor, account }) => json(me(actor, account)));
 
 // `session` access admits only people (WS-072), so the actor is a `HumanActor`.
-export const PATCH = route(updateMeContract, async ({ body: { name } }, { actor }) => {
-  return json(humanMe(actor, await renameSelf(actor, name)));
+export const PATCH = route(updateMeContract, async ({ body }, { actor }) => {
+  return json(humanMe(actor, await updateSelf(actor, body)));
 });

@@ -17,6 +17,7 @@ export const AUDIT_ACTIONS = [
   "account.deactivated",
   "account.reactivated",
   "account.name_changed",
+  "account.interface_language_changed",
   "account.invitation_revoked",
   "team.created",
   "team.renamed",

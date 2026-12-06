@@ -36,6 +36,7 @@ const human = {
   role: "admin",
   permissions: [],
   projectIds: null,
+  interfaceLanguage: "en",
 };
 
 describe("prepare", () => {

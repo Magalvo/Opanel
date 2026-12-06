@@ -4,6 +4,7 @@ import type { EndpointContract } from "@/lib/openapi/contract";
 
 import { accountKindSchema } from "./account-ref";
 import { accountNameSchema } from "./accounts";
+import { interfaceLanguageSchema } from "./interface-language";
 import {
   agentRoleSchema,
   agentScopeSchema,
@@ -92,6 +93,7 @@ export const humanMeSchema = z
     role: humanRoleSchema,
     permissions: z.array(permissionSchema),
     projectIds: z.null().meta({ description: projectIdsDescription }),
+    interfaceLanguage: interfaceLanguageSchema,
   })
   .meta({ id: "HumanMe" });
 
@@ -143,10 +145,18 @@ export const signOutContract = {
   responses: { 204: { description: "Signed out.", noContent: true } },
 } satisfies EndpointContract;
 
-/** Body of `PATCH /api/v1/me`: the caller's new name. */
+/** Body of `PATCH /api/v1/me`: the caller's new name, interface language, or both (WS-179). */
 export const updateMeRequestSchema = z
-  .strictObject({ name: accountNameSchema })
+  .strictObject({
+    name: accountNameSchema.optional(),
+    interfaceLanguage: interfaceLanguageSchema.optional(),
+  })
+  .refine((value) => value.name !== undefined || value.interfaceLanguage !== undefined, {
+    error: "Send at least one of name and interfaceLanguage.",
+  })
   .meta({ id: "UpdateMeRequest" });
+
+export type UpdateMeRequest = z.infer<typeof updateMeRequestSchema>;
 
 /**
  * Body of `POST /api/v1/me/password`. The current password is checked, not validated
@@ -225,14 +235,15 @@ export const acceptLinkContract = {
 export const updateMeContract = {
   method: "patch",
   path: "/api/v1/me",
-  summary: "Change one's own name",
+  summary: "Change one's own name or interface language",
   description:
-    "Changes the caller's name and returns the caller as `GET /api/v1/me` does. Needs a " +
+    "Changes the caller's name, interface language, or both, and returns the caller as " +
+    "`GET /api/v1/me` does. Only the caller reads or sets their interface language. Needs a " +
     "session, no permission. Must come from the app's own origin.",
   access: { kind: "session" },
   request: { body: updateMeRequestSchema },
   responses: {
-    200: { description: "The name was changed.", schema: humanMeSchema },
+    200: { description: "The change was saved.", schema: humanMeSchema },
     403: { description: "The request does not come from the app's own origin.", problem: true },
   },
 } satisfies EndpointContract;
