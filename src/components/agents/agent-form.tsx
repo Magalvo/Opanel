@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import {
   type Agent,
   createAgentContract,
@@ -201,8 +202,8 @@ export function AgentFormDialog({
         <DialogHeader>
           <DialogTitle>{creating ? "New agent" : "Edit agent"}</DialogTitle>
           <DialogDescription>
-            An agent is a program that uses Opanel&apos;s API with a token. It can do only what its
-            scopes and projects allow.
+            An agent is a program that uses {PRODUCT_NAME}&apos;s API with a token. It can do only
+            what its scopes and projects allow.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-5" noValidate>

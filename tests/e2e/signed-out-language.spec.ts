@@ -21,14 +21,14 @@ test.describe("a European Portuguese browser", () => {
     await page.goto("/sign-in");
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Iniciar sessão no Opanel" }),
+      page.getByRole("heading", { level: 1, name: "Iniciar sessão no Symdeck" }),
     ).toBeVisible();
     await expect(page).toHaveTitle(/Iniciar sessão/);
     await expect(page.getByRole("radio", { name: "Português" })).toBeChecked();
 
     // The switch changes the open page at once.
     await page.getByRole("radio", { name: "English" }).check();
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Opanel" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Symdeck" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page).toHaveTitle(/Sign in/);
@@ -37,17 +37,17 @@ test.describe("a European Portuguese browser", () => {
     const english = await page.request.get("/sign-in");
     expect(await english.text()).toContain('lang="en"');
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Opanel" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Symdeck" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
     // And back to Português, which sticks the same way.
     await page.getByRole("radio", { name: "Português" }).check();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Iniciar sessão no Opanel" }),
+      page.getByRole("heading", { level: 1, name: "Iniciar sessão no Symdeck" }),
     ).toBeVisible();
     await page.reload();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Iniciar sessão no Opanel" }),
+      page.getByRole("heading", { level: 1, name: "Iniciar sessão no Symdeck" }),
     ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
 
@@ -87,7 +87,7 @@ test("a Brazilian Portuguese browser reads sign-in in English", async ({ browser
     await page.goto("/sign-in");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Opanel" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Symdeck" })).toBeVisible();
     await expect(page.getByRole("radio", { name: "English" })).toBeChecked();
   } finally {
     await context.close();

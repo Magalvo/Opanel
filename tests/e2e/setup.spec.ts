@@ -12,6 +12,7 @@ test("the first visitor creates the Admin, ends up signed in, and /setup disappe
   // A visitor to an empty install is led from the home page to the setup page.
   await page.goto("/");
   await expect(page).toHaveURL("/setup");
+  await expect(page.getByRole("heading", { level: 1, name: "Set up Symdeck" })).toBeVisible();
 
   // The production build refuses setup without a configured token (WS-055).
   await page.getByLabel("Setup token").fill(E2E_SETUP_TOKEN);

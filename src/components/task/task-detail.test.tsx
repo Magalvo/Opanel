@@ -704,7 +704,7 @@ describe("TaskDetail: agents (WS-074)", () => {
     expect(within(details()).queryByText("Agent")).not.toBeInTheDocument();
   });
 
-  it("badges an agent's comment only; a system comment is Opanel with no badge", async () => {
+  it("badges an agent's comment only; a system comment is Symdeck with no badge", async () => {
     on(
       ACTIVITY,
       activity([
@@ -719,7 +719,7 @@ describe("TaskDetail: agents (WS-074)", () => {
     expect(articles.map((article) => article.textContent)).toEqual([
       expect.stringMatching(/^QA Bot\s*Agent ·/),
       expect.stringMatching(/^Ada Lovelace ·/),
-      expect.stringMatching(/^Opanel ·/),
+      expect.stringMatching(/^Symdeck ·/),
     ]);
     expect(within(comments()).getAllByText("Agent")).toHaveLength(1);
   });

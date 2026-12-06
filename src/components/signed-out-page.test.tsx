@@ -50,7 +50,7 @@ describe("SignedOutPage and its language switch (WS-180)", () => {
   it("shows its title, lines, notice and content in the page's language", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { level: 1, name: "Set up Opanel" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Set up Symdeck" })).toBeInTheDocument();
     expect(
       screen.getByText("Create the administrator account. You will be signed in right away."),
     ).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe("SignedOutPage and its language switch (WS-180)", () => {
     await user.click(screen.getByRole("radio", { name: "Português" }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Configurar o Opanel" }),
+      screen.getByRole("heading", { level: 1, name: "Configurar o Symdeck" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Idioma" })).toBeInTheDocument();
     expect(screen.getByText("SETUP_TOKEN").tagName).toBe("CODE");
@@ -91,7 +91,7 @@ describe("SignedOutPage and its language switch (WS-180)", () => {
 
     await user.click(screen.getByRole("radio", { name: "English" }));
 
-    expect(screen.getByRole("heading", { level: 1, name: "Set up Opanel" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Set up Symdeck" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
     expect(document.cookie).toContain("opanel-interface-language=en");
   });

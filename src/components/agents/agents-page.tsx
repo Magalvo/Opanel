@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { callApi } from "@/lib/api-client";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { type Agent, type AgentPage, listAgentsContract } from "@/lib/schemas/agents";
 
 import { AgentFormDialog } from "./agent-form";
@@ -115,7 +116,7 @@ export function AgentsPage() {
       {phase === "ready" && agents.length === 0 && (
         <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-6">
           <p className="text-sm text-muted-foreground">
-            No agents yet. Agents are programs that use Opanel&apos;s API with a token.
+            No agents yet. Agents are programs that use {PRODUCT_NAME}&apos;s API with a token.
           </p>
           <AgentFormDialog mode={{ kind: "create" }} onSaved={created} />
         </div>

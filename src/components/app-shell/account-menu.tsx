@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { callApi } from "@/lib/api-client";
 import type { MessageKey, T } from "@/lib/i18n";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { type AccountSummary, meContract, signOutContract } from "@/lib/schemas/auth";
 import { type HumanRole, humanRoleSchema } from "@/lib/schemas/permissions";
 
@@ -82,7 +83,9 @@ export function AccountMenu({
             <span className="text-xs text-muted-foreground">{account.email}</span>
           )}
           <span className="text-xs text-muted-foreground">{roleLabel(t, account.role)}</span>
-          <span className="text-xs text-muted-foreground">Opanel {version}</span>
+          <span className="text-xs text-muted-foreground">
+            {PRODUCT_NAME} {version}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

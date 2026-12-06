@@ -12,6 +12,7 @@ test.describe("the sign-in page", () => {
     const email = `e2e-${crypto.randomUUID()}@example.com`;
     await seedAccount({ email, password, role: "member" });
     await page.goto("/sign-in");
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Symdeck" })).toBeVisible();
 
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill("not the right password");

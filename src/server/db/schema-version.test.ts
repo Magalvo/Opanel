@@ -48,14 +48,14 @@ describe("schemaMismatchMessage", () => {
         needed: "0014_runtime_role",
       }),
     ).toBe(
-      "The database schema is behind this version of Opanel: its last migration is " +
+      "The database schema is behind this version of Symdeck: its last migration is " +
         "0013_one_unused_link, this version needs 0014_runtime_role. Run migrate first.",
     );
   });
 
   it("says when no migration has been applied", () => {
     expect(schemaMismatchMessage({ kind: "behind", last: null, needed: "0014_runtime_role" })).toBe(
-      "The database schema is behind this version of Opanel: no migration has been " +
+      "The database schema is behind this version of Symdeck: no migration has been " +
         "applied, this version needs 0014_runtime_role. Run migrate first.",
     );
   });
@@ -68,7 +68,7 @@ describe("schemaMismatchMessage", () => {
         appliedAt: "2026-11-20T10:00:00.000Z",
       }),
     ).toBe(
-      "The database has a migration this version of Opanel does not know, applied at " +
+      "The database has a migration this version of Symdeck does not know, applied at " +
         "2026-11-20T10:00:00.000Z; this version's last is 0014_runtime_role. Run the version " +
         "that applied it, or restore the backup taken before the upgrade.",
     );

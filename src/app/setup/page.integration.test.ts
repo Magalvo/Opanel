@@ -57,11 +57,11 @@ describe("the /setup page", () => {
   });
 
   it("is titled in the browser's language (WS-180)", async () => {
-    expect((await generateMetadata()).title).toBe("Set up Opanel");
+    expect((await generateMetadata()).title).toBe("Set up Symdeck");
 
     vi.mocked(headers).mockResolvedValue(new Headers({ "accept-language": "pt" }));
     try {
-      expect((await generateMetadata()).title).toBe("Configurar o Opanel");
+      expect((await generateMetadata()).title).toBe("Configurar o Symdeck");
     } finally {
       vi.mocked(headers).mockResolvedValue(new Headers());
     }

@@ -1,6 +1,6 @@
-# Opanel
+# Symdeck
 
-Opanel is a project management app shared by human engineering teams and autonomous AI
+Symdeck is a project management app shared by human engineering teams and autonomous AI
 agents. This glossary names the concepts its code and docs use.
 
 ## API
@@ -29,7 +29,7 @@ _Avoid_: error registry, PROBLEM_CODES list (as a separate source of truth)
 ## Language
 
 **Interface language**:
-The language of the copy Opanel writes for a person to read. Each person has their own.
+The language of the copy Symdeck writes for a person to read. Each person has their own.
 It is not the language of text people write, and not the language of the API.
 _Avoid_: i18n, locale, UI language, translation
 

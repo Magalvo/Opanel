@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { callApi } from "@/lib/api-client";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import type { ActivityItem, ActivityPage } from "@/lib/schemas/activity";
 import { commentBodySchema, createCommentContract } from "@/lib/schemas/comments";
 
@@ -175,7 +176,7 @@ export function ActivitySection({
                   <p className="text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">
                       {item.comment.author === null ? (
-                        "Opanel"
+                        PRODUCT_NAME
                       ) : (
                         <AccountName account={item.comment.author} />
                       )}

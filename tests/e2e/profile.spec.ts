@@ -32,7 +32,7 @@ test("a Member renames themselves and changes their password; their other browse
     await expect(page.getByText("Saved.")).toBeVisible();
     await page.getByRole("button", { name: "Account menu" }).click();
     await expect(page.getByRole("menu").getByText("Ada Renamed")).toBeVisible();
-    await expect(page.getByRole("menu")).toContainText(`Opanel ${packageJson.version}`);
+    await expect(page.getByRole("menu")).toContainText(`Symdeck ${packageJson.version}`);
     await page.keyboard.press("Escape");
 
     await page.getByLabel("Current password").fill(account.password);

@@ -6,10 +6,11 @@ import type { ReactNode } from "react";
 
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { ThemeProvider } from "@/components/theme-provider";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { getInterfaceLanguage } from "@/server/auth/interface-language";
 
 export const metadata: Metadata = {
-  title: "Opanel",
+  title: PRODUCT_NAME,
   description: "Open-source project management for human teams and AI agents.",
 };
 

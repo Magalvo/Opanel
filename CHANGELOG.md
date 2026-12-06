@@ -61,6 +61,8 @@ Nothing.
 
 ### Changed
 
+- A person sees the product as Symdeck: the brand, the document title, the version line,
+  the system speaker, and the sentences that name the product (WI-191).
 - The board and the backlog follow your interface language: their buttons, empty states,
   counts, menus, announcements and the "Add task" dialog, and on each card the type,
   priority, severity, story points and due date. Column names, titles and the order stay as

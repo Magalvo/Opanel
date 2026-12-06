@@ -1,5 +1,7 @@
 // Sign-in, first-time setup and the invitation page (WI-180). English is the source;
 // European Portuguese is beside it.
+import { PRODUCT_NAME } from "@/lib/product-name";
+
 export const signedOut = {
   en: {
     "signedOut.language.label": "Language",
@@ -16,14 +18,14 @@ export const signedOut = {
       other: "Too many attempts. Try again in {count} minutes.",
     },
     "signedOut.signIn.title": "Sign in",
-    "signedOut.signIn.heading": "Sign in to Opanel",
+    "signedOut.signIn.heading": `Sign in to ${PRODUCT_NAME}`,
     "signedOut.signIn.passwordSet": "Your password is set. Sign in with it.",
     "signedOut.signIn.adminCreated": "The administrator was created. Sign in with your password.",
     "signedOut.signIn.invalid": "Invalid email or password.",
     "signedOut.signIn.submit": "Sign in",
     "signedOut.signIn.pending": "Signing in…",
     "signedOut.signIn.forgot": "Forgot your password? Ask an administrator for a reset link.",
-    "signedOut.setup.title": "Set up Opanel",
+    "signedOut.setup.title": `Set up ${PRODUCT_NAME}`,
     "signedOut.setup.intro": "Create the administrator account. You will be signed in right away.",
     "signedOut.setup.tokenHint": "Enter the setup token from the server's configuration.",
     "signedOut.setup.locked":
@@ -68,7 +70,7 @@ export const signedOut = {
       other: "Demasiadas tentativas. Tente novamente dentro de {count} minutos.",
     },
     "signedOut.signIn.title": "Iniciar sessão",
-    "signedOut.signIn.heading": "Iniciar sessão no Opanel",
+    "signedOut.signIn.heading": `Iniciar sessão no ${PRODUCT_NAME}`,
     "signedOut.signIn.passwordSet": "A sua palavra-passe está definida. Inicie sessão com ela.",
     "signedOut.signIn.adminCreated":
       "O administrador foi criado. Inicie sessão com a sua palavra-passe.",
@@ -77,7 +79,7 @@ export const signedOut = {
     "signedOut.signIn.pending": "A iniciar sessão…",
     "signedOut.signIn.forgot":
       "Esqueceu-se da palavra-passe? Peça a um administrador uma ligação de reposição.",
-    "signedOut.setup.title": "Configurar o Opanel",
+    "signedOut.setup.title": `Configurar o ${PRODUCT_NAME}`,
     "signedOut.setup.intro": "Crie a conta de administrador. A sessão será iniciada de imediato.",
     "signedOut.setup.tokenHint": "Introduza o token de configuração definido no servidor.",
     "signedOut.setup.locked":

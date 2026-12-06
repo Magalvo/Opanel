@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AccountName } from "@/components/account-name";
 import { taskHref, TYPE_LABELS } from "@/components/board/task-card";
 import { Button } from "@/components/ui/button";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { accountRefSchema } from "@/lib/schemas/account-ref";
 import type { ActivityEvent } from "@/lib/schemas/activity";
 import { severitySchema, TASK_LINK_TYPES } from "@/lib/schemas/bug-reports";
@@ -319,7 +320,7 @@ export function ActivityLine({ event, now }: Readonly<{ event: ActivityEvent; no
   return (
     <p className="text-sm text-muted-foreground">
       <span className="font-medium text-foreground">
-        {event.actor === null ? "Opanel" : <AccountName account={event.actor} />}
+        {event.actor === null ? PRODUCT_NAME : <AccountName account={event.actor} />}
       </span>{" "}
       {what(event)}
       {" · "}

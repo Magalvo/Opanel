@@ -22,6 +22,7 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 /** A main link, marked as the current page on its own path and below it (WS-155). */
 function NavLink({
@@ -68,9 +69,9 @@ export function AppSidebar({
             aria-hidden="true"
             className="flex size-6 items-center justify-center rounded-md bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground"
           >
-            O
+            {PRODUCT_NAME.slice(0, 1)}
           </span>
-          Opanel
+          {PRODUCT_NAME}
         </Link>
       </SidebarHeader>
       <SidebarContent>
