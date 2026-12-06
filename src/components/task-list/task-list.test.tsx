@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { opa, page } from "@/components/board/test-data";
 import { calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 
 import { done, item, listUrl, ops, PROJECTS, todo } from "./test-data";
 
@@ -221,5 +222,110 @@ describe("TaskList: the Sprint filter (WS-143 test 7)", () => {
     const bar = screen.getByRole("search", { name: "Filter tasks" });
     expect(within(bar).getByRole("button", { name: "Sprint" })).toBeVisible();
     expect(within(bar).getByRole("button", { name: "Remove Sprint: Active sprint" })).toBeVisible();
+  });
+});
+
+// WS-183 test 3: the list in the reader's interface language; the order stays the API's.
+describe("TaskList in Portuguese (WS-183 test 3)", () => {
+  function renderPortuguese() {
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TaskList />
+      </InterfaceLanguageProvider>,
+    );
+    return userEvent.setup();
+  }
+
+  function portugueseKeys(): string[] {
+    const table = screen.getByRole("table", { name: "Tarefas" });
+    return within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell").at(0)?.textContent ?? "");
+  }
+
+  it("writes the heading, the status plural and Load more, in the API's order", async () => {
+    on(listUrl(), page([item(2, todo), item(1, done)], "next"));
+    on(listUrl("-updated", "", "next"), page([item(3, todo)]));
+    const user = renderPortuguese();
+
+    expect(screen.getByRole("heading", { name: "Tarefas" })).toBeVisible();
+    expect(screen.getByText("A carregar as tarefas…")).toBeVisible();
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Estado da lista" })).toHaveTextContent(
+        "A mostrar 2 tarefas; há mais para carregar.",
+      );
+    });
+    expect(portugueseKeys()).toEqual(["OPA-2", "OPA-1"]);
+    expect(screen.getByRole("button", { name: "Atualizar" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Estado da lista" })).toHaveTextContent(
+        "A mostrar 3 tarefas.",
+      );
+    });
+    expect(portugueseKeys()).toEqual(["OPA-2", "OPA-1", "OPA-3"]);
+  });
+
+  it("says one task in the singular", async () => {
+    on(listUrl(), page([item(1, todo)]));
+    renderPortuguese();
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Estado da lista" })).toHaveTextContent(
+        "A mostrar 1 tarefa.",
+      );
+    });
+  });
+
+  it("says more could not be loaded", async () => {
+    on(listUrl(), page([item(1, todo)], "next"));
+    on(listUrl("-updated", "", "next"), problem(500, "internal_error"));
+    const user = renderPortuguese();
+
+    await user.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar mais tarefas. Tente novamente.",
+    );
+  });
+
+  it("writes the empty states in Portuguese", async () => {
+    on(listUrl(), page([]));
+    renderPortuguese();
+
+    expect(await screen.findByRole("region", { name: "Sem tarefas" })).toHaveTextContent(
+      "Ainda não há tarefas.",
+    );
+  });
+
+  it("writes no match and Clear filters in Portuguese", async () => {
+    navigation.search = new URLSearchParams("priority=urgent");
+    on(listUrl("-updated", "priority=urgent"), page([]));
+    renderPortuguese();
+
+    const empty = await screen.findByRole("region", { name: "Sem tarefas" });
+    expect(empty).toHaveTextContent("Nenhuma tarefa corresponde a estes filtros.");
+    expect(within(empty).getByRole("button", { name: "Limpar filtros" })).toBeVisible();
+  });
+
+  it("names a 400's refused fields and the other failure in Portuguese", async () => {
+    navigation.search = new URLSearchParams("priority=high");
+    on(
+      listUrl("-updated", "priority=high"),
+      problem(400, "invalid_request", [{ path: "labelId", message: "Not in these projects." }]),
+    );
+    const user = renderPortuguese();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Alguns filtros não são válidos: labelId.");
+    on(listUrl("-updated", "priority=high"), problem(500, "internal_error"));
+    await user.click(within(alert).getByRole("button", { name: "Tentar novamente" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar as tarefas.");
+    });
   });
 });

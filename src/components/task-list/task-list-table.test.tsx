@@ -2,6 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { formatCalendarDate, formatRelativeTime, formatTimestamp } from "@/lib/i18n";
 import type { TaskListItem, TaskSort } from "@/lib/schemas/tasks";
 
 import { TaskListTable } from "./task-list-table";
@@ -246,5 +248,78 @@ describe("TaskListTable: the sprint (WS-143 test 8)", () => {
     expect(bodyRows().map((row) => cells(row)[4])).toEqual(["Sprint 4", ""]);
     expect(screen.getByRole("columnheader", { name: "Sprint" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sort by Sprint" })).not.toBeInTheDocument();
+  });
+});
+
+// WS-183 test 4: the table in the reader's interface language; stored text stays stored.
+describe("TaskListTable in Portuguese (WS-183 test 4)", () => {
+  function renderPortuguese(items: TaskListItem[], onSort = vi.fn()) {
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TaskListTable items={items} sort="-updated" onSort={onSort} today={TODAY} now={NOW} />
+      </InterfaceLanguageProvider>,
+    );
+    return { onSort, user: userEvent.setup() };
+  }
+
+  it("writes the app's words in Portuguese and the stored names as stored", async () => {
+    const updatedAt = "2026-11-25T09:00:00.000Z";
+    const { user, onSort } = renderPortuguese([
+      item(7, todo, {
+        type: "bug",
+        title: "Login fails",
+        priority: "high",
+        dueDate: "2026-12-01",
+        updatedAt,
+      }),
+      item(8, null, { type: "story", priority: "none", assignee: { ...ada, active: false } }),
+    ]);
+
+    const table = screen.getByRole("table", { name: "Tarefas" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([
+      "Chave",
+      "Título",
+      "Tipo",
+      "Estado",
+      "Sprint",
+      "Prioridade",
+      "Responsável",
+      "Prazo",
+      "Pontos",
+      "Atualizada",
+    ]);
+    const [first, second] = bodyRows();
+    if (first === undefined || second === undefined) throw new Error("two rows");
+    const ago = formatRelativeTime("pt-PT", new Date(updatedAt), NOW);
+    expect(cells(first)).toEqual([
+      "OPA-7",
+      "Login fails",
+      "Erro",
+      "To do",
+      "",
+      "Alta",
+      "Sem responsável",
+      `Prazo: ${formatCalendarDate("pt-PT", "2026-12-01")}`,
+      "",
+      ago,
+    ]);
+    expect(within(first).getByText(ago)).toHaveAttribute(
+      "title",
+      formatTimestamp("pt-PT", updatedAt),
+    );
+    expect(cells(second).slice(2, 7)).toEqual([
+      "História",
+      "Backlog",
+      "",
+      "Nenhuma",
+      "ALAda Lovelace (conta inativa)",
+    ]);
+
+    await user.click(within(table).getByRole("button", { name: "Ordenar por Prioridade" }));
+    expect(onSort).toHaveBeenCalledWith("priority");
   });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { formatCalendarDate, translatorFor } from "@/lib/i18n";
+
 import {
   BACKLOG_KEYS,
   BOARD_KEYS,
@@ -254,6 +256,70 @@ describe("the sprint filter (WS-143 test 6)", () => {
       "Sprint: No sprint",
       "Sprint: Sprint 4",
       "Sprint: an unknown sprint",
+    ]);
+  });
+});
+
+// WS-183 test 1: the chips in the reader's interface language; stored names stay stored.
+describe("chipsOf in Portuguese (WS-183 test 1)", () => {
+  const t = translatorFor("pt-PT");
+
+  it("writes each chip in Portuguese, a category in its words, a column by its stored name", () => {
+    const chips = chipsOf(
+      {
+        projectId: [PROJECT_ID],
+        q: ["login"],
+        type: ["bug"],
+        category: ["todo"],
+        done: ["false"],
+        columnId: [COLUMN, "backlog"],
+        assigneeTeamId: ["none"],
+        assigneeAccountId: ["me", "none", "99999999-9999-4999-8999-999999999999"],
+        reporterKind: ["agent"],
+        labelId: [LABEL],
+        epicId: ["none"],
+        sprintId: ["active", "none"],
+        priority: ["urgent"],
+        severity: ["critical"],
+        dueFrom: ["2030-06-10"],
+        dueTo: ["2030-06-20"],
+      },
+      {
+        projects: new Map([[PROJECT_ID, "OPA"]]),
+        labels: new Map([[LABEL, "release"]]),
+        columns: new Map([[COLUMN, "To do"]]),
+      },
+      t,
+    );
+
+    expect(chips.map((chip) => chip.label)).toEqual([
+      "Projeto: OPA",
+      "Pesquisa: login",
+      "Tipo: Erro",
+      "Categoria da coluna: Por fazer",
+      "Por concluir",
+      "Coluna: To do",
+      "Coluna: Backlog",
+      "Equipa: Sem equipa",
+      "Responsável: Eu",
+      "Responsável: Sem responsável",
+      "Responsável: uma pessoa desconhecida",
+      "Autor do relato: Agentes",
+      "Etiqueta: release",
+      "Épico: Sem épico",
+      "Sprint: Sprint ativo",
+      "Sprint: Sem sprint",
+      "Prioridade: Urgente",
+      "Gravidade: Crítica",
+      `Prazo a partir de ${formatCalendarDate("pt-PT", "2030-06-10")}`,
+      `Prazo até ${formatCalendarDate("pt-PT", "2030-06-20")}`,
+    ]);
+  });
+
+  it("stays English without a translator", () => {
+    expect(chipsOf({ category: ["todo"], columnId: ["backlog"] }, {}).map((c) => c.label)).toEqual([
+      "Column category: To do",
+      "Column: Backlog",
     ]);
   });
 });

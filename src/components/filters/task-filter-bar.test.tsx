@@ -2,8 +2,18 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { bugLabel, json, LABELS, opa, page, PROJECT, uiLabel } from "@/components/board/test-data";
+import {
+  bugLabel,
+  doing,
+  json,
+  LABELS,
+  opa,
+  page,
+  PROJECT,
+  uiLabel,
+} from "@/components/board/test-data";
 import { calls, fetchMock, installFetch, on, urlOf } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 
 import type { TaskFilter } from "./task-filter";
 
@@ -343,5 +353,119 @@ describe("TaskFilterBar: the Sprint menu (WS-143 test 7)", () => {
     renderSprintBar({}, "OPA", false);
 
     expect(screen.queryByRole("button", { name: "Sprint" })).not.toBeInTheDocument();
+  });
+  // WS-183 test 2: the bar in the reader's interface language; stored names stay stored.
+  it("speaks Portuguese, keeping stored names and the menus' order", async () => {
+    on(SPRINTS, page([s3, s4, s5]));
+    on(LABELS, page([bugLabel, uiLabel]));
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TaskFilterBar
+          filter={{ category: ["done"], columnId: [doing.id], labelId: [uiLabel.id] }}
+          onChange={vi.fn()}
+          projectKey="OPA"
+          sprints
+          people={[ada]}
+          columns={[doing]}
+          status="1 de 3 tarefas corresponde."
+          ignored={["type"]}
+        />
+      </InterfaceLanguageProvider>,
+    );
+    const bar = screen.getByRole("search", { name: "Filtrar tarefas" });
+
+    expect(within(bar).getByLabelText("Pesquisar tarefas")).toHaveAttribute(
+      "placeholder",
+      "Pesquisar tarefas",
+    );
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent),
+    ).toEqual([
+      "Tipo",
+      "Prioridade",
+      "Gravidade",
+      "Etiqueta",
+      "Épico",
+      "Sprint",
+      "Equipa",
+      "Responsável",
+      "Autor do relato",
+      "Prazo",
+      "Remover Categoria da coluna: Concluído",
+      "Remover Coluna: In progress",
+      "Remover Etiqueta: UI",
+      "Limpar filtros",
+    ]);
+    expect(within(bar).getByRole("alert")).toHaveTextContent(
+      "Alguns filtros desta ligação não foram compreendidos e são ignorados.",
+    );
+    expect(within(bar).getByRole("list", { name: "Filtros ativos" })).toBeVisible();
+    expect(within(bar).getByRole("status", { name: "Resultados do filtro" })).toBeVisible();
+
+    const menuItems = async (menu: string) => {
+      await user.click(within(bar).getByRole("button", { name: menu }));
+      const items = (await screen.findAllByRole("menuitemcheckbox")).map(
+        (item) => item.textContent,
+      );
+      await user.keyboard("{Escape}");
+      return items;
+    };
+    expect(await menuItems("Tipo")).toEqual(["Tarefa", "Erro", "História"]);
+    expect(await menuItems("Prioridade")).toEqual(["Nenhuma", "Baixa", "Média", "Alta", "Urgente"]);
+    expect(await menuItems("Gravidade")).toEqual(["Baixa", "Média", "Alta", "Crítica"]);
+    await user.click(within(bar).getByRole("button", { name: "Sprint" }));
+    await screen.findByRole("menuitemcheckbox", { name: "Sprint 5 (planeado)" });
+    expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual([
+      "Sprint ativo",
+      "Sem sprint",
+      "Sprint 3 (concluído)",
+      "Sprint 4 (ativo)",
+      "Sprint 5 (planeado)",
+    ]);
+    await user.keyboard("{Escape}");
+    expect(await menuItems("Equipa")).toEqual(["Sem equipa"]);
+    expect(await menuItems("Responsável")).toEqual(["Eu", "Sem responsável", "Ada Lovelace"]);
+    expect(await menuItems("Autor do relato")).toEqual(["Eu", "Pessoas", "Agentes"]);
+    expect(await menuItems("Prazo")).toEqual(["Em atraso", "Prazo nos próximos 7 dias"]);
+  });
+
+  it("asks for one project in Portuguese across projects", async () => {
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TaskFilterBar
+          filter={{}}
+          onChange={vi.fn()}
+          projectKey={null}
+          projects={[]}
+          sprints
+          people={[]}
+          ignored={[]}
+        />
+      </InterfaceLanguageProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Projeto" }));
+    expect(screen.getByText("Ainda não há nada para escolher.")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Etiqueta" }));
+    expect(
+      screen.getByRole("menuitem", { name: "Escolha um projeto para filtrar por etiqueta" }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Épico" }));
+    expect(
+      screen.getByRole("menuitem", { name: "Escolha um projeto para filtrar por épico" }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Sprint" }));
+    expect(
+      screen.getByRole("menuitem", {
+        name: "Escolha um projeto para filtrar por um sprint com nome",
+      }),
+    ).toBeVisible();
   });
 });
