@@ -338,7 +338,7 @@ describe("SprintsSection in Portuguese", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Usar sprints?" });
     expect(
       await within(dialog).findByText(
-        "As tarefas do quadro passam para o 'Sprint 1', com as tarefas-mãe e as sub-tarefas, " +
+        "As tarefas do quadro passam para o 'Sprint 1', com as tarefas-mãe e as subtarefas, " +
           "ativo a partir de hoje durante 14 dias. Pode mudar-lhe o nome e as datas no backlog.",
       ),
     ).toBeVisible();

@@ -34,8 +34,8 @@ export type ProjectsView = "active" | "archived";
 type Phase = "loading" | "error" | "ready";
 
 const VIEWS = [
-  { view: "active", label: "projects.list.active", href: "/projects" },
-  { view: "archived", label: "projects.list.archived", href: "/projects?view=archived" },
+  { view: "active", labelKey: "projects.list.active", href: "/projects" },
+  { view: "archived", labelKey: "projects.list.archived", href: "/projects?view=archived" },
 ] as const;
 
 /** The projects list (WS-036): active ones, or archived ones on request. */
@@ -109,7 +109,7 @@ export function ProjectsPage({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {t(item.label)}
+            {t(item.labelKey)}
           </Link>
         ))}
       </nav>

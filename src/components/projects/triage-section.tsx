@@ -225,14 +225,14 @@ export function TriageSection({
       {teams !== null && draft !== null && (
         <form onSubmit={(event) => void save(event)} className="grid gap-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
-            {FIELDS.map(([field, label, help]) => {
+            {FIELDS.map(([field, labelKey, help]) => {
               const value = draft[field];
               const known = value === "" || teams.some((team) => team.id === value);
               return (
                 <div key={field} className="grid gap-1.5">
                   <div className="flex items-center gap-1">
                     <label htmlFor={`${id}-${field}`} className="text-sm font-medium">
-                      {t(label)}
+                      {t(labelKey)}
                     </label>
                     <FieldHelp field={help} />
                   </div>

@@ -1354,7 +1354,10 @@ describe("ProjectSettings in Portuguese", () => {
   }
 
   it("writes the details in Portuguese and archives with a Portuguese confirmation (test 3)", async () => {
-    on("POST /api/v1/projects/OPA/archive", json({ ...opa, archivedAt: "2026-11-14T10:00:00.000Z" }));
+    on(
+      "POST /api/v1/projects/OPA/archive",
+      json({ ...opa, archivedAt: "2026-11-14T10:00:00.000Z" }),
+    );
     const user = await renderSettings({ language: "pt-PT" });
     const details = regionPt("Detalhes");
 
@@ -1371,7 +1374,9 @@ describe("ProjectSettings in Portuguese", () => {
     expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeVisible();
     await user.click(within(confirm).getByRole("button", { name: "Arquivar" }));
 
-    expect(await within(details).findByRole("button", { name: "Desarquivar projeto" })).toBeVisible();
+    expect(
+      await within(details).findByRole("button", { name: "Desarquivar projeto" }),
+    ).toBeVisible();
     expect(status()).toHaveTextContent("OPA foi arquivado.");
     expect(
       screen.getByText("Este projeto está arquivado, por isso é só de leitura."),
@@ -1394,6 +1399,36 @@ describe("ProjectSettings in Portuguese", () => {
       expect(status()).toHaveTextContent("O projeto está arquivado.");
     });
     expect(status()).not.toHaveTextContent("A problem.");
+  });
+
+  it("says the Portuguese conflict sentence on a version conflict, not the detail (test 3)", async () => {
+    const theirs = { ...opa, name: "Their name", version: 5 };
+    on(
+      "PATCH /api/v1/projects/OPA",
+      json(
+        {
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          code: "version_conflict",
+          detail: "Changed.",
+          requestId: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+          current: theirs,
+        },
+        409,
+      ),
+    );
+    const user = await renderSettings({ language: "pt-PT" });
+    const details = regionPt("Detalhes");
+
+    await user.type(within(details).getByLabelText("Nome"), " mine");
+    await user.click(within(details).getByRole("button", { name: "Guardar" }));
+
+    expect(await within(details).findByDisplayValue("Their name")).toBeVisible();
+    expect(status()).toHaveTextContent(
+      "Outra pessoa alterou este projeto. É mostrada a versão dela; faça a sua alteração de novo.",
+    );
+    expect(status()).not.toHaveTextContent("Changed.");
   });
 
   it("keeps the stored column names beside the category's Portuguese words (test 4)", async () => {
@@ -1485,7 +1520,7 @@ describe("ProjectSettings in Portuguese", () => {
       within(tasks)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
-    ).toEqual(["Tarefa", "Título", "Eliminada", "Ações"]);
+    ).toEqual(["Tarefa", "Título", "Eliminada em", "Ações"]);
     const row = within(tasks).getByRole("row", { name: /OPA-3/ });
     expect(within(row).getByText(formatTimestamp("pt-PT", deleted.deletedAt ?? ""))).toBeVisible();
 

@@ -155,6 +155,28 @@ Risks:
    client component cannot import. A comment beside them says why they are not catalog words.
 3. **The e2e journey** (test 9) checks the page titles too, so test 8 is covered twice.
 
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards: no hard violation. Fixed: the views' and the triage fields' `label`, which now
+hold catalog keys, are `labelKey`. Answered, not changed:
+
+- `CATEGORY_LABELS` in `projects/categories.ts` has no importer left after this item, but
+  the `*_LABELS` maps stay until WI-190 (the coordinator's instruction; a parallel branch may
+  still import one). Follow-up below.
+- The columns' and labels' problem-code maps, and `project_archived` said by four sections:
+  each section owns the codes it meets, as before this item; one shared helper would be a
+  refactor of its own.
+- The restore announcement joins two whole sentences ("… was restored to To do. It is no
+  longer a sub-task."), each a catalog sentence; doc 0010 decision 11 is about a value
+  inside one sentence.
+- The direction and archive ternaries choose between two keys at two places each; a map
+  would not be shorter.
+
+Spec: every criterion and the test plan are present. Fixed: test 3 now also covers
+`version_conflict` in Portuguese; "subtarefa(s)", the spelling `board.ts` uses, replaces
+"sub-tarefa(s)"; the deleted time's header reads "Eliminada em". Answered: "restaurada no
+backlog" stays.
+
 ## Implementation record
 
 ## Follow-ups

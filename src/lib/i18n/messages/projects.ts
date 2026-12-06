@@ -282,7 +282,7 @@ export const projects = {
     "projects.settings.sprints.stopConfirm": "Deixar de usar sprints?",
     "projects.settings.sprints.reading": "A ler o quadro…",
     "projects.settings.sprints.onWithTasks":
-      "As tarefas do quadro passam para o 'Sprint 1', com as tarefas-mãe e as sub-tarefas, " +
+      "As tarefas do quadro passam para o 'Sprint 1', com as tarefas-mãe e as subtarefas, " +
       "ativo a partir de hoje durante 14 dias. Pode mudar-lhe o nome e as datas no backlog.",
     "projects.settings.sprints.onEmpty": "Não é criado nenhum sprint.",
     "projects.settings.sprints.off":
@@ -348,7 +348,7 @@ export const projects = {
     "projects.settings.deleted.empty": "Não há tarefas eliminadas.",
     "projects.settings.deleted.task": "Tarefa",
     "projects.settings.deleted.taskTitle": "Título",
-    "projects.settings.deleted.at": "Eliminada",
+    "projects.settings.deleted.at": "Eliminada em",
     "projects.settings.deleted.restore": "Restaurar",
     "projects.settings.deleted.restoreTask": "Restaurar {key}",
     "projects.settings.deleted.loadMoreFailed":
@@ -356,7 +356,7 @@ export const projects = {
     "projects.settings.deleted.restoredToBacklog": "{key} foi restaurada no backlog.",
     "projects.settings.deleted.restoredToColumn": "{key} foi restaurada em {column}.",
     "projects.settings.deleted.restoredToItsColumn": "{key} foi restaurada na sua coluna.",
-    "projects.settings.deleted.noLongerSubtask": "Já não é uma sub-tarefa.",
+    "projects.settings.deleted.noLongerSubtask": "Já não é uma subtarefa.",
     "projects.settings.deleted.restoreFailed": "Não foi possível restaurar {key}. Tente novamente.",
   },
 } as const;
