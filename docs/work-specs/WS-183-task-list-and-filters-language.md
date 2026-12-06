@@ -1,6 +1,7 @@
 # WS-183 — The task list and the filters follow the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-183](../work-items/WI-183-task-list-and-filters-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md),
   [0003 task management](../canonical/0003-task-management.md) (column names and categories)
@@ -153,4 +154,47 @@ Spec: every criterion and the test plan are present; no scope creep. Fixed: this
 
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour. The board's column
+  chip read "an unknown column" for a `columnId` link, which test 5 shows failing first.
+- **Red:** `72fea5a`, 11 tests failing (`chipsOf` 1, filter bar 2, list 6, table 1, board 1).
+  The e2e journey (test 6) was not run red.
+- **Existing tests changed:** none. English stays the default; the new tests sit beside the
+  English ones.
+- **Quality gate** (every run with `DATABASE_URL` on `opanel_wi183_test`):
+  - On `0eeda04`: `pnpm check` passed. `pnpm test` failed 72 tests while the review's edits
+    landed mid-run and other worktrees were testing; its log was cut to the tail, so it was
+    run again rather than read.
+  - On `8593fcf` (`main` at `982d89e` taken in): `pnpm check` passed. `pnpm test` 3765
+    passed, 98 failed: 59 timeouts and 2 deadlocks in server integration tests and UI forms
+    this item does not touch. The 20 failed files rerun alone: 719 passed, 10 failed
+    (timeouts); those 6 files rerun alone again: 183 passed.
+  - `pnpm test:e2e` on `8593fcf`: 170 passed, 6 failed (5 accessibility tests and the live
+    board, 5 s timeouts). This item's journey passed. Rerun: the accessibility file and the
+    live board on one worker, 47 and 12 passed.
+
 ## Follow-ups
+
+- `relativeTime` (`activity-text.tsx`) and `formatDueDate` still have callers outside this
+  item (activity, sprints' dates). WI-185 and WI-188 move them. Only read.
+- The `*_LABELS` maps lose the filters as callers; WS-182's follow-up (WI-190 deletes them)
+  stands. Only read.
+
+### From `/retro` (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated checks: the full suite under parallel load.** With a database of its own,
+   `pnpm test` still failed 98 tests (timeouts) while other worktrees ran, and `pnpm
+test:e2e` 6; every one passed rerun alone. Each item now spends a rerun cycle telling
+   load from bugs by hand. A script that reruns the failed files once, alone, and reports
+   both runs would make that routine and the record exact.
+2. **Navigation: one word per field across screens.** "Reporter" got two Portuguese words
+   in two parallel items ("Autor do relato" here, "Relator" in WI-184), caught only by
+   review. A Portuguese column in `GLOSSARY.md`, or one shared area for task field names,
+   would give parallel items one source.
+3. **Navigation: what the bound `t` cannot do.** WS-183 first planned `chipsOf(…, t)` as
+   `menuMoves` does, but a function that also formats a date needs the language, which `T`
+   does not carry. One line in WS-179's "What later items reuse" saying so would save the
+   deviation.
+4. **Tool economy:** don't edit files while a background `pnpm test` runs, and write its
+   whole output to a file rather than its tail: the first run here was spent.
