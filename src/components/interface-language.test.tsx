@@ -121,7 +121,7 @@ describe("InterfaceLanguageFollower", () => {
     const heading = screen.getByRole("heading", { name: "Profile" });
     const seen: string[] = [];
     const observer = new MutationObserver(() => {
-      seen.push(`${heading.textContent ?? ""} ${document.documentElement.lang}`);
+      seen.push(`${heading.textContent} ${document.documentElement.lang}`);
     });
     observer.observe(heading, { childList: true, characterData: true, subtree: true });
 

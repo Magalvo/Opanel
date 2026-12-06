@@ -149,6 +149,19 @@ None for the owner. Risks:
 2. **`sign-in-notice.test.ts`** now reads the notice through the English catalog, since
    `signInNotice` returns a key; the sentences it expects are unchanged.
 
+3. **The provider writes `<html lang>` in a layout effect** (`interface-language.tsx`,
+   WS-179's code). CI on PR #201 (run 47667057941) failed `InterfaceLanguageFollower`
+   "takes up a language changed in another tab…": `expected 'en' to be 'pt-PT'` on the
+   document language, right after the Portuguese heading was found. The follower worked;
+   the provider wrote the language in a passive `useEffect`, which React runs in a later
+   task when the update comes from a promise (the follower's `GET /api/v1/me`), so for
+   that moment the copy was Portuguese and the document English (doc 0010 decision 10).
+   It passed locally and in the whole ui project; the branch's extra test files changed
+   CI's timing. A new test, "writes the document language in the same commit as the
+   copy", reads the language from a `MutationObserver` on the heading and failed every
+   time (`Perfil en`); with `useLayoutEffect` it passes, and the existing assertion is
+   unchanged. Same behaviour, now without the window.
+
 ### Review (`/code-review` against `origin/main`, 2026-12-06)
 
 Standards. Fixed: setup's `isField` reads the field list from `FIELD_ERRORS`, so the four
@@ -212,6 +225,10 @@ checks `<html lang>` after the Portuguese reload and opens `/accept` in a `pt` b
   (324 tests). `pnpm test:e2e`: 172 passed, 1 failed (`live-board.spec.ts`, the archive
   message not yet shown); `live-board.spec.ts` and this item's journey then passed alone
   (13 tests).
+- **After the CI failure (deviation 3):** red at `34678ea` (the new test, `Perfil en`);
+  green with the fix; `interface-language.test.tsx` 7 passed, the ui project 898 passed,
+  `pnpm check` passed, 2026-12-06. No end-to-end change: the journeys already wait for
+  `lang`.
 
 ## Follow-ups
 
