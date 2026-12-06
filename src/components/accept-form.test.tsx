@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -151,7 +152,7 @@ describe("AcceptForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("shows the server's field errors on a 400", async () => {
+  it("shows the page's sentence for the password's field error of a 400, not the wire's (WS-180)", async () => {
     fetchMock.mockResolvedValueOnce(
       problem(400, {
         code: "invalid_request",
@@ -161,7 +162,8 @@ describe("AcceptForm", () => {
 
     await fillAndSubmit();
 
-    expect(await screen.findByText("Must be at least 12 characters")).toBeInTheDocument();
+    expect(await screen.findByText("Use 12 to 128 characters.")).toBeInTheDocument();
+    expect(screen.queryByText("Must be at least 12 characters")).not.toBeInTheDocument();
   });
 
   it("says how long to wait on a 429", async () => {
@@ -219,5 +221,50 @@ describe("AcceptForm", () => {
       token: TOKEN,
       password,
     });
+  });
+});
+
+describe("AcceptForm in Português (WS-180)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(window.history, "replaceState").mockImplementation(replaceState);
+  });
+
+  function renderInPortuguese() {
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <AcceptForm />
+      </InterfaceLanguageProvider>,
+    );
+  }
+
+  it("says the link is not valid", async () => {
+    setAddress("");
+
+    renderInPortuguese();
+
+    expect(await screen.findByText("Esta ligação não é válida.")).toBeInTheDocument();
+  });
+
+  it("says the password's field error in the catalog's Portuguese", async () => {
+    setAddress(`#${TOKEN}`);
+    fetchMock.mockResolvedValueOnce(
+      problem(400, {
+        code: "invalid_request",
+        errors: [{ path: "password", message: "Must be at least 12 characters" }],
+      }),
+    );
+    const user = userEvent.setup();
+    renderInPortuguese();
+
+    await user.type(await screen.findByLabelText("Palavra-passe"), password);
+    await user.type(screen.getByLabelText("Confirmar palavra-passe"), password);
+    await user.click(screen.getByRole("button", { name: "Definir palavra-passe" }));
+
+    expect(await screen.findByText("Use entre 12 e 128 carateres.")).toBeInTheDocument();
+    expect(
+      screen.getByText("A sessão será terminada em todos os outros locais."),
+    ).toBeInTheDocument();
   });
 });

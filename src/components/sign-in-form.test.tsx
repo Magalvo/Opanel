@@ -2,6 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+
 // After signing in the whole page is loaded again, so the server renders with the new cookie.
 const assign = vi.fn();
 
@@ -105,6 +107,48 @@ describe("SignInForm", () => {
 
     expect(
       screen.getByText("Forgot your password? Ask an administrator for a reset link."),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("SignInForm in Português (WS-180)", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  async function submitInPortuguese() {
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <SignInForm next="/" />
+      </InterfaceLanguageProvider>,
+    );
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Palavra-passe"), "a long enough password");
+    await user.click(screen.getByRole("button", { name: "Iniciar sessão" }));
+  }
+
+  it("speaks the catalog's Portuguese, a 401 included", async () => {
+    fetchMock.mockResolvedValue(problem(401));
+
+    await submitInPortuguese();
+
+    expect(await screen.findByText("Email ou palavra-passe inválidos.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Esqueceu-se da palavra-passe? Peça a um administrador uma ligação de reposição.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says how long to wait in the singular", async () => {
+    fetchMock.mockResolvedValue(problem(429, { "Retry-After": "60" }));
+
+    await submitInPortuguese();
+
+    expect(
+      await screen.findByText("Demasiadas tentativas. Tente novamente dentro de 1 minuto."),
     ).toBeInTheDocument();
   });
 });
