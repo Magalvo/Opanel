@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- The navigation, the account menu, the theme menu and the home page follow your interface
+  language, and so does a task's due date wherever it is shown; stored names stay as
+  written (WI-181).
 - Your profile sets your interface language, English or Português; the open page follows at
   once, and so does your other tab when you come back to it. `GET` and `PATCH /api/v1/me`
   carry `interfaceLanguage` for a person only (WI-179).
