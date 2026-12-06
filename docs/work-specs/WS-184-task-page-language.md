@@ -1,6 +1,7 @@
 # WS-184 — The task page follows the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-184](../work-items/WI-184-task-page-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
 
@@ -240,6 +241,16 @@ procurar", "Sem atribuição"). Answered: the description's limit stays written 
   - `renderTask` takes a `language` and waits for the activity only in English (WI-185 owns
     its name). `bug-labels.test.ts` calls the helpers with a language and reads the layer
     and outcome through `translate`.
+- **Quality gate**, 2026-12-06 (`main` at `982d89e`, nothing to take in that touches these
+  files):
+  - On `4a9adf7`: `pnpm check` passed. `pnpm test` failed 46 tests in 12 files, timeouts
+    and two deadlocks, while another worktree's e2e run held the machine. The 12 files rerun
+    alone left 11 failures in three server service files this branch does not touch. The
+    same file (`sprint-start-complete`) on a checkout of `origin/main` failed 13 of 18 at
+    that moment (retro 2).
+  - On `a116323`, with the machine quiet and `DATABASE_URL` on `opanel_wi184e_test`:
+    `pnpm check` passed; `pnpm test` 3893 passed, 1 failed on a 5 s timeout
+    (`scripts/docs-index.test.ts`), which passes alone; `pnpm test:e2e` 176 passed.
 
 ## Follow-ups
 

@@ -1,9 +1,9 @@
 # WI-184 — The task page follows the interface language
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-06)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-184 (once written)
+- Work-spec: [WS-184](../work-specs/WS-184-task-page-language.md)
 
 ## What to build
 
@@ -13,15 +13,15 @@ anything else that was stored stay as written. Activity sentences are WI-185.
 
 ## Acceptance criteria
 
-- [ ] Priority, roles, field labels, buttons, empty states, and the other fixed copy on the
+- [x] Priority, roles, field labels, buttons, empty states, and the other fixed copy on the
       task page follow the interface language.
-- [ ] The due date follows the interface language and stays the same calendar day. Other
+- [x] The due date follows the interface language and stays the same calendar day. Other
       timestamps on the page, apart from the activity, follow it too.
-- [ ] A failure on the page shows the catalog sentence for that **problem code**, not the
+- [x] A failure on the page shows the catalog sentence for that **problem code**, not the
       API `detail`. A field error shows a catalog sentence, not the validation `message`
       from the wire.
-- [ ] The title, the description, a label name, and a column name stay as stored.
-- [ ] A missing Portuguese sentence shows the English sentence, never a key.
+- [x] The title, the description, a label name, and a column name stay as stored.
+- [x] A missing Portuguese sentence shows the English sentence, never a key.
 
 ## Notes
 
