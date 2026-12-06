@@ -216,3 +216,65 @@ Spec: every criterion and every test-plan row is present. Fixed: the plural (dev
 the story points' number format (deviation 3), and two wordings ("Não foi possível
 procurar", "Sem atribuição"). Answered: the description's limit stays written per language
 ("50,000", "50 000"), because no constant names it.
+
+## Implementation record
+
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `ac482ca`, 21 tests failing (task page 16, `bug-labels` 4, the title's
+  integration test 1). The shared pieces' tests (test 9) were run against the components of
+  `ace7645` before their change and failed there. The output kept was cut at its first 20
+  failures, all of them the Portuguese help texts, so the other pieces' red was not read
+  one by one. The e2e journey (test 8) was not run red: it passed
+  on its first run, after the code.
+- **Existing tests changed** (all in `task-detail.test.tsx`, WT-22 decision 7 and testing
+  decisions):
+  - "explains a deactivated person and shows the page's sentence for a field error" (was
+    "…shows field errors at their field"): "Use at most 200 characters." instead of the
+    wire's "Too long.".
+  - "shows the page's sentence for a due date error…" and "…for a story points error…": the
+    catalog's sentences instead of the wire's messages.
+  - "shows the page's sentence for the API's refusal in the dialog (test 4, WS-184)" (parent)
+    and the `taskId` row of "shows a refusal in the dialog and keeps it open" (links): the
+    catalog's sentences.
+  - The reports' tests expect `formatTimestamp("en", …)` instead of `toLocaleString()`.
+  - `renderTask` takes a `language` and waits for the activity only in English (WI-185 owns
+    its name). `bug-labels.test.ts` calls the helpers with a language and reads the layer
+    and outcome through `translate`.
+
+## Follow-ups
+
+- The task page no longer reads `TYPE_LABELS`, `PRIORITY_LABELS` or `SEVERITY_LABELS`
+  (WS-182's follow-up: WI-190 deletes them once no screen does).
+- WI-189, when it translates the agents' expiry labels (`EXPIRY_OPTIONS`), gives the
+  Portuguese `fieldHelp.tokenExpiry.text` the same `{expiries}` value the English has, so the
+  help box cannot drift from the dialog.
+- `formatPoints` is still `String(points)` on the task list and in the activity (WI-183,
+  WI-185): "0.5" in Portuguese, where the task page now writes "0,5".
+- The description's limit has no named constant (`taskDescriptionSchema` writes `50_000`).
+  With one, `taskPage.fieldError.descriptionTooLong` could take it as a value.
+- "Set parent" and "Add link" hold the same search dialog twice (search, debounce, results,
+  "No task found"). One component would do.
+
+### From `/retro` (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated checks: a stopped test run leaves its databases held.** This item stopped a
+   stale `pnpm test` run. Its workers kept their connections, and the next run's setup
+   failed on `drop database "opanel_wi184_…_w3_test"` (`55006`, "4 other sessions using the
+   database"). Moving to a new database name was the only way round it. The test setup
+   could drop with `WITH (FORCE)` (PostgreSQL 13 and later), which ends those connections.
+2. **Automated checks: integration tests deadlock after a timeout under load.** While
+   another worktree ran its e2e journey, `sprint-start-complete`, `sprint-families` and
+   `all-tasks` timed out at 5 s. Their cleanup (`delete from "columns"`, `"projects"`) then
+   deadlocked (`40P01`) with the timed-out test's queries, which were still running. They
+   pass when the machine is quiet. Parallel worktrees could take turns for `pnpm test` as
+   they do for `pnpm test:e2e`: one lock, checked by the gate command.
+3. **Tool economy: the gate ran on a tree that was still changing.** The first background
+   `pnpm check` read `field-help.tsx` mid-edit and failed on import order, so the run was
+   wasted. The gate could print the commit it ran on and refuse a dirty tree.
+4. **Navigation: shared pieces across parallel items** (WS-182's retro 2, met again).
+   `FieldHelp`, `MarkdownEditor`, `AccountName`, `LabelChips` and `sprintRuleSentence` took
+   a round trip to the coordinator. WS-184's "Shared components this item owns" now names
+   them. A track that splits screens across parallel items could carry that table from the
+   start.
