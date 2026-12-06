@@ -1,5 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { formatCalendarDate } from "@/lib/i18n";
 
 import { CardBody } from "./task-card";
 import { bugLabel, ref, task, todo, uiLabel } from "./test-data";
@@ -178,5 +182,79 @@ describe("a card's assignee (WS-171 test 4)", () => {
     const { container } = render(<CardBody task={task(1, todo.id)} />);
 
     expect(container.querySelector("[data-avatar]")).toBeNull();
+  });
+});
+
+// WS-182 test 2: a card in Portuguese. Its words follow the language; what was stored, and
+// the day a due date falls on, do not.
+
+describe("a card in Português (WS-182)", () => {
+  const ada = { id: "66666666-6666-4666-8666-666666666666", name: "Ada Lovelace", active: true };
+  const team = { id: "88888888-8888-4888-8888-888888888888", name: "Frontend" };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 23, 12, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function renderPt(ui: ReactNode) {
+    return render(<InterfaceLanguageProvider language="pt-PT">{ui}</InterfaceLanguageProvider>);
+  }
+
+  it("writes type, priority, severity, reports, points and sub-tasks in Portuguese", () => {
+    renderPt(
+      <CardBody
+        task={task(1, todo.id, {
+          title: "Fix the login",
+          type: "bug",
+          severity: "critical",
+          occurrences: 3,
+          priority: "urgent",
+          storyPoints: 1,
+          assignee: ada,
+          assigneeTeam: team,
+          parent: { id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000009", key: "OPA-9", title: "Release" },
+          subtasks: { done: 2, total: 5 },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Erro", { selector: "[data-slot=badge]" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Prioridade: Urgente" })).toBeInTheDocument();
+    expect(screen.getByText("Gravidade:", { exact: false })).toHaveClass("sr-only");
+    expect(screen.getByText("Crítica", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("3 relatórios", { exact: false })).toBeInTheDocument();
+    expect(screen.getByLabelText("1 ponto de história")).toHaveTextContent("1");
+    expect(screen.getByLabelText("Subtarefa de OPA-9")).toHaveTextContent("OPA-9");
+    expect(screen.getByLabelText("2 de 5 subtarefas concluídas")).toHaveTextContent("2/5");
+    // Stored text stays as stored.
+    expect(screen.getByText("Fix the login")).toBeInTheDocument();
+    expect(screen.getByText("OPA-1")).toBeInTheDocument();
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("Frontend")).toBeInTheDocument();
+  });
+
+  it("writes the due date in Portuguese on the same day, overdue from the browser's today", () => {
+    const { unmount } = renderPt(<CardBody task={task(1, todo.id, { dueDate: "2026-12-01" })} />);
+    expect(
+      screen.getByText(`Prazo: ${formatCalendarDate("pt-PT", "2026-12-01")}`),
+    ).toBeInTheDocument();
+    unmount();
+
+    const late = renderPt(<CardBody task={task(1, todo.id, { dueDate: "2026-11-22" })} />);
+    expect(
+      screen.getByText(`Em atraso, prazo: ${formatCalendarDate("pt-PT", "2026-11-22")}`),
+    ).toBeInTheDocument();
+    late.unmount();
+
+    // Due today is not overdue, in either language.
+    renderPt(<CardBody task={task(1, todo.id, { dueDate: "2026-11-23" })} />);
+    expect(
+      screen.getByText(`Prazo: ${formatCalendarDate("pt-PT", "2026-11-23")}`),
+    ).toBeInTheDocument();
   });
 });

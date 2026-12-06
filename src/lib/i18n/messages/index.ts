@@ -1,30 +1,42 @@
 import type { Catalogs } from "../translator";
+import { backlog } from "./backlog";
+import { board } from "./board";
+import { categories } from "./categories";
 import { dueDate } from "./due-date";
 import { home } from "./home";
 import { profile } from "./profile";
 import { roles } from "./roles";
 import { shell } from "./shell";
+import { taskMeta } from "./task-meta";
 import { time } from "./time";
 
 // One area per screen (WS-179): a later item adds its area file and its line in each list.
 const en = {
-  ...profile.en,
-  ...time.en,
-  ...shell.en,
-  ...roles.en,
-  ...home.en,
+  ...backlog.en,
+  ...board.en,
+  ...categories.en,
   ...dueDate.en,
+  ...home.en,
+  ...profile.en,
+  ...roles.en,
+  ...shell.en,
+  ...taskMeta.en,
+  ...time.en,
 };
 
 export type MessageKey = keyof typeof en;
 
 const ptPT: Catalogs<MessageKey>["pt-PT"] = {
-  ...profile["pt-PT"],
-  ...time["pt-PT"],
-  ...shell["pt-PT"],
-  ...roles["pt-PT"],
-  ...home["pt-PT"],
+  ...backlog["pt-PT"],
+  ...board["pt-PT"],
+  ...categories["pt-PT"],
   ...dueDate["pt-PT"],
+  ...home["pt-PT"],
+  ...profile["pt-PT"],
+  ...roles["pt-PT"],
+  ...shell["pt-PT"],
+  ...taskMeta["pt-PT"],
+  ...time["pt-PT"],
 };
 
 /** The two catalogs of the interface (canonical doc 0010 decision 19). */

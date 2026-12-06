@@ -1,5 +1,6 @@
 // The board's pure logic (WS-037 section 5): where cards are, where a drop puts them, and
 // which move request a drop becomes. No React and no `@dnd-kit` here.
+import { DEFAULT_INTERFACE_LANGUAGE, type T, translatorFor } from "@/lib/i18n";
 import type { Column } from "@/lib/schemas/columns";
 import type { MoveTaskRequest, TaskSummary } from "@/lib/schemas/tasks";
 
@@ -100,18 +101,29 @@ export interface MenuMove {
 /**
  * The moves a card's menu offers: to the top, up, down and to the bottom of its column,
  * then to the end of each other column in board order. A move that would leave the card
- * where it is is disabled. A task that is not on the board has none.
+ * where it is is disabled. A task that is not on the board has none. The first four are
+ * named in `t`'s language, English by default; the others by their stored names (WS-182).
  */
-export function menuMoves(board: Board, columns: readonly Column[], taskId: string): MenuMove[] {
+export function menuMoves(
+  board: Board,
+  columns: readonly Column[],
+  taskId: string,
+  t: T = translatorFor(DEFAULT_INTERFACE_LANGUAGE),
+): MenuMove[] {
   const from = placeOf(board, taskId);
   if (from === null) return [];
   const { columnId, index } = from;
   const last = (board[columnId]?.length ?? 1) - 1;
   const within: MenuMove[] = [
-    { label: "Move to top", columnId, index: 0, disabled: index === 0 },
-    { label: "Move up", columnId, index: Math.max(index - 1, 0), disabled: index === 0 },
-    { label: "Move down", columnId, index: Math.min(index + 1, last), disabled: index === last },
-    { label: "Move to bottom", columnId, index: last, disabled: index === last },
+    { label: t("board.menu.top"), columnId, index: 0, disabled: index === 0 },
+    { label: t("board.menu.up"), columnId, index: Math.max(index - 1, 0), disabled: index === 0 },
+    {
+      label: t("board.menu.down"),
+      columnId,
+      index: Math.min(index + 1, last),
+      disabled: index === last,
+    },
+    { label: t("board.menu.bottom"), columnId, index: last, disabled: index === last },
   ];
   const others = columns
     .filter((column) => column.id !== columnId)

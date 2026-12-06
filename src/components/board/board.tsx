@@ -24,6 +24,7 @@ import { BOARD_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { CompleteSprintDialog } from "@/components/sprints/complete-sprint-dialog";
@@ -53,10 +54,6 @@ import { NewTaskDialog } from "./new-task-dialog";
 import { OverlayCard } from "./task-card";
 import { useBoard } from "./use-board";
 
-const INSTRUCTIONS =
-  "To pick up a card, press Space or Enter. Use the arrow keys to move it within and " +
-  "across columns. Press Space or Enter again to drop it, or Escape to cancel.";
-
 /**
  * Drop targets are measured on every render while dragging, and rounded to whole layout
  * units so that one measured mid-slide does not misdirect the next arrow key (WS-098).
@@ -83,6 +80,7 @@ export function Board({
   canManageSprints = false,
 }: Readonly<{ canWriteTasks: boolean; canManageSprints?: boolean }>) {
   const dndId = useId();
+  const { t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
   const projectKey = project.key;
   const archived = project.archivedAt !== null;
@@ -208,11 +206,7 @@ export function Board({
   if (shownArchived !== archived) {
     setShownArchived(archived);
     if (remoteVersion > 0 && project.version >= remoteVersion) {
-      setMessage(
-        archived
-          ? "This project was archived. The board is read-only."
-          : "This project was unarchived.",
-      );
+      setMessage(t(archived ? "board.wasArchived" : "board.wasUnarchived"));
     }
   }
 
@@ -223,7 +217,7 @@ export function Board({
       setMessage(
         archived || !canManageSprints
           ? sprintManagementUnavailable(archived)
-          : `${completing.sprint.name} is no longer active.`,
+          : t("board.sprint.noLongerActive", { sprint: completing.sprint.name }),
       );
     } else if (sameSprint && sprint !== completing.sprint) {
       setCompleting({ ...completing, sprint });
@@ -252,22 +246,25 @@ export function Board({
   );
 
   function columnName(columnId: string): string {
-    return columns.find((column) => column.id === columnId)?.name ?? "a column";
+    return columns.find((column) => column.id === columnId)?.name ?? t("board.drag.aColumn");
   }
 
   function keyOf(id: UniqueIdentifier): string {
     const current = previewRef.current ?? visible;
     const place = placeOf(current, String(id));
-    return place === null
-      ? "The card"
-      : (current[place.columnId]?.[place.index]?.key ?? "The card");
+    const theCard = t("board.drag.theCard");
+    return place === null ? theCard : (current[place.columnId]?.[place.index]?.key ?? theCard);
   }
 
   function positionText(current: BoardState, id: string): string {
     const place = placeOf(current, id);
     if (place === null) return "";
     const total = current[place.columnId]?.length ?? 0;
-    return `${columnName(place.columnId)}, position ${String(place.index + 1)} of ${String(total)}`;
+    return t("board.drag.place", {
+      column: columnName(place.columnId),
+      index: place.index + 1,
+      total,
+    });
   }
 
   const collisionDetection: CollisionDetection = (args) =>
@@ -319,11 +316,14 @@ export function Board({
       place === null ||
       (was !== null && was.columnId === place.columnId && was.index === place.index)
     ) {
-      lastDrop.current = `${keyOf(id)} was dropped in its place.`;
+      lastDrop.current = t("board.drag.inPlace", { key: keyOf(id) });
       hold(false);
       return;
     }
-    lastDrop.current = `${result[place.columnId]?.[place.index]?.key ?? "The card"} was moved to ${positionText(result, id)}.`;
+    lastDrop.current = t("board.drag.moved", {
+      key: result[place.columnId]?.[place.index]?.key ?? t("board.drag.theCard"),
+      place: positionText(result, id),
+    });
     // The move holds the events itself until it is saved, so it starts before the drag's
     // hold ends and no held event lands between the drop and the move.
     void drop(id, place.columnId, fullPlace(id, place.columnId, place.index));
@@ -345,7 +345,7 @@ export function Board({
   function onMenuMove(taskId: string, { columnId, index }: MenuMove) {
     const result = applyDrop(visible, taskId, columnId, index);
     const key = keyOf(taskId);
-    setMessage(`${key} was moved to ${positionText(result, taskId)}.`);
+    setMessage(t("board.drag.moved", { key, place: positionText(result, taskId) }));
     void drop(taskId, columnId, fullPlace(taskId, columnId, index));
     requestAnimationFrame(() => {
       document.querySelector<HTMLElement>(`[data-card-menu="${taskId}"]`)?.focus();
@@ -355,21 +355,21 @@ export function Board({
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       lastPlace.current = positionText(visible, String(active.id));
-      return `Picked up ${keyOf(active.id)}.`;
+      return t("board.drag.pickedUp", { key: keyOf(active.id) });
     },
     onDragOver: ({ active, over }) => {
       const current = previewRef.current ?? visible;
-      if (over === null) return `${keyOf(active.id)} is not over a column.`;
+      if (over === null) return t("board.drag.notOver", { key: keyOf(active.id) });
       const result = dropResult(current, String(active.id), String(over.id));
       if (result === null) return undefined;
       // Only a new place is announced, so "Picked up" is not hidden by the card's own place.
       const place = positionText(result, String(active.id));
       if (place === lastPlace.current) return undefined;
       lastPlace.current = place;
-      return `${keyOf(active.id)} is in ${place}.`;
+      return t("board.drag.over", { key: keyOf(active.id), place });
     },
     onDragEnd: () => lastDrop.current,
-    onDragCancel: ({ active }) => `Moving ${keyOf(active.id)} was cancelled.`,
+    onDragCancel: ({ active }) => t("board.drag.cancelled", { key: keyOf(active.id) }),
   };
 
   const activePlace = activeId === null ? null : placeOf(shown, activeId);
@@ -383,21 +383,17 @@ export function Board({
     <div
       ref={boardRegion}
       role="group"
-      aria-label="Project board"
+      aria-label={t("board.label")}
       tabIndex={-1}
       className="grid min-w-0 gap-3"
     >
-      {archived && (
-        <p className="text-sm text-muted-foreground">
-          This project is archived. The board is read-only.
-        </p>
-      )}
-      <p role="status" aria-label="Board messages" className="min-h-5 text-sm">
+      {archived && <p className="text-sm text-muted-foreground">{t("board.archived")}</p>}
+      <p role="status" aria-label={t("board.messages")} className="min-h-5 text-sm">
         {message}
       </p>
       {live === "paused" && (
-        <p role="status" aria-label="Live updates" className="text-sm text-muted-foreground">
-          Live updates are paused. Reconnecting…
+        <p role="status" aria-label={t("board.live")} className="text-sm text-muted-foreground">
+          {t("board.livePaused")}
         </p>
       )}
 
@@ -415,7 +411,7 @@ export function Board({
                   setCompleting({ sprint, opener: event.currentTarget });
                 }}
               >
-                Complete sprint
+                {t("board.sprint.complete")}
               </Button>
             )
           }
@@ -424,10 +420,10 @@ export function Board({
       {sprintsOn && sprints.phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the sprint.
+            {t("board.sprint.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={() => void sprints.reload()}>
-            Retry
+            {t("board.retry")}
           </Button>
         </div>
       )}
@@ -440,14 +436,14 @@ export function Board({
           onChange={setFilter}
           people={people}
           projectKey={project.key}
-          status={`${String(count(visible))} of ${String(count(board))} tasks match.`}
+          status={t("board.match", { shown: count(visible), count: count(board) })}
           ignored={ignored}
         />
       )}
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading the board…</p>
+          <p className="text-sm text-muted-foreground">{t("board.loading")}</p>
           <div className="flex gap-3 overflow-hidden">
             <Skeleton className="h-40 w-72" />
             <Skeleton className="h-40 w-72" />
@@ -459,10 +455,10 @@ export function Board({
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the board.
+            {t("board.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={() => void reload()}>
-            Retry
+            {t("board.retry")}
           </Button>
         </div>
       )}
@@ -470,7 +466,7 @@ export function Board({
       {phase === "ready" && !noSprint && (
         <div
           role="region"
-          aria-label="Board"
+          aria-label={t("board.region")}
           tabIndex={0}
           className="flex min-w-0 items-start gap-3 overflow-x-auto rounded-lg pb-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
@@ -482,7 +478,7 @@ export function Board({
               measuring={MEASURING}
               accessibility={{
                 announcements,
-                screenReaderInstructions: { draggable: INSTRUCTIONS },
+                screenReaderInstructions: { draggable: t("board.drag.instructions") },
               }}
               onDragStart={onDragStart}
               onDragOver={onDragOver}
@@ -499,7 +495,7 @@ export function Board({
                   onAdd={(opener) => {
                     setAdding({ column, opener });
                   }}
-                  movesOf={(taskId) => menuMoves(shown, columns, taskId)}
+                  movesOf={(taskId) => menuMoves(shown, columns, taskId, t)}
                   onMove={onMenuMove}
                 />
               ))}
@@ -535,11 +531,15 @@ export function Board({
           onCreated={(task) => {
             added(task);
             // In a project with sprints the task joins the active sprint (WS-141 section 4).
-            const into = sprint === null ? "" : `${sprint.name}, `;
-            setMessage(`${task.key} was added to ${into}${adding.column.name}.`);
+            const column = adding.column.name;
+            setMessage(
+              sprint === null
+                ? t("board.added", { key: task.key, column })
+                : t("board.addedToSprint", { key: task.key, sprint: sprint.name, column }),
+            );
           }}
           onArchived={() => {
-            setMessage("The project is archived.");
+            setMessage(t("board.projectArchived"));
             refreshProject();
           }}
         />

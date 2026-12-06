@@ -5,7 +5,8 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { PlusIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import { CATEGORY_LABELS } from "@/components/projects/categories";
+import { useInterfaceLanguage } from "@/components/interface-language";
+import { CATEGORY_KEYS } from "@/components/projects/categories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Column } from "@/lib/schemas/columns";
@@ -22,10 +23,6 @@ const CATEGORY_ACCENTS: Record<Column["category"], { border: string; dot: string
   done: { border: "border-t-success", dot: "bg-success" },
 };
 
-function count(tasks: number): string {
-  return tasks === 1 ? "1 task" : `${String(tasks)} tasks`;
-}
-
 function ColumnFrame({
   column,
   tasks,
@@ -38,6 +35,7 @@ function ColumnFrame({
   children: ReactNode;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   return (
     <section
       aria-labelledby={`${id}-heading`}
@@ -55,8 +53,10 @@ function ColumnFrame({
         <h2 id={`${id}-heading`} className="min-w-0 font-medium break-words">
           {column.name}
         </h2>
-        <Badge variant="outline">{CATEGORY_LABELS[column.category]}</Badge>
-        <span className="ml-auto text-xs text-muted-foreground">{count(tasks.length)}</span>
+        <Badge variant="outline">{t(CATEGORY_KEYS[column.category])}</Badge>
+        <span className="ml-auto text-xs text-muted-foreground">
+          {t("board.column.tasks", { count: tasks.length })}
+        </span>
       </header>
       {children}
       {onAdd !== null && (
@@ -69,7 +69,7 @@ function ColumnFrame({
           }}
         >
           <PlusIcon aria-hidden="true" />
-          Add task
+          {t("board.column.add")}
         </Button>
       )}
     </section>
@@ -77,9 +77,10 @@ function ColumnFrame({
 }
 
 function NoTasks({ filtered = false }: Readonly<{ filtered?: boolean }>) {
+  const { t } = useInterfaceLanguage();
   return (
     <p className="px-1 py-2 text-sm text-muted-foreground">
-      {filtered ? "No matching tasks" : "No tasks"}
+      {t(filtered ? "board.column.noMatch" : "board.column.empty")}
     </p>
   );
 }
