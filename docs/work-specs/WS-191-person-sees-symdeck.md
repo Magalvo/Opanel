@@ -1,6 +1,7 @@
 # WS-191 — A person sees Symdeck
 
-- Status: Approved (within WT-23)
+- Status: Done (approved within WT-23 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-191](../work-items/WI-191-person-sees-symdeck.md)
 - Canonical docs: [0011](../canonical/0011-product-name.md)
 
