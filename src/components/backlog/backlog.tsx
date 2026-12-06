@@ -30,6 +30,7 @@ import { BACKLOG_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { SprintBacklog } from "@/components/sprints/sprint-backlog";
@@ -43,18 +44,10 @@ import type { TaskSummary } from "@/lib/schemas/tasks";
 import { OverlayRow, SortableBacklogRow, StaticBacklogRow } from "./backlog-row";
 import { useBacklog } from "./use-backlog";
 
-const INSTRUCTIONS =
-  "To pick up a task, press Space or Enter. Use the up and down arrow keys to move it. " +
-  "Press Space or Enter again to drop it, or Escape to cancel.";
-
 /** Drop targets measured as on the board, rounded to whole layout units (WS-098). */
 const MEASURING = {
   droppable: { strategy: MeasuringStrategy.Always, measure: measureDroppable },
 };
-
-function count(tasks: number): string {
-  return tasks === 1 ? "1 task" : `${String(tasks)} tasks`;
-}
 
 /**
  * A project's backlog (WS-109): the tasks that are not on the board, in the team's order.
@@ -68,6 +61,7 @@ export function Backlog({
 }: Readonly<{ canWriteTasks: boolean; canManageSprints?: boolean }>) {
   const dndId = useId();
   const headingId = useId();
+  const { t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
   const projectKey = project.key;
   const archived = project.archivedAt !== null;
@@ -135,11 +129,7 @@ export function Backlog({
   if (shownArchived !== archived) {
     setShownArchived(archived);
     if (remoteVersion > 0 && project.version >= remoteVersion) {
-      setMessage(
-        archived
-          ? "This project was archived. The backlog is read-only."
-          : "This project was unarchived.",
-      );
+      setMessage(t(archived ? "backlog.wasArchived" : "board.wasUnarchived"));
     }
   }
 
@@ -182,11 +172,11 @@ export function Backlog({
   }
 
   function keyOf(id: UniqueIdentifier): string {
-    return tasks[indexOf(id)]?.key ?? "The task";
+    return tasks[indexOf(id)]?.key ?? t("backlog.drag.theTask");
   }
 
   function positionText(index: number): string {
-    return `position ${String(index + 1)} of ${String(tasks.length)}`;
+    return t("backlog.drag.place", { index: index + 1, total: tasks.length });
   }
 
   /**
@@ -213,11 +203,11 @@ export function Backlog({
     const from = indexOf(id);
     const to = over === null ? -1 : indexOf(over.id);
     if (from === -1 || to === -1 || from === to) {
-      lastDrop.current = `${keyOf(id)} was dropped in its place.`;
+      lastDrop.current = t("board.drag.inPlace", { key: keyOf(id) });
       hold(false);
       return;
     }
-    lastDrop.current = `${keyOf(id)} was moved to ${positionText(to)}.`;
+    lastDrop.current = t("board.drag.moved", { key: keyOf(id), place: positionText(to) });
     // The move holds the events itself until it is saved, so it starts before the drag's
     // hold ends and no held event lands between the drop and the move.
     void drop(id, filtered ? fullIndex(allTasks, tasks, id, to) : to);
@@ -233,20 +223,20 @@ export function Backlog({
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       lastPlace.current = positionText(indexOf(active.id));
-      return `Picked up ${keyOf(active.id)}.`;
+      return t("board.drag.pickedUp", { key: keyOf(active.id) });
     },
     onDragOver: ({ active, over }) => {
-      if (over === null) return `${keyOf(active.id)} is not over the backlog.`;
+      if (over === null) return t("backlog.drag.notOver", { key: keyOf(active.id) });
       const to = indexOf(over.id);
       if (to === -1) return undefined;
       // Only a new place is announced, so "Picked up" is not hidden by the row's own place.
       const place = positionText(to);
       if (place === lastPlace.current) return undefined;
       lastPlace.current = place;
-      return `${keyOf(active.id)} is in ${place}.`;
+      return t("board.drag.over", { key: keyOf(active.id), place });
     },
     onDragEnd: () => lastDrop.current,
-    onDragCancel: ({ active }) => `Moving ${keyOf(active.id)} was cancelled.`,
+    onDragCancel: ({ active }) => t("board.drag.cancelled", { key: keyOf(active.id) }),
   };
 
   const activeTask = activeId === null ? undefined : tasks[indexOf(activeId)];
@@ -254,7 +244,7 @@ export function Backlog({
   const list =
     tasks.length === 0 ? (
       <p className="px-1 py-2 text-sm text-muted-foreground">
-        {filtered ? "No matching tasks" : "The backlog is empty."}
+        {t(filtered ? "board.column.noMatch" : "backlog.empty")}
       </p>
     ) : writable ? (
       <DndContext
@@ -264,7 +254,7 @@ export function Backlog({
         measuring={MEASURING}
         accessibility={{
           announcements,
-          screenReaderInstructions: { draggable: INSTRUCTIONS },
+          screenReaderInstructions: { draggable: t("backlog.drag.instructions") },
         }}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
@@ -300,17 +290,13 @@ export function Backlog({
 
   return (
     <div className="grid min-w-0 gap-3">
-      {archived && (
-        <p className="text-sm text-muted-foreground">
-          This project is archived. The backlog is read-only.
-        </p>
-      )}
-      <p role="status" aria-label="Backlog messages" className="min-h-5 text-sm">
+      {archived && <p className="text-sm text-muted-foreground">{t("backlog.archived")}</p>}
+      <p role="status" aria-label={t("backlog.messages")} className="min-h-5 text-sm">
         {message}
       </p>
       {live === "paused" && (
-        <p role="status" aria-label="Live updates" className="text-sm text-muted-foreground">
-          Live updates are paused. Reconnecting…
+        <p role="status" aria-label={t("board.live")} className="text-sm text-muted-foreground">
+          {t("board.livePaused")}
         </p>
       )}
 
@@ -321,14 +307,14 @@ export function Backlog({
           people={people}
           projectKey={project.key}
           sprints={project.sprintsEnabled}
-          status={`${String(tasks.length)} of ${String(allTasks.length)} tasks match.`}
+          status={t("board.match", { shown: tasks.length, count: allTasks.length })}
           ignored={ignored}
         />
       )}
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading the backlog…</p>
+          <p className="text-sm text-muted-foreground">{t("backlog.loading")}</p>
           <Skeleton className="h-16 w-full max-w-3xl" />
           <Skeleton className="h-16 w-full max-w-3xl" />
         </div>
@@ -337,10 +323,10 @@ export function Backlog({
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the backlog.
+            {t("backlog.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={() => void reload()}>
-            Retry
+            {t("board.retry")}
           </Button>
         </div>
       )}
@@ -367,9 +353,11 @@ export function Backlog({
         >
           <header className="flex flex-wrap items-center gap-2 px-1">
             <h2 id={headingId} className="font-medium">
-              Backlog
+              {t("backlog.heading")}
             </h2>
-            <span className="ml-auto text-xs text-muted-foreground">{count(tasks.length)}</span>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {t("board.column.tasks", { count: tasks.length })}
+            </span>
           </header>
           {list}
           {writable && (
@@ -383,7 +371,7 @@ export function Backlog({
               }}
             >
               <PlusIcon aria-hidden="true" />
-              Add task
+              {t("board.column.add")}
             </Button>
           )}
         </section>
@@ -399,10 +387,10 @@ export function Backlog({
           }}
           onCreated={(task) => {
             added(task);
-            setMessage(`${task.key} was added to the backlog.`);
+            setMessage(t("backlog.added", { key: task.key }));
           }}
           onArchived={() => {
-            setMessage("The project is archived.");
+            setMessage(t("board.projectArchived"));
             refreshProject();
           }}
         />

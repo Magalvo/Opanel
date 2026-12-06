@@ -58,6 +58,10 @@ Nothing.
 
 ### Changed
 
+- The board and the backlog follow your interface language: their buttons, empty states,
+  counts, menus, announcements and the "Add task" dialog, and on each card the type,
+  priority, severity, story points and due date. Column names, titles and the order stay as
+  stored (WI-182).
 - Every **Problem code** lives in one **Problem catalogue**; error factories take status
   and default detail from it (WI-164).
 - Every API error response that can answer several **Problem codes** lists them, and the

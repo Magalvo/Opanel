@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { formatCalendarDate } from "@/lib/i18n";
+
 import { DueDateText, PRIORITY_LABELS, PriorityIcon } from "./task-meta";
 
 // Priority and due date as cards and the task detail show them (WS-110 section 2,
@@ -55,5 +58,43 @@ describe("DueDateText", () => {
     const { container } = render(<DueDateText dueDate={null} overdue={false} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+// WS-182 test 3: the words follow the interface language; the day does not move.
+describe("PriorityIcon and DueDateText in Português (WS-182)", () => {
+  it("names the priority in Portuguese", () => {
+    for (const [priority, name] of [
+      ["low", "Prioridade: Baixa"],
+      ["medium", "Prioridade: Média"],
+      ["high", "Prioridade: Alta"],
+      ["urgent", "Prioridade: Urgente"],
+    ] as const) {
+      const { unmount } = render(
+        <InterfaceLanguageProvider language="pt-PT">
+          <PriorityIcon priority={priority} />
+        </InterfaceLanguageProvider>,
+      );
+      expect(screen.getByRole("img", { name })).toHaveAttribute("title", name);
+      unmount();
+    }
+  });
+
+  it("writes the due date and overdue in Portuguese, on the same calendar day", () => {
+    const date = formatCalendarDate("pt-PT", "2026-12-01");
+    const { unmount } = render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <DueDateText dueDate="2026-12-01" overdue={false} />
+      </InterfaceLanguageProvider>,
+    );
+    expect(screen.getByText(`Prazo: ${date}`)).toBeInTheDocument();
+    unmount();
+
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <DueDateText dueDate="2026-12-01" overdue />
+      </InterfaceLanguageProvider>,
+    );
+    expect(screen.getByText(`Em atraso, prazo: ${date}`)).toBeInTheDocument();
   });
 });
