@@ -39,6 +39,7 @@ describe("GET /api/v1/me", () => {
       kind: "human",
       email: account.email,
       projectIds: null,
+      interfaceLanguage: "en",
     });
     expect(new Set(body.permissions)).toEqual(HUMAN_ROLE_PERMISSIONS.viewer);
   });
@@ -185,5 +186,81 @@ describe("PATCH /api/v1/me", () => {
     expect((await PATCH(plain, undefined)).status).toBe(415);
     const actions = (await getDb().select().from(auditLog)).map((row) => row.action);
     expect(actions).not.toContain("account.name_changed");
+  });
+});
+
+describe("PATCH /api/v1/me and the interface language (WS-179)", () => {
+  async function me(cookie: string) {
+    return humanMeSchema.parse(await (await GET(request({ Cookie: cookie }), undefined)).json());
+  }
+
+  it("sets the language alone, keeps the name, and answers with it", async () => {
+    await createTestAccount({ role: "viewer", name: "Ada" });
+    const cookie = await signInCookie();
+
+    const response = await PATCH(
+      apiRequest("PATCH", "/api/v1/me", { cookie, body: { interfaceLanguage: "pt-PT" } }),
+      undefined,
+    );
+
+    expect(response.status).toBe(200);
+    expect(humanMeSchema.parse(await response.json())).toMatchObject({
+      name: "Ada",
+      interfaceLanguage: "pt-PT",
+    });
+    expect((await me(cookie)).interfaceLanguage).toBe("pt-PT");
+  });
+
+  it("sets the name and the language together, and a name alone keeps the language", async () => {
+    await createTestAccount();
+    const cookie = await signInCookie();
+
+    await PATCH(
+      apiRequest("PATCH", "/api/v1/me", {
+        cookie,
+        body: { name: "Ada King", interfaceLanguage: "pt-PT" },
+      }),
+      undefined,
+    );
+    const renamed = await PATCH(
+      apiRequest("PATCH", "/api/v1/me", { cookie, body: { name: "Ada Byron" } }),
+      undefined,
+    );
+
+    expect(renamed.status).toBe(200);
+    expect(await me(cookie)).toMatchObject({ name: "Ada Byron", interfaceLanguage: "pt-PT" });
+  });
+
+  it.each([["pt-BR"], ["fr"], ["PT-pt"], [null], [""]])(
+    "answers 400 for %j and stores nothing",
+    async (value) => {
+      await createTestAccount();
+      const cookie = await signInCookie();
+
+      const response = await PATCH(
+        apiRequest("PATCH", "/api/v1/me", { cookie, body: { interfaceLanguage: value } }),
+        undefined,
+      );
+
+      expect(response.status).toBe(400);
+      expect(problemSchema.parse(await response.json()).errors?.map((e) => e.path)).toEqual([
+        "interfaceLanguage",
+      ]);
+      expect((await me(cookie)).interfaceLanguage).toBe("en");
+      const actions = (await getDb().select().from(auditLog)).map((row) => row.action);
+      expect(actions).not.toContain("account.interface_language_changed");
+    },
+  );
+
+  it("answers 400 for an empty body", async () => {
+    await createTestAccount();
+    const cookie = await signInCookie();
+
+    const response = await PATCH(
+      apiRequest("PATCH", "/api/v1/me", { cookie, body: {} }),
+      undefined,
+    );
+
+    expect(response.status).toBe(400);
   });
 });

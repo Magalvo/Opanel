@@ -5,6 +5,7 @@ import {
   APP_ORIGIN,
   authenticateSession,
   createTestAccount,
+  createTestAgent,
   failAuditFor,
   signInCookie,
   TEST_PASSWORD,
@@ -17,7 +18,7 @@ import { ApiError } from "@/server/http/errors";
 
 import { issueResetLink } from "./account-management";
 import { lockAccount } from "./account-tokens";
-import { changeOwnPassword, renameSelf } from "./profile";
+import { changeOwnPassword, updateSelf } from "./profile";
 import { signIn } from "./sign-in";
 
 const NEW_PASSWORD = "a brand new password 123";
@@ -56,11 +57,11 @@ async function auditActions(): Promise<string[]> {
   return rows.map((row) => row.action);
 }
 
-describe("renameSelf", () => {
+describe("updateSelf: the name", () => {
   it("changes and trims the caller's name, and audits it with the caller as actor and no names", async () => {
     const { account, actor } = await signedIn("viewer");
 
-    const row = await renameSelf(actor, "  Ada King ");
+    const row = await updateSelf(actor, { name: "  Ada King " });
 
     expect(row.name).toBe("Ada King");
     const [stored] = await getDb().select().from(accounts).where(eq(accounts.id, account.id));
@@ -76,9 +77,80 @@ describe("renameSelf", () => {
   it("writes no audit row when the name does not change", async () => {
     const { actor } = await signedIn();
 
-    await renameSelf(actor, " Ada ");
+    await updateSelf(actor, { name: " Ada " });
 
     expect(await auditActions()).not.toContain("account.name_changed");
+  });
+});
+
+async function languageRows() {
+  return getDb()
+    .select()
+    .from(auditLog)
+    .where(eq(auditLog.action, "account.interface_language_changed"));
+}
+
+describe("updateSelf: the interface language (WS-179)", () => {
+  it("reads English on an account that never chose", async () => {
+    const { account } = await signedIn();
+
+    expect(account.interfaceLanguage).toBe("en");
+  });
+
+  it.each(["viewer", "member", "admin"] as const)(
+    "lets a %s set European Portuguese and back, auditing each change with the old and new codes",
+    async (role) => {
+      const { account, actor } = await signedIn(role);
+
+      const row = await updateSelf(actor, { interfaceLanguage: "pt-PT" });
+      await updateSelf(actor, { interfaceLanguage: "en" });
+
+      expect(row.interfaceLanguage).toBe("pt-PT");
+      const entries = await languageRows();
+      expect(entries.map((entry) => entry.data)).toEqual([
+        { from: "en", to: "pt-PT" },
+        { from: "pt-PT", to: "en" },
+      ]);
+      expect(entries.every((entry) => entry.actorAccountId === account.id)).toBe(true);
+      expect(entries.every((entry) => entry.entityId === account.id)).toBe(true);
+    },
+  );
+
+  it("writes no audit row when the language does not change", async () => {
+    const { actor } = await signedIn();
+
+    const row = await updateSelf(actor, { interfaceLanguage: "en" });
+
+    expect(row.interfaceLanguage).toBe("en");
+    expect(await languageRows()).toEqual([]);
+  });
+
+  it("changes the name and the language together, one audit row each", async () => {
+    const { actor } = await signedIn();
+
+    const row = await updateSelf(actor, { name: "Ada King", interfaceLanguage: "pt-PT" });
+
+    expect(row).toMatchObject({ name: "Ada King", interfaceLanguage: "pt-PT" });
+    expect((await auditActions()).sort()).toEqual([
+      "account.interface_language_changed",
+      "account.name_changed",
+    ]);
+  });
+
+  it("is held by the database to a person's two languages, and to none for an agent", async () => {
+    const { account } = await signedIn();
+    const agent = await createTestAgent();
+
+    expect(agent.interfaceLanguage).toBeNull();
+    await expect(
+      getDb().update(accounts).set({ interfaceLanguage: "fr" }).where(eq(accounts.id, account.id)),
+    ).rejects.toThrow();
+    await expect(
+      getDb().update(accounts).set({ interfaceLanguage: null }).where(eq(accounts.id, account.id)),
+    ).rejects.toThrow();
+    await expect(
+      getDb().update(accounts).set({ interfaceLanguage: "en" }).where(eq(accounts.id, agent.id)),
+    ).rejects.toThrow();
   });
 });
 

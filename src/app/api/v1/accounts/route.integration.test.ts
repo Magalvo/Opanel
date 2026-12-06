@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { accountPageSchema, inviteResponseSchema } from "@/lib/schemas/accounts";
@@ -172,5 +173,27 @@ describe("POST /api/v1/accounts", () => {
       expect(haystack).not.toContain(session?.token ?? "no-token");
     }
     expect(text).not.toContain("$argon2");
+  });
+});
+
+describe("GET /api/v1/accounts and the interface language (WS-179)", () => {
+  it("does not show anyone's interface language", async () => {
+    const cookie = await adminCookie();
+    const [member] = await getDb()
+      .insert(accounts)
+      .values({ kind: "human", name: "Bea", email: "bea@example.com", role: "member" })
+      .returning();
+    if (!member) throw new Error("no member");
+    await getDb()
+      .update(accounts)
+      .set({ interfaceLanguage: "pt-PT" })
+      .where(eq(accounts.id, member.id));
+
+    const response = await GET(apiRequest("GET", "/api/v1/accounts", { cookie }), undefined);
+    const text = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(text).not.toContain("interfaceLanguage");
+    expect(text).not.toContain("pt-PT");
   });
 });
