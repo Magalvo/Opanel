@@ -266,9 +266,19 @@ Spec: every criterion and test in the plan is present. Answered:
   profile, `auth.test.ts`, `mcp/src/start.test.ts` and `mcp/src/tools.test.ts` gain
   `interfaceLanguage` (`HumanMe` is strict); `audit.test.ts` counts 47 actions;
   `project-access.integration.test.ts` names `profile.updateSelf`.
-- **Quality gate:** see below.
+- **Quality gate**, on `30cd842` (`main` at `3fe9a2d`, nothing to take in), 2026-12-06:
+  `pnpm check` passed. `pnpm test` first run: 3754 passed, 1 failed
+  (`rate-limit.integration.test.ts`, `retryAfterSeconds` 901 > 900, untouched code; it
+  passed 3 times alone). Second run: 3754 passed, 1 failed (`docs-index.test.ts`, 5 s
+  timeout under load; it passed alone in 4.3 s). Third run: 3755 passed. `pnpm test:e2e`:
+  170 passed. Earlier, on `ebe9c04`, the new journey and `profile.spec.ts` passed alone.
 
 ## Follow-ups
+
+- `rate-limit.integration.test.ts` "allows up to max, then refuses…" can see a
+  `retryAfterSeconds` of 901 for a 900 s window (rounding up across a second boundary),
+  and `docs-index.test.ts` "lists every doc once…" runs near its 5 s timeout. Each failed
+  once under load in this item's gate runs and passed alone. Run, not fixed.
 
 - The language list sits in `INTERFACE_LANGUAGES`, the check and the migration. A third
   language (a new canonical doc) changes all three. Only read.
