@@ -1,6 +1,6 @@
 # WS-175 — A new worktree is ready on its own
 
-- Status: Approved (within WT-21, 2026-12-06)
+- Status: Done (approved within WT-21; done on 2026-12-06)
 - Work-item: [WI-175](../work-items/WI-175-worktree-ready.md)
 - Canonical docs: [0009 development environment](../canonical/0009-development-environment.md)
   sections 2 and 4; WT-21 decisions 5 to 7
@@ -183,7 +183,47 @@ None.
     runs. The main checkout's `.env` predates WI-174, so every run warned that it has no
     `OPANEL_DB_PORT` (WS-174 follow-up 1).
   - This worktree was then prepared by `node --run bootstrap` alone (`.env` copied).
+- **Quality gate:**
+  - f23a030: lint, typecheck and the four changed test files passed; `pnpm test`'s
+    `scripts` project had one failure, `docs-index` "lists every doc once" timing out at
+    8.5 s, which passed alone (WS-177's first follow-up). The full run was stopped to
+    apply the review fixes.
+  - e831453 (review fixes, on `origin/main` 3fe9a2d, which this branch starts from):
+    `pnpm check` passed; `pnpm test` 3737 of 3737 passed; `pnpm test:e2e` 169 of 169
+    passed, run when no end-to-end port of another worktree was listening.
 - **Not tried:** a new desktop-app worktree session with the hook, which needs this branch
   on `main` (Risks).
 
 ## Follow-ups
+
+- **Confirm the hook in a real new desktop worktree.** After the merge, the first worktree
+  session the desktop app creates should start with `.env` and `.env.test.local` and the
+  hook's summary in its context; record it in doc 0009 section 4. (Not run: needs `main`.)
+- **The shared settings still allow `Bash(docker compose up -d)`** (WS-154). That is the
+  command that recreated the shared container on 2026-12-05 when run from another
+  checkout. Replace the allowance with `Bash(node --run bootstrap)` and
+  `Bash(node --run bootstrap *)`? WS-154 decided the list, so it is the owner's call.
+  (Read, not run.) This item's `AGENTS.md` line already points at the command instead.
+- **The main checkout's `.env` has no `OPANEL_DB_PORT`** (it predates WI-174), so every
+  worktree that copies it warns. Adding `OPANEL_DB_PORT=5433` there by hand ends that; the
+  question of reading the port from `DATABASE_URL` is WS-174's first follow-up. (Run: the
+  warning showed in every by-hand test.)
+
+Retro, written by hand (the repository's `retro` skill is not offered as a skill in this
+session; its steps were followed). Proposals for the environment, most severe first:
+
+- **Automated checks: entry guards on Windows.** `import.meta.url ===
+pathToFileURL(process.argv[1]).href` decides whether a script runs; on Windows a
+  lowercase drive, an 8.3 name or a junction makes it false and the script does nothing,
+  silently. `/code-review` caught it here, for a script a tool launches. A
+  `scripts/*.test.ts` check could require every script that a hook or `package.json` runs
+  to be either a `.mjs` shim or to call `main` unconditionally.
+- **Information access: is an end-to-end run active?** The coordinator's rule is to wait
+  for other worktrees' Playwright runs, but listing processes was refused by the
+  permission classifier. Listening ports (3100, 3200, 20000 to 21999) answered instead. A
+  `node --run e2e:busy` script, or a line in CONTRIBUTING "One full gate at a time"
+  naming the ports to check, would make the rule cheap to follow.
+- **Tool economy: backslashes through Git Bash.** Six calls went to repairing a `\r?\n`
+  that a Python heredoc turned into a carriage return inside a TypeScript regex. Edits
+  with backslashes belong in the Edit or Write tools, not shell scripts; a line in the
+  agents' notes (`docs/agents/`) would save the next session the loop.
