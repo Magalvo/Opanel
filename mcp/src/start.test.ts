@@ -57,7 +57,7 @@ describe("prepare", () => {
       },
       /unreachable/,
     ],
-    ["a page that is not Opanel", () => new Response("<html></html>"), /not .*Opanel server/],
+    ["a page that is not Symdeck", () => new Response("<html></html>"), /not .*Symdeck server/],
     ["a person's account", () => jsonResponse(200, human), /not an agent/],
     ["another problem", () => problemResponse(500, "internal_error", "Boom"), /500 internal_error/],
     [

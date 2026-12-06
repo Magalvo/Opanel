@@ -65,27 +65,27 @@ test("an agent's assistant reads the projects, the board, the teams, the people 
     let cursor: string | undefined;
     do {
       const projects = projectPageSchema.parse(
-        await call("opanel_list_projects", { limit: 100, ...(cursor ? { cursor } : {}) }),
+        await call("symdeck_list_projects", { limit: 100, ...(cursor ? { cursor } : {}) }),
       );
       found ||= projects.items.some((project) => project.key === key);
       cursor = projects.nextCursor ?? undefined;
     } while (!found && cursor !== undefined);
     expect(found).toBe(true);
 
-    const board = boardSchema.parse(await call("opanel_get_board", { projectId: key }));
+    const board = boardSchema.parse(await call("symdeck_get_board", { projectId: key }));
     expect(board.columns.map((column) => column.name)).toEqual(["To do", "In progress", "Done"]);
     expect(board.columns[0]?.tasks.map((task) => task.key)).toEqual([created.key]);
 
-    const teams = teamPageSchema.parse(await call("opanel_list_teams", { limit: 100 }));
+    const teams = teamPageSchema.parse(await call("symdeck_list_teams", { limit: 100 }));
     expect(teams.items).toContainEqual(
       expect.objectContaining({ name: `MCP team ${id}`, memberCount: 1 }),
     );
 
-    const people = personPageSchema.parse(await call("opanel_find_people", { q: admin }));
+    const people = personPageSchema.parse(await call("symdeck_find_people", { q: admin }));
     expect(people.items).toEqual([{ id: me.id, name: admin, active: true }]);
 
     const task = taskWithCommentsSchema.parse(
-      await call("opanel_get_task", { taskId: created.key }),
+      await call("symdeck_get_task", { taskId: created.key }),
     );
     expect(task.task.title).toBe("Read me through MCP");
     expect(task.comments.items.map((comment) => comment.body)).toEqual([

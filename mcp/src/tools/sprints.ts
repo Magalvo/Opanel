@@ -19,11 +19,11 @@ import {
   readResult,
 } from "./results";
 
-// `opanel_list_sprints`: one page of a project's sprints, by start date (WS-143 section 7,
+// `symdeck_list_sprints`: one page of a project's sprints, by start date (WS-143 section 7,
 // WT-10 decision 16 and proposal P4). Agents read sprints; starting and completing them is
 // a Manager's.
 
-const NAME = "opanel_list_sprints";
+const NAME = "symdeck_list_sprints";
 
 const inputSchema = projectParamsSchema.extend({
   state: sprintQuerySchema.shape.state,
@@ -51,11 +51,11 @@ export const listSprints: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "List an Opanel project's sprints",
+        title: "List a Symdeck project's sprints",
         description:
           "Answers one page of a project's sprints, by start date, with their ids, dates, " +
           "state (planned, active or completed) and progress in tasks and story points. A " +
-          "sprint id goes in a task's sprintId and filters opanel_search_tasks; " +
+          "sprint id goes in a task's sprintId and filters symdeck_search_tasks; " +
           "sprintId=active names the project's active sprint without its id. projectId is " +
           "the project's id or key, such as OPA. state keeps only sprints in one or more " +
           "states; by default all. Pass the answer's nextCursor as cursor for the next page. " +

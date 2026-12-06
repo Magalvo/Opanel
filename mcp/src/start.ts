@@ -23,20 +23,20 @@ const ME = `${meContract.method.toUpperCase()} ${meContract.path}`;
 function failureMessage(failure: ToolFailure, url: string): string {
   if (failure.kind === "unreachable") return failure.message;
   if (failure.kind === "unexpected_response") {
-    return `${url} does not look like an Opanel server: ${ME} gave an unexpected answer (status ${String(failure.status)}).`;
+    return `${url} does not look like a Symdeck server: ${ME} gave an unexpected answer (status ${String(failure.status)}).`;
   }
   if (failure.status === 401) {
-    return "OPANEL_TOKEN was rejected: it is wrong, revoked or expired. Create a new token for the agent in Opanel.";
+    return "OPANEL_TOKEN was rejected: it is wrong, revoked or expired. Create a new token for the agent in Symdeck.";
   }
   if (failure.code === "agent_disabled") {
-    return "The agent account of OPANEL_TOKEN is disabled. An Admin can enable it in Opanel.";
+    return "The agent account of OPANEL_TOKEN is disabled. An Admin can enable it in Symdeck.";
   }
   return `${ME} failed: ${String(failure.status)} ${failure.code} (request ${failure.requestId}).`;
 }
 
 export async function prepare(io: StartIo): Promise<Prepared> {
   const fail = (message: string, redact: Redactor = (text) => text): Prepared => {
-    io.stderr.write(`opanel-mcp: ${redact(message)}\n`);
+    io.stderr.write(`symdeck-mcp: ${redact(message)}\n`);
     return { ok: false };
   };
 
@@ -44,7 +44,7 @@ export async function prepare(io: StartIo): Promise<Prepared> {
   if (!read.ok) return fail(read.message);
   const { url, token } = read.config;
   const redact = createRedactor(token);
-  if (read.warning !== null) io.stderr.write(`opanel-mcp: ${redact(read.warning)}\n`);
+  if (read.warning !== null) io.stderr.write(`symdeck-mcp: ${redact(read.warning)}\n`);
 
   const api = createApiClient({ baseUrl: url, token, fetch: io.fetch, version: VERSION });
   const me = await api.call(meContract);

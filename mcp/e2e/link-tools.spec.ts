@@ -8,7 +8,7 @@ import { agentWithToken, headers, json, startServer, taskHistory, uniqueId } fro
 // the link from both tasks, removes it, and makes a task a sub-task; each change is
 // recorded under the agent.
 
-const LINK_TOOLS = ["opanel_add_link", "opanel_remove_link"];
+const LINK_TOOLS = ["symdeck_add_link", "symdeck_remove_link"];
 
 test("an agent's assistant links and unlinks tasks of two projects, and makes a sub-task (WS-137)", async ({
   request,
@@ -46,7 +46,7 @@ test("an agent's assistant links and unlinks tasks of two projects, and makes a 
     };
 
     const link = { type: "blocks", direction: "incoming", otherTaskId: `${api}-1` };
-    const added = await call("opanel_add_link", { taskId: `${web}-1`, ...link });
+    const added = await call("symdeck_add_link", { taskId: `${web}-1`, ...link });
     const linked = taskSchema.parse(added.structuredContent);
     expect(JSON.stringify(added.content)).toContain(`Linked: ${web}-1 is blocked by ${api}-1.`);
     expect(linked.links).toEqual([
@@ -54,13 +54,13 @@ test("an agent's assistant links and unlinks tasks of two projects, and makes a 
     ]);
 
     // The other task reads the link the other way.
-    const other = await call("opanel_get_task", { taskId: `${api}-1` });
+    const other = await call("symdeck_get_task", { taskId: `${api}-1` });
     const otherTask = taskSchema.parse((other.structuredContent as { task: unknown }).task);
     expect(otherTask.links).toEqual([
       { type: "blocks", direction: "outgoing", task: expect.objectContaining({ key: `${web}-1` }) },
     ]);
 
-    const removed = await call("opanel_remove_link", { taskId: `${web}-1`, ...link });
+    const removed = await call("symdeck_remove_link", { taskId: `${web}-1`, ...link });
     const unlinked = taskSchema.parse(removed.structuredContent);
     expect(unlinked.links).toEqual([]);
     expect(unlinked.version).toBe(linked.version + 1);
@@ -71,7 +71,7 @@ test("an agent's assistant links and unlinks tasks of two projects, and makes a 
     // A sub-task, through the task tool's own parentId.
     const sub = taskSchema.parse(
       (
-        await call("opanel_update_task", {
+        await call("symdeck_update_task", {
           taskId: `${web}-2`,
           parentId: `${web}-1`,
           version: 1,
@@ -79,7 +79,7 @@ test("an agent's assistant links and unlinks tasks of two projects, and makes a 
       ).structuredContent,
     );
     expect(sub.parent?.key).toBe(`${web}-1`);
-    const parentRead = await call("opanel_get_task", { taskId: `${web}-1` });
+    const parentRead = await call("symdeck_get_task", { taskId: `${web}-1` });
     expect(JSON.stringify(parentRead.content)).toContain("0 of 1 sub-tasks done.");
 
     const history = await taskHistory(linked.id);

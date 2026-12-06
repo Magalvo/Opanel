@@ -1,25 +1,26 @@
-# 0005 — MCP server: Opanel as tools for AI assistants
+# 0005 — MCP server: Symdeck as tools for AI assistants
 
 - Status: **Approved** (2026-11-16, questions 1 to 4 as proposed)
 - Date: 2026-11-16
 - Supersedes: none
 - Amended by: WI-132 (section 4: the tools for the backlog, labels, epics, search and
   activity; 2026-11-26); WI-137 (section 4: the link tools, sub-tasks on the task tools;
-  2026-11-27)
+  2026-11-27); WI-192 (the product name Symdeck: the tool prefix, the package and its bin,
+  doc [0011](0011-product-name.md) decisions 4 and 5; 2026-12-06)
 - Relates to: [0001](0001-ai-qa-agents-and-triage.md) (agent accounts, tokens, scopes, bug
   reports), [0004](0004-api-conventions.md) (the API it wraps), [0003](0003-task-management.md)
   (what the tools act on)
 
 ## 1. Context
 
-Opanel's agents are external clients of `/api/v1` (doc 0001): Opanel runs no agents and
+Symdeck's agents are external clients of `/api/v1` (doc 0001): Symdeck runs no agents and
 makes no LLM calls. That stays true. What doc 0001 leaves open is how an agent is built.
 Today an agent has to read the OpenAPI document and write HTTP requests itself.
 
 Many teams already use an AI assistant with a subscription, such as Claude Code (command
 line or desktop app), rather than writing an agent program that pays per token. These
 assistants take tools through the **Model Context Protocol (MCP)**. With an MCP server for
-Opanel, such an assistant can read the board, work tickets and file bug reports through
+Symdeck, such an assistant can read the board, work tickets and file bug reports through
 typed tools, under its own agent account, without custom code.
 
 Whether a given subscription allows unattended or scheduled runs, and how they are billed,
@@ -32,9 +33,9 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
 | -------------- | ------------------------------------------------------------------------ |
 | What it is     | A thin MCP server that turns `/api/v1` operations into tools             |
 | Business logic | None. Every tool is one or a few API calls; the API enforces every rule  |
-| Where it runs  | Beside the assistant (the operator's machine or CI), not inside Opanel   |
+| Where it runs  | Beside the assistant (the operator's machine or CI), not inside Symdeck  |
 | Transport      | stdio only in v1. A remote (HTTP) MCP endpoint is out of scope           |
-| Identity       | An Opanel agent token (doc 0001 section 4); every action is the agent's  |
+| Identity       | A Symdeck agent token (doc 0001 section 4); every action is the agent's  |
 | Tools offered  | Only those the token's permissions allow, read from `GET /api/v1/me`     |
 | Contracts      | Tool inputs and outputs reuse the Zod schemas of `src/lib/schemas/`      |
 | Library        | The official MCP TypeScript SDK; package and version pinned by work-spec |
@@ -44,11 +45,11 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
 ## 3. Architecture
 
 ```
- AI assistant (Claude Code, desktop app, ...)        Opanel (Next.js + PostgreSQL)
+ AI assistant (Claude Code, desktop app, ...)        Symdeck (Next.js + PostgreSQL)
  --------------------------------------------        ------------------------------
         |  MCP over stdio
         v
- opanel-mcp (this doc)
+ symdeck-mcp (this doc)
    reads OPANEL_URL, OPANEL_TOKEN
    GET /api/v1/me  -> which tools to offer
         |
@@ -60,7 +61,7 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
   command, `OPANEL_URL` and `OPANEL_TOKEN`). It holds no state and opens no port.
 - It is **just another API client** (its client is the contract client's MCP adapter,
   section 7). It has no database access and no route of its own,
-  and Opanel's server needs no change for it (`AGENTS.md` section 3: no side channel).
+  and Symdeck's server needs no change for it (`AGENTS.md` section 3: no side channel).
   Authentication, permission checks, project restrictions, validation, rate limits,
   history and the audit log all stay in the API.
 - On start it calls `GET /api/v1/me`, which already returns the account's `kind` and
@@ -70,54 +71,55 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
 
 ## 4. Tools
 
-Named `opanel_<verb>_<thing>`. Each tool's description names its permission. The first
-set follows the scopes of doc 0001 section 3; WI-132 added the reads of WT-07 and WT-08
-(the backlog, labels, epics, search and activity), WI-137 the links of WT-09, and
-WI-143 the sprints of WT-10 (proposal P4):
+Named `symdeck_<verb>_<thing>`. The prefix is the product name (doc 0011 decision 4).
+Each tool's description names its permission. The first set follows the scopes of doc
+0001 section 3; WI-132 added the reads of WT-07 and WT-08 (the backlog, labels, epics,
+search and activity), WI-137 the links of WT-09, and WI-143 the sprints of WT-10
+(proposal P4):
 
-| Tool                       | API                                                       | Permission                    |
-| -------------------------- | --------------------------------------------------------- | ----------------------------- |
-| `opanel_whoami`            | `GET /me`                                                 | authenticated                 |
-| `opanel_list_projects`     | `GET /projects`                                           | `projects:read`               |
-| `opanel_get_board`         | `GET /projects/{id}/columns` and every page of its tasks  | `projects:read`, `tasks:read` |
-| `opanel_get_backlog`       | `GET /projects/{id}/backlog` (one page, with the filters) | `tasks:read`                  |
-| `opanel_list_labels`       | `GET /projects/{id}/labels`                               | `tasks:read`                  |
-| `opanel_list_epics`        | `GET /projects/{id}/epics`                                | `tasks:read`                  |
-| `opanel_list_sprints`      | `GET /projects/{id}/sprints`                              | `tasks:read`                  |
-| `opanel_list_teams`        | `GET /teams`                                              | `projects:read`               |
-| `opanel_find_people`       | `GET /people?q=`                                          | `projects:read`               |
-| `opanel_search_tasks`      | `GET /tasks` (search, filters, projects, sort)            | `tasks:read`                  |
-| `opanel_get_task`          | `GET /tasks/{idOrKey}` and its comments                   | `tasks:read`                  |
-| `opanel_get_task_activity` | `GET /tasks/{idOrKey}/activity`                           | `tasks:read`                  |
-| `opanel_add_comment`       | `POST /tasks/{idOrKey}/comments`                          | `comments:write`              |
-| `opanel_create_task`       | `POST /projects/{id}/tasks`                               | `tasks:write`                 |
-| `opanel_update_task`       | `PATCH /tasks/{idOrKey}` (fields, assignment, epic)       | `tasks:write`                 |
-| `opanel_move_task`         | `POST /tasks/{idOrKey}/move`                              | `tasks:write`                 |
-| `opanel_add_link`          | `POST /tasks/{idOrKey}/links`                             | `tasks:write`, `tasks:read`   |
-| `opanel_remove_link`       | `DELETE /tasks/{idOrKey}/links`, then `GET` the task      | `tasks:write`, `tasks:read`   |
-| `opanel_submit_bug_report` | `POST /projects/{id}/bug-reports` (WT-06)                 | `reports:write`               |
+| Tool                        | API                                                       | Permission                    |
+| --------------------------- | --------------------------------------------------------- | ----------------------------- |
+| `symdeck_whoami`            | `GET /me`                                                 | authenticated                 |
+| `symdeck_list_projects`     | `GET /projects`                                           | `projects:read`               |
+| `symdeck_get_board`         | `GET /projects/{id}/columns` and every page of its tasks  | `projects:read`, `tasks:read` |
+| `symdeck_get_backlog`       | `GET /projects/{id}/backlog` (one page, with the filters) | `tasks:read`                  |
+| `symdeck_list_labels`       | `GET /projects/{id}/labels`                               | `tasks:read`                  |
+| `symdeck_list_epics`        | `GET /projects/{id}/epics`                                | `tasks:read`                  |
+| `symdeck_list_sprints`      | `GET /projects/{id}/sprints`                              | `tasks:read`                  |
+| `symdeck_list_teams`        | `GET /teams`                                              | `projects:read`               |
+| `symdeck_find_people`       | `GET /people?q=`                                          | `projects:read`               |
+| `symdeck_search_tasks`      | `GET /tasks` (search, filters, projects, sort)            | `tasks:read`                  |
+| `symdeck_get_task`          | `GET /tasks/{idOrKey}` and its comments                   | `tasks:read`                  |
+| `symdeck_get_task_activity` | `GET /tasks/{idOrKey}/activity`                           | `tasks:read`                  |
+| `symdeck_add_comment`       | `POST /tasks/{idOrKey}/comments`                          | `comments:write`              |
+| `symdeck_create_task`       | `POST /projects/{id}/tasks`                               | `tasks:write`                 |
+| `symdeck_update_task`       | `PATCH /tasks/{idOrKey}` (fields, assignment, epic)       | `tasks:write`                 |
+| `symdeck_move_task`         | `POST /tasks/{idOrKey}/move`                              | `tasks:write`                 |
+| `symdeck_add_link`          | `POST /tasks/{idOrKey}/links`                             | `tasks:write`, `tasks:read`   |
+| `symdeck_remove_link`       | `DELETE /tasks/{idOrKey}/links`, then `GET` the task      | `tasks:write`, `tasks:read`   |
+| `symdeck_submit_bug_report` | `POST /projects/{id}/bug-reports` (WT-06)                 | `reports:write`               |
 
 - **No tool deletes or restores a task**, and nothing for configuration (projects, columns,
   teams, accounts, tokens). Agents cannot hold those permissions anyway (doc 0001), and
   destructive actions stay with humans in the web app. Removing a link is a change that
-  both tasks' histories record, undone with `opanel_add_link` (WS-137).
+  both tasks' histories record, undone with `symdeck_add_link` (WS-137).
 - Tools accept a task key (`OPA-12`) wherever the API accepts one.
 - **Writes that need `version`** (`update`, `move`) take it as input. A
   `409 version_conflict` is returned as a tool error that includes the current task, so
   the assistant can look again and retry. The server never retries a write on its own:
-  when Opanel does not answer a write, the error says it may have been made, to check
-  with `opanel_get_task` first (WS-104).
+  when Symdeck does not answer a write, the error says it may have been made, to check
+  with `symdeck_get_task` first (WS-104).
 - **The write tools take the fields of their endpoint's request schema** (WS-104):
-  `opanel_create_task` and `opanel_update_task` also set the priority, the due date and a
-  bug's severity, which came after this doc, and `opanel_move_task` takes `columnId: null`
-  for the project's backlog. `opanel_update_task` is marked `destructiveHint`, since it
+  `symdeck_create_task` and `symdeck_update_task` also set the priority, the due date and a
+  bug's severity, which came after this doc, and `symdeck_move_task` takes `columnId: null`
+  for the project's backlog. `symdeck_update_task` is marked `destructiveHint`, since it
   can replace what someone wrote; the other writes are not.
-- **`opanel_submit_bug_report` answers what triage did** (WS-105): `created`, with the new
+- **`symdeck_submit_bug_report` answers what triage did** (WS-105): `created`, with the new
   bug's key and its team, or `deduplicated`, with the open bug's key and occurrences.
-  When Opanel does not answer, the error says the report may have been kept: a resend
+  When Symdeck does not answer, the error says the report may have been kept: a resend
   with the same fingerprint is counted on the same bug, never filed twice.
 - Lists follow the API's cursors. A tool returns one page with its `nextCursor`, except
-  `opanel_get_board`, which loads the whole board as the web app does.
+  `symdeck_get_board`, which loads the whole board as the web app does.
 - New tools are added by work-items, like endpoints. A new tool needs no new permission:
   it can only do what an existing endpoint allows.
 
@@ -157,7 +159,8 @@ WI-143 the sprints of WT-10 (proposal P4):
 
 ## 7. Packaging
 
-- A package of its own in this repository, `mcp/` (question 2), written in TypeScript
+- A package of its own in this repository, `mcp/` (question 2), named `@symdeck/mcp`, with
+  the bin `symdeck-mcp` (doc 0011 decision 5), written in TypeScript
   under the same strict rules, importing the shared schemas from `src/lib/schemas/` and
   the contract client from `src/lib/contract-client/` (WT-17). Its only client of
   `/api/v1` is that client's MCP adapter (`mcp/src/api.ts`, WS-161): every tool names the
@@ -166,10 +169,10 @@ WI-143 the sprints of WT-10 (proposal P4):
   4's rule for writes: sent once, and reported as possibly made when unanswered.
 - It is built to plain JavaScript and started with Node.js (`node mcp/dist/index.js`).
   Publishing it to npm (for `npx`) is a release decision, outside this doc (question 3).
-- Its version is Opanel's: `mcp/package.json` repeats the version of the root
+- Its version is Symdeck's: `mcp/package.json` repeats the version of the root
   `package.json`, and a test fails when they differ (doc
   [0007](0007-releases-and-versioning.md) section 2, WS-153). Within one major version of
-  Opanel, tool names and inputs change only by adding (doc 0007 section 8).
+  Symdeck, tool names and inputs change only by adding (doc 0007 section 8).
 - One dependency is added: the official MCP TypeScript SDK (question 1). It is a runtime
   dependency of the MCP package only, never of the web app.
 
@@ -192,7 +195,7 @@ WI-143 the sprints of WT-10 (proposal P4):
 - Live updates over MCP. Assistants read the current state when they need it; live sync
   stays with the web app (doc 0002).
 - Running or scheduling the assistant, and a reference QA agent (doc 0001 section 9).
-- Any LLM call inside Opanel or inside the MCP server.
+- Any LLM call inside Symdeck or inside the MCP server.
 
 ## 10. Changes to `AGENTS.md`
 
@@ -210,7 +213,7 @@ The owner approved all four as recommended on 2026-11-16.
 1. **Which SDK package.** The official TypeScript SDK now comes in two lines:
    `@modelcontextprotocol/sdk` 1.32.2 (the npm `latest` tag; one package with server,
    client and HTTP transports, which brings Express and Hono with it) and the newer split
-   `@modelcontextprotocol/server` 2.4.0 (server only, on Zod 4 like Opanel, far fewer
+   `@modelcontextprotocol/server` 2.4.0 (server only, on Zod 4 like Symdeck, far fewer
    dependencies). **Recommend `@modelcontextprotocol/server` 2.x**, pinned by the first
    work-spec after reading its documentation for the installed version (hard rule 13).
 2. **Where the package lives.** `mcp/` at the repository root as a pnpm workspace package,

@@ -18,7 +18,7 @@ if (!prepared.ok) {
   const { api, redact, me } = prepared;
   const handle = serveStdio(() => buildServer(TOOLS, { api, redact }, me.permissions), {
     onerror: (error) => {
-      process.stderr.write(`opanel-mcp: ${redact(error.message)}\n`);
+      process.stderr.write(`symdeck-mcp: ${redact(error.message)}\n`);
     },
   });
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
