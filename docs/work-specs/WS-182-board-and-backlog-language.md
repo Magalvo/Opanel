@@ -57,7 +57,7 @@ names the other columns by their stored names.
   `board.moveFailed.*`).
 - `messages/backlog.ts`: `backlog.*`, including its move failures.
 - `messages/categories.ts`: `category.todo`, `category.in_progress`, `category.done`.
-- `messages/task-meta.ts`: `taskMeta.*`: due and overdue, priority, type, severity, story
+- `messages/task-meta.ts`: `taskMeta.*`: priority, type, severity, story
   points.
 
 `messages/index.ts` gains each area in each list, in alphabetical places rather than at the
@@ -159,6 +159,54 @@ Risks:
 
 ## Deviations
 
+1. **The due date's words are WI-181's `dueDate.*`.** WI-181, built in parallel, changed
+   `DueDateText` first (its home shows due dates) with `messages/due-date.ts`
+   (`dueDate.due`, `dueDate.overdue`). This branch carries that file byte for byte and the
+   same `DueDateText` lines, so the two branches merge as one; `taskMeta.*` has no due
+   keys. The `messages/index.ts` lists and `task-meta.tsx`'s import line still conflict,
+   resolved by keeping both sides and one `dueDate` line.
+2. **The backlog reuses the board's shared sentences** (`board.retry`, `board.live`,
+   `board.livePaused`, `board.column.*`, `board.drag.*`, `board.wasUnarchived`,
+   `board.projectArchived`, `board.match`, `board.newTask.*`) rather than repeating them
+   under `backlog.*`; `messages/backlog.ts` says so.
+3. **The filter's count is a plural on the total** (`count`), with `{shown}` beside it:
+   "1 of 1 task matches.", "3 of 5 tasks match.".
+4. **`menuMoves` takes `t`, English by default**, so its pure tests keep their English.
+
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards: no breach of a documented rule beyond the then-missing changelog line, added.
+Fixed: `taskMeta.priority` and `taskMeta.severity`, which were also key prefixes, are
+`taskMeta.priorityLabel` and `taskMeta.severityLabel`; the core's English fallback is one
+`pageT()`. Answered, not changed:
+
+- The `*_LABELS` maps and their `*_KEYS` twins: WS-182 keeps the English maps for screens
+  later items move (follow-up below).
+- The backlog's use of `board.*` sentences: deviation 2. A neutral prefix would rename keys
+  other items may already reuse; the comment in `backlog.ts` names the coupling.
+- `formatPoints` still has callers (task list, task page, activity), so it stays.
+
+Spec: every criterion and the test plan are present. Fixed: the filter's count was not a
+plural (deviation 3); the changelog line; Portuguese wording: "{key} selecionada.",
+"Mover para o fim", "A restabelecer a ligação…", "(conta inativa)" (neutral for any
+person). Answered: "pontos de história" stays, the plain Portuguese for story points beside
+"Tarefa" and "História"; WI-190's parity pass may revisit the whole catalogue's wording.
+
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `7d901a1`, 17 tests failing (board 5, card 2, `task-meta` 2, backlog 4, board
+  sync 4). The e2e journey (test 6) was not run red.
+- **Existing tests changed:** `board.test.tsx` "shows the API's field errors at the field"
+  became "shows the page's sentence for the API's field error, not the wire's message":
+  it expects "Use at most 200 characters." instead of the wire's "Too long." (WT-22
+  decision 7). The board's and backlog's render helpers take a `language`.
+- **Quality gate:** see below.
+
 ## Follow-ups
+
+- Delete `TYPE_LABELS`, `PRIORITY_LABELS`, `SEVERITY_LABELS` and `CATEGORY_LABELS` once the
+  filters (WI-183), the task page (WI-184), the activity (WI-185) and the settings
+  (WI-186) use the `*_KEYS` maps. WI-190 checks none is left. Only read.
+- A status message already shown stays in the language it was written in until the next
+  one replaces it (Approach). Only read.
