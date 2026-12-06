@@ -11,7 +11,10 @@ import {
   checkTestEnv,
   choosePort,
   containerFromInspect,
+  dependenciesInstalled,
+  envSource,
   formatSummary,
+  mainCheckoutOf,
   migrationsPending,
   newDevEnv,
   newSecret,
@@ -19,23 +22,32 @@ import {
   parseEnv,
   parseOptions,
   planSteps,
+  recordedPort,
   type StepResult,
 } from "./bootstrap";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 
+const NONE = { skipDb: false, skipBrowsers: false, ifNeeded: false, help: false };
+
 const PLACEHOLDER = "change-me-local-development-secret-0123456789";
 
 describe("options and steps (WS-174)", () => {
   it("WS-174 test 2: no option prepares everything", () => {
-    expect(parseOptions([])).toEqual({ skipDb: false, skipBrowsers: false, help: false });
+    expect(parseOptions([])).toEqual({
+      skipDb: false,
+      skipBrowsers: false,
+      ifNeeded: false,
+      help: false,
+    });
   });
 
   it("WS-174 test 2: reads --skip-db, --skip-browsers and --help, after an optional --", () => {
     expect(parseOptions(["--", "--skip-db", "--skip-browsers"])).toEqual({
       skipDb: true,
       skipBrowsers: true,
+      ifNeeded: false,
       help: false,
     });
     expect(parseOptions(["--help"])).toMatchObject({ help: true });
@@ -48,7 +60,7 @@ describe("options and steps (WS-174)", () => {
   });
 
   it("WS-174 test 3: the steps keep their order, none skipped by default", () => {
-    const steps = planSteps({ skipDb: false, skipBrowsers: false, help: false });
+    const steps = planSteps(NONE);
     expect(steps.map((step) => step.id)).toEqual([
       "pnpm",
       "dependencies",
@@ -62,7 +74,7 @@ describe("options and steps (WS-174)", () => {
   });
 
   it("WS-174 test 3: --skip-db leaves out the database and the migrations", () => {
-    const steps = planSteps({ skipDb: true, skipBrowsers: false, help: false });
+    const steps = planSteps({ ...NONE, skipDb: true });
     expect(steps.filter((step) => step.skip).map((step) => step.id)).toEqual([
       "database",
       "migrations",
@@ -70,7 +82,7 @@ describe("options and steps (WS-174)", () => {
   });
 
   it("WS-174 test 3: --skip-browsers leaves out the browser", () => {
-    const steps = planSteps({ skipDb: false, skipBrowsers: true, help: false });
+    const steps = planSteps({ ...NONE, skipBrowsers: true });
     expect(steps.filter((step) => step.skip).map((step) => step.id)).toEqual(["browser"]);
   });
 });
@@ -240,7 +252,7 @@ describe("the browser and the migrations (WS-174)", () => {
 
 describe("the summary (WS-174)", () => {
   const all = (status: StepResult["status"]): StepResult[] =>
-    planSteps({ skipDb: false, skipBrowsers: false, help: false }).map((step) => ({
+    planSteps(NONE).map((step) => ({
       id: step.id,
       label: step.label,
       status,
@@ -312,5 +324,106 @@ describe("the committed files (WS-174)", () => {
   it("WS-174 test 13: Compose and .env.example name the recorded port", () => {
     expect(read("compose.yaml")).toContain("${OPANEL_DB_PORT:-5432}");
     expect(read(".env.example")).toMatch(/^# OPANEL_DB_PORT=5432$/m);
+  });
+});
+
+describe("worktrees (WS-175)", () => {
+  const MAIN = path.resolve("/work/opanel");
+  const TREE = path.resolve("/work/opanel/.claude/worktrees/wi-1");
+  const GITDIR = path.join(MAIN, ".git", "worktrees", "wi-1");
+
+  function reader(files: Record<string, string>) {
+    return (file: string) => files[path.resolve(file)];
+  }
+
+  it("WS-175 test 1: .worktreeinclude lists the env files, and git ignores them", () => {
+    const listed = read(".worktreeinclude")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("#"));
+    expect(listed).toEqual([".env", ".env.test.local"]);
+    const ignored = read(".gitignore").split("\n").map((line) => line.trim());
+    expect(ignored).toContain(".env*");
+    expect(ignored).not.toContain("!.env");
+    expect(ignored).not.toContain("!.env.test.local");
+  });
+
+  it("WS-175 test 2: a main checkout, whose .git is a folder, has no main checkout", () => {
+    expect(mainCheckoutOf(MAIN, reader({}))).toBeUndefined();
+  });
+
+  it("WS-175 test 2: a linked worktree names the folder of the common .git", () => {
+    const files = {
+      [path.join(TREE, ".git")]: `gitdir: ${GITDIR.replaceAll("\\", "/")}\n`,
+      [path.join(GITDIR, "commondir")]: "../..\n",
+    };
+    expect(mainCheckoutOf(TREE, reader(files))).toBe(MAIN);
+  });
+
+  it("WS-175 test 2: a relative gitdir is read from the checkout", () => {
+    const files = {
+      [path.join(TREE, ".git")]: "gitdir: ../../../.git/worktrees/wi-1",
+      [path.join(GITDIR, "commondir")]: "../..",
+    };
+    expect(mainCheckoutOf(TREE, reader(files))).toBe(MAIN);
+  });
+
+  it("WS-175 test 2: a .git file without commondir (a submodule) is no worktree", () => {
+    const files = { [path.join(TREE, ".git")]: `gitdir: ${GITDIR}` };
+    expect(mainCheckoutOf(TREE, reader(files))).toBeUndefined();
+  });
+
+  it("WS-175 test 3: a missing env file is copied from the main checkout when it has one", () => {
+    expect(envSource({ exists: false, inMain: true })).toBe("copy");
+    expect(envSource({ exists: false, inMain: false })).toBe("generate");
+    expect(envSource({ exists: true, inMain: true })).toBe("keep");
+    expect(envSource({ exists: true, inMain: false })).toBe("keep");
+  });
+});
+
+describe("--if-needed (WS-175)", () => {
+  it("WS-175 test 4: reads --if-needed", () => {
+    expect(parseOptions(["--", "--if-needed"])).toEqual({ ...NONE, ifNeeded: true });
+  });
+
+  it("WS-175 test 4: leaves out the migrations and the browser", () => {
+    const skipped = (options: typeof NONE) =>
+      planSteps(options)
+        .filter((step) => step.skip)
+        .map((step) => step.id);
+    expect(skipped({ ...NONE, ifNeeded: true })).toEqual(["migrations", "browser"]);
+    expect(skipped({ ...NONE, ifNeeded: true, skipDb: true })).toEqual([
+      "database",
+      "migrations",
+      "browser",
+    ]);
+  });
+
+  it("WS-175 test 5: dependencies count as installed only when pnpm's lock matches", () => {
+    expect(dependenciesInstalled(undefined, "a", false)).toBe(false);
+    expect(dependenciesInstalled("a", "a", false)).toBe(true);
+    expect(dependenciesInstalled("a", "b", false)).toBe(false);
+  });
+
+  it("WS-175 test 5: with --if-needed, only when they are missing", () => {
+    expect(dependenciesInstalled(undefined, "a", true)).toBe(false);
+    expect(dependenciesInstalled("a", "b", true)).toBe(true);
+  });
+
+  it("WS-175 test 6: the recorded port is OPANEL_DB_PORT, else DATABASE_URL's", () => {
+    expect(recordedPort("OPANEL_DB_PORT=5434\nDATABASE_URL=postgres://a@localhost:5433/x")).toBe(
+      5434,
+    );
+    expect(recordedPort("DATABASE_URL=postgres://a@localhost:5433/x")).toBe(5433);
+    expect(recordedPort("DATABASE_URL=postgres://a@localhost/x")).toBe(5432);
+    expect(recordedPort("APP_URL=http://localhost:3000")).toBeUndefined();
+    expect(recordedPort(undefined)).toBeUndefined();
+    expect(recordedPort("OPANEL_DB_PORT=nope")).toBeUndefined();
+  });
+
+  it("WS-175 test 6: the container's port first, then the recorded one, never searched", async () => {
+    const isFree = () => Promise.reject(new Error("not asked"));
+    expect(await choosePort({ containerPort: 5433, recordedPort: 5434, isFree })).toBe(5433);
+    expect(await choosePort({ recordedPort: 5434, isFree })).toBe(5434);
   });
 });
