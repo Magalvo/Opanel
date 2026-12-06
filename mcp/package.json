@@ -1,12 +1,12 @@
 {
-  "name": "@opanel/mcp",
+  "name": "@symdeck/mcp",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Opanel as MCP tools for AI assistants: a stdio client of /api/v1 (doc 0005).",
+  "description": "Symdeck as MCP tools for AI assistants: a stdio client of /api/v1 (doc 0005).",
   "type": "module",
   "bin": {
-    "opanel-mcp": "dist/index.js"
+    "symdeck-mcp": "dist/index.js"
   },
   "engines": {
     "node": ">=22"

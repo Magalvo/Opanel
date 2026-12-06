@@ -17,9 +17,9 @@ import {
   readResult,
 } from "./results";
 
-// `opanel_find_people`: one page of people, by the start of their name (doc 0005 section 4).
+// `symdeck_find_people`: one page of people, by the start of their name (doc 0005 section 4).
 
-const NAME = "opanel_find_people";
+const NAME = "symdeck_find_people";
 
 const inputSchema = peopleQuerySchema.extend({ limit: limitSchema.optional() });
 
@@ -41,7 +41,7 @@ export const findPeople: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Find people in Opanel",
+        title: "Find people in Symdeck",
         description:
           "Finds the people who can be assigned work, ordered by name, one page at a time: q " +
           "keeps those whose name starts with it, ignoring case; pass the answer's nextCursor " +

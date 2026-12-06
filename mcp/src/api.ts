@@ -24,7 +24,7 @@ import type { EndpointContract } from "@/lib/openapi/contract";
  */
 export type ToolFailure<Current = unknown> = Failure<Current> | Unreachable;
 
-/** No answer at all: Opanel is down, or the request timed out. */
+/** No answer at all: Symdeck is down, or the request timed out. */
 interface Unreachable {
   kind: "unreachable";
   message: string;
@@ -63,14 +63,14 @@ const TIMEOUT_MS = 30_000;
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const unreachable: Unreachable = {
     kind: "unreachable",
-    message: `Opanel is unreachable at ${options.baseUrl}.`,
+    message: `Symdeck is unreachable at ${options.baseUrl}.`,
   };
 
   const unanswered: Unreachable = {
     kind: "unreachable",
     message:
-      `Opanel did not answer at ${options.baseUrl}, so the change may have been made. ` +
-      "Read the task with opanel_get_task before trying again.",
+      `Symdeck did not answer at ${options.baseUrl}, so the change may have been made. ` +
+      "Read the task with symdeck_get_task before trying again.",
   };
 
   /** Sends to `pathFromOrigin`, as the contract client builds it; `body` is JSON text. */
@@ -85,7 +85,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         headers: {
           Authorization: `Bearer ${options.token}`,
           Accept: "application/json",
-          "User-Agent": `opanel-mcp/${options.version}`,
+          "User-Agent": `symdeck-mcp/${options.version}`,
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
         ...(body === undefined ? {} : { body }),

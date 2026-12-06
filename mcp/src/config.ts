@@ -4,7 +4,7 @@ import { z } from "zod";
 // section 6, hard rule 4). Messages name the variable and never quote its value.
 
 export interface Config {
-  /** The Opanel base URL, without a trailing `/`. */
+  /** The Symdeck base URL, without a trailing `/`. */
   url: string;
   /** The agent's API token, `opk_…`. */
   token: string;
@@ -46,7 +46,7 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
       ok: false,
       message:
         "OPANEL_URL is missing or not a valid http(s) URL without a query or fragment, " +
-        "for example https://opanel.your-company.com.",
+        "for example https://symdeck.your-company.com.",
     };
   }
   const token = tokenSchema.safeParse(env.OPANEL_TOKEN);
@@ -54,8 +54,8 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
     return {
       ok: false,
       message:
-        "OPANEL_TOKEN is missing or not an Opanel agent token (opk_…). Create one for the " +
-        "agent account in Opanel and set it in the assistant's MCP configuration.",
+        "OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…). Create one for the " +
+        "agent account in Symdeck and set it in the assistant's MCP configuration.",
     };
   }
 

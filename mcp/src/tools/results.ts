@@ -26,8 +26,8 @@ export const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHi
 export const REPLACING_WRITE = { ...WRITE, destructiveHint: true };
 
 /** The sentence every write tool's description starts its rules with. */
-export const CHANGES_OPANEL =
-  "It changes Opanel, as this agent: the change is recorded in the task's history.";
+export const CHANGES_SYMDECK =
+  "It changes Symdeck, as this agent: the change is recorded in the task's history.";
 
 /** A task in a summary: `OPA-12, a bug: "Title"`. */
 export function taskLabel(task: { key: string; type: string; title: string }): string {

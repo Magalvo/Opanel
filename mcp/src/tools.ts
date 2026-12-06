@@ -77,7 +77,7 @@ export function buildServer(
   context: ToolContext,
   permissions: readonly string[],
 ): McpServer {
-  const server = new McpServer({ name: "opanel", version: VERSION });
+  const server = new McpServer({ name: "symdeck", version: VERSION });
   for (const tool of offeredTools(definitions, permissions)) tool.register(server, context);
   return server;
 }

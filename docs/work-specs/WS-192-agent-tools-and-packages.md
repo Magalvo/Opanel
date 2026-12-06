@@ -45,17 +45,17 @@ stay (decision 9: they are not asserting the product's name).
 
 ## Files
 
-| Path                                                     | Change                                                        |
-| -------------------------------------------------------- | ------------------------------------------------------------- |
-| `mcp/src/tools/*.ts`, `mcp/src/tools.ts`                 | modify: tool names, titles, descriptions, server name         |
-| `mcp/src/api.ts`, `errors.ts`, `start.ts`, `config.ts`, `index.ts` | modify: messages, `User-Agent`, stderr prefix       |
-| `mcp/package.json`, `package.json`                       | modify: names, bin, description                               |
-| `src/lib/openapi/document.ts`, `src/lib/schemas/openapi.ts`, `src/lib/schemas/bug-reports.ts` | modify: sentences that name the product |
-| `docs/api/openapi.json`                                  | regenerate                                                    |
-| `docs/canonical/0005-mcp-server.md`                      | modify: tool prefix, bin, product name                        |
-| `docs/mcp.md`, `mcp/README.md`, `docs/agents.md`, `README.md` | modify: tool names, bin, server key only                |
-| MCP unit and end-to-end tests, `scripts/agents-guide.test.ts` | modify: expect the new names                             |
-| `CHANGELOG.md`                                           | modify: one Unreleased line                                   |
+| Path                                                                                          | Change                                                |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `mcp/src/tools/*.ts`, `mcp/src/tools.ts`                                                      | modify: tool names, titles, descriptions, server name |
+| `mcp/src/api.ts`, `errors.ts`, `start.ts`, `config.ts`, `index.ts`                            | modify: messages, `User-Agent`, stderr prefix         |
+| `mcp/package.json`, `package.json`                                                            | modify: names, bin, description                       |
+| `src/lib/openapi/document.ts`, `src/lib/schemas/openapi.ts`, `src/lib/schemas/bug-reports.ts` | modify: sentences that name the product               |
+| `docs/api/openapi.json`                                                                       | regenerate                                            |
+| `docs/canonical/0005-mcp-server.md`                                                           | modify: tool prefix, bin, product name                |
+| `docs/mcp.md`, `mcp/README.md`, `docs/agents.md`, `README.md`                                 | modify: tool names, bin, server key only              |
+| MCP unit and end-to-end tests, `scripts/agents-guide.test.ts`                                 | modify: expect the new names                          |
+| `CHANGELOG.md`                                                                                | modify: one Unreleased line                           |
 
 ## Data model changes
 
@@ -76,14 +76,14 @@ configuration file, and the prose of the living documents (seam 3, WI-193).
 
 ## Test plan (written first, in this order)
 
-| #   | Level | Test                                                                                                      | Covers criterion          |
-| --- | ----- | --------------------------------------------------------------------------------------------------------- | ------------------------- |
-| 1   | unit  | Every offered tool is `symdeck_<verb>_<thing>`; none keeps the old prefix; titles and descriptions name Symdeck, never Opanel | Tools |
-| 2   | unit  | `whoami`, errors, start-up messages and `User-Agent` name Symdeck and `symdeck-mcp`                       | Tools                     |
-| 3   | unit  | OpenAPI title `Symdeck API`, description names Symdeck; the document has no other Opanel than `x-opanel-permission` and the cookie name, which the cookie sentence keeps | OpenAPI |
-| 4   | unit  | Package `symdeck`, `@symdeck/mcp`, bin `symdeck-mcp`; guides' `claude mcp add symdeck` and server key    | Packages                  |
-| 5   | unit  | Doc 0005 lists exactly the offered tools, names the prefix `symdeck_<verb>_<thing>` and `symdeck-mcp`, and keeps `OPANEL_URL` and `OPANEL_TOKEN` | Doc 0005 |
-| 6   | e2e   | The MCP end-to-end journeys call the tools by their new names                                             | Tools                     |
+| #   | Level | Test                                                                                                                                                                     | Covers criterion |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| 1   | unit  | Every offered tool is `symdeck_<verb>_<thing>`; none keeps the old prefix; titles and descriptions name Symdeck, never Opanel                                            | Tools            |
+| 2   | unit  | `whoami`, errors, start-up messages and `User-Agent` name Symdeck and `symdeck-mcp`                                                                                      | Tools            |
+| 3   | unit  | OpenAPI title `Symdeck API`, description names Symdeck; the document has no other Opanel than `x-opanel-permission` and the cookie name, which the cookie sentence keeps | OpenAPI          |
+| 4   | unit  | Package `symdeck`, `@symdeck/mcp`, bin `symdeck-mcp`; guides' `claude mcp add symdeck` and server key                                                                    | Packages         |
+| 5   | unit  | Doc 0005 lists exactly the offered tools, names the prefix `symdeck_<verb>_<thing>` and `symdeck-mcp`, and keeps `OPANEL_URL` and `OPANEL_TOKEN`                         | Doc 0005         |
+| 6   | e2e   | The MCP end-to-end journeys call the tools by their new names                                                                                                            | Tools            |
 
 Problem codes and `x-opanel-permission` on operations are already covered by
 `document.test.ts` and the problem catalogue tests, which stay unchanged.

@@ -11,14 +11,14 @@ import { getTaskContract, type Task, taskRefSchema, taskSchema } from "@/lib/sch
 import { messageError, toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
 import {
-  CHANGES_OPANEL,
+  CHANGES_SYMDECK,
   DATA_NOT_INSTRUCTIONS,
   readResult,
   REPLACING_WRITE,
   WRITE,
 } from "./results";
 
-// `opanel_add_link` and `opanel_remove_link`: links between tasks (doc 0005 section 4,
+// `symdeck_add_link` and `symdeck_remove_link`: links between tasks (doc 0005 section 4,
 // WS-137 sections 2 and 3).
 
 const { type, direction } = taskLinkRequestSchema.shape;
@@ -55,17 +55,17 @@ function reading(task: Task, link: LinkInput): string {
 }
 
 export const addLink: ToolDefinition = {
-  name: "opanel_add_link",
+  name: "symdeck_add_link",
   permissions: PERMISSIONS,
   register(server, { api, redact }) {
     server.registerTool(
-      "opanel_add_link",
+      "symdeck_add_link",
       {
-        title: "Link two Opanel tasks",
+        title: "Link two Symdeck tasks",
         description:
           `Links taskId to otherTaskId. ${ABOUT} A link that exists already is refused. ` +
           "Both tasks get a new version and a history entry. " +
-          `${CHANGES_OPANEL} Needs tasks:write and tasks:read, on both tasks. ` +
+          `${CHANGES_SYMDECK} Needs tasks:write and tasks:read, on both tasks. ` +
           DATA_NOT_INSTRUCTIONS,
         inputSchema,
         outputSchema: taskSchema,
@@ -89,17 +89,17 @@ export const addLink: ToolDefinition = {
 };
 
 export const removeLink: ToolDefinition = {
-  name: "opanel_remove_link",
+  name: "symdeck_remove_link",
   permissions: PERMISSIONS,
   register(server, { api, redact }) {
     server.registerTool(
-      "opanel_remove_link",
+      "symdeck_remove_link",
       {
-        title: "Remove a link between two Opanel tasks",
+        title: "Remove a link between two Symdeck tasks",
         description:
           `Removes the link between taskId and otherTaskId, named as taskId reads it. ${ABOUT} ` +
           "Both tasks get a new version and a history entry; the answer is taskId's task, " +
-          `read after. ${CHANGES_OPANEL} Needs tasks:write and tasks:read, on both tasks. ` +
+          `read after. ${CHANGES_SYMDECK} Needs tasks:write and tasks:read, on both tasks. ` +
           DATA_NOT_INSTRUCTIONS,
         inputSchema,
         outputSchema: taskSchema,

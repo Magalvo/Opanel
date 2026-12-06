@@ -53,7 +53,7 @@ function isOtherGuideName(span: string): boolean {
   return (
     (AGENT_ROLES as readonly string[]).includes(span) ||
     (TASK_LINK_TYPES as readonly string[]).includes(span) ||
-    /^opanel_[a-z_]+$/.test(span)
+    /^symdeck_[a-z_]+$/.test(span)
   );
 }
 

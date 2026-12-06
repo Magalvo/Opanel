@@ -23,10 +23,10 @@ import {
   taskLabel,
 } from "./results";
 
-// `opanel_search_tasks`: one page of the tasks of every project the agent may read, found by
+// `symdeck_search_tasks`: one page of the tasks of every project the agent may read, found by
 // words or key, filtered and sorted as `GET /tasks` does (WS-132 section 2).
 
-const NAME = "opanel_search_tasks";
+const NAME = "symdeck_search_tasks";
 
 const inputSchema = z
   .strictObject({ ...allTasksQuerySchema.shape, limit: limitSchema.optional() })
@@ -54,7 +54,7 @@ export const searchTasks: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Search Opanel tasks",
+        title: "Search Symdeck tasks",
         description:
           "Finds tasks across every project this agent may read, board and backlog, one page " +
           "at a time. q finds a task by its key (OPA-12) or by words of its title and " +

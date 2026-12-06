@@ -190,7 +190,7 @@ curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN"   "https://opanel.example.co
 - **Read.** `GET /api/v1/projects/{projectId}/sprints` needs `tasks:read` on that
   project. It lists sprints by start date. Use `limit` and `cursor` to page through them,
   and repeat `state` to choose among `planned`, `active` and `completed`.
-  [The MCP tool](../mcp/README.md) is `opanel_list_sprints`.
+  [The MCP tool](../mcp/README.md) is `symdeck_list_sprints`.
 - **Place tasks.** In a project with sprints, a new task with neither a column nor a sprint
   goes into the unscheduled backlog. A `columnId` puts it into the active sprint. With
   `tasks:write`, set `sprintId` to assign a task to a sprint, or clear it in a task edit
@@ -378,7 +378,7 @@ newest first, 10 by default and 25 at most. The task's own `GET` has `severity`,
 `occurrences`, `lastReportedAt` and `links`, which name the bug it is a regression of.
 
 An AI assistant connected through the MCP server ([`mcp/README.md`](../mcp/README.md))
-files reports with the `opanel_submit_bug_report` tool, which takes the same body.
+files reports with the `symdeck_submit_bug_report` tool, which takes the same body.
 
 The optional PostHog add-on ([`addons/posthog/README.md`](../addons/posthog/README.md))
 files reports this way from PostHog's error-tracking alerts.

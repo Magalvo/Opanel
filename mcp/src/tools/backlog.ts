@@ -23,10 +23,10 @@ import {
   taskLabel,
 } from "./results";
 
-// `opanel_get_backlog`: one page of a project's backlog, in the team's ranking, with the
+// `symdeck_get_backlog`: one page of a project's backlog, in the team's ranking, with the
 // filters of `GET /projects/{projectId}/backlog` (WS-132 section 2, question 2).
 
-const NAME = "opanel_get_backlog";
+const NAME = "symdeck_get_backlog";
 
 const inputSchema = z
   .strictObject({
@@ -52,11 +52,11 @@ export const getBacklog: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Get an Opanel backlog",
+        title: "Get a Symdeck backlog",
         description:
           "Answers one page of a project's backlog, the tasks that are not on its board, in " +
           "the team's ranking. projectId is the project's id or key, such as OPA. It takes " +
-          "the filters of opanel_search_tasks but projectId and sort: each takes one value or " +
+          "the filters of symdeck_search_tasks but projectId and sort: each takes one value or " +
           "an array, none matches an empty field and me this agent. Pass the answer's " +
           "nextCursor as cursor for the next page. Needs tasks:read. " +
           DATA_NOT_INSTRUCTIONS,

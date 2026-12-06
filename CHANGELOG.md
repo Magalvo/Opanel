@@ -9,7 +9,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Before you upgrade
 
-Nothing.
+- An agent sees Symdeck: the MCP tools are named `symdeck_<verb>_<thing>` and no longer
+  `opanel_`, the packages are `symdeck` and `@symdeck/mcp` with the command `symdeck-mcp`,
+  and the OpenAPI document is titled Symdeck API. Rename any tool name an assistant's
+  configuration allows or mentions; `OPANEL_URL` and `OPANEL_TOKEN` stay (WI-192).
 
 ### Added
 

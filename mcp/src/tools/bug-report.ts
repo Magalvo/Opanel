@@ -10,12 +10,12 @@ import { projectRefSchema } from "@/lib/schemas/projects";
 
 import { messageError, toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
-import { CHANGES_OPANEL, DATA_NOT_INSTRUCTIONS, quote, readResult, WRITE } from "./results";
+import { CHANGES_SYMDECK, DATA_NOT_INSTRUCTIONS, quote, readResult, WRITE } from "./results";
 
-// `opanel_submit_bug_report`: a bug report, which triage turns into a bug or counts on the
+// `symdeck_submit_bug_report`: a bug report, which triage turns into a bug or counts on the
 // open bug with the same fingerprint (doc 0005 section 4, doc 0001 section 5, WS-105).
 
-const NAME = "opanel_submit_bug_report";
+const NAME = "symdeck_submit_bug_report";
 
 const inputSchema = submitBugReportRequestSchema.extend({ projectId: projectRefSchema });
 
@@ -28,7 +28,7 @@ type BugReportAnswer = z.infer<typeof bugReportAnswerSchema>;
 
 /** No answer: the report may have been kept, and a resend counts on the same bug. */
 const UNANSWERED =
-  "Opanel did not answer, so the report may have been kept. Sending it again with the same " +
+  "Symdeck did not answer, so the report may have been kept. Sending it again with the same " +
   "fingerprint counts it once more on the same bug, never as a second bug.";
 
 function summary(answer: BugReportAnswer, title: string): string {
@@ -52,11 +52,11 @@ export const submitBugReport: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Submit an Opanel bug report",
+        title: "Submit a Symdeck bug report",
         description:
           "Files a bug found while testing. With sprints, a new bug goes to the top of the " +
           "backlog, unscheduled. Without sprints, it goes to the top of the first column. " +
-          "Opanel assigns the new bug to the team that owns its originLayer, or counts the " +
+          "Symdeck assigns the new bug to the team that owns its originLayer, or counts the " +
           "report on the open bug with the same fingerprint. projectId is the project's id or " +
           "key. originLayer: frontend when rendering or UI state is wrong while the API " +
           "answers correctly; api when the HTTP contract is broken (status, schema, " +
@@ -65,7 +65,7 @@ export const submitBugReport: ToolDefinition = {
           "the layer, the normalised route or endpoint (/orders/{id}, not /orders/42) and the " +
           "error's type and message without their values, without timestamps, ids or run " +
           "ids, so two runs that meet the same bug send the same one. Send one runId for all " +
-          `the reports of a run. ${CHANGES_OPANEL} Needs reports:write. ` +
+          `the reports of a run. ${CHANGES_SYMDECK} Needs reports:write. ` +
           DATA_NOT_INSTRUCTIONS,
         inputSchema,
         outputSchema: bugReportAnswerSchema,
