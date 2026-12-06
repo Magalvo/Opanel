@@ -1,9 +1,9 @@
 # WI-186 — Projects follow the interface language
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-06)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-186 (once written)
+- Work-spec: [WS-186](../work-specs/WS-186-projects-language.md)
 
 ## What to build
 
@@ -12,15 +12,15 @@ their fixed copy. The project's name, its column names, and its label names stay
 
 ## Acceptance criteria
 
-- [ ] The projects list and the settings page, including column and label chrome, follow
+- [x] The projects list and the settings page, including column and label chrome, follow
       the interface language.
-- [ ] The words for a column category follow the interface language. The column's own name
+- [x] The words for a column category follow the interface language. The column's own name
       stays stored, including the three names a new project starts with.
-- [ ] A project name and a label name stay stored. Dates follow the interface language and
+- [x] A project name and a label name stay stored. Dates follow the interface language and
       a calendar date does not move.
-- [ ] A failure on these pages shows the catalog sentence for the **problem code**, not the
+- [x] A failure on these pages shows the catalog sentence for the **problem code**, not the
       API `detail`.
-- [ ] A missing Portuguese sentence shows the English sentence, never a key.
+- [x] A missing Portuguese sentence shows the English sentence, never a key.
 
 ## Notes
 

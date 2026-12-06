@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,12 +22,11 @@ import { createProjectContract, createProjectRequestSchema } from "@/lib/schemas
 
 type Field = "key" | "name" | "description";
 
-const KEY_RULE = "Use 2 to 10 letters and digits, starting with a letter.";
-
 /** "New project" and its dialog (WS-036). On success the browser goes to the project. */
 export function NewProjectDialog() {
   const router = useRouter();
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
@@ -46,11 +46,16 @@ export function NewProjectDialog() {
     if (!parsed.success) {
       const failed = new Set(parsed.error.issues.map((issue) => issue.path[0]));
       setErrors({
-        ...(failed.has("key") ? { key: KEY_RULE } : {}),
+        ...(failed.has("key") ? { key: t("projects.new.keyRule") } : {}),
         ...(failed.has("name")
-          ? { name: name.trim() === "" ? "Enter a name." : "Use at most 100 characters." }
+          ? {
+              name:
+                name.trim() === ""
+                  ? t("projects.field.nameRequired")
+                  : t("projects.field.nameTooLong"),
+            }
           : {}),
-        ...(failed.has("description") ? { description: "Use at most 10 000 characters." } : {}),
+        ...(failed.has("description") ? { description: t("projects.new.descriptionTooLong") } : {}),
       });
       return;
     }
@@ -62,9 +67,9 @@ export function NewProjectDialog() {
       router.push(`/projects/${project.key}`);
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === "project_key_taken") {
-        setErrors({ key: "Another project has this key." });
+        setErrors({ key: t("projects.new.keyTaken") });
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError(t("projects.new.failed"));
       }
     } finally {
       setPending(false);
@@ -104,20 +109,25 @@ export function NewProjectDialog() {
       }}
     >
       <DialogTrigger asChild>
-        <Button>New project</Button>
+        <Button>{t("projects.new.open")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New project</DialogTitle>
+          <DialogTitle>{t("projects.new.open")}</DialogTitle>
           <DialogDescription>
-            It starts with the columns To do, In progress and Done.
+            {/* The names the three columns are stored under, in every language (WS-186). */}
+            {t("projects.new.startsWith", {
+              todo: "To do",
+              inProgress: "In progress",
+              done: "Done",
+            })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-key`} className="text-sm font-medium">
-                Key
+                {t("projects.new.key")}
               </label>
               <FieldHelp field="projectKey" />
             </div>
@@ -130,14 +140,12 @@ export function NewProjectDialog() {
               autoComplete="off"
               className="uppercase"
             />
-            <p className="text-xs text-muted-foreground">
-              2 to 10 letters and digits, starting with a letter. It never changes.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("projects.new.keyHint")}</p>
             {errorOf("key")}
           </div>
           <div className="grid gap-1.5">
             <label htmlFor={`${id}-name`} className="text-sm font-medium">
-              Name
+              {t("projects.field.name")}
             </label>
             <Input
               {...field("name")}
@@ -151,7 +159,7 @@ export function NewProjectDialog() {
           </div>
           <div className="grid gap-1.5">
             <label htmlFor={`${id}-description`} className="text-sm font-medium">
-              Description
+              {t("projects.field.description")}
             </label>
             <Textarea
               {...field("description")}
@@ -169,7 +177,7 @@ export function NewProjectDialog() {
           )}
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              Create project
+              {t("projects.new.submit")}
             </Button>
           </DialogFooter>
         </form>

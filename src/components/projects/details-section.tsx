@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,14 +27,10 @@ import {
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 
-const CONFLICT =
-  "Someone else changed this project. Their version is shown; make your change again.";
-const CHANGED_WHILE_EDITING =
-  "Someone else changed this project. Saving will show their version first.";
-
 /** Name and description, archive and unarchive (WS-036 section 5). */
 export function DetailsSection({ announce }: Readonly<{ announce: (message: string) => void }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
   const archived = project.archivedAt !== null;
   const [name, setName] = useState(project.name);
@@ -65,7 +62,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
     onEvent: (event) => {
       if (event.type !== "project.changed" || event.version <= version || !dirty) return;
       setKeepEdits(true);
-      announce(CHANGED_WHILE_EDITING);
+      announce(t("projects.settings.details.changedWhileEditing"));
     },
   });
   if (basedOn !== project) {
@@ -89,7 +86,9 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
   async function save(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!projectNameSchema.safeParse(name).success) {
-      setNameError(name.trim() === "" ? "Enter a name." : "Use at most 100 characters.");
+      setNameError(
+        name.trim() === "" ? t("projects.field.nameRequired") : t("projects.field.nameTooLong"),
+      );
       return;
     }
     setNameError(null);
@@ -101,16 +100,16 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
           body: { name, description, version },
         }),
       );
-      announce("Saved.");
+      announce(t("projects.settings.saved"));
     } catch (failure) {
       const current = conflictCurrent(updateProjectContract, failure);
       if (current !== null) {
         show(current);
-        announce(CONFLICT);
+        announce(t("projects.settings.conflict"));
       } else if (failure instanceof ApiFailure && failure.code === "project_archived") {
-        announce("The project is archived.");
+        announce(t("projects.archivedProblem"));
       } else {
-        announce("Could not save. Try again.");
+        announce(t("projects.settings.saveFailed"));
       }
     } finally {
       setPending(false);
@@ -125,21 +124,31 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
         : callApi(unarchiveProjectContract, { params }));
       focusAfterSwap.current = (current.archivedAt !== null) !== archived;
       show(current);
-      announce(`${project.key} was ${to ? "archived" : "unarchived"}.`);
+      announce(
+        t(to ? "projects.settings.details.archived" : "projects.settings.details.unarchived", {
+          key: project.key,
+        }),
+      );
     } catch {
-      announce(`Could not ${to ? "archive" : "unarchive"} the project. Try again.`);
+      announce(
+        t(
+          to
+            ? "projects.settings.details.archiveFailed"
+            : "projects.settings.details.unarchiveFailed",
+        ),
+      );
     }
   }
 
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">
-        Details
+        {t("projects.settings.details.title")}
       </h2>
       <form onSubmit={(event) => void save(event)} className="grid gap-4" noValidate>
         <div className="grid gap-1.5">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
-            Name
+            {t("projects.field.name")}
           </label>
           <Input
             id={`${id}-name`}
@@ -160,7 +169,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
         </div>
         <div className="grid gap-1.5">
           <label htmlFor={`${id}-description`} className="text-sm font-medium">
-            Description
+            {t("projects.field.description")}
           </label>
           <Textarea
             id={`${id}-description`}
@@ -172,12 +181,12 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
             aria-describedby={`${id}-description-hint`}
           />
           <p id={`${id}-description-hint`} className="text-xs text-muted-foreground">
-            Markdown.
+            {t("projects.settings.details.markdown")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={archived || pending}>
-            Save
+            {t("projects.save")}
           </Button>
           {archived ? (
             <Button
@@ -186,7 +195,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
               variant="outline"
               onClick={() => void archive(false)}
             >
-              Unarchive project
+              {t("projects.settings.details.unarchive")}
             </Button>
           ) : (
             <Button
@@ -197,7 +206,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
                 setConfirmingArchive(true);
               }}
             >
-              Archive project
+              {t("projects.settings.details.archive")}
             </Button>
           )}
         </div>
@@ -212,20 +221,22 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>Archive {project.key}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("projects.settings.details.archiveConfirm", { key: project.key })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Everything in it becomes read-only until it is unarchived.
+              {t("projects.settings.details.archiveExplain")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("projects.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setConfirmingArchive(false);
                 void archive(true);
               }}
             >
-              Archive
+              {t("projects.settings.details.archiveAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

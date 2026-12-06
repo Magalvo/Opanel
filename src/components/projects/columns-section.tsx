@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import {
   type Column,
   createColumnContract,
@@ -32,19 +34,20 @@ import {
   updateColumnContract,
 } from "@/lib/schemas/columns";
 
-import { CATEGORY_LABELS } from "./categories";
+import { CATEGORY_KEYS } from "./categories";
 import { ColumnDialog, type ColumnDraft } from "./column-dialog";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 
-const MESSAGES: Record<string, string> = {
-  last_done_column: "A project needs at least one Done column.",
-  column_not_empty: "Move or delete its tasks first.",
-  version_conflict: "Someone else changed the columns. The list was refreshed.",
-  project_archived: "The project is archived.",
+// The catalog's sentence for each problem code a column change can meet (WT-22 decision 7).
+const MESSAGES: Readonly<Record<string, MessageKey>> = {
+  last_done_column: "projects.settings.columns.lastDone",
+  column_not_empty: "projects.settings.columns.notEmpty",
+  version_conflict: "projects.settings.columns.conflict",
+  project_archived: "projects.archivedProblem",
 };
 
-function explain(failure: unknown, fallback: string): string {
+function explain(failure: unknown, fallback: MessageKey): MessageKey {
   if (!(failure instanceof ApiFailure) || failure.code === null) return fallback;
   return MESSAGES[failure.code] ?? fallback;
 }
@@ -55,6 +58,7 @@ export function ColumnsSection({
   readOnly,
 }: Readonly<{ announce: (message: string) => void; readOnly: boolean }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const { project } = useProject();
   const projectKey = project.key;
   const list = useRef<HTMLDivElement>(null);
@@ -106,12 +110,12 @@ export function ColumnsSection({
   });
 
   /** Runs a change, announces its outcome and reads the list again either way. */
-  async function change(run: () => Promise<unknown>, success: string, fallback: string) {
+  async function change(run: () => Promise<unknown>, success: string, fallback: MessageKey) {
     try {
       await run();
       announce(success);
     } catch (failure) {
-      announce(explain(failure, fallback));
+      announce(t(explain(failure, fallback)));
     }
     await reload();
   }
@@ -123,24 +127,42 @@ export function ColumnsSection({
           params: { columnId: column.id },
           body: { afterColumnId, version: column.version },
         }),
-      `Moved ${column.name} ${direction}.`,
-      "Could not move the column. Try again.",
+      t(
+        direction === "up"
+          ? "projects.settings.columns.movedUp"
+          : "projects.settings.columns.movedDown",
+        { name: column.name },
+      ),
+      "projects.settings.columns.moveFailed",
     );
     // Keep the keyboard where it was: on the moved column, if it can still move that way.
     const buttons = list.current?.querySelectorAll<HTMLButtonElement>("button[aria-label]") ?? [];
     const again = [...buttons].find(
       (button) =>
-        button.getAttribute("aria-label") === `Move ${column.name} ${direction}` ||
-        button.getAttribute("aria-label") === `Edit ${column.name}`,
+        button.getAttribute("aria-label") === moveLabel(column, direction) ||
+        button.getAttribute("aria-label") === editLabel(column),
     );
     again?.focus();
+  }
+
+  function moveLabel(column: Column, direction: "up" | "down"): string {
+    return t(
+      direction === "up"
+        ? "projects.settings.columns.moveUp"
+        : "projects.settings.columns.moveDown",
+      { name: column.name },
+    );
+  }
+
+  function editLabel(column: Column): string {
+    return t("projects.settings.columns.edit", { name: column.name });
   }
 
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-heading`} className="text-lg font-semibold">
-          Columns
+          {t("projects.settings.columns.title")}
         </h2>
         <Button
           ref={addButton}
@@ -151,22 +173,22 @@ export function ColumnsSection({
             setAdding(true);
           }}
         >
-          Add column
+          {t("projects.settings.columns.add")}
         </Button>
       </div>
 
       {failedToLoad && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the columns.
+            {t("projects.settings.columns.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={() => void reload()}>
-            Retry
+            {t("projects.retry")}
           </Button>
         </div>
       )}
       {columns === null && !failedToLoad && (
-        <p className="text-sm text-muted-foreground">Loading columns…</p>
+        <p className="text-sm text-muted-foreground">{t("projects.settings.columns.loading")}</p>
       )}
 
       {columns !== null && (
@@ -174,9 +196,9 @@ export function ColumnsSection({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Column</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="w-40 text-right">Actions</TableHead>
+                <TableHead>{t("projects.settings.columns.column")}</TableHead>
+                <TableHead>{t("projects.settings.columns.category")}</TableHead>
+                <TableHead className="w-40 text-right">{t("projects.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -186,13 +208,13 @@ export function ColumnsSection({
                 return (
                   <TableRow key={column.id}>
                     <TableCell className="max-w-0 truncate">{column.name}</TableCell>
-                    <TableCell>{CATEGORY_LABELS[column.category]}</TableCell>
+                    <TableCell>{t(CATEGORY_KEYS[column.category])}</TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          aria-label={`Edit ${column.name}`}
+                          aria-label={editLabel(column)}
                           disabled={readOnly}
                           onClick={(event) => {
                             opener.current = event.currentTarget;
@@ -207,7 +229,7 @@ export function ColumnsSection({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Move ${column.name} up`}
+                            aria-label={moveLabel(column, "up")}
                             disabled={readOnly}
                             onClick={() => void move(column, columns[index - 2]?.id ?? null, "up")}
                           >
@@ -220,7 +242,7 @@ export function ColumnsSection({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Move ${column.name} down`}
+                            aria-label={moveLabel(column, "down")}
                             disabled={readOnly}
                             onClick={() => void move(column, after.id, "down")}
                           >
@@ -230,7 +252,7 @@ export function ColumnsSection({
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          aria-label={`Delete ${column.name}`}
+                          aria-label={t("projects.settings.columns.remove", { name: column.name })}
                           disabled={readOnly}
                           onClick={(event) => {
                             opener.current = event.currentTarget;
@@ -254,15 +276,15 @@ export function ColumnsSection({
           open
           onOpenChange={setAdding}
           returnFocusTo={returnFocus}
-          title="Add a column"
-          submitLabel="Add column"
+          title={t("projects.settings.columns.addTitle")}
+          submitLabel={t("projects.settings.columns.add")}
           initial={{ name: "", category: "todo" }}
           onSubmit={(draft: ColumnDraft) =>
             change(
               () =>
                 callApi(createColumnContract, { params: { projectId: projectKey }, body: draft }),
-              `Added ${draft.name}.`,
-              "Could not add the column. Try again.",
+              t("projects.settings.columns.added", { name: draft.name }),
+              "projects.settings.columns.addFailed",
             )
           }
         />
@@ -275,8 +297,8 @@ export function ColumnsSection({
             if (!open) setEditing(null);
           }}
           returnFocusTo={returnFocus}
-          title="Edit column"
-          submitLabel="Save"
+          title={t("projects.settings.columns.editTitle")}
+          submitLabel={t("projects.save")}
           initial={{ name: editing.name, category: editing.category }}
           onSubmit={(draft: ColumnDraft) =>
             change(
@@ -285,8 +307,8 @@ export function ColumnsSection({
                   params: { columnId: editing.id },
                   body: { ...draft, version: editing.version },
                 }),
-              `Saved ${draft.name}.`,
-              "Could not save the column. Try again.",
+              t("projects.settings.columns.saved", { name: draft.name }),
+              "projects.settings.columns.saveFailed",
             )
           }
         />
@@ -306,11 +328,15 @@ export function ColumnsSection({
             }}
           >
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete {deleting.name}?</AlertDialogTitle>
-              <AlertDialogDescription>Only an empty column can be deleted.</AlertDialogDescription>
+              <AlertDialogTitle>
+                {t("projects.settings.columns.deleteConfirm", { name: deleting.name })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("projects.settings.columns.deleteExplain")}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("projects.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 onClick={() => {
@@ -320,12 +346,12 @@ export function ColumnsSection({
                   setDeleting(null);
                   void change(
                     () => callApi(deleteColumnContract, { params: { columnId: column.id } }),
-                    `Deleted ${column.name}.`,
-                    "Could not delete the column. Try again.",
+                    t("projects.settings.columns.deleted", { name: column.name }),
+                    "projects.settings.columns.deleteFailed",
                   );
                 }}
               >
-                Delete
+                {t("projects.delete")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
