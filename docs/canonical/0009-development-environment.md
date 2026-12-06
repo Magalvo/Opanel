@@ -73,8 +73,8 @@ warning naming the line to change.
 warnings, and either the next step of a failure or how to start the app. A failure stops
 the command, marks the remaining steps `not run` and exits with code 1. Each failure names
 what to do: Node.js 22.0 to 22.17 (install the version in `.nvmrc`; an older Node.js has
-no `node --run` and prints its own error), corepack missing
-(`npm install -g corepack`), Docker missing (install it, or `--skip-db`), Docker not
+no `node --run` and prints its own error), corepack missing and `npm install -g corepack`
+failing (run it by hand; the command first runs it itself, WS-176), Docker missing (install it, or `--skip-db`), Docker not
 running (start it), the database not healthy within 60 seconds (`docker compose logs db`),
 and a failed install, migration or browser download (read its output; `--skip-browsers`).
 
@@ -109,15 +109,15 @@ under other worktrees, and the browser is a large download Playwright keeps per 
 The plain command does both.
 
 **The session-start hook.** `.claude/settings.json` has one `SessionStart` hook, matcher
-`startup`, that runs `node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` (exec
+`startup|resume` (a cloud session's database does not survive a pause, WS-176), that runs `node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` (exec
 form, timeout 600 seconds). That shim checks the Node.js version, as `run-bootstrap.mjs`
 does, and calls `main` of `scripts/session-start.ts`, which uses Node.js built-ins only. It takes the session's
 folder from the `cwd` of the hook's input, finds the checkout that holds it, and:
 
 | Session                                   | The hook                                  |
 | ----------------------------------------- | ----------------------------------------- |
-| cloud (`CLAUDE_CODE_REMOTE=true`)         | nothing yet; section 5 (WI-176)           |
 | not in a checkout                         | nothing                                   |
+| cloud (`CLAUDE_CODE_REMOTE=true`)         | `node --run bootstrap`; section 5         |
 | `node_modules/.pnpm/lock.yaml` exists     | nothing: two file checks, then it returns |
 | otherwise (a new worktree, a fresh clone) | `node --run bootstrap -- --if-needed`     |
 
@@ -130,8 +130,65 @@ the agent nothing.
 
 ## 5. Cloud sessions
 
-The setup script to paste into the claude.ai environment settings, and what the hook
-does: written by WI-176.
+A Claude Code cloud session (WS-176) runs on Ubuntu with Node.js 22, npm and Docker
+installed; its setup script runs as root before Claude Code starts, and its files, not its
+processes, are cached for about seven days when it ends within about five minutes. So the
+work is split in two:
+
+- **The setup script** (cached) installs: it runs `node --run bootstrap -- --skip-db`
+  (pnpm, dependencies, env files, the end-to-end browser) and pulls the pinned database
+  image. It always ends in success: a failing setup script stops the session from
+  starting, and the hook redoes what it left.
+- **The session-start hook** (every session, resumed ones too) runs the plain
+  `node --run bootstrap`. In a cloud session the database step starts Docker's daemon
+  when it does not answer (`dockerd`, detached, its output in `opanel-dockerd.log` in the
+  temporary folder, 30 seconds to answer), then starts PostgreSQL through Compose and
+  migrates. Every other step is already done, or done then.
+
+PostgreSQL runs through the same `compose.yaml` as everywhere, at the version production
+pins, not the image's own PostgreSQL. When corepack is missing (Node.js 25 and later no
+longer bundle it), any run of the command installs it with `npm install -g corepack`; it
+never installs pnpm, and every pnpm it runs is `corepack pnpm`, the version
+`packageManager` names. If `corepack enable pnpm` cannot replace the image's own `pnpm`,
+that is a warning: type `corepack pnpm` for `pnpm`.
+
+**The environment**, configured by the owner at claude.ai/code:
+
+- **Network access:** Limited with "Allow package managers" (npm and Docker Hub), and the
+  allowed domains `cdn.playwright.dev` and `playwright.download.prss.microsoft.com`, where
+  Playwright downloads its browser; without them `pnpm test:e2e` cannot run.
+- **Setup script**, this text (the same in `CONTRIBUTING.md`; a test compares them). The
+  documentation does not say where it starts or whether the repository is cloned yet, so
+  it looks for the checkout:
+
+<!-- cloud-setup-script -->
+
+```bash
+#!/bin/bash
+# Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
+# the session-start hook starts and migrates the database in every session.
+repo="${CLAUDE_PROJECT_DIR:-$PWD}"
+if [ ! -f "$repo/scripts/run-bootstrap.mjs" ]; then
+  marker=$(find / -maxdepth 5 -path '*/scripts/run-bootstrap.mjs' -not -path '*/node_modules/*' -not -path '/proc/*' -print -quit 2>/dev/null)
+  repo="${marker%/scripts/run-bootstrap.mjs}"
+fi
+if [ -z "$repo" ] || [ ! -f "$repo/scripts/run-bootstrap.mjs" ]; then
+  echo "Opanel checkout not found: the session-start hook prepares it."
+  exit 0
+fi
+cd "$repo" || exit 0
+node --run bootstrap -- --skip-db || true
+if ! docker info >/dev/null 2>&1; then
+  (dockerd >/tmp/opanel-dockerd.log 2>&1 &)
+  for _ in $(seq 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
+fi
+docker compose pull db || true
+exit 0
+```
+
+**Proof.** A cloud session on a branch with these files, in an environment configured as
+above, runs `pnpm check`, `pnpm test` and `pnpm test:e2e` with no manual step: recorded in
+WS-176.
 
 ## 6. The preview server
 
