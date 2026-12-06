@@ -1,5 +1,5 @@
-// A task's type, priority, severity, due date and story points, as a card shows them
-// (WI-182). The task list, the task page and the activity reuse these keys.
+// A task's type, priority, severity and story points, as a card shows them (WI-182). The
+// due date's words are `dueDate.*` (WI-181). The task list, the task page and the activity reuse these keys.
 export const taskMeta = {
   en: {
     "taskMeta.type.task": "Task",
@@ -16,8 +16,6 @@ export const taskMeta = {
     "taskMeta.severity.medium": "Medium",
     "taskMeta.severity.high": "High",
     "taskMeta.severity.critical": "Critical",
-    "taskMeta.due": "Due {date}",
-    "taskMeta.overdue": "Overdue, due {date}",
     "taskMeta.storyPoints": {
       one: "{count} story point",
       other: "{count} story points",
@@ -38,8 +36,6 @@ export const taskMeta = {
     "taskMeta.severity.medium": "Média",
     "taskMeta.severity.high": "Alta",
     "taskMeta.severity.critical": "Crítica",
-    "taskMeta.due": "Prazo: {date}",
-    "taskMeta.overdue": "Em atraso, prazo: {date}",
     "taskMeta.storyPoints": {
       one: "{count} ponto de história",
       other: "{count} pontos de história",

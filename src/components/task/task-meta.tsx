@@ -52,8 +52,7 @@ export function PriorityIcon({ priority }: Readonly<{ priority: Priority }>) {
 
 /**
  * A task's due date as text; when overdue, it says so in words, not by colour alone
- * (WCAG 1.4.1). Nothing without a date. The words follow the interface language; the
- * calendar day does not (WS-182).
+ * (WCAG 1.4.1). Nothing without a date.
  */
 export function DueDateText({
   dueDate,
@@ -61,17 +60,14 @@ export function DueDateText({
 }: Readonly<{ dueDate: string | null; overdue: boolean }>) {
   const { language, t } = useInterfaceLanguage();
   if (dueDate === null) return null;
+  const date = formatCalendarDate(language, dueDate);
   const Icon = overdue ? CalendarClockIcon : CalendarIcon;
   return (
     <span
       className={cn("inline-flex items-center gap-1", overdue && "font-medium text-destructive")}
     >
       <Icon aria-hidden="true" className="size-3 shrink-0" />
-      <span>
-        {t(overdue ? "taskMeta.overdue" : "taskMeta.due", {
-          date: formatCalendarDate(language, dueDate),
-        })}
-      </span>
+      <span>{t(overdue ? "dueDate.overdue" : "dueDate.due", { date })}</span>
     </span>
   );
 }

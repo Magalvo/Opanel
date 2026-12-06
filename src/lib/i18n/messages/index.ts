@@ -2,6 +2,7 @@ import type { Catalogs } from "../translator";
 import { backlog } from "./backlog";
 import { board } from "./board";
 import { categories } from "./categories";
+import { dueDate } from "./due-date";
 import { profile } from "./profile";
 import { taskMeta } from "./task-meta";
 import { time } from "./time";
@@ -11,6 +12,7 @@ const en = {
   ...backlog.en,
   ...board.en,
   ...categories.en,
+  ...dueDate.en,
   ...profile.en,
   ...taskMeta.en,
   ...time.en,
@@ -22,6 +24,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...backlog["pt-PT"],
   ...board["pt-PT"],
   ...categories["pt-PT"],
+  ...dueDate["pt-PT"],
   ...profile["pt-PT"],
   ...taskMeta["pt-PT"],
   ...time["pt-PT"],
