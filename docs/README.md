@@ -19,11 +19,11 @@ an index commit when a work-track is approved or done, or when what comes next c
   depends on nothing; then D and E. Items A and C are done (WI-152, WI-153).
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
-  configuration) are done; WI-175 (a new worktree is ready on its own) can start, then
-  WI-176.
+  configuration) are done; WI-175 (a new worktree is ready on its own) is in review
+  (pull request #196); WI-176 starts once it is merged.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 (the profile speaks the interface language) can start; WI-180 to WI-189 follow
-  it and can run in parallel; WI-190 closes the catalog.
+  WI-179 (the profile speaks the interface language) is in review (pull request #197);
+  once it is merged, WI-180 to WI-189 can run in parallel; WI-190 closes the catalog.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -834,3 +834,44 @@ owner), most severe first:
   the integration project, fewer workers when sessions run in parallel, or a shared lock
   for full `pnpm test` runs like the one sessions take for e2e. Triage as a Draft
   work-item once the owner picks one; it overlaps the WI-174 follow-up above.
+
+From WI-175 (a new worktree is ready on its own, 2026-12-06; WS-175 "Follow-ups"):
+
+- Confirm the session-start hook in a real new desktop worktree once WI-175 is on `main`:
+  the first worktree session should start with `.env`, `.env.test.local` and the hook's
+  summary in its context. Record it in doc 0009 section 4.
+- Owner decision: the shared settings still allow `Bash(docker compose up -d)` (WS-154),
+  the command that recreated the shared container on 2026-12-05. Replace it with
+  `Bash(node --run bootstrap)` and `Bash(node --run bootstrap *)`?
+- The main checkout's `.env` predates WI-174 and has no `OPANEL_DB_PORT`, so every
+  worktree that copies it warns. Add `OPANEL_DB_PORT=5433` by hand; reading the port from
+  `DATABASE_URL` is WS-174's first follow-up.
+- Retro: a script's entry guard `import.meta.url === pathToFileURL(process.argv[1]).href`
+  is false on Windows for a lowercase drive, an 8.3 name or a junction, and the script
+  silently does nothing. A `scripts/*.test.ts` check: every script a hook or
+  `package.json` runs is a `.mjs` shim or calls `main` unconditionally.
+- Retro: a session could not list processes to see whether another worktree's e2e run is
+  active; the listening ports (3100, 3200, 20000 to 21999) answered. A
+  `node --run e2e:busy` script, or a CONTRIBUTING line naming the ports.
+- Retro: edits that contain backslashes belong in the Edit or Write tools, not a shell
+  heredoc (six calls repaired a `\r?\n`). One line in `docs/agents/`.
+
+From WI-179 (the profile speaks the interface language, 2026-12-06; WS-179
+"Follow-ups"):
+
+- Two load-timing flakes, each failed once under load and passed alone:
+  `rate-limit.integration.test.ts` "allows up to max, then refuses…" can see a
+  `retryAfterSeconds` of 901 for a 900 s window, and `docs-index.test.ts` "lists every doc
+  once…" runs near its 5 s timeout.
+- The language list sits in `INTERFACE_LANGUAGES`, the check constraint and the
+  migration; a third language (a canonical doc change first) changes all three.
+- The interface follows a language change on `visibilitychange`, not `focus` (WT-22
+  decision 4): two visible windows side by side do not follow until one is hidden and
+  shown.
+- Retro: a schema test that fails when a column named in a `check(... in (...))` is
+  nullable and the check does not say `is not null` (WS-179 deviation 1 cost a red run).
+- Retro: CONTRIBUTING "Database roles and migrations" could say that regenerating a
+  migration the worktree's test database already applied needs `pnpm test:db:drop`.
+- Retro: `pnpm db:generate` in a worktree needs `DATABASE_URL`, `BETTER_AUTH_SECRET` and
+  `APP_URL` in the shell, since it validates the whole environment. Say so in
+  CONTRIBUTING, or let `drizzle.config.ts` read only `DATABASE_URL`.

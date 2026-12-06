@@ -83,7 +83,50 @@ alone, so the command cannot drift from what the tests need.
 
 ## 4. Worktrees and the session-start hook
 
-Written by WI-175.
+A linked worktree shares the main checkout's database and session secret; its test
+databases and end-to-end ports stay its own (WS-095). WS-175 gets it there in three ways.
+
+**`.worktreeinclude`** lists `.env` and `.env.test.local`. Claude Code copies into every
+worktree it creates (desktop app sessions, `--worktree`, subagent worktrees) the files
+that match it and that git ignores, so a new Claude worktree starts with the main
+checkout's env files.
+
+**The command in a worktree made by hand.** In a linked worktree (its `.git` is a file
+naming a folder with a `commondir`), the env-file steps copy a missing file from the main
+checkout when it is there, reported as `done, copied from the main checkout`, and generate
+it only when it is not. A copied file is checked against the port like any existing one:
+a mismatch is a warning, never a change.
+
+**`--if-needed`**, for the hook. Dependencies are installed only when
+`node_modules/.pnpm/lock.yaml` is missing. The database is left alone when it runs,
+started with `docker start` when it is stopped, and created by Compose only when there is
+no container, on the recorded port: `OPANEL_DB_PORT` in `.env`, else the port of its
+`DATABASE_URL`, else the same read from the main checkout's `.env`, and only then
+section 3's search. Docker missing or stopped is a warning and the database step is
+`skipped`, so the env files are still copied. The migrations and the browser are
+`skipped`: a session start must not change the shared development database's schema
+under other worktrees, and the browser is a large download Playwright keeps per user.
+The plain command does both.
+
+**The session-start hook.** `.claude/settings.json` has one `SessionStart` hook, matcher
+`startup`, that runs `node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` (exec
+form, timeout 600 seconds). That shim checks the Node.js version, as `run-bootstrap.mjs`
+does, and calls `main` of `scripts/session-start.ts`, which uses Node.js built-ins only. It takes the session's
+folder from the `cwd` of the hook's input, finds the checkout that holds it, and:
+
+| Session                                   | The hook                                  |
+| ----------------------------------------- | ----------------------------------------- |
+| cloud (`CLAUDE_CODE_REMOTE=true`)         | nothing yet; section 5 (WI-176)           |
+| not in a checkout                         | nothing                                   |
+| `node_modules/.pnpm/lock.yaml` exists     | nothing: two file checks, then it returns |
+| otherwise (a new worktree, a fresh clone) | `node --run bootstrap -- --if-needed`     |
+
+It prints one line on what it ran and the command's summary, which the session reads as
+context, warnings and next step included. It stops the command after 540 seconds, before
+Claude Code stops the hook, and then says so. It always exits 0: a failed hook would show
+the agent nothing.
+
+**By hand**, any checkout: `node --run bootstrap`. `AGENTS.md` section 5 says both.
 
 ## 5. Cloud sessions
 

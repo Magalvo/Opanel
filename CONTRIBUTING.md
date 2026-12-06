@@ -99,6 +99,13 @@ The test harnesses refuse to run against any database whose name does not end in
 so tests cannot erase development data. They create their database when it is missing and
 migrate it, so a new name never needs `docker compose down -v`.
 
+**A new worktree** shares the main checkout's env files. Claude Code copies them into the
+worktrees it creates (`.worktreeinclude`), and the first session there installs the
+dependencies and starts the database if it is down (a session-start hook running
+`node --run bootstrap -- --if-needed`). In a worktree made with `git worktree add`, run
+`node --run bootstrap`: it copies the env files from the main checkout. See doc
+[0009](docs/canonical/0009-development-environment.md) section 4.
+
 **Several worktrees at once** (WS-095). Each linked Git worktree (`git worktree add`) gets
 its own test databases and end-to-end ports, so several worktrees can run `pnpm test` and
 `pnpm test:e2e` at the same time. The main checkout and CI have no ID and use the names and
