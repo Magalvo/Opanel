@@ -1,0 +1,148 @@
+# WS-181 — The shell and the home follow the interface language
+
+- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Work-item: [WI-181](../work-items/WI-181-shell-and-home-language.md)
+- Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
+
+## Approach
+
+WT-22 decisions 6 and 7 applied to the shell (the sidebar, the top bar, the account menu)
+and the home page, through the mechanism WS-179 built ("What later items reuse"): client
+components call `useInterfaceLanguage()`, the home's title comes from `generateMetadata`
+with `getTranslator()`, dates go through `formatCalendarDate`. No second mechanism.
+
+**The areas.** Three new files under `src/lib/i18n/messages/`, each with English and
+European Portuguese, and one line per file in each of the two lists of `messages/index.ts`:
+
+- `shell.ts` (`shell.*`): the main navigation's label and its five links, the sidebar
+  trigger and the mobile sidebar's hidden title and description, the theme menu, the
+  account menu's button name (with the initials in a place), "Profile" and "Sign out".
+- `home.ts` (`home.*`): the heading and title, the four section headings, the loading,
+  error and empty sentences, "Retry", and the words beside each count. Those words are a
+  plural message chosen by `count` with no `{count}` place, because the number beside
+  them is the `HomeCount` animation (doc 0008), which stays its own element.
+- `roles.ts` (`role.*`): the four human roles' names, which the account menu shows. A
+  role is a word the app writes, so it is its own area, for WI-189 to reuse rather than
+  repeat. An unknown role still shows as today (capitalised code).
+- `due-date.ts` (`dueDate.*`): "Due {date}" and "Overdue, due {date}".
+
+**The due date.** `DueDateText` (`src/components/task/task-meta.tsx`) is the home's only
+date, and the board, the task list and the task page show it too. It reads the language
+from `useInterfaceLanguage()` and writes `formatCalendarDate(language, dueDate)` inside the
+`dueDate.*` sentence: the words change, the day does not (`formatCalendarDate` writes in
+UTC). Overdue stays `isOverdue` against the browser's today. `formatDueDate` keeps its
+other callers (filters, sprints, activity), which their items move. With no provider it is
+English, the same `Dec 1, 2026` as today, so the other screens' tests stay as they are.
+WI-182, built in parallel, was told it is changed here.
+
+**Stored text and order.** Task titles, keys, project names and people's names are
+rendered as stored, unchanged. The home's order is the API's, and `recentProjects` compares
+`createdAt` and `key` without a locale argument; neither reads the interface language.
+
+**The shadcn sidebar.** `Sidebar` (`src/components/ui/sidebar.tsx`) hard-codes its mobile
+sheet's hidden title and description in English. It gains two optional props,
+`mobileTitle` and `mobileDescription`, defaulting to today's text. `SidebarTrigger` already
+takes an `aria-label`, which names it over its hidden text.
+
+**Not this item.** "Opanel" and "Opanel {version}" are the product's name, not copy. The
+root layout's metadata (title "Opanel", description) is the signed-out pages' too, and
+stays as WI-180 leaves it.
+
+### Portuguese wording
+
+The track leaves wording to the item, as WI-179 did. Chosen here, in the profile's
+register (formal, pt-PT spelling):
+
+| English                                          | Português                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| Main                                             | Principal                                                       |
+| Projects / Tasks / Teams / People / Agents       | Projetos / Tarefas / Equipas / Pessoas / Agentes                |
+| Toggle sidebar                                   | Mostrar ou ocultar a barra lateral                              |
+| Sidebar / Displays the mobile sidebar.           | Barra lateral / Mostra a barra lateral no ecrã pequeno.         |
+| Theme / Light / Dark / System                    | Tema / Claro / Escuro / Sistema                                 |
+| Account menu, {initials}                         | Menu da conta, {initials}                                       |
+| Profile / Sign out                               | Perfil / Terminar sessão                                        |
+| Viewer / Member / Manager / Admin                | Leitor / Membro / Gestor / Administrador                        |
+| Home                                             | Início                                                          |
+| Open tasks / Overdue / Unpicked bugs             | Tarefas abertas / Em atraso / Bugs por atribuir                 |
+| Recent projects                                  | Projetos recentes                                               |
+| open task(s) / overdue task(s) / unpicked bug(s) | tarefa(s) aberta(s) / tarefa(s) em atraso / bug(s) por atribuir |
+| Loading open tasks…                              | A carregar as tarefas abertas…                                  |
+| Open tasks could not be loaded.                  | Não foi possível carregar as tarefas abertas.                   |
+| No open tasks are assigned to you.               | Não tem tarefas abertas atribuídas.                             |
+| Nothing assigned to you is overdue.              | Nada do que lhe está atribuído está em atraso.                  |
+| No bugs from agents are waiting to be picked up. | Não há bugs de agentes à espera de responsável.                 |
+| No projects yet.                                 | Ainda não há projetos.                                          |
+| Retry                                            | Tentar novamente                                                |
+| Due {date} / Overdue, due {date}                 | Prazo: {date} / Em atraso, prazo: {date}                        |
+
+## Files
+
+| Path                                                                   | Change                                       |
+| ---------------------------------------------------------------------- | -------------------------------------------- |
+| `src/lib/i18n/messages/shell.ts`, `home.ts`, `roles.ts`, `due-date.ts` | create                                       |
+| `src/lib/i18n/messages/index.ts`                                       | one line per area in each list               |
+| `src/components/app-shell/app-sidebar.tsx`                             | navigation and mobile title from the catalog |
+| `src/components/app-shell/app-shell.tsx`                               | the trigger's name                           |
+| `src/components/app-shell/account-menu.tsx`                            | button name, role, Profile, Sign out         |
+| `src/components/theme-toggle.tsx`                                      | the theme menu                               |
+| `src/components/ui/sidebar.tsx`                                        | `mobileTitle`, `mobileDescription`           |
+| `src/components/home/home-dashboard.tsx`                               | the home's copy                              |
+| `src/components/task/task-meta.tsx`                                    | `DueDateText`                                |
+| `src/app/(app)/page.tsx`                                               | `generateMetadata`                           |
+| tests beside each, `tests/e2e/shell-home-language.spec.ts`             | tests 1 to 5                                 |
+| `CHANGELOG.md`                                                         | one line                                     |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+From WT-22's testing decisions, as WS-179 used them:
+
+1. **Catalog** (WS-179's tests): the English fallback for a missing Portuguese sentence
+   and `formatCalendarDate`'s day. This item's areas are complete in both languages, so
+   criterion 4 rests on that seam. Misses whether a screen calls it.
+2. **The components, rendered in a provider** with the fake `fetch` (the profile's
+   pattern): the shell, the account menu, the home and `DueDateText`, once in `pt-PT`.
+   English stays covered by the existing tests, unchanged (the track: not retold once per
+   language). Catches every fixed sentence, stored text kept, order kept, the date's words.
+   Misses the first paint and `<html lang>`.
+3. **One browser journey**: a Member whose account is Português opens the home. Catches
+   the server's first paint, the title, `<html lang>`, the navigation and account menu, a
+   stored title and project name kept, a due date in Portuguese. Misses sentence by
+   sentence.
+
+## Test plan (written first, in this order)
+
+| #   | Level     | Test                                                                                                                                                                                                                          | Covers criterion |
+| --- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | component | `DueDateText` in `pt-PT`: "Prazo:" and "Em atraso, prazo:" with the date written by `formatCalendarDate("pt-PT", …)`, the same day; in English it is unchanged                                                                | 2                |
+| 2   | component | The shell in `pt-PT`: the navigation's links and label, the trigger, the theme menu                                                                                                                                           | 1                |
+| 3   | component | The account menu in `pt-PT`: its button, the role, "Perfil", "Terminar sessão"; the name and email as stored                                                                                                                  | 1, 3             |
+| 4   | component | The home in `pt-PT`: headings, counts' words (one and several), empty, loading and error sentences, "Tentar novamente"; a task title, project name and reporter as stored; the same order of tasks and projects as in English | 1, 2, 3          |
+| 5   | e2e       | A Member set to Português: the home's heading, title and `<html lang>`, the navigation, the account menu, a stored task title and project name, a due date in Portuguese                                                      | 1, 2, 3          |
+
+Criterion 4 (a missing sentence shows English) is WS-179's test 1, through the same
+`translate`; these areas have no gap to show it with.
+
+## Risks and open questions
+
+None for the owner. Risks:
+
+- `DueDateText` is shared with WI-182 to WI-184's screens. Changing it here puts their due
+  dates into the interface language before those items land; their own tests stay English
+  (no provider). WI-182 was told so through the coordinator's notes.
+- `messages/index.ts` is touched by every parallel item; four lines per list here, each
+  its own line.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups

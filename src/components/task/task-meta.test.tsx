@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { formatCalendarDate } from "@/lib/i18n";
+
 import { DueDateText, PRIORITY_LABELS, PriorityIcon } from "./task-meta";
 
 // Priority and due date as cards and the task detail show them (WS-110 section 2,
@@ -55,5 +58,25 @@ describe("DueDateText", () => {
     const { container } = render(<DueDateText dueDate={null} overdue={false} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("is written in the interface language, on the same calendar day (WS-181 test 1)", () => {
+    const date = formatCalendarDate("pt-PT", "2026-12-01");
+    expect(date).toContain("2026");
+    const { rerender } = render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <DueDateText dueDate="2026-12-01" overdue={false} />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(screen.getByText(`Prazo: ${date}`)).toBeInTheDocument();
+
+    rerender(
+      <InterfaceLanguageProvider language="pt-PT">
+        <DueDateText dueDate="2026-12-01" overdue />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(screen.getByText(`Em atraso, prazo: ${date}`)).toBeInTheDocument();
   });
 });

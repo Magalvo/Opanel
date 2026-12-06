@@ -5,10 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import HomePage from "@/app/(app)/page";
 import { opa, page, QA_BOT } from "@/components/board/test-data";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { item, OPS_ID, todo } from "@/components/task-list/test-data";
+import { formatCalendarDate } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
 
+import { HomeDashboard } from "./home-dashboard";
 import { readableText } from "./readable-text";
 
 // The home dashboard (WS-173 tests 2 to 6). Today is frozen so overdue is a known day.
@@ -216,5 +219,142 @@ describe("a failed read (WS-173 test 6)", () => {
     await userEvent.setup().click(within(open).getByRole("button", { name: "Retry" }));
     expect(await within(open).findByText("Task 1")).toBeVisible();
     expectCount(open, "1", "open task");
+  });
+});
+
+describe("the home in Português (WS-181 test 4)", () => {
+  function renderInPortuguese() {
+    return render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <HomeDashboard />
+      </InterfaceLanguageProvider>,
+    );
+  }
+
+  function project(number: number): Project {
+    const day = String(number).padStart(2, "0");
+    return {
+      ...opa,
+      id: `00000000-0000-4000-8000-${day.padEnd(12, "0")}`,
+      key: `P${day}`,
+      name: `Projeto guardado ${day}`,
+      createdAt: `2026-01-${day}T00:00:00.000Z`,
+      updatedAt: `2026-01-${day}T00:00:00.000Z`,
+    };
+  }
+
+  it("writes the headings, counts and dates in Português, and keeps stored text and order", async () => {
+    const tasks = [
+      item(1, todo, { reporter: ADA, title: "Write the guide", dueDate: "2026-12-10" }),
+      item(2, todo, { reporter: ADA, title: "Fix the leak" }),
+    ];
+    const late = item(3, todo, { reporter: ADA, title: "Late one", dueDate: "2026-12-01" });
+    answer({
+      [OPEN]: page(tasks),
+      [OVERDUE]: page([late]),
+      [BUGS]: page([
+        item(7, todo, { type: "bug", title: "Checkout answers 500", reporter: QA_BOT }),
+      ]),
+      [PROJECTS]: page([project(1), project(2)]),
+    });
+    renderInPortuguese();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+    const open = await screen.findByRole("region", { name: "Tarefas abertas" });
+    expect(await within(open).findByText("Write the guide")).toBeVisible();
+    expect(
+      within(open)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Tarefas abertas", "OPA-1", "OPA-2"]);
+    expectCount(open, "2", "tarefas abertas");
+    expect(within(open).getAllByText("Ada Lovelace")).toHaveLength(2);
+    expect(within(open).getAllByText(opa.name)).toHaveLength(2);
+    expect(
+      within(open).getByText(`Prazo: ${formatCalendarDate("pt-PT", "2026-12-10")}`),
+    ).toBeVisible();
+
+    const overdue = screen.getByRole("region", { name: "Em atraso" });
+    expect(await within(overdue).findByText("Late one")).toBeVisible();
+    expectCount(overdue, "1", "tarefa em atraso");
+    expect(
+      within(overdue).getByText(`Em atraso, prazo: ${formatCalendarDate("pt-PT", "2026-12-01")}`),
+    ).toBeVisible();
+
+    const bugs = screen.getByRole("region", { name: "Bugs por atribuir" });
+    expect(await within(bugs).findByText("Checkout answers 500")).toBeVisible();
+    expectCount(bugs, "1", "bug por atribuir");
+
+    const recent = screen.getByRole("region", { name: "Projetos recentes" });
+    await waitFor(() => {
+      expect(
+        within(recent)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["Projetos recentes", "Projeto guardado 02", "Projeto guardado 01"]);
+    });
+  });
+
+  it("says there is nothing, in Português", async () => {
+    answer();
+    renderInPortuguese();
+
+    const open = await screen.findByRole("region", { name: "Tarefas abertas" });
+    expect(await within(open).findByText("Não tem tarefas abertas atribuídas.")).toBeVisible();
+    expectCount(open, "0", "tarefas abertas");
+    const overdue = screen.getByRole("region", { name: "Em atraso" });
+    expect(
+      await within(overdue).findByText("Nada do que lhe está atribuído está em atraso."),
+    ).toBeVisible();
+    expectCount(overdue, "0", "tarefas em atraso");
+    const bugs = screen.getByRole("region", { name: "Bugs por atribuir" });
+    expect(
+      await within(bugs).findByText("Não há bugs de agentes à espera de responsável."),
+    ).toBeVisible();
+    expectCount(bugs, "0", "bugs por atribuir");
+    const recent = screen.getByRole("region", { name: "Projetos recentes" });
+    expect(await within(recent).findByText("Ainda não há projetos.")).toBeVisible();
+  });
+
+  it("says what is loading and what failed, and retries, in Português", async () => {
+    const release = hold(OPEN);
+    answer({
+      [OVERDUE]: problem(500, "internal"),
+      [BUGS]: problem(500, "internal"),
+      [PROJECTS]: problem(500, "internal"),
+    });
+    renderInPortuguese();
+
+    const open = await screen.findByRole("region", { name: "Tarefas abertas" });
+    expect(within(open).getByText("A carregar as tarefas abertas…")).toBeVisible();
+    expect(
+      await screen.findByText("Não foi possível carregar as tarefas em atraso."),
+    ).toBeVisible();
+    expect(
+      await screen.findByText("Não foi possível carregar os bugs por atribuir."),
+    ).toBeVisible();
+    expect(await screen.findByText("Não foi possível carregar os projetos.")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Tentar novamente" })).toHaveLength(3);
+
+    await release(problem(500, "internal"));
+    expect(
+      await within(open).findByText("Não foi possível carregar as tarefas abertas."),
+    ).toBeVisible();
+
+    on(OPEN, page([]));
+    await userEvent.setup().click(within(open).getByRole("button", { name: "Tentar novamente" }));
+    expect(await within(open).findByText("Não tem tarefas abertas atribuídas.")).toBeVisible();
+  });
+
+  it("shows the loading sentences of the other sections in Português", () => {
+    hold(OPEN);
+    hold(BUGS);
+    hold(PROJECTS);
+    answer();
+    renderInPortuguese();
+
+    expect(screen.getByText("A carregar as tarefas em atraso…")).toBeVisible();
+    expect(screen.getByText("A carregar os bugs por atribuir…")).toBeVisible();
+    expect(screen.getByText("A carregar os projetos…")).toBeVisible();
   });
 });
