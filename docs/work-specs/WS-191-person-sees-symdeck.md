@@ -16,14 +16,14 @@ decisions 6, 9, and 11; WI-193).
 
 ## Files
 
-| Path | Change |
-| ---- | ------ |
-| `src/lib/product-name.ts` | create: the prose name |
-| Interface modules that show the product name | modify: read the constant |
-| `src/server/db/schema-version.ts`, `src/server/env.ts` | modify: operator sentences |
-| `GLOSSARY.md` | modify: title and the two sentences that name the product |
-| The seam tests below | modify: expect Symdeck |
-| `CHANGELOG.md` | modify: one Unreleased line |
+| Path                                                   | Change                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------- |
+| `src/lib/product-name.ts`                              | create: the prose name                                    |
+| Interface modules that show the product name           | modify: read the constant                                 |
+| `src/server/db/schema-version.ts`, `src/server/env.ts` | modify: operator sentences                                |
+| `GLOSSARY.md`                                          | modify: title and the two sentences that name the product |
+| The seam tests below                                   | modify: expect Symdeck                                    |
+| `CHANGELOG.md`                                         | modify: one Unreleased line                               |
 
 ## Data model changes
 
@@ -42,14 +42,14 @@ packages (seams 2 and 3). A project fixture named Opanel is not this seam.
 
 ## Test plan (written first, in this order)
 
-| # | Level | Test | Covers criterion |
-| - | ----- | ---- | ---------------- |
-| 1 | unit | Home brand link and account-menu version line | Brand and version |
-| 2 | integration | Root layout document title | Document title |
-| 3 | unit | Activity sentence and system comment with no actor | System speaker |
-| 4 | unit | Agents empty state and the new-agent description | Agent explanation |
-| 5 | e2e | Sign-in heading, and the account menu on the profile journey | Signed-out heading and version |
-| 6 | unit | Schema mismatch sentences | Operator sentence |
+| #   | Level       | Test                                                         | Covers criterion               |
+| --- | ----------- | ------------------------------------------------------------ | ------------------------------ |
+| 1   | unit        | Home brand link and account-menu version line                | Brand and version              |
+| 2   | integration | Root layout document title                                   | Document title                 |
+| 3   | unit        | Activity sentence and system comment with no actor           | System speaker                 |
+| 4   | unit        | Agents empty state and the new-agent description             | Agent explanation              |
+| 5   | e2e         | Sign-in heading, and the account menu on the profile journey | Signed-out heading and version |
+| 6   | unit        | Schema mismatch sentences                                    | Operator sentence              |
 
 ## Risks and open questions
 
@@ -61,4 +61,21 @@ bullet on the work-item, and they follow the same constant. Comments stay in WI-
 
 ## Implementation record
 
+- **Reproduced first:** the seam tests expected Symdeck and received Opanel. Ten failed
+  across the brand, the version line, the system speaker, the agent sentences, and the
+  schema sentences, before any production code changed.
+- **Red:** `cb19f7f`, ten failures.
+- **Existing tests changed:** the account-menu version line, the shell brand link and
+  version line, the activity sentence with no actor, the system-comment speaker (the
+  stored body "From Opanel" stays), the agents empty state and the new-agent description,
+  the schema mismatch sentences, the profile end-to-end version line, and the sign-in
+  heading. The root layout test gained the document title.
+- **Quality gate:** `pnpm typecheck`, `pnpm lint`, and `pnpm format:check` passed.
+  `pnpm exec vitest run --project unit --project ui` passed, 2361 tests. The integration
+  and end-to-end runs need Docker, which this machine does not have, so the layout
+  integration test and the two end-to-end assertions were not executed here.
+
 ## Follow-ups
+
+None. Comments that still say the old name, and the living documents, are WI-193.
+Machine identifiers and the packages are WI-192.

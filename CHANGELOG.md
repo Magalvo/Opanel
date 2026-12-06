@@ -13,6 +13,8 @@ Nothing.
 
 ### Added
 
+- A person sees the product as Symdeck: the brand, the document title, the version line,
+  the system speaker, and the sentences that name the product (WI-191).
 - A Claude Code cloud session prepares itself: the environment's setup script, written in
   doc 0009 and the contributing guide, installs everything but the database, and the
   session-start hook starts Docker if needed, starts the database and migrates it in every

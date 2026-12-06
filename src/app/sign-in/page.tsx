@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { SignInForm } from "@/components/sign-in-form";
 import { safeNextPath } from "@/lib/next-path";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { signInNotice } from "@/lib/sign-in-notice";
 import { getSession } from "@/server/auth/session";
 import { isSetupNeeded } from "@/server/services/setup";
@@ -32,7 +33,7 @@ export default async function SignInPage({ searchParams }: Readonly<SignInPagePr
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-sm flex-col justify-center gap-6 p-6">
       <div className="grid gap-1">
-        <h1 className="text-xl font-semibold">Sign in to Opanel</h1>
+        <h1 className="text-xl font-semibold">Sign in to {PRODUCT_NAME}</h1>
         {message !== null && (
           <p role="status" className="text-sm text-muted-foreground">
             {message}

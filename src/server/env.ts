@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { PRODUCT_NAME } from "@/lib/product-name";
+
 const NODE_ENVS = ["development", "test", "production"] as const;
 
 function isPostgresUrl(value: string): boolean {
@@ -44,8 +46,7 @@ const PUBLISHED_AUTH_SECRETS: ReadonlySet<string> = new Set([
   "test-secret-only-for-vitest-0123456789abcdef", // .env.test
 ]);
 
-const PUBLISHED_AUTH_SECRET_ERROR =
-  "is an example value published with Opanel; generate one with `openssl rand -base64 32`";
+const PUBLISHED_AUTH_SECRET_ERROR = `is an example value published with ${PRODUCT_NAME}; generate one with \`openssl rand -base64 32\``;
 
 const envFieldsSchema = z.object({
   NODE_ENV: nodeEnvSchema,
@@ -188,7 +189,7 @@ export function productionWarnings(env: Pick<Env, "NODE_ENV" | "CLIENT_IP_HEADER
   if (env.CLIENT_IP_HEADER === undefined) {
     warnings.push(
       "CLIENT_IP_HEADER is not set: sign-in attempts are limited per email only, not per " +
-        "client address, and failed API token attempts are not limited. Run Opanel behind a " +
+        `client address, and failed API token attempts are not limited. Run ${PRODUCT_NAME} behind a ` +
         "reverse proxy and set CLIENT_IP_HEADER to the header in which that proxy puts the client address. See .env.example.",
     );
   }

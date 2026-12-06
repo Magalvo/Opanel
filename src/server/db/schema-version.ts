@@ -3,6 +3,7 @@
 // migrations it knows; nothing is read from disk at run time.
 import { sql } from "drizzle-orm";
 
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { describeError } from "@/server/http/safe-error";
 
 import type { Database } from "./client";
@@ -56,12 +57,12 @@ export function schemaMismatchMessage(
         ? "no migration has been applied"
         : `its last migration is ${result.last}`;
     return (
-      `The database schema is behind this version of Opanel: ${has}, ` +
+      `The database schema is behind this version of ${PRODUCT_NAME}: ${has}, ` +
       `this version needs ${result.needed}. Run migrate first.`
     );
   }
   return (
-    "The database has a migration this version of Opanel does not know, applied at " +
+    `The database has a migration this version of ${PRODUCT_NAME} does not know, applied at ` +
     `${result.appliedAt}; this version's last is ${result.last}. Run the version ` +
     "that applied it, or restore the backup taken before the upgrade."
   );

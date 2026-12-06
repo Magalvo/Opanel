@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { callApi } from "@/lib/api-client";
+import { PRODUCT_NAME } from "@/lib/product-name";
 import { type AccountSummary, meContract, signOutContract } from "@/lib/schemas/auth";
 
 function roleLabel(role: string): string {
@@ -62,7 +63,9 @@ export function AccountMenu({
             <span className="text-xs text-muted-foreground">{account.email}</span>
           )}
           <span className="text-xs text-muted-foreground">{roleLabel(account.role)}</span>
-          <span className="text-xs text-muted-foreground">Opanel {version}</span>
+          <span className="text-xs text-muted-foreground">
+            {PRODUCT_NAME} {version}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
