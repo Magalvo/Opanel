@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiFailure } from "@/lib/api-client";
+import { translatorFor } from "@/lib/i18n";
 import type { Column } from "@/lib/schemas/columns";
 import { type ProjectEvent, projectEventSchema } from "@/lib/schemas/events";
 import type { ProblemCode } from "@/lib/schemas/problem";
@@ -188,6 +189,23 @@ describe("boardSync: moving", () => {
     expect(keys(board(), done.id)).toEqual([]);
     expect(announce).toHaveBeenCalledWith(message);
     expect(sync.getSnapshot().moving).toBe(false);
+  });
+
+  it.each([
+    [failure(409, "version_conflict"), "Outra pessoa alterou OPA-2. O quadro foi atualizado."],
+    [failure(409, "project_archived"), "O projeto está arquivado."],
+    [failure(404, "not_found"), "OPA-2 já não existe. O quadro foi atualizado."],
+    [failure(500, "internal_error"), "Não foi possível mover OPA-2. O quadro foi atualizado."],
+  ])("explains a failed move in the page's language (WS-182)", async (answer, message) => {
+    const { fake, sync, announce, onArchived } = await ready();
+    sync.setPage({ announce, onArchived, t: translatorFor("pt-PT") });
+
+    const drop = sync.drop(t2.id, done.id, 0);
+    await fake.fail(["move", t2.id], answer);
+    await answerLoad(fake);
+    await drop;
+
+    expect(announce).toHaveBeenCalledWith(message);
   });
 
   it("reloads after a network failure too", async () => {
