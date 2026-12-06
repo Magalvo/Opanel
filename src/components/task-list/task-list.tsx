@@ -5,11 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { filterParams, isEmpty, type TaskFilter } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useToday } from "@/hooks/use-today";
 import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
+import type { T } from "@/lib/i18n";
 import { listProjectsContract } from "@/lib/schemas/projects";
 import {
   listAllTasksContract,
@@ -43,18 +45,25 @@ interface ProjectOption {
   id: string;
 }
 
-/** What a failed read says: the refused fields of a `400`, or that it failed. */
-function failureText(error: unknown): string {
+/**
+ * What a failed read says: the refused fields of a `400`, named as the API's parameters, or
+ * that it failed. The fields, not the failure, are kept, so the sentence follows a switch.
+ */
+type Failure = { fields: string } | null;
+
+function failureOf(error: unknown): Failure {
   if (error instanceof ApiFailure && error.status === 400 && error.errors.length > 0) {
-    const fields = [...new Set(error.errors.map((field) => field.path))].join(", ");
-    return `Some filters are not valid: ${fields}.`;
+    return { fields: [...new Set(error.errors.map((field) => field.path))].join(", ") };
   }
-  return "The tasks could not be loaded.";
+  return null;
 }
 
-function statusText(count: number, more: boolean): string {
-  const tasks = count === 1 ? "1 task" : `${String(count)} tasks`;
-  return more ? `Showing ${tasks}; more to load.` : `Showing ${tasks}.`;
+function failureText(t: T, failure: Failure): string {
+  return failure === null ? t("taskList.failed") : t("taskList.invalid", failure);
+}
+
+function statusText(t: T, count: number, more: boolean): string {
+  return t(more ? "taskList.showingMore" : "taskList.showing", { count });
 }
 
 /** The one project a filter names, by key, when it names exactly one. */
@@ -79,11 +88,12 @@ function uniquePeople(items: readonly TaskListItem[]): { id: string; name: strin
  * order changes, and on Refresh (WT-08 question 5).
  */
 export function TaskList() {
+  const { t } = useInterfaceLanguage();
   const { filter, sort, ignored, setFilter, setSort } = useUrlTaskList();
   const list = usePagedList<TaskListItem>();
   const { items, nextCursor, loadingMore, show, invalidate } = list;
   const [phase, setPhase] = useState<Phase>("loading");
-  const [failure, setFailure] = useState("");
+  const [failure, setFailure] = useState<Failure>(null);
   const [moreFailed, setMoreFailed] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [projects, setProjects] = useState<ProjectOption[]>([]);
@@ -105,7 +115,7 @@ export function TaskList() {
         },
         (error: unknown) => {
           if (id !== latest.current) return;
-          setFailure(failureText(error));
+          setFailure(failureOf(error));
           setPhase("error");
         },
       );
@@ -159,7 +169,7 @@ export function TaskList() {
   return (
     <div className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("taskList.title")}</h1>
         <Button
           variant="outline"
           size="sm"
@@ -169,7 +179,7 @@ export function TaskList() {
           }}
         >
           <RefreshCwIcon aria-hidden="true" />
-          Refresh
+          {t("taskList.refresh")}
         </Button>
       </div>
 
@@ -183,13 +193,19 @@ export function TaskList() {
         ignored={ignored}
       />
 
-      <p role="status" aria-label="List status" className="min-h-5 text-sm text-muted-foreground">
-        {phase === "ready" && items.length > 0 ? statusText(items.length, nextCursor !== null) : ""}
+      <p
+        role="status"
+        aria-label={t("taskList.status")}
+        className="min-h-5 text-sm text-muted-foreground"
+      >
+        {phase === "ready" && items.length > 0
+          ? statusText(t, items.length, nextCursor !== null)
+          : ""}
       </p>
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading tasks…</p>
+          <p className="text-sm text-muted-foreground">{t("taskList.loading")}</p>
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
@@ -197,23 +213,23 @@ export function TaskList() {
 
       {phase === "error" && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
-          <p>{failure}</p>
+          <p>{failureText(t, failure)}</p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Try again
+            {t("taskList.retry")}
           </Button>
         </div>
       )}
 
       {phase === "ready" && items.length === 0 && (
         <section
-          aria-label="No tasks"
+          aria-label={t("taskList.none")}
           className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
         >
           {isEmpty(filter) ? (
-            <p>No tasks yet.</p>
+            <p>{t("taskList.empty")}</p>
           ) : (
             <>
-              <p>No tasks match these filters.</p>
+              <p>{t("taskList.noMatch")}</p>
               <Button
                 variant="outline"
                 size="sm"
@@ -221,7 +237,7 @@ export function TaskList() {
                   setFilter({});
                 }}
               >
-                Clear filters
+                {t("taskList.clear")}
               </Button>
             </>
           )}
@@ -234,11 +250,11 @@ export function TaskList() {
           {nextCursor !== null && (
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                {loadingMore ? "Loading…" : "Load more"}
+                {loadingMore ? t("taskList.loadingMore") : t("taskList.loadMore")}
               </Button>
               {moreFailed && (
                 <p role="alert" className="text-sm text-destructive">
-                  Could not load more tasks. Try again.
+                  {t("taskList.moreFailed")}
                 </p>
               )}
             </div>

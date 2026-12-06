@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCalendarDate, translatorFor } from "@/lib/i18n";
+import { formatCalendarDate } from "@/lib/i18n";
 
 import {
   BACKLOG_KEYS,
@@ -262,8 +262,6 @@ describe("the sprint filter (WS-143 test 6)", () => {
 
 // WS-183 test 1: the chips in the reader's interface language; stored names stay stored.
 describe("chipsOf in Portuguese (WS-183 test 1)", () => {
-  const t = translatorFor("pt-PT");
-
   it("writes each chip in Portuguese, a category in its words, a column by its stored name", () => {
     const chips = chipsOf(
       {
@@ -289,7 +287,7 @@ describe("chipsOf in Portuguese (WS-183 test 1)", () => {
         labels: new Map([[LABEL, "release"]]),
         columns: new Map([[COLUMN, "To do"]]),
       },
-      t,
+      "pt-PT",
     );
 
     expect(chips.map((chip) => chip.label)).toEqual([
@@ -316,7 +314,7 @@ describe("chipsOf in Portuguese (WS-183 test 1)", () => {
     ]);
   });
 
-  it("stays English without a translator", () => {
+  it("stays English without a language", () => {
     expect(chipsOf({ category: ["todo"], columnId: ["backlog"] }, {}).map((c) => c.label)).toEqual([
       "Column category: To do",
       "Column: Backlog",

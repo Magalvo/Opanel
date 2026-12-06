@@ -374,6 +374,7 @@ describe("TaskFilterBar: the Sprint menu (WS-143 test 7)", () => {
       </InterfaceLanguageProvider>,
     );
     const bar = screen.getByRole("search", { name: "Filtrar tarefas" });
+    await within(bar).findByRole("button", { name: "Remover Etiqueta: UI" });
 
     expect(within(bar).getByLabelText("Pesquisar tarefas")).toHaveAttribute(
       "placeholder",

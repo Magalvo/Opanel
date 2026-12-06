@@ -3,11 +3,19 @@
 // the API works for the page and the other way round.
 import type { z } from "zod";
 
-import { TYPE_LABELS } from "@/components/board/task-card";
-import { SEVERITY_LABELS } from "@/components/task/bug-labels";
-import { formatDueDate } from "@/components/task/due-date";
-import { PRIORITY_LABELS } from "@/components/task/task-meta";
-import type { Priority, TaskSort, TaskType } from "@/lib/schemas/tasks";
+import { TYPE_KEYS } from "@/components/board/task-card";
+import { CATEGORY_KEYS } from "@/components/projects/categories";
+import { SEVERITY_KEYS } from "@/components/task/bug-labels";
+import { PRIORITY_KEYS } from "@/components/task/task-meta";
+import {
+  DEFAULT_INTERFACE_LANGUAGE,
+  formatCalendarDate,
+  type InterfaceLanguage,
+  type MessageKey,
+  type T,
+  translatorFor,
+} from "@/lib/i18n";
+import type { TaskSort } from "@/lib/schemas/tasks";
 import { allTasksQuerySchema, taskListQuerySchema, taskSortSchema } from "@/lib/schemas/tasks";
 
 /** Every filter parameter, in the order a link writes them. */
@@ -175,12 +183,6 @@ export interface FilterChip {
   without: TaskFilter;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  todo: "To do",
-  in_progress: "In progress",
-  done: "Done",
-};
-
 function named(
   names: ReadonlyMap<string, string> | undefined,
   id: string,
@@ -189,64 +191,105 @@ function named(
   return names?.get(id) ?? unknown;
 }
 
-function chipLabel(key: FilterKey, value: string, names: FilterNames): string {
+/** A value the API accepted for `key`, read through its catalog keys, or as itself. */
+function word(t: T, keys: Readonly<Record<string, MessageKey>>, value: string): string {
+  const key = keys[value];
+  return key === undefined ? value : t(key);
+}
+
+function chipLabel(
+  key: FilterKey,
+  value: string,
+  names: FilterNames,
+  language: InterfaceLanguage,
+): string {
+  const t = translatorFor(language);
+  const chip = (sentence: MessageKey, shown: string) => t(sentence, { value: shown });
+  const person = (id: string) => named(names.people, id, t("filters.unknown.person"));
   switch (key) {
     case "projectId":
-      return `Project: ${names.projects?.get(value) ?? value}`;
+      return chip("filters.chip.project", names.projects?.get(value) ?? value);
     case "q":
-      return `Search: ${value}`;
+      return chip("filters.chip.search", value);
     case "type":
-      return `Type: ${TYPE_LABELS[value as TaskType]}`;
+      return chip("filters.chip.type", word(t, TYPE_KEYS, value));
     case "category":
-      return `Column category: ${CATEGORY_LABELS[value] ?? value}`;
+      return chip("filters.chip.category", word(t, CATEGORY_KEYS, value));
     case "done":
-      return value === "true" ? "Done" : "Not done";
+      return t(value === "true" ? "filters.chip.done" : "filters.chip.notDone");
     case "columnId":
-      return `Column: ${value === "backlog" ? "Backlog" : named(names.columns, value, "an unknown column")}`;
+      return chip(
+        "filters.chip.column",
+        value === "backlog"
+          ? t("filters.backlog")
+          : named(names.columns, value, t("filters.unknown.column")),
+      );
     case "assigneeTeamId":
-      return `Team: ${value === "none" ? "No team" : named(names.teams, value, "an unknown team")}`;
+      return chip(
+        "filters.chip.team",
+        value === "none"
+          ? t("filters.noTeam")
+          : named(names.teams, value, t("filters.unknown.team")),
+      );
     case "assigneeAccountId":
-      return `Assignee: ${
+      return chip(
+        "filters.chip.assignee",
         value === "me"
-          ? "Me"
+          ? t("filters.me")
           : value === "none"
-            ? "Unassigned"
-            : named(names.people, value, "an unknown person")
-      }`;
+            ? t("filters.unassigned")
+            : person(value),
+      );
     case "reporterAccountId":
-      return `Reporter: ${value === "me" ? "Me" : named(names.people, value, "an unknown person")}`;
+      return chip("filters.chip.reporter", value === "me" ? t("filters.me") : person(value));
     case "reporterKind":
-      return `Reporter: ${value === "agent" ? "Agents" : "People"}`;
+      return chip(
+        "filters.chip.reporter",
+        t(value === "agent" ? "filters.agents" : "filters.people"),
+      );
     case "labelId":
-      return `Label: ${named(names.labels, value, "an unknown label")}`;
+      return chip("filters.chip.label", named(names.labels, value, t("filters.unknown.label")));
     case "epicId":
-      return `Epic: ${value === "none" ? "No epic" : named(names.epics, value, "an unknown epic")}`;
+      return chip(
+        "filters.chip.epic",
+        value === "none"
+          ? t("filters.noEpic")
+          : named(names.epics, value, t("filters.unknown.epic")),
+      );
     case "sprintId":
-      return `Sprint: ${
+      return chip(
+        "filters.chip.sprint",
         value === "active"
-          ? "Active sprint"
+          ? t("filters.activeSprint")
           : value === "none"
-            ? "No sprint"
-            : named(names.sprints, value, "an unknown sprint")
-      }`;
+            ? t("filters.noSprint")
+            : named(names.sprints, value, t("filters.unknown.sprint")),
+      );
     case "priority":
-      return `Priority: ${PRIORITY_LABELS[value as Priority]}`;
+      return chip("filters.chip.priority", word(t, PRIORITY_KEYS, value));
     case "severity":
-      return `Severity: ${SEVERITY_LABELS[value as keyof typeof SEVERITY_LABELS]}`;
+      return chip("filters.chip.severity", word(t, SEVERITY_KEYS, value));
     case "dueFrom":
-      return `Due from ${formatDueDate(value)}`;
+      return t("filters.chip.dueFrom", { date: formatCalendarDate(language, value) });
     case "dueTo":
-      return `Due by ${formatDueDate(value)}`;
+      return t("filters.chip.dueTo", { date: formatCalendarDate(language, value) });
   }
 }
 
-/** One chip per value, in the order of the link (WS-120 section 3). */
-export function chipsOf(filter: TaskFilter, names: FilterNames): FilterChip[] {
+/**
+ * One chip per value, in the order of the link (WS-120 section 3), in the reader's
+ * interface language (WS-183): English unless named.
+ */
+export function chipsOf(
+  filter: TaskFilter,
+  names: FilterNames,
+  language: InterfaceLanguage = DEFAULT_INTERFACE_LANGUAGE,
+): FilterChip[] {
   return FILTER_KEYS.flatMap((key) =>
     (filter[key] ?? []).map((value) => ({
       key,
       value,
-      label: chipLabel(key, value, names),
+      label: chipLabel(key, value, names, language),
       without: withoutValue(filter, key, value),
     })),
   );
