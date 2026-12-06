@@ -305,7 +305,7 @@ operations (doc 0006), are done.
 | [WI-189](work-items/WI-189-people-teams-agents-language.md)     | People, teams, and agents follow the interface language           | [WS-189](work-specs/WS-189-people-teams-agents-language.md)     |
 | [WI-190](work-items/WI-190-interface-language-exit.md)          | The interface-language catalog is complete                        | [WS-190](work-specs/WS-190-interface-language-exit.md)          |
 | [WI-191](work-items/WI-191-person-sees-symdeck.md)              | A person sees Symdeck                                             | [WS-191](work-specs/WS-191-person-sees-symdeck.md)              |
-| [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name      | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
+| [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name       | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
 | [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                   | [WS-193](work-specs/WS-193-living-record.md)                    |
 
 ## Follow-ups
