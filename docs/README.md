@@ -23,14 +23,16 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
-  done; WI-176 (a cloud session is ready on its own) is in progress.
+  done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
+  waits for the owner: the cloud environment's network and setup script (doc 0009
+  section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 (the profile speaks the interface language, pull request #197) is done; WI-180
-  to WI-182 are in progress, WI-183 to WI-189 can start (at most a few sessions at once,
+  WI-179 to WI-182 are done; WI-183 to WI-189 can start (at most a few sessions at once,
   e2e one worktree at a time); WI-190 closes the catalog.
 - **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
-  request #198): WI-191 (a person sees Symdeck) and WI-192 (an agent sees Symdeck tools,
-  and the packages take the name) can start; WI-193 waits until both are done.
+  request #198): WI-191 (a person sees Symdeck) is in review (pull request #202); WI-192
+  (an agent sees Symdeck tools, and the packages take the name) can start; WI-193 waits
+  until both are done.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -38,7 +40,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
@@ -887,3 +889,39 @@ From WI-179 (the profile speaks the interface language, 2026-12-06; WS-179
 - Retro: `pnpm db:generate` in a worktree needs `DATABASE_URL`, `BETTER_AUTH_SECRET` and
   `APP_URL` in the shell, since it validates the whole environment. Say so in
   CONTRIBUTING, or let `drizzle.config.ts` read only `DATABASE_URL`.
+
+From WI-180, WI-181 and WI-182 (WT-22, 2026-12-06; the "Follow-ups" of WS-180 to
+WS-182):
+
+- The password's help box (`FieldHelp`, `src/components/field-help/texts.ts`) stays
+  English on every screen; no WT-22 item names it. One item should move all field help to
+  the catalog at once (WI-190, or a new item).
+- Signed-out pages no item owns (Next's default not-found, for example) get `<html lang>`
+  from the cookie or `Accept-Language` while their copy is English, against doc 0010
+  decision 10.
+- `SidebarTrigger` and `SidebarRail` (`src/components/ui/sidebar.tsx`) keep the English
+  "Toggle sidebar" as hidden text and title.
+- Delete `TYPE_LABELS`, `PRIORITY_LABELS`, `SEVERITY_LABELS` and `CATEGORY_LABELS` once
+  WI-183 to WI-186 use the `*_KEYS` maps; WI-190 checks none is left.
+- A status message already shown stays in the language it was written in until the next
+  one replaces it.
+- Retro (all three items): parallel worktrees share one CPU and one test database
+  (`opanel_test`, written by bootstrap into every `.env.test.local`). Full `pnpm test`
+  runs failed from 28 to 83 tests on timeouts and deadlocks in code the item never
+  touched, and gates took several runs. Bootstrap could name the test database after the
+  worktree, and a per-machine lock held by `pnpm test` and `pnpm test:e2e` could turn a
+  flaky run into a wait with a message.
+- Retro: `messages/index.ts` has two lines per area (one per language), a merge conflict
+  for every parallel item. Building `ptPT` from one list of areas leaves one line per
+  area.
+- Retro: a component several parallel items touch (`DueDateText`, the priority, type,
+  severity and category words) had no owner until two sessions settled it by message.
+  `/to-tickets` could name, in the work-items' Notes, which item owns each shared
+  component.
+- Retro: one way for a translated sentence to carry markup. WI-180's `SignedOutPage`
+  takes `codes`; WS-179 "What later items reuse" should name it if links or emphasis need
+  the same.
+- Retro: `pnpm lint` took 6 to 15 minutes under load to report what `eslint --fix` on the
+  changed files fixes in seconds. A CONTRIBUTING line, or a lint-staged pre-commit hook.
+- Retro: Python on Windows writes CRLF in text mode; "write with `newline=''`" in
+  CONTRIBUTING, or an `.editorconfig` check.
