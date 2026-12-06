@@ -1,6 +1,7 @@
 # WS-186 — Projects follow the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-186](../work-items/WI-186-projects-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md),
   [0003 task management](../canonical/0003-task-management.md) (column names and categories)
@@ -196,6 +197,14 @@ backlog" stays.
     tests; `sprint-families.integration.test.ts` alone still timed out and then deadlocked
     in its own cleanup. Load, not this change (retro 3). Every component, unit and the
     titles' test passed.
+  - `pnpm test:e2e` on `f65d5e3`: 171 passed, 5 failed: this item's journey, which
+    looked for its project on the list's first page, already full of other journeys'
+    projects (fixed: the list's chrome is checked there, the stored name in the project's
+    header), and four tests of screens this item does not touch (two label-colour and one
+    priority accessibility checks, the live board's archive message). The three spec files
+    again: the five passed; three others failed (the avatars' two accessibility checks, the
+    live board's move); those three alone: passed. Load and a shared e2e database, not this
+    change.
 
 ## Follow-ups
 

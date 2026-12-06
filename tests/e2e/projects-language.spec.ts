@@ -45,10 +45,12 @@ test("a Manager in Português reads the projects chrome over the stored names", 
       ).status(),
     ).toBe(201);
 
-    // The list: Portuguese chrome, the project as stored.
+    // The list: Portuguese chrome. Other journeys' projects fill its first page, so the
+    // project's stored name is checked in its own header below.
     await page.goto("/projects");
     await expect(page.getByRole("heading", { level: 1, name: "Projetos" })).toBeVisible();
-    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Projeto" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Chave" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Novo projeto" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
     await expect(page).toHaveTitle(/Projetos/);
