@@ -180,7 +180,20 @@ install; long lines rewrapped. Answered, not changed:
   container's start time (2026-12-05 13:58:29 UTC) did not change. The setup script passes
   `bash -n`, and its `find` expression, run on a small tree, skipped `node_modules` and
   `.git` and found the checkout.
-- **Quality gate:** see below.
+- **Quality gate** (on `origin/main` 3ba9c1d, which this branch starts from; three other
+  sessions ran their own gates on the machine at the same time):
+  - 98da416: `pnpm check` passed (typecheck, lint, format:check).
+  - c93f74e (review fixes): `pnpm check` passed. `pnpm test`, run right after it: 184 of
+    3793 failed, all but a handful "Test timed out in 5000ms" in UI and integration files
+    this branch does not touch. Run again alone: 3774 of 3793 passed, the 19 failures again
+    timeouts (14 files); those 14 files run together: 265 of 266 passed, and the one left,
+    `interface-language.test.tsx` "takes up a language changed in another tab", passed
+    alone (6 of 6). `scripts/` alone: 254 of 254. `pnpm test:e2e` (no other worktree's
+    end-to-end port listening): 167 passed, 3 failed (two 30-second timeouts,
+    `accessibility.spec.ts:798` and `links-flow.spec.ts:70`, and `search-flow.spec.ts:50`
+    reading the URL before the sort reached it); the three alone: passed. This branch
+    changes only `scripts/`, `.claude/settings.json` and docs, which no UI, integration or
+    end-to-end test runs. CI runs the whole gate on the pull request.
 - **Not run: test 9**, the owner's cloud environment (Risks).
 
 ## Follow-ups
@@ -197,3 +210,22 @@ install; long lines rewrapped. Answered, not changed:
 - **The migrations step reported `done` when drizzle found nothing to apply** (test 8),
   so its count of applied migrations disagreed with the journal on the shared database;
   worth a look in WS-174's check. (Run, not diagnosed.)
+
+Retro, written by hand (the repository's `retro` skill is not offered as a skill in this
+session; its steps were followed). Proposals for the environment, most severe first:
+
+- **Information access: the cloud facts the docs leave out.** Where the setup script
+  starts, whether the repository is cloned by then, whether hooks run as root and which
+  Node.js 22 the image has decided three choices here, and the Claude Code docs answer
+  none. The first cloud session (follow-up 1) should print them (`pwd`, `id -u`,
+  `node --version`, `echo $CLAUDE_PROJECT_DIR`) into doc 0009 section 5, so the next
+  change to the setup script starts from facts.
+- **Tool economy: shell heredocs that carry backslashes or exact text, again.** WS-175's
+  retro proposed a line in `docs/agents/`; it was not written, and this session lost two
+  calls the same way (a Python heredoc's escapes, then an assertion on indentation). The
+  line belongs in `docs/agents/` now: edits with backslashes or multi-line exact matches
+  go through the Edit or Write tools.
+- **Automated checks: `docs-index` times out under a parallel run** (WS-177's first
+  follow-up), seen again here in a `scripts/` run while `pnpm check` ran beside it, and
+  passing alone. A longer timeout for that one test, or reading the docs once per file,
+  would end the noise.
