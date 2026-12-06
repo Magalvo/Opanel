@@ -1,6 +1,7 @@
 # WS-179 — The profile speaks the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-179](../work-items/WI-179-profile-interface-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md),
   [0004 API conventions](../canonical/0004-api-conventions.md)
@@ -285,3 +286,27 @@ Spec: every criterion and test in the plan is present. Answered:
 - The follower listens for `visibilitychange`, not `focus`: two windows side by side, both
   visible, do not follow until one is hidden and shown. Only read; WT-22 decision 4 names
   visibility.
+
+### From `/retro` (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated check: a check constraint with `in (...)` lets a null through.** Deviation
+   1 cost a red run. A schema test that reads every `check(...)` in
+   `src/server/db/schema/` and fails when a column named in an `in (...)` list is
+   nullable and the same check does not say `is not null` would catch it before a test
+   has to.
+2. **Navigation: regenerating an unapplied migration.** After `pnpm db:generate` is run
+   again for a migration the worktree's test database already applied, the integration
+   run fails with "column already exists" until `pnpm test:db:drop`. One line in
+   CONTRIBUTING "Database roles and migrations" saves the diagnosis.
+3. **Navigation: `pnpm db:generate` in a worktree** needs `DATABASE_URL`,
+   `BETTER_AUTH_SECRET` and `APP_URL` in the shell (it validates the whole app
+   environment and the worktree has no `.env`), found one variable per failed run. Say so
+   next to the command in CONTRIBUTING, or let `drizzle.config.ts` read only
+   `DATABASE_URL`.
+4. **Automated checks: two load-timing flakes** (the follow-up above). Each one fails one
+   full run in a few on a busy machine, and the gate needs a rerun.
+5. **Tool economy:** `pnpm check` took over 7 minutes and `pnpm test` about 10 while
+   another worktree was testing. Nothing to change in the repo; a session should start
+   them in the background from the start.
