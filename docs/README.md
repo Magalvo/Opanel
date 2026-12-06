@@ -76,6 +76,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [0008](canonical/0008-interface-motion.md)        | Interface motion                                            |
 | [0009](canonical/0009-development-environment.md) | Development environment                                     |
 | [0010](canonical/0010-interface-language.md)      | Interface language                                          |
+| [0011](canonical/0011-product-name.md)            | The product name                                            |
 
 ## Work-tracks (`work-tracks/`)
 
@@ -103,6 +104,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-20](work-tracks/WT-20-task-changes.md)                      | Task changes decided in one place                       |
 | [WT-21](work-tracks/WT-21-dev-environment.md)                   | One-command development environment                     |
 | [WT-22](work-tracks/WT-22-interface-language.md)                | Interface language                                      |
+| [WT-23](work-tracks/WT-23-product-name.md)                      | The product is named Symdeck                            |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -302,6 +304,9 @@ operations (doc 0006), are done.
 | [WI-188](work-items/WI-188-sprints-language.md)                 | Sprints follow the interface language                             | [WS-188](work-specs/WS-188-sprints-language.md)                 |
 | [WI-189](work-items/WI-189-people-teams-agents-language.md)     | People, teams, and agents follow the interface language           | [WS-189](work-specs/WS-189-people-teams-agents-language.md)     |
 | [WI-190](work-items/WI-190-interface-language-exit.md)          | The interface-language catalog is complete                        | [WS-190](work-specs/WS-190-interface-language-exit.md)          |
+| [WI-191](work-items/WI-191-person-sees-symdeck.md)              | A person sees Symdeck                                             | [WS-191](work-specs/WS-191-person-sees-symdeck.md)              |
+| [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name      | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
+| [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                   | [WS-193](work-specs/WS-193-living-record.md)                    |
 
 ## Follow-ups
 
