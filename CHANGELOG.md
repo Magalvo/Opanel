@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- A new worktree prepares itself: Claude Code copies the env files into it, its first
+  session installs the dependencies and starts the database if it is down, and
+  `node --run bootstrap` copies the env files from the main checkout (WI-175).
 - The home page's three counts rise to their number once, in 0.4 seconds; with reduced
   motion they show the number at once (WI-170).
 - The Claude desktop app's preview pane runs the app of the session's checkout on port 3000,
