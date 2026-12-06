@@ -109,8 +109,9 @@ under other worktrees, and the browser is a large download Playwright keeps per 
 The plain command does both.
 
 **The session-start hook.** `.claude/settings.json` has one `SessionStart` hook, matcher
-`startup`, that runs `node ${CLAUDE_PROJECT_DIR}/scripts/session-start.ts` (exec form,
-timeout 600 seconds). The script uses Node.js built-ins only. It takes the session's
+`startup`, that runs `node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` (exec
+form, timeout 600 seconds). That shim checks the Node.js version, as `run-bootstrap.mjs`
+does, and calls `main` of `scripts/session-start.ts`, which uses Node.js built-ins only. It takes the session's
 folder from the `cwd` of the hook's input, finds the checkout that holds it, and:
 
 | Session                                   | The hook                                  |
@@ -121,8 +122,9 @@ folder from the `cwd` of the hook's input, finds the checkout that holds it, and
 | otherwise (a new worktree, a fresh clone) | `node --run bootstrap -- --if-needed`     |
 
 It prints one line on what it ran and the command's summary, which the session reads as
-context, warnings and next step included. It always exits 0: a failed hook would show the
-agent nothing.
+context, warnings and next step included. It stops the command after 540 seconds, before
+Claude Code stops the hook, and then says so. It always exits 0: a failed hook would show
+the agent nothing.
 
 **By hand**, any checkout: `node --run bootstrap`. `AGENTS.md` section 5 says both.
 

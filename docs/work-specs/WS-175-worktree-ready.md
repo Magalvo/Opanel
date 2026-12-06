@@ -46,10 +46,11 @@ A new option of the command, for the session-start hook:
 ### 3. The session-start hook (decision 7)
 
 `.claude/settings.json` gains a `SessionStart` hook, matcher `startup`, that runs
-`node ${CLAUDE_PROJECT_DIR}/scripts/session-start.ts` in exec form (`node` is a real
+`node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` in exec form (`node` is a real
 executable on Windows too, so no shell decides how the path is quoted), with a timeout of
-600 seconds for a first install. The script uses only Node.js built-ins and erasable
-TypeScript, like `bootstrap.ts`, because it runs before dependencies exist.
+600 seconds for a first install. Like `run-bootstrap.mjs`, the shim checks the Node.js
+version and calls `main` of `scripts/session-start.ts`, which uses only Node.js built-ins and
+erasable TypeScript, like `bootstrap.ts`, because it runs before dependencies exist.
 
 `scripts/session-start.ts` has a pure, exported `decide` and an effectful `main`:
 
@@ -78,6 +79,7 @@ pieces.
 | ----------------------------------------------------------- | ------------------------------------------- |
 | `.worktreeinclude`                                          | create: `.env`, `.env.test.local`           |
 | `scripts/bootstrap.ts`, `scripts/bootstrap.test.ts`         | modify: worktree copy, `--if-needed`        |
+| `scripts/run-session-start.mjs`                             | create: Node.js check, then the `.ts`       |
 | `scripts/session-start.ts`, `scripts/session-start.test.ts` | create: the hook's script and its decisions |
 | `.claude/settings.json`                                     | modify: the `SessionStart` hook             |
 | `scripts/agent-skills.ts`                                   | modify: the settings schema reads the hooks |
@@ -124,7 +126,7 @@ None.
 | 6   | unit  | recorded port: `OPANEL_DB_PORT`, else `DATABASE_URL`'s port, else none; port choice prefers the container, then the recorded port                      | `--if-needed`    |
 | 7   | unit  | hook decision: cloud does nothing; no checkout nothing; dependencies present nothing; else run                                                         | hook             |
 | 8   | unit  | hook output: the summary only, from the command's output; a line when no summary                                                                       | hook             |
-| 9   | unit  | `.claude/settings.json`: one `SessionStart` `startup` command hook running `scripts/session-start.ts`                                                  | hook, WS-154     |
+| 9   | unit  | `.claude/settings.json`: one `SessionStart` `startup` command hook running `scripts/run-session-start.mjs`                                             | hook, WS-154     |
 | 10  | hand  | fresh worktree, env files copied as `.worktreeinclude` says, no `node_modules`: the hook script with a session's JSON prepares it; `pnpm check` passes | new worktree     |
 | 11  | hand  | the hook script again: returns at once, prints nothing                                                                                                 | hook             |
 | 12  | hand  | `git worktree add` in a scratch folder, `node --run bootstrap -- --skip-browsers`: `.env` copied                                                       | copy             |
@@ -143,6 +145,45 @@ None.
 
 ## Deviations
 
+1. **A shim runs the hook** (found by `/code-review`). The plan ran `session-start.ts`
+   directly, with an entry guard comparing `import.meta.url` with `process.argv[1]`. On
+   Windows a lowercase drive letter, a short 8.3 name or a junction in the path makes them
+   differ, and the hook would then do nothing, silently. `scripts/run-session-start.mjs`
+   always calls `main`, and reports an old Node.js in the session's context. Its name
+   differs from the module's (WS-174's lesson).
+2. **The command is stopped after 540 seconds** (found by `/code-review`), before Claude
+   Code stops the hook at 600, so the session reads that it did not finish.
+3. **One `prepareEnvFile`** serves both env-file steps (found by `/code-review`), so
+   `envSource` decides keep, copy or generate in one place.
+
 ## Implementation record
+
+- **Reproduced first:** this very worktree, made by the desktop app on 2026-12-06 before the
+  change, had no `node_modules`, no `.env` and no `.env.test.local`; the main checkout had a
+  `.env`. Nothing prepared it: the session installed by hand.
+- **Red:** bfa47aa. `bootstrap.test.ts`: 14 failed (2 existing tests, whose expected
+  options gained `ifNeeded`, and 12 new); `session-start.test.ts`: the module did not exist.
+- **Existing tests changed:** `bootstrap.test.ts`, WS-174 test 2 ("no option prepares
+  everything", "reads --skip-db, --skip-browsers and --help"): the parsed options gained
+  `ifNeeded: false`; WS-174 test 3 builds its options from one `NONE` constant. Same
+  assertions otherwise.
+- **By hand (tests 10 to 12), Windows 11, Node.js 24, Docker, shared container on 5433:**
+  - Test 10, at f23a030 and again at 716cb09 through the shim, by a lowercase-drive path:
+    a `git worktree add` of the branch in a scratch folder, given the main checkout's
+    `.env` as `.worktreeinclude` would, no `node_modules`. The hook script fed
+    `{"cwd": "<worktree>"}` installed the dependencies, found the database
+    `already done, port 5433`, kept `.env`, wrote `.env.test.local` on 5433, skipped the
+    migrations and the browser, and printed only the summary (82 s, exit 0). Then
+    `pnpm check` passed there: typecheck, lint, format:check.
+  - Test 11: the script again in that worktree: no output, exit 0, 0.4 s.
+  - Test 12: a second scratch worktree with no env files: `node --run bootstrap --
+--skip-browsers` reported `.env copied from the main checkout`, wrote
+    `.env.test.local` on 5433, found 30 of 30 migrations applied.
+  - The shared container's start time (2026-12-05 13:58:29 UTC) did not change across all
+    runs. The main checkout's `.env` predates WI-174, so every run warned that it has no
+    `OPANEL_DB_PORT` (WS-174 follow-up 1).
+  - This worktree was then prepared by `node --run bootstrap` alone (`.env` copied).
+- **Not tried:** a new desktop-app worktree session with the hook, which needs this branch
+  on `main` (Risks).
 
 ## Follow-ups
