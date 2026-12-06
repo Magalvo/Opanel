@@ -106,6 +106,46 @@ dependencies and starts the database if it is down (a session-start hook running
 `node --run bootstrap`: it copies the env files from the main checkout. See doc
 [0009](docs/canonical/0009-development-environment.md) section 4.
 
+**A Claude Code cloud session** prepares itself too. The environment's setup script, which
+is cached, installs everything but the database; the same session-start hook, in every
+cloud session, runs `node --run bootstrap`, which starts Docker's daemon if needed, starts
+PostgreSQL through Compose and migrates. To configure the environment at claude.ai/code,
+choose Limited network access with "Allow package managers", add the allowed domains
+`cdn.playwright.dev` and `playwright.download.prss.microsoft.com` (the end-to-end browser),
+and paste this setup script (doc
+[0009](docs/canonical/0009-development-environment.md) section 5 explains it):
+
+<!-- cloud-setup-script -->
+
+```bash
+#!/bin/bash
+# Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
+# the session-start hook starts and migrates the database in every session.
+repo=""
+for folder in "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
+  if [ -n "$folder" ] && [ -f "$folder/scripts/run-bootstrap.mjs" ]; then
+    repo="$folder"
+    break
+  fi
+done
+if [ -z "$repo" ]; then
+  marker=$(find / -maxdepth 5 \( -path /proc -o -path /sys -o -name node_modules -o -name .git \) -prune -o -path '*/scripts/run-bootstrap.mjs' -print -quit 2>/dev/null)
+  repo="${marker%/scripts/run-bootstrap.mjs}"
+fi
+if [ -z "$repo" ]; then
+  echo "Opanel checkout not found: the session-start hook prepares it."
+  exit 0
+fi
+cd "$repo" || exit 0
+node --run bootstrap -- --skip-db || true
+if ! docker info >/dev/null 2>&1; then
+  (dockerd >/tmp/opanel-dockerd.log 2>&1 &)
+  for _ in $(seq 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
+fi
+docker compose pull db || true
+exit 0
+```
+
 **Several worktrees at once** (WS-095). Each linked Git worktree (`git worktree add`) gets
 its own test databases and end-to-end ports, so several worktrees can run `pnpm test` and
 `pnpm test:e2e` at the same time. The main checkout and CI have no ID and use the names and
