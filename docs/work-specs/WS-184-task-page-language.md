@@ -1,0 +1,142 @@
+# WS-184 — The task page follows the interface language
+
+- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Work-item: [WI-184](../work-items/WI-184-task-page-language.md)
+- Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
+
+## Approach
+
+WT-22's decisions stand. This item applies decision 7 to the task page and its dialog,
+using the mechanism WI-179 built (WS-179, "What later items reuse"):
+`useInterfaceLanguage()` in the client components, `getTranslator()` in
+`generateMetadata`, one new area file, and `formatCalendarDate` / `formatTimestamp`. It
+does not invent a new mechanism.
+
+**What this item owns.** Every fixed sentence written in `src/components/task/`, apart
+from the activity (`activity-section.tsx`, `activity-text.tsx`: WI-185):
+
+- the page and the dialog (`task-detail.tsx`, `task-dialog.tsx`, the route's title);
+- the fields (`details-section.tsx`), the parent (`parent-field.tsx`), the person
+  (`person-field.tsx`), the sub-tasks, the links (`link-readings.ts` too), the bug section
+  and its reports (`bug-labels.ts`);
+- the labels picker (`labels/label-picker.tsx`), which only the task page renders.
+
+**What the page borrows.** Priority, type and severity come from WI-182's `PRIORITY_KEYS`,
+`TYPE_KEYS` and `SEVERITY_KEYS` (`taskMeta.*`). The due date uses `DueDateText`
+(`dueDate.*`), which is already translated on main. This item changes neither. The English
+`*_LABELS` maps stay for the screens that have not moved yet, and WI-190 deletes them.
+`LAYER_LABELS` and `OUTCOME_LABELS` have no other caller, so they become `LAYER_KEYS` and
+`OUTCOME_KEYS`.
+
+**Stored text stays stored** (decision 2). The title, the description, the key, a column's,
+team's, epic's, sprint's or label's name, a person's name, a report's title and evidence:
+each is inserted as a value and never looked up. The column select lists the stored column
+names, after "Backlog".
+
+**The catalog.** One area file, `messages/task-page.ts` (`taskPage.*`), complete in both
+languages, and its line in each list of `messages/index.ts`.
+
+**Problem codes** (decision 7). `failed()` already maps each code to a sentence. Each of
+those sentences becomes a catalog key: `project_archived`, `account_inactive`,
+`has_subtasks`, `too_many_subtasks`, and a `400` without a code of its own. The "Add link"
+dialog maps `link_exists`, `too_many_links` and a `403` the same way. The sprint rules'
+sentences are `sprintRuleSentence` in `sprints/messages.ts`, which is WI-188's file (see
+Risks).
+
+**Field errors** (decision 7). A field error from the wire shows the catalog sentence for
+its field, never the wire's `message`:
+
+- In the form: `title` is the length sentence, and an empty title is caught before the
+  request. Each of `description`, `severity`, `priority`, `dueDate`, `storyPoints` and
+  `labelIds` has its own sentence. The story points sentence takes `{max}` and `{step}`,
+  formatted with `Intl.NumberFormat` in the page's language ("999,5"). Any other path is
+  "Check this field."
+- `parentId` in "Set parent" is one sentence. The dialog only offers live tasks of the
+  project that are not sub-tasks and not the task itself, so a refusal means the task
+  changed meanwhile.
+- `taskId` in "Add link" is one sentence, for the same reason.
+
+**Dates.** The due date is `DueDateText`. Created, Updated, the time of a report and
+"Reported … on {time}" use `formatTimestamp(language, at)` in place of
+`toLocaleString()`. Overdue and "today" still come from `useToday()` and `isOverdue`, on
+the browser's zone.
+
+**The title.** The route's static `metadata` becomes `generateMetadata` with
+`taskPage.title` ("Task" / "Tarefa"). The dialog's hidden title is `taskPage.dialogTitle`.
+
+**What a switch does to a message already shown.** As in WS-182, a status message set
+before the switch stays in the language it was written in until the next message
+replaces it. Everything rendered from state follows at once.
+
+**Order.** Nothing that orders the columns, sub-tasks, links or labels reads the language.
+The label picker keeps its `localeCompare` without a locale argument.
+
+## Files
+
+| Path                                                                           | Change                        |
+| ------------------------------------------------------------------------------ | ----------------------------- |
+| `src/lib/i18n/messages/task-page.ts`, `messages/index.ts`                      | create; the area              |
+| `src/components/task/task-detail.tsx`, `task-dialog.tsx`                       | the catalog                   |
+| `src/components/task/details-section.tsx`                                      | the catalog; `*_KEYS`; times  |
+| `src/components/task/parent-field.tsx`, `person-field.tsx`                     | the catalog                   |
+| `src/components/task/subtasks-section.tsx`, `links-section.tsx`                | the catalog                   |
+| `src/components/task/link-readings.ts`                                         | keys in place of labels       |
+| `src/components/task/bug-labels.ts`, `bug-section.tsx`, `reports-section.tsx`  | keys; language in the helpers |
+| `src/components/labels/label-picker.tsx`                                       | the catalog                   |
+| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.tsx`                 | `generateMetadata`            |
+| `src/components/task/task-detail.test.tsx`, `bug-labels.test.ts`               | tests 1 to 6                  |
+| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.integration.test.ts` | test 7                        |
+| `tests/e2e/task-page-language.spec.ts`                                         | create (test 8)               |
+| `CHANGELOG.md`                                                                 | one line                      |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+WT-22's three seams, plus the component seam that WS-179 and WS-182 used.
+
+1. **Catalog**: WS-179's tests cover the resolve and the formatters. This item adds
+   sentences only.
+2. **The caller's account**: untouched. The title's integration test reads a stored
+   `pt-PT` through `getTranslator()`.
+3. **The browser**: one journey where a person in Português opens a task. It catches the
+   Portuguese chrome beside the stored title, description and column name, and the
+   document language. It does not check sentence by sentence.
+4. **The components**, rendered with `InterfaceLanguageProvider` and the fake `fetch`, as
+   the task page's tests already do. They catch each piece of fixed copy, the day and the
+   words of the due date, the timestamps, the problem-code sentences and the field errors.
+   They do not check whether the server hands the provider the right language (WS-179's
+   layout test).
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                                                                                                                                                                                                  | Covers criterion |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | component   | A read-only bug in `pt-PT`: every term and value, "none" in each field, the due date with `formatCalendarDate("pt-PT", …)`, Created and Updated with `formatTimestamp("pt-PT", …)`; the title, description, column, team and label as stored; the delete confirmation | 1, 2, 4          |
+| 2   | component   | The form in `pt-PT`: labels, options, the column names as stored after "Backlog", Save; a move says "Movida para {column}" with the stored name                                                                                                                       | 1, 4             |
+| 3   | component   | `account_inactive` shows the catalog sentence; a `400` with field errors shows each field's catalog sentence and "Alguns campos…", never the wire's `message`; the English field-error tests move to catalog sentences too                                            | 3                |
+| 4   | component   | Sub-tasks, links, "Set parent" and the "Add link" dialog in `pt-PT`; a link refused at `taskId` shows the catalog sentence                                                                                                                                            | 1, 3             |
+| 5   | unit, comp. | `reportedText` and `confidenceText` in both languages; a bug's reports in `pt-PT`, with the time from `formatTimestamp`                                                                                                                                               | 1, 2             |
+| 6   | component   | Load failure and a missing task in `pt-PT`                                                                                                                                                                                                                            | 1                |
+| 7   | integration | The route's title is "Task", then "Tarefa" once the account holds `pt-PT`                                                                                                                                                                                             | 1                |
+| 8   | e2e         | A Member in Português opens a task: the Portuguese chrome, the stored title, description and column name, `<html lang="pt-PT">`                                                                                                                                       | 1, 2, 4          |
+
+Criterion 5, a missing Portuguese sentence showing the English one, is the translator's
+(WS-179 test 1). This area has no gaps, so no test here exercises the fallback.
+
+## Risks and open questions
+
+- **Shared components on the page.** `FieldHelp` (WS-182 gave it to this item),
+  `MarkdownEditor`, `AccountName`'s "Agent" badge, `LabelChips`' list name and
+  `sprintRuleSentence` are rendered by the task page and by other screens. The question of
+  whether this item changes them went to the coordinator. The answer and what was done are
+  under Deviations.
+- The Portuguese follows WS-179's and WS-182's register. "Tarefa-mãe" is the parent,
+  "subtarefa" the sub-task, "ligação" a link, "etiqueta" a label, "relator" the reporter.
+  WI-190's parity pass may revisit them.

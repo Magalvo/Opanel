@@ -23,7 +23,9 @@ import {
 } from "@/components/board/test-data";
 import { bodyOf, calls, fetchMock, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
+import { formatCalendarDate, formatTimestamp, type InterfaceLanguage } from "@/lib/i18n";
 import type { ActivityEvent } from "@/lib/schemas/activity";
 import type { Comment } from "@/lib/schemas/comments";
 import type { Epic } from "@/lib/schemas/epics";
@@ -141,6 +143,7 @@ interface Options {
   canDeleteOwn?: boolean;
   accountId?: string;
   mode?: "page" | "dialog";
+  language?: InterfaceLanguage;
 }
 
 async function renderTask(options: Options = {}) {
@@ -154,26 +157,30 @@ async function renderTask(options: Options = {}) {
     canDeleteOwn = true,
     accountId = ME,
     mode = "page",
+    language = "en",
   } = options;
   on(PROJECT, json(project));
   on(TASK, json(current));
   const user = userEvent.setup();
   render(
-    <ProjectFrame projectKey="OPA" canManageProjects={false}>
-      <TaskDetail
-        taskKey="OPA-1"
-        mode={mode}
-        canWriteTasks={canWriteTasks}
-        canWriteLabels={canWriteLabels}
-        canComment={canComment}
-        canDeleteAny={canDeleteAny}
-        canDeleteOwn={canDeleteOwn}
-        accountId={accountId}
-      />
-    </ProjectFrame>,
+    <InterfaceLanguageProvider language={language}>
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        <TaskDetail
+          taskKey="OPA-1"
+          mode={mode}
+          canWriteTasks={canWriteTasks}
+          canWriteLabels={canWriteLabels}
+          canComment={canComment}
+          canDeleteAny={canDeleteAny}
+          canDeleteOwn={canDeleteOwn}
+          accountId={accountId}
+        />
+      </ProjectFrame>
+    </InterfaceLanguageProvider>,
   );
   await screen.findByRole("heading", { level: 2, name: current.title });
-  await screen.findByRole("region", { name: "Activity" });
+  // The activity is WI-185's: in English it is the last part to appear.
+  if (language === "en") await screen.findByRole("region", { name: "Activity" });
   return user;
 }
 
@@ -369,7 +376,9 @@ describe("TaskDetail: editing", () => {
       problem(400, "invalid_request", [{ path: "title", message: "Too long." }]),
     );
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
-    expect(within(details()).getByLabelText("Title")).toHaveAccessibleDescription("Too long.");
+    expect(within(details()).getByLabelText("Title")).toHaveAccessibleDescription(
+      "Use at most 200 characters.",
+    );
   });
 
   it("turns read-only when the project turns out to be archived", async () => {
@@ -1194,13 +1203,13 @@ describe("TaskDetail: bugs (WS-091)", () => {
   it("says how often and when the task was reported", async () => {
     await renderTask({ current: bug, canWriteTasks: false });
     expect(
-      screen.getByText(`Reported 3 times, last on ${new Date(AT).toLocaleString()}`),
+      screen.getByText(`Reported 3 times, last on ${formatTimestamp("en", AT)}`),
     ).toBeVisible();
   });
 
   it("says once for a single report", async () => {
     await renderTask({ current: { ...bug, occurrences: 1 }, canWriteTasks: false });
-    expect(screen.getByText(`Reported once, on ${new Date(AT).toLocaleString()}`)).toBeVisible();
+    expect(screen.getByText(`Reported once, on ${formatTimestamp("en", AT)}`)).toBeVisible();
   });
 
   it("shows no reports, and asks for none, for a task never reported", async () => {
@@ -1278,7 +1287,7 @@ describe("TaskDetail: bugs (WS-091)", () => {
     if (newest === undefined || oldest === undefined) throw new Error("two reports expected");
     const first = within(newest);
     expect(newest).toHaveTextContent(/^QA Bot\s*Agent/);
-    expect(newest).toHaveTextContent(new Date(AT).toLocaleString());
+    expect(newest).toHaveTextContent(formatTimestamp("en", AT));
     expect(newest).toHaveTextContent("Repeat");
     for (const [term, value] of [
       ["Layer", "API"],
@@ -1389,7 +1398,7 @@ describe("TaskDetail: bugs (WS-091)", () => {
     send("task.updated", 4);
 
     expect(
-      await screen.findByText(`Reported 4 times, last on ${new Date(later).toLocaleString()}`),
+      await screen.findByText(`Reported 4 times, last on ${formatTimestamp("en", later)}`),
     ).toBeVisible();
     expect(await within(reports()).findByText("The newest")).toBeVisible();
     expect(within(reports()).getAllByRole("article")).toHaveLength(4);
@@ -1941,7 +1950,7 @@ describe("TaskDetail: sub-tasks (WS-135)", () => {
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ parentId: release.id, version: 3 });
   });
 
-  it("shows the API's refusal in the dialog (test 4)", async () => {
+  it("shows the page's sentence for the API's refusal in the dialog (test 4, WS-184)", async () => {
     on(SEARCH, json({ items: [releaseItem], nextCursor: null }));
     on(
       "PATCH /api/v1/tasks/OPA-1",
@@ -1957,7 +1966,7 @@ describe("TaskDetail: sub-tasks (WS-135)", () => {
     await user.click(await within(dialog).findByRole("button", { name: "OPA-9 Release 2.0" }));
 
     expect(
-      await within(dialog).findByText("A task with sub-tasks cannot become a sub-task."),
+      await within(dialog).findByText("That task cannot be the parent. Choose another."),
     ).toBeVisible();
   });
 
@@ -2209,7 +2218,7 @@ describe("TaskDetail: links (WS-136)", () => {
     [problem(403, "forbidden"), "You cannot link to that task."],
     [
       problem(400, "invalid_request", [{ path: "taskId", message: "That task is deleted." }]),
-      "That task is deleted.",
+      "That task cannot be linked. Choose another.",
     ],
   ])("shows a refusal in the dialog and keeps it open (test 3)", async (answer, text) => {
     on(LINKS, answer);
@@ -2752,5 +2761,264 @@ describe("TaskDetail: the two columns (WS-156)", () => {
     }
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
     expect(within(side).queryByText("bold", { selector: "strong" })).not.toBeInTheDocument();
+  });
+});
+
+// WS-184: the task page in the reader's interface language; stored text stays stored.
+describe("TaskDetail: interface language (WS-184)", () => {
+  const AT = "2026-11-20T10:00:00.000Z";
+  const REPORTS = "GET /api/v1/tasks/OPA-1/bug-reports";
+  const pt: InterfaceLanguage = "pt-PT";
+  const bug: Task = {
+    ...base,
+    type: "bug",
+    severity: "high",
+    priority: "high",
+    dueDate: "2099-12-01",
+    storyPoints: 3,
+    labels: [{ id: bugLabel.id, name: bugLabel.name, colour: bugLabel.colour }],
+    occurrences: 3,
+    lastReportedAt: AT,
+  };
+
+  function region(name: string) {
+    return screen.getByRole("region", { name });
+  }
+
+  function term(scope: HTMLElement, name: string) {
+    return within(scope).getByText(name, { selector: "dt" }).nextElementSibling;
+  }
+
+  beforeEach(() => {
+    on(REPORTS, page([bugReport(1, base.id)]));
+  });
+
+  it("writes the fixed copy of a read-only task in Portuguese, the stored text as stored (test 1)", async () => {
+    await renderTask({ current: bug, canWriteTasks: false, language: pt });
+
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Write the board");
+    expect(screen.getByRole("status", { name: "Mensagens da tarefa" })).toBeInTheDocument();
+    const info = region("Detalhes");
+    expect(within(info).getByText("bold", { selector: "strong" })).toBeInTheDocument();
+    const side = screen.getByRole("complementary", { name: "Propriedades" });
+    expect(term(side, "Tipo")).toHaveTextContent("Erro");
+    expect(term(side, "Gravidade")).toHaveTextContent("Alta");
+    expect(term(side, "Coluna")).toHaveTextContent("To do");
+    expect(term(side, "Equipa")).toHaveTextContent("Frontend");
+    expect(term(side, "Pessoa")).toHaveTextContent("Ada Lovelace");
+    expect(term(side, "Épico")).toHaveTextContent("Sem épico");
+    expect(term(side, "Prioridade")).toHaveTextContent("Alta");
+    expect(term(side, "Prazo")).toHaveTextContent(
+      `Prazo: ${formatCalendarDate("pt-PT", "2099-12-01")}`,
+    );
+    expect(term(side, "Pontos de história")).toHaveTextContent("3");
+    expect(term(side, "Etiquetas")).toHaveTextContent(bugLabel.name);
+    expect(term(side, "Relator")).toHaveTextContent("Me Myself");
+    expect(term(side, "Criada")).toHaveTextContent(formatTimestamp("pt-PT", base.createdAt));
+    expect(term(side, "Atualizada")).toHaveTextContent(formatTimestamp("pt-PT", base.updatedAt));
+    expect(within(side).getByText("Tarefa-mãe")).toBeInTheDocument();
+  });
+
+  it("says none in Portuguese, and a backlog task is in the backlog (test 1)", async () => {
+    await renderTask({
+      current: { ...base, columnId: null, assignee: null, assigneeTeam: null },
+      canWriteTasks: false,
+      language: pt,
+    });
+
+    const side = screen.getByRole("complementary", { name: "Propriedades" });
+    expect(term(side, "Coluna")).toHaveTextContent("No backlog");
+    expect(term(side, "Equipa")).toHaveTextContent("Sem equipa");
+    expect(term(side, "Pessoa")).toHaveTextContent("Ninguém");
+    expect(term(side, "Prazo")).toHaveTextContent("Nenhum");
+    expect(term(side, "Pontos de história")).toHaveTextContent("Nenhum");
+    expect(term(side, "Etiquetas")).toHaveTextContent("Nenhuma");
+  });
+
+  it("labels the form in Portuguese and keeps the column names as stored (test 2)", async () => {
+    const user = await renderTask({ current: bug, language: pt });
+
+    const form = region("Detalhes");
+    expect(within(form).getByLabelText("Título")).toHaveValue("Write the board");
+    expect(within(form).getByLabelText("Gravidade")).toHaveDisplayValue("Alta");
+    expect(within(form).getByLabelText("Prioridade")).toHaveDisplayValue("Alta");
+    expect(within(form).getByLabelText("Tipo")).toHaveDisplayValue("Erro");
+    const column = within(form).getByLabelText("Coluna");
+    expect(
+      within(column)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Backlog", "To do", "In progress", "Done"]);
+    expect(within(form).getByLabelText("Equipa")).toHaveDisplayValue("Frontend");
+    expect(within(form).getByLabelText("Épico")).toHaveDisplayValue("Sem épico");
+    expect(within(form).getByRole("group", { name: "Etiquetas" })).toBeInTheDocument();
+    expect(within(form).getByRole("group", { name: "Pessoa" })).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Limpar prazo" })).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Guardar alterações" })).toBeDisabled();
+
+    on("POST /api/v1/tasks/OPA-1/move", json({ ...bug, columnId: doing.id, version: 4 }));
+    await user.selectOptions(column, doing.id);
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Mensagens da tarefa" })).toHaveTextContent(
+        "Movida para In progress.",
+      );
+    });
+  });
+
+  it("shows the catalog sentence for a problem code and for a field error, never the wire's (test 3)", async () => {
+    on("PATCH /api/v1/tasks/OPA-1", problem(409, "account_inactive"));
+    const user = await renderTask({ language: pt });
+    const form = region("Detalhes");
+    const messages = screen.getByRole("status", { name: "Mensagens da tarefa" });
+    await user.type(within(form).getByLabelText("Título"), "!");
+    await user.click(within(form).getByRole("button", { name: "Guardar alterações" }));
+    expect(messages).toHaveTextContent("Esta pessoa está desativada e não pode ser atribuída.");
+
+    on(
+      "PATCH /api/v1/tasks/OPA-1",
+      problem(400, "invalid_request", [
+        { path: "title", message: "Too long." },
+        { path: "storyPoints", message: "Too big." },
+      ]),
+    );
+    await user.click(within(form).getByRole("button", { name: "Guardar alterações" }));
+    expect(within(form).getByLabelText("Título")).toHaveAccessibleDescription(
+      "Use no máximo 200 caracteres.",
+    );
+    expect(within(form).getByLabelText("Pontos de história")).toHaveAccessibleDescription(
+      "Use de 0 a 999,5, em passos de 0,5.",
+    );
+    expect(messages).toHaveTextContent("Alguns campos precisam de atenção.");
+    expect(screen.queryByText("Too long.")).toBeNull();
+  });
+
+  it("writes the sub-tasks, links and parent in Portuguese (test 4)", async () => {
+    const user = await renderTask({ language: pt });
+
+    const subtasks = region("Subtarefas");
+    expect(within(subtasks).getByRole("button", { name: "Adicionar subtarefa" })).toBeVisible();
+    expect(within(subtasks).getByText("Ainda sem subtarefas.")).toBeVisible();
+    const links = region("Ligações");
+    expect(within(links).getByText("Ainda sem ligações.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Definir tarefa-mãe" })).toBeVisible();
+
+    on("GET /api/v1/tasks?limit=20&sort=-updated&q=log", json({ items: [], nextCursor: null }));
+    await user.click(within(links).getByRole("button", { name: "Adicionar ligação" }));
+    const dialog = screen.getByRole("dialog", { name: "Ligar OPA-1 a outra tarefa" });
+    expect(
+      within(within(dialog).getByLabelText("Tipo de ligação"))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      "Bloqueia",
+      "É bloqueada por",
+      "Duplica",
+      "É duplicada por",
+      "Regressão de",
+      "Tem regressão",
+      "Relaciona-se com",
+    ]);
+    await user.type(within(dialog).getByLabelText("Procurar uma tarefa"), "log");
+    expect(await within(dialog).findByText("Nenhuma tarefa encontrada.")).toBeVisible();
+  });
+
+  it("says a link the API refuses in Portuguese, not the wire's message (test 4)", async () => {
+    const other = {
+      ...task(9, todo.id, { title: "Log in" }),
+      project: { id: opa.id, key: "OPA", name: opa.name },
+      column: { id: todo.id, name: "To do", category: "todo" as const },
+    };
+    on(
+      "GET /api/v1/tasks?limit=20&sort=-updated&q=log",
+      json({ items: [other], nextCursor: null }),
+    );
+    on(
+      "POST /api/v1/tasks/OPA-1/links",
+      problem(400, "invalid_request", [{ path: "taskId", message: "That task is deleted." }]),
+    );
+    const user = await renderTask({ language: pt });
+
+    await user.click(within(region("Ligações")).getByRole("button", { name: "Adicionar ligação" }));
+    const dialog = screen.getByRole("dialog", { name: "Ligar OPA-1 a outra tarefa" });
+    await user.type(within(dialog).getByLabelText("Procurar uma tarefa"), "log");
+    await user.click(await within(dialog).findByRole("button", { name: "OPA-9 Log in" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Essa tarefa não pode ser ligada. Escolha outra.",
+    );
+  });
+
+  it("writes a bug's reports in Portuguese, with the time in Portuguese (test 5)", async () => {
+    await renderTask({ current: bug, canWriteTasks: false, language: pt });
+
+    expect(
+      screen.getByText(`Reportado 3 vezes, a última em ${formatTimestamp("pt-PT", AT)}`),
+    ).toBeVisible();
+    const reports = region("Relatórios");
+    const report = await within(reports).findByRole("article");
+    expect(within(report).getByText("Repetido")).toBeInTheDocument();
+    expect(within(report).getByText("Report 1")).toBeInTheDocument();
+    expect(report).toHaveTextContent(formatTimestamp("pt-PT", "2026-11-20T10:00:00.000Z"));
+    expect(term(report, "Camada")).toHaveTextContent("Frontend");
+    expect(term(report, "Confiança")).toHaveTextContent(
+      new Intl.NumberFormat("pt-PT", { style: "percent" }).format(0.8),
+    );
+    expect(term(report, "Gravidade")).toHaveTextContent("Alta");
+    expect(term(report, "Execução")).toHaveTextContent("run-1");
+  });
+
+  it("says a task that does not load, or does not exist, in Portuguese (test 6)", async () => {
+    on(PROJECT, json(opa));
+    on(TASK, problem(500, "internal_error"));
+    const { unmount } = render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={false}>
+          <TaskDetail
+            taskKey="OPA-1"
+            mode="page"
+            canWriteTasks
+            canWriteLabels
+            canComment
+            canDeleteAny={false}
+            canDeleteOwn
+            accountId={ME}
+          />
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar a tarefa.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+    unmount();
+
+    on(TASK, problem(404, "not_found"));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={false}>
+          <TaskDetail
+            taskKey="OPA-1"
+            mode="page"
+            canWriteTasks
+            canWriteLabels
+            canComment
+            canDeleteAny={false}
+            canDeleteOwn
+            accountId={ME}
+          />
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+    expect(await screen.findByText("Esta tarefa não existe.")).toBeVisible();
+  });
+
+  it("asks before deleting, in Portuguese (test 1)", async () => {
+    const user = await renderTask({ language: pt });
+
+    await user.click(screen.getByRole("button", { name: "Eliminar tarefa" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Eliminar OPA-1?" });
+    expect(confirm).toHaveTextContent("Um Gestor pode restaurá-la nas definições do projeto.");
+    expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeVisible();
+    expect(within(confirm).getByRole("button", { name: "Eliminar" })).toBeVisible();
   });
 });

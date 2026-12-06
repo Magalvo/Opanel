@@ -9,6 +9,7 @@ import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
 import { taskMeta } from "./task-meta";
+import { taskPage } from "./task-page";
 import { time } from "./time";
 
 // One area per screen (WS-179): a later item adds its area file and its line in each list.
@@ -23,6 +24,7 @@ const en = {
   ...shell.en,
   ...signedOut.en,
   ...taskMeta.en,
+  ...taskPage.en,
   ...time.en,
 };
 
@@ -39,6 +41,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],
   ...taskMeta["pt-PT"],
+  ...taskPage["pt-PT"],
   ...time["pt-PT"],
 };
 
