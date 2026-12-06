@@ -113,7 +113,8 @@ From WT-22's testing decisions, as WS-179 used them:
    English stays covered by the existing tests, unchanged (the track: not retold once per
    language). Catches every fixed sentence, stored text kept, order kept, the date's words.
    Misses the first paint and `<html lang>`.
-3. **One browser journey**: a Member whose account is Português opens the home. Catches
+3. **One browser journey**: an Admin (so every link of the navigation shows) whose account
+   is Português opens the home. Catches
    the server's first paint, the title, `<html lang>`, the navigation and account menu, a
    stored title and project name kept, a due date in Portuguese. Misses sentence by
    sentence.
@@ -126,7 +127,7 @@ From WT-22's testing decisions, as WS-179 used them:
 | 2   | component | The shell in `pt-PT`: the navigation's links and label, the trigger, the theme menu                                                                                                                                           | 1                |
 | 3   | component | The account menu in `pt-PT`: its button, the role, "Perfil", "Terminar sessão"; the name and email as stored                                                                                                                  | 1, 3             |
 | 4   | component | The home in `pt-PT`: headings, counts' words (one and several), empty, loading and error sentences, "Tentar novamente"; a task title, project name and reporter as stored; the same order of tasks and projects as in English | 1, 2, 3          |
-| 5   | e2e       | A Member set to Português: the home's heading, title and `<html lang>`, the navigation, the account menu, a stored task title and project name, a due date in Portuguese                                                      | 1, 2, 3          |
+| 5   | e2e       | An Admin set to Português: the home's heading, title and `<html lang>`, the navigation, the account menu, a stored task title and project name, a due date in Portuguese                                                      | 1, 2, 3          |
 
 Criterion 4 (a missing sentence shows English) is WS-179's test 1, through the same
 `translate`; these areas have no gap to show it with.
@@ -143,6 +144,44 @@ None for the owner. Risks:
 
 ## Deviations
 
+1. **The sidebar trigger is `AppSidebarTrigger`.** `AppShell` is a server component and
+   cannot call `useInterfaceLanguage()`, so the trigger with its translated `aria-label`
+   is a small client component exported from `app-sidebar.tsx`, beside the sidebar.
+2. **The browser journey signs in an Admin**, not a Member as first written, so the People
+   and Agents links show. The Member's role name is test 3's.
+3. **The account menu's role names** are a `Record<HumanRole, MessageKey>` read through
+   `humanRoleSchema`, so a new human role does not compile without its name.
+
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards: no breach of a documented rule. Fixed: the role map is typed by `HumanRole`
+(it was a `Map<string, …>`, so a missing role compiled); the theme menu's `label`, which
+now holds a key, is `labelKey`; two import groups were tidied. Answered, not changed:
+
+- `roleLabel` takes a `string`: `AccountSummary.role` is a string on the wire, and an
+  unknown value still shows as today. The schema parse is the narrowing.
+- `formatDueDate` keeps three English callers (filters, sprints, activity), so one date can
+  read two ways until WI-183, WI-188 and WI-185 move them. Their items own those screens.
+- `TaskSection`'s props are older than this item.
+
+Spec: every criterion and test present; the Portuguese read as European. Answered:
+
+- "The mobile sheet's Close button stays English": the sidebar's `SheetContent` hides it
+  with `[&>button]:hidden` (`display: none`), so no reader reaches it. Not changed.
+- The journey's role: deviation 2.
+
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `8c939f7`, 8 component tests failing (no Portuguese anywhere in the shell, the
+  home or `DueDateText`). The e2e journey (test 5) was not run red.
+- **Existing tests changed:** none. They render without a provider and stay English.
+
 ## Follow-ups
+
+- `SidebarTrigger` and `SidebarRail` in `src/components/ui/sidebar.tsx` keep the English
+  "Toggle sidebar" as hidden text and title; the shell's `aria-label` names the trigger,
+  and the rail is not used. Only read.
+- WI-182 also announced a change to `task-meta.tsx`; it was told `DueDateText` and the
+  `dueDate.*` area are here and agreed beforehand to fit around them. Whichever merges
+  second takes the other in.

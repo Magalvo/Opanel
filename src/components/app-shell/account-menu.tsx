@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AccountAvatar, initials } from "@/components/account-avatar";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,22 +15,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useInterfaceLanguage } from "@/components/interface-language";
 import { callApi } from "@/lib/api-client";
 import type { MessageKey, T } from "@/lib/i18n";
 import { type AccountSummary, meContract, signOutContract } from "@/lib/schemas/auth";
+import { type HumanRole, humanRoleSchema } from "@/lib/schemas/permissions";
 
-const ROLE_NAMES: ReadonlyMap<string, MessageKey> = new Map([
-  ["viewer", "role.viewer"],
-  ["member", "role.member"],
-  ["manager", "role.manager"],
-  ["admin", "role.admin"],
-]);
+// Every human role has its name: a role added to the schema does not compile without one.
+const ROLE_NAMES: Readonly<Record<HumanRole, MessageKey>> = {
+  viewer: "role.viewer",
+  member: "role.member",
+  manager: "role.manager",
+  admin: "role.admin",
+};
 
 /** A human role's name in the interface language; any other role as its capitalised code. */
 function roleLabel(t: T, role: string): string {
-  const key = ROLE_NAMES.get(role);
-  return key === undefined ? `${role.charAt(0).toUpperCase()}${role.slice(1)}` : t(key);
+  const human = humanRoleSchema.safeParse(role);
+  return human.success
+    ? t(ROLE_NAMES[human.data])
+    : `${role.charAt(0).toUpperCase()}${role.slice(1)}`;
 }
 
 /**
