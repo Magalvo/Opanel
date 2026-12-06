@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { callApi } from "@/lib/api-client";
 import {
@@ -42,7 +50,9 @@ export function InterfaceLanguageProvider({
     setLanguage(fromServer);
   }
 
-  useEffect(() => {
+  // In the commit that changes the copy, not after it: the document language never lags the
+  // sentences on the page (canonical doc 0010 decision 10; WS-180).
+  useLayoutEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
