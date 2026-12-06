@@ -27,12 +27,13 @@ an index commit when a work-track is approved or done, or when what comes next c
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 to WI-182 are done; WI-183 to WI-189 can start (at most a few sessions at once,
+  WI-179 to WI-183 are done; WI-184 (pull request #207) and WI-186 (pull request #205)
+  are in review; WI-185 and WI-187 to WI-189 can start (at most a few sessions at once,
   e2e one worktree at a time); WI-190 closes the catalog.
 - **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
-  request #198): WI-191 (a person sees Symdeck, pull request #202) is done; WI-192
-  (an agent sees Symdeck tools, and the packages take the name) can start; WI-193 waits
-  until WI-192 is done.
+  request #198): WI-191 (a person sees Symdeck, pull request #202) and WI-192 (an agent
+  sees Symdeck tools, and the packages take the name, pull request #206) are done; WI-193
+  (the living record names Symdeck) can start.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -40,7 +41,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
@@ -925,3 +926,28 @@ WS-182):
   changed files fixes in seconds. A CONTRIBUTING line, or a lint-staged pre-commit hook.
 - Retro: Python on Windows writes CRLF in text mode; "write with `newline=''`" in
   CONTRIBUTING, or an `.editorconfig` check.
+
+From WI-183 and WI-192 (2026-12-06; WS-183 and WS-192 "Follow-ups"):
+
+- `relativeTime` (`activity-text.tsx`) and `formatDueDate` still have callers outside
+  WI-183 (activity, sprints' dates); WI-185 and WI-188 move them.
+- WI-193: `docs/mcp.md`, `mcp/README.md` and `docs/agents.md` name `symdeck_` tools and
+  `symdeck-mcp` beside prose that still says Opanel; their example hostname is
+  `opanel.your-company.com` while the server's message says `symdeck.your-company.com`;
+  the prose comments in `mcp/src` still say Opanel.
+- Retro (both items): with a test database of its own, a full `pnpm test` still failed 30
+  to 98 tests on 5 s timeouts while other worktrees ran, and each passed alone. Proposals:
+  a script that reruns the failed files once, alone, and reports both runs; or fewer
+  workers or a longer integration timeout when several worktrees are active.
+- Retro: a deadlock (`40P01`) in the shared test cleanup `delete from "projects"`
+  (`src/server/db/testing.ts`), worth a look with `/diagnosing-bugs`.
+- Retro: one Portuguese word per task field across screens. "Reporter" got two words in
+  two parallel items before review settled "Relator"; a Portuguese column in
+  `GLOSSARY.md`, or one shared area for task field names, gives parallel items one source.
+- Retro: WS-179 "What later items reuse" could say that the bound `t` (`T`) does not carry
+  the language, so a function that also formats a date takes the language too.
+- Retro: a script that lints and formats the files changed since `origin/main` (for
+  example `pnpm check:changed`); `eslint --fix` on "the files you changed" missed the Red
+  commit's files.
+- Retro: don't edit files while a background `pnpm test` runs, and keep its whole output
+  in a file rather than its tail.

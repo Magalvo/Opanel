@@ -1,6 +1,7 @@
 # WS-192 — An agent sees Symdeck tools, and the packages take the name
 
-- Status: Approved (within WT-23, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-23 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-192](../work-items/WI-192-agent-tools-and-packages.md)
 - Canonical docs: [0011](../canonical/0011-product-name.md),
   [0005](../canonical/0005-mcp-server.md)
