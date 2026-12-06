@@ -29,6 +29,21 @@ describe("formatCalendarDate", () => {
     expect(formatCalendarDate("pt-BR", "2026-12-01")).toBe("Dec 1, 2026");
   });
 
+  it.each(["Pacific/Kiritimati", "Pacific/Pago_Pago"])(
+    "keeps the same day for a browser in %s, in both languages",
+    (zone) => {
+      const before = process.env.TZ;
+      process.env.TZ = zone;
+      try {
+        expect(formatCalendarDate("en", "2026-12-01")).toBe("Dec 1, 2026");
+        expect(formatCalendarDate("pt-PT", "2026-12-01")).toBe("01/12/2026");
+      } finally {
+        if (before === undefined) delete process.env.TZ;
+        else process.env.TZ = before;
+      }
+    },
+  );
+
   it("keeps the years 0 to 99 themselves", () => {
     expect(formatCalendarDate("en", "0042-03-05")).toBe("Mar 5, 42");
   });
