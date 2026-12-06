@@ -71,23 +71,62 @@ replaces it. Everything rendered from state follows at once.
 **Order.** Nothing that orders the columns, sub-tasks, links or labels reads the language.
 The label picker keeps its `localeCompare` without a locale argument.
 
+## Shared components this item owns
+
+The coordinator agreed on 2026-12-06 that this item translates the shared pieces the task
+page renders (deviation 1). Each piece keeps one interface for every caller: English is the
+default, call sites do not change, and pure tests keep their English, as `menuMoves` does in
+WS-182. Each piece has its own catalogue area, apart from `taskPage`. WI-185, WI-187 and
+WI-188 reuse these keys and do not translate the pieces again.
+
+| Piece                                        | Area file                     | Keys                                                                  |
+| -------------------------------------------- | ----------------------------- | --------------------------------------------------------------------- |
+| `FieldHelp` and `field-help/texts.ts`        | `messages/field-help.ts`      | `fieldHelp.about`; `fieldHelp.<field>.name`, `fieldHelp.<field>.text` |
+| `MarkdownEditor`                             | `messages/markdown-editor.ts` | `markdownEditor.write`, `.preview`, `.nothingToPreview`               |
+| `AccountName`'s badge                        | `messages/account-name.ts`    | `accountName.agent`                                                   |
+| `LabelChips`' list name                      | `messages/label-chips.ts`     | `labelChips.list`                                                     |
+| `sprintRuleSentence` (`sprints/messages.ts`) | `messages/sprint-rules.ts`    | `sprintRules.<code>`, one per problem code of the sprint rules        |
+
+- **`FieldHelp`.** `fieldHelpText(language, field)` resolves a field's name and text. The
+  numbers in a rule are values taken from the constants the validation uses, and they are
+  written in that language's number format. `FIELD_HELP` stays as the English source, so
+  WS-151's tests keep their English. In Portuguese the token's expiry list is written into
+  the sentence, because the agents' expiry labels are WI-189's.
+- **`sprintRuleSentence(failure, t?)`** takes an optional translator and is English without
+  one. Nothing else in `sprints/messages.ts` changes; the rest of that file is WI-188's. The
+  task page passes its `t`, and the board's and backlog's live sync passes the page's `t`,
+  so a refused move also reads in Portuguese there.
+
+**Side effects on other screens.** Every help box becomes Portuguese for a reader in
+Português: setup and the invitation (password), agents (role, scopes, projects, token name,
+expiry), people (role), projects (key, category, use sprints, the triage and layer teams),
+sprints (goal, dates, unfinished work), and the board's "Add task" dialog (type). This also
+settles WS-180's follow-up on the password's help box, which said one item should move all
+field help to the catalogue at once. The "Agent" badge follows the language on the agent's
+page and in the activity, `LabelChips` on the board's cards, and `MarkdownEditor` in the
+comments and the epics.
+
 ## Files
 
-| Path                                                                           | Change                        |
-| ------------------------------------------------------------------------------ | ----------------------------- |
-| `src/lib/i18n/messages/task-page.ts`, `messages/index.ts`                      | create; the area              |
-| `src/components/task/task-detail.tsx`, `task-dialog.tsx`                       | the catalog                   |
-| `src/components/task/details-section.tsx`                                      | the catalog; `*_KEYS`; times  |
-| `src/components/task/parent-field.tsx`, `person-field.tsx`                     | the catalog                   |
-| `src/components/task/subtasks-section.tsx`, `links-section.tsx`                | the catalog                   |
-| `src/components/task/link-readings.ts`                                         | keys in place of labels       |
-| `src/components/task/bug-labels.ts`, `bug-section.tsx`, `reports-section.tsx`  | keys; language in the helpers |
-| `src/components/labels/label-picker.tsx`                                       | the catalog                   |
-| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.tsx`                 | `generateMetadata`            |
-| `src/components/task/task-detail.test.tsx`, `bug-labels.test.ts`               | tests 1 to 6                  |
-| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.integration.test.ts` | test 7                        |
-| `tests/e2e/task-page-language.spec.ts`                                         | create (test 8)               |
-| `CHANGELOG.md`                                                                 | one line                      |
+| Path                                                                                                                | Change                              |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `src/lib/i18n/messages/task-page.ts`, `messages/index.ts`                                                           | create; the area                    |
+| `src/components/task/task-detail.tsx`, `task-dialog.tsx`                                                            | the catalog                         |
+| `src/components/task/details-section.tsx`                                                                           | the catalog; `*_KEYS`; times        |
+| `src/components/task/parent-field.tsx`, `person-field.tsx`                                                          | the catalog                         |
+| `src/components/task/subtasks-section.tsx`, `links-section.tsx`                                                     | the catalog                         |
+| `src/components/task/link-readings.ts`                                                                              | keys in place of labels             |
+| `src/components/task/bug-labels.ts`, `bug-section.tsx`, `reports-section.tsx`                                       | keys; language in the helpers       |
+| `src/components/labels/label-picker.tsx`                                                                            | the catalog                         |
+| `src/components/field-help/field-help.tsx`, `texts.ts`, their tests                                                 | the catalog (test 9)                |
+| `src/components/markdown-editor.tsx`, `account-name.tsx`, `labels/label-chip.tsx`, tests                            | the catalog (test 9)                |
+| `src/components/sprints/messages.ts`, `messages.test.ts`; `live-sync/live-sync.ts`                                  | `sprintRuleSentence`'s `t` (test 9) |
+| `src/lib/i18n/messages/field-help.ts`, `markdown-editor.ts`, `account-name.ts`, `label-chips.ts`, `sprint-rules.ts` | create                              |
+| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.tsx`                                                      | `generateMetadata`                  |
+| `src/components/task/task-detail.test.tsx`, `bug-labels.test.ts`                                                    | tests 1 to 6                        |
+| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.integration.test.ts`                                      | test 7                              |
+| `tests/e2e/task-page-language.spec.ts`                                                                              | create (test 8)                     |
+| `CHANGELOG.md`                                                                                                      | one line                            |
 
 ## Data model changes
 
@@ -126,17 +165,54 @@ WT-22's three seams, plus the component seam that WS-179 and WS-182 used.
 | 6   | component   | Load failure and a missing task in `pt-PT`                                                                                                                                                                                                                            | 1                |
 | 7   | integration | The route's title is "Task", then "Tarefa" once the account holds `pt-PT`                                                                                                                                                                                             | 1                |
 | 8   | e2e         | A Member in Português opens a task: the Portuguese chrome, the stored title, description and column name, `<html lang="pt-PT">`                                                                                                                                       | 1, 2, 4          |
+| 9   | unit, comp. | Each shared piece in `pt-PT`: the help button and box with Portuguese numbers, every field's Portuguese help under WS-151's rules, "Escrever" and "Pré-visualizar", "Agente", the list "Etiquetas", a sprint rule with a Portuguese `t` and in English without one    | 1                |
 
 Criterion 5, a missing Portuguese sentence showing the English one, is the translator's
 (WS-179 test 1). This area has no gaps, so no test here exercises the fallback.
 
 ## Risks and open questions
 
-- **Shared components on the page.** `FieldHelp` (WS-182 gave it to this item),
-  `MarkdownEditor`, `AccountName`'s "Agent" badge, `LabelChips`' list name and
-  `sprintRuleSentence` are rendered by the task page and by other screens. The question of
-  whether this item changes them went to the coordinator. The answer and what was done are
-  under Deviations.
+- **Shared components on the page.** They change other screens too. The section "Shared
+  components this item owns" lists those screens, and deviation 1 records the decision.
 - The Portuguese follows WS-179's and WS-182's register. "Tarefa-mãe" is the parent,
   "subtarefa" the sub-task, "ligação" a link, "etiqueta" a label, "relator" the reporter.
   WI-190's parity pass may revisit them.
+
+## Deviations
+
+1. **The shared pieces are this item's.** The approach first left `FieldHelp`,
+   `MarkdownEditor`, `AccountName`, `LabelChips` and `sprintRuleSentence` open. The
+   coordinator answered on 2026-12-06 that this item translates all of them. They are fixed
+   copy the task page renders, so criterion 1 already covers them, and WS-182 had given
+   `FieldHelp` to this item. The answer set the conditions in "Shared components this item
+   owns". No schema change, no API change and no owner question.
+2. **"Reported {count} times" is a plural** (`one`/`other`), as WT-22 decision 6 asks of a
+   sentence with a count. "Reported once" stays its own sentence.
+3. **The task page writes story points in the reader's number format**, with
+   `Intl.NumberFormat`. Its read-only value and its field error then agree ("0,5" beside
+   "999,5"). `formatPoints` in `task-meta.tsx` is unchanged, for the task list and the
+   activity.
+4. **The label picker, the two search dialogs and the person field keep a catalogue key in
+   state**, not a sentence, so a failure already shown follows a switch of language. The
+   status line keeps WS-182's rule (Approach).
+
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards: no breach of a documented rule. Fixed: `fieldErrorText` takes an
+`InterfaceLanguage`. Answered, not changed:
+
+- The parent dialog's `MessageKey | "" | null` keeps the shape it had before this item, as a
+  sentence, `""` or `null`. Only the sentence became a key.
+- The form's errors are keyed by the wire's `path`, a string, because any path may come
+  back. An unknown path reads "Check this field.".
+- The search dialogs of "Set parent" and "Add link" were already twins before this item.
+  Merging them is a refactor outside it (follow-up).
+- "Backlog" appears under two keys, as an option and as a sub-task's place. They are
+  separate places in the page, and a translation may need them to differ.
+- `removeName` falls back to the one `relates_to` reading, because `relates_to` reads the
+  same both ways (WS-136).
+
+Spec: every criterion and every test-plan row is present. Fixed: the plural (deviation 2),
+the story points' number format (deviation 3), and two wordings ("Não foi possível
+procurar", "Sem atribuição"). Answered: the description's limit stays written per language
+("50,000", "50 000"), because no constant names it.
