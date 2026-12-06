@@ -179,4 +179,48 @@ backlog" stays.
 
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `3941863`, 14 tests failing for the missing copy (list 3, frame 2, settings 6
+  plus the English timestamp test, sprints 1, titles 1). The e2e journey (test 9) was not
+  run red.
+- **Existing tests changed:** the deleted-tasks test expects `formatTimestamp("en", …)`
+  instead of `toLocaleString()` (WT-22 testing decisions); the settings' and sprints'
+  render helpers take a `language`.
+- **Quality gate**, 2026-12-06, on `fa4941c` (`origin/main` `982d89e` merged in, docs only),
+  with `DATABASE_URL` on `opanel_wi186_test`:
+  - `pnpm check` passed (lint 535 s under load).
+  - `pnpm test`: 3800 passed, 65 failed, all integration tests of server services and API
+    routes this item does not touch (no file under `src/server` or `src/app/api` changes),
+    on 5 s timeouts, dropped connections and deadlocks in cleanup while other worktrees ran
+    their suites. Rerun alone, the 14 files gave 8, then 2 failures, each run different
+    tests; `sprint-families.integration.test.ts` alone still timed out and then deadlocked
+    in its own cleanup. Load, not this change (retro 3). Every component, unit and the
+    titles' test passed.
+
 ## Follow-ups
+
+- `CATEGORY_LABELS` in `src/components/projects/categories.ts` has no importer since this
+  item (the filters keep a copy of their own). WI-190 deletes it with the other `*_LABELS`
+  maps. Only read.
+- The settings' sprints section still shows two sentences of
+  `src/components/sprints/messages.ts` in English ("Complete the active sprint first.",
+  "You can no longer manage sprints."): WI-188's. `FieldHelp` on these screens is WI-184's.
+  Only read.
+
+### From `/retro` (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Coding standards: a Portuguese term list.** Parallel items choose their own spelling
+   for shared words; this item first wrote "sub-tarefa" where `board.ts` has "subtarefa",
+   caught only by the spec reviewer. A short pt-PT term list beside doc 0010 (subtarefa,
+   etiqueta, equipa, Definições, Tentar novamente, the "Done" category as "Concluído"),
+   checked by `/code-review`, would keep WI-183 to WI-189 consistent before WI-190's pass.
+2. **Automated checks: unused exports.** ESLint does not report an export nobody imports
+   (`CATEGORY_LABELS` here); only the reviewer saw it. A check for unused exports in
+   `src/` would catch the `*_LABELS` maps for WI-190 mechanically.
+3. **Automated checks: parallel test load.** Even with a database of its own, the full
+   `pnpm test` run under parallel worktrees failed on timeouts and deadlocks (see the
+   implementation record). WI-182's retro proposal (a database per worktree in
+   `.env.test.local`) still stands; a lock that serialises `pnpm test:e2e` across
+   worktrees would replace the by-hand port check in the briefs.
