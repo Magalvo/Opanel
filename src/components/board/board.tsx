@@ -436,6 +436,7 @@ export function Board({
           onChange={setFilter}
           people={people}
           projectKey={project.key}
+          columns={columns}
           status={t("board.match", { shown: count(visible), count: count(board) })}
           ignored={ignored}
         />

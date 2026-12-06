@@ -3,10 +3,11 @@
 import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { TYPE_LABELS } from "@/components/board/task-card";
-import { SEVERITY_LABELS } from "@/components/task/bug-labels";
+import { TYPE_KEYS } from "@/components/board/task-card";
+import { useInterfaceLanguage } from "@/components/interface-language";
+import { SEVERITY_KEYS } from "@/components/task/bug-labels";
 import { localDate } from "@/components/task/due-date";
-import { PRIORITY_LABELS } from "@/components/task/task-meta";
+import { PRIORITY_KEYS } from "@/components/task/task-meta";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { callApi, everyPage } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { listEpicsContract } from "@/lib/schemas/epics";
 import { listLabelsContract } from "@/lib/schemas/labels";
 import { listSprintsContract, type Sprint } from "@/lib/schemas/sprints";
@@ -78,6 +80,7 @@ function FilterMenu({
   /** Why the menu offers no more than `options` here (WS-130 section 3). */
   unavailable?: string | undefined;
 }>) {
+  const { t } = useInterfaceLanguage();
   const values = filter[filterKey] ?? [];
   return (
     <DropdownMenu
@@ -97,7 +100,7 @@ function FilterMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {options.length === 0 && unavailable === undefined ? (
-          <p className="px-2 py-1.5 text-sm text-muted-foreground">Nothing to choose yet.</p>
+          <p className="px-2 py-1.5 text-sm text-muted-foreground">{t("filters.nothingYet")}</p>
         ) : (
           options.map((option) => (
             <DropdownMenuCheckboxItem
@@ -124,11 +127,12 @@ function FilterMenu({
   );
 }
 
-/** What the Sprint menu offers with no project, or before its sprints are read (WS-143). */
-const SPRINT_CHOICES: readonly Option[] = [
-  { value: "active", label: "Active sprint" },
-  { value: "none", label: "No sprint" },
-];
+/** A sprint of the Sprint menu: its stored name and its state in the reader's words. */
+const SPRINT_STATE_KEYS: Record<Sprint["state"], MessageKey> = {
+  planned: "filters.sprint.planned",
+  active: "filters.sprint.active",
+  completed: "filters.sprint.completed",
+};
 
 /**
  * The filter bar of the board, the backlog (WS-120 section 3) and the list view (WS-130
@@ -141,6 +145,7 @@ export function TaskFilterBar({
   projects,
   sprints = false,
   people,
+  columns,
   status,
   ignored,
 }: Readonly<{
@@ -157,10 +162,13 @@ export function TaskFilterBar({
   sprints?: boolean;
   /** The people assigned to a task on the page. */
   people: readonly Person[];
+  /** The project's columns, so a link's column filter names the stored column (WS-183). */
+  columns?: readonly { id: string; name: string }[];
   /** Shown with the active filters, such as "12 of 140 tasks match.". */
   status?: string;
   ignored: readonly string[];
 }>) {
+  const { language, t } = useInterfaceLanguage();
   const id = useId();
   // Labels and epics belong to one project: read again when the project changes.
   const [labelsOf, setLabels] = useState<{ key: string; options: Option[] } | null>(null);
@@ -286,8 +294,9 @@ export function TaskFilterBar({
     sprints: new Map((sprintList ?? []).map((sprint) => [sprint.id, sprint.name])),
     teams: new Map((teams ?? []).map((option) => [option.value, option.label])),
     people: new Map(people.map((person) => [person.id, person.name])),
+    columns: new Map((columns ?? []).map((column) => [column.id, column.name])),
   };
-  const chips = chipsOf(filter, names);
+  const chips = chipsOf(filter, names, language);
 
   const today = new Date();
   const yesterday = localDate(addDays(today, -1));
@@ -306,7 +315,7 @@ export function TaskFilterBar({
   }
 
   return (
-    <div role="search" aria-label="Filter tasks" className="grid gap-2">
+    <div role="search" aria-label={t("filters.region")} className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <SearchIcon
@@ -314,13 +323,13 @@ export function TaskFilterBar({
             className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <label htmlFor={`${id}-q`} className="sr-only">
-            Search tasks
+            {t("filters.search")}
           </label>
           <Input
             id={`${id}-q`}
             type="search"
             value={text}
-            placeholder="Search tasks"
+            placeholder={t("filters.search")}
             className="pl-8"
             onChange={(event) => {
               typed(event.target.value);
@@ -329,7 +338,7 @@ export function TaskFilterBar({
         </div>
         {projects !== undefined && (
           <FilterMenu
-            name="Project"
+            name={t("filters.menu.project")}
             filterKey="projectId"
             filter={filter}
             onChange={onChange}
@@ -337,95 +346,94 @@ export function TaskFilterBar({
           />
         )}
         <FilterMenu
-          name="Type"
+          name={t("filters.menu.type")}
           filterKey="type"
           filter={filter}
           onChange={onChange}
-          options={Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }))}
+          options={Object.entries(TYPE_KEYS).map(([value, key]) => ({ value, label: t(key) }))}
         />
         <FilterMenu
-          name="Priority"
+          name={t("filters.menu.priority")}
           filterKey="priority"
           filter={filter}
           onChange={onChange}
-          options={PRIORITIES.map((value) => ({ value, label: PRIORITY_LABELS[value] }))}
+          options={PRIORITIES.map((value) => ({ value, label: t(PRIORITY_KEYS[value]) }))}
         />
         <FilterMenu
-          name="Severity"
+          name={t("filters.menu.severity")}
           filterKey="severity"
           filter={filter}
           onChange={onChange}
-          options={Object.entries(SEVERITY_LABELS).map(([value, label]) => ({ value, label }))}
+          options={Object.entries(SEVERITY_KEYS).map(([value, key]) => ({ value, label: t(key) }))}
         />
         <FilterMenu
-          name="Label"
+          name={t("filters.menu.label")}
           filterKey="labelId"
           filter={filter}
           onChange={onChange}
           onOpen={loadLabels}
           options={labels ?? []}
-          unavailable={projectKey === null ? "Choose one project to filter by label" : undefined}
+          unavailable={projectKey === null ? t("filters.oneProject.label") : undefined}
         />
         <FilterMenu
-          name="Epic"
+          name={t("filters.menu.epic")}
           filterKey="epicId"
           filter={filter}
           onChange={onChange}
           onOpen={loadEpics}
-          options={[{ value: "none", label: "No epic" }, ...(epics ?? [])]}
-          unavailable={projectKey === null ? "Choose one project to filter by epic" : undefined}
+          options={[{ value: "none", label: t("filters.noEpic") }, ...(epics ?? [])]}
+          unavailable={projectKey === null ? t("filters.oneProject.epic") : undefined}
         />
         {sprints && (
           <FilterMenu
-            name="Sprint"
+            name={t("filters.menu.sprint")}
             filterKey="sprintId"
             filter={filter}
             onChange={onChange}
             onOpen={loadSprints}
             options={[
-              ...SPRINT_CHOICES,
+              { value: "active", label: t("filters.activeSprint") },
+              { value: "none", label: t("filters.noSprint") },
               ...(sprintList ?? []).map((sprint) => ({
                 value: sprint.id,
-                label: `${sprint.name} (${sprint.state})`,
+                label: t(SPRINT_STATE_KEYS[sprint.state], { name: sprint.name }),
               })),
             ]}
-            unavailable={
-              projectKey === null ? "Choose one project to filter by a named sprint" : undefined
-            }
+            unavailable={projectKey === null ? t("filters.oneProject.sprint") : undefined}
           />
         )}
         <FilterMenu
-          name="Team"
+          name={t("filters.menu.team")}
           filterKey="assigneeTeamId"
           filter={filter}
           onChange={onChange}
           onOpen={loadTeams}
-          options={[{ value: "none", label: "No team" }, ...(teams ?? [])]}
+          options={[{ value: "none", label: t("filters.noTeam") }, ...(teams ?? [])]}
         />
         <FilterMenu
-          name="Assignee"
+          name={t("filters.menu.assignee")}
           filterKey="assigneeAccountId"
           filter={filter}
           onChange={onChange}
           options={[
-            { value: "me", label: "Me" },
-            { value: "none", label: "Unassigned" },
+            { value: "me", label: t("filters.me") },
+            { value: "none", label: t("filters.unassigned") },
             ...people.map((person) => ({ value: person.id, label: person.name })),
           ]}
         />
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" aria-label="Reporter">
-              Reporter
+            <Button variant="outline" size="sm" aria-label={t("filters.menu.reporter")}>
+              {t("filters.menu.reporter")}
               <ChevronDownIcon aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             {(
               [
-                ["me", "Me", filter.reporterAccountId?.includes("me") ?? false],
-                ["human", "People", filter.reporterKind?.[0] === "human"],
-                ["agent", "Agents", filter.reporterKind?.[0] === "agent"],
+                ["me", t("filters.me"), filter.reporterAccountId?.includes("me") ?? false],
+                ["human", t("filters.people"), filter.reporterKind?.[0] === "human"],
+                ["agent", t("filters.agents"), filter.reporterKind?.[0] === "agent"],
               ] as const
             ).map(([kind, label, checked]) => (
               <DropdownMenuCheckboxItem
@@ -445,8 +453,8 @@ export function TaskFilterBar({
         </DropdownMenu>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" aria-label="Due">
-              Due
+            <Button variant="outline" size="sm" aria-label={t("filters.menu.due")}>
+              {t("filters.menu.due")}
               <ChevronDownIcon aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
@@ -465,7 +473,7 @@ export function TaskFilterBar({
                 );
               }}
             >
-              Overdue
+              {t("filters.overdue")}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
               checked={thisWeek}
@@ -481,7 +489,7 @@ export function TaskFilterBar({
                 );
               }}
             >
-              Due in the next 7 days
+              {t("filters.nextWeek")}
             </DropdownMenuCheckboxItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -489,19 +497,19 @@ export function TaskFilterBar({
 
       {ignored.length > 0 && (
         <p role="alert" className="text-sm text-destructive">
-          Some filters in this link were not understood and are ignored.
+          {t("filters.ignored")}
         </p>
       )}
 
       {!isEmpty(filter) && (
         <div className="flex flex-wrap items-center gap-2">
-          <ul className="flex flex-wrap items-center gap-2" aria-label="Active filters">
+          <ul className="flex flex-wrap items-center gap-2" aria-label={t("filters.active")}>
             {chips.map((chip) => (
               <li key={`${chip.key}=${chip.value}`}>
                 <Button
                   variant="secondary"
                   size="sm"
-                  aria-label={`Remove ${chip.label}`}
+                  aria-label={t("filters.remove", { chip: chip.label })}
                   onClick={() => {
                     onChange(chip.without);
                   }}
@@ -519,10 +527,14 @@ export function TaskFilterBar({
               onChange({});
             }}
           >
-            Clear filters
+            {t("filters.clear")}
           </Button>
           {status !== undefined && (
-            <p role="status" aria-label="Filter results" className="text-sm text-muted-foreground">
+            <p
+              role="status"
+              aria-label={t("filters.results")}
+              className="text-sm text-muted-foreground"
+            >
               {status}
             </p>
           )}

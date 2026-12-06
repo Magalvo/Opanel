@@ -4,34 +4,35 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import Link from "next/link";
 
 import { AccountAvatar } from "@/components/account-avatar";
-import { taskHref, TYPE_LABELS } from "@/components/board/task-card";
-import { relativeTime } from "@/components/task/activity-text";
+import { taskHref, TYPE_KEYS } from "@/components/board/task-card";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { isOverdue } from "@/components/task/due-date";
-import { DueDateText, formatPoints, PRIORITY_LABELS } from "@/components/task/task-meta";
+import { DueDateText, formatPoints, PRIORITY_KEYS } from "@/components/task/task-meta";
+import { formatRelativeTime, formatTimestamp, type MessageKey } from "@/lib/i18n";
 import type { TaskListItem, TaskSort, TaskSortField } from "@/lib/schemas/tasks";
 
 // The table of the list view (WS-130 section 4): one row per task, the sortable headers
 // each a button that sets the order; "Points" since WS-139, "Sprint" since WS-143.
 
 interface ColumnSpec {
-  name: string;
+  name: MessageKey;
   sort?: TaskSortField;
   /** The order a first click gives: ascending, except Updated, newest first. */
   firstDescending?: boolean;
 }
 
 const COLUMNS: readonly ColumnSpec[] = [
-  { name: "Key", sort: "key" },
-  { name: "Title", sort: "title" },
-  { name: "Type" },
-  { name: "Status" },
+  { name: "taskList.column.key", sort: "key" },
+  { name: "taskList.column.title", sort: "title" },
+  { name: "taskList.column.type" },
+  { name: "taskList.column.status" },
   // Not sortable (WS-143 section 6, question 2).
-  { name: "Sprint" },
-  { name: "Priority", sort: "priority" },
-  { name: "Assignee" },
-  { name: "Due", sort: "dueDate" },
-  { name: "Points", sort: "storyPoints" },
-  { name: "Updated", sort: "updated", firstDescending: true },
+  { name: "taskList.column.sprint" },
+  { name: "taskList.column.priority", sort: "priority" },
+  { name: "taskList.column.assignee" },
+  { name: "taskList.column.due", sort: "dueDate" },
+  { name: "taskList.column.points", sort: "storyPoints" },
+  { name: "taskList.column.updated", sort: "updated", firstDescending: true },
 ];
 
 function fieldOf(sort: TaskSort): { field: TaskSortField; descending: boolean } {
@@ -48,8 +49,11 @@ function nextSort(current: TaskSort, column: ColumnSpec, sortField: TaskSortFiel
 }
 
 function Assignee({ item }: Readonly<{ item: TaskListItem }>) {
+  const { t } = useInterfaceLanguage();
   if (item.assignee !== null) {
-    const name = item.assignee.active ? item.assignee.name : `${item.assignee.name} (inactive)`;
+    const name = item.assignee.active
+      ? item.assignee.name
+      : t("taskList.inactive", { name: item.assignee.name });
     return (
       <span className="inline-flex min-w-0 items-center gap-2">
         <AccountAvatar accountId={item.assignee.id} name={item.assignee.name} />
@@ -57,7 +61,7 @@ function Assignee({ item }: Readonly<{ item: TaskListItem }>) {
       </span>
     );
   }
-  return item.assigneeTeam?.name ?? "Unassigned";
+  return item.assigneeTeam?.name ?? t("taskList.unassigned");
 }
 
 export function TaskListTable({
@@ -74,18 +78,20 @@ export function TaskListTable({
   today: string | null;
   now: Date;
 }>) {
+  const { language, t } = useInterfaceLanguage();
   const current = fieldOf(sort);
   return (
     // The table scrolls inside its own box on a narrow screen, so the page never does.
     <div className="overflow-x-auto rounded-md border">
       <table className="w-full min-w-[62rem] text-sm">
-        <caption className="sr-only">Tasks</caption>
+        <caption className="sr-only">{t("taskList.title")}</caption>
         <thead className="bg-muted/50 text-left text-muted-foreground">
           <tr>
             {COLUMNS.map((column) => {
               const sortField = column.sort;
               const sorted = sortField !== undefined && sortField === current.field;
               const Arrow = current.descending ? ArrowDownIcon : ArrowUpIcon;
+              const name = t(column.name);
               return (
                 <th
                   key={column.name}
@@ -94,17 +100,17 @@ export function TaskListTable({
                   aria-sort={sorted ? (current.descending ? "descending" : "ascending") : undefined}
                 >
                   {sortField === undefined ? (
-                    column.name
+                    name
                   ) : (
                     <button
                       type="button"
-                      aria-label={`Sort by ${column.name}`}
+                      aria-label={t("taskList.sortBy", { column: name })}
                       className="inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => {
                         onSort(nextSort(sort, column, sortField));
                       }}
                     >
-                      {column.name}
+                      {name}
                       {sorted && <Arrow aria-hidden="true" className="size-3" />}
                     </button>
                   )}
@@ -128,10 +134,10 @@ export function TaskListTable({
                   </Link>
                 </td>
                 <td className="px-3 py-2 break-words">{item.title}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{TYPE_LABELS[item.type]}</td>
-                <td className="px-3 py-2">{item.column?.name ?? "Backlog"}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{t(TYPE_KEYS[item.type])}</td>
+                <td className="px-3 py-2">{item.column?.name ?? t("taskList.backlog")}</td>
                 <td className="px-3 py-2">{item.sprint?.name ?? ""}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{PRIORITY_LABELS[item.priority]}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{t(PRIORITY_KEYS[item.priority])}</td>
                 <td className="px-3 py-2">
                   <Assignee item={item} />
                 </td>
@@ -145,8 +151,8 @@ export function TaskListTable({
                   {item.storyPoints === null ? "" : formatPoints(item.storyPoints)}
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">
-                  <time dateTime={item.updatedAt} title={updated.toLocaleString()}>
-                    {relativeTime(updated, now)}
+                  <time dateTime={item.updatedAt} title={formatTimestamp(language, updated)}>
+                    {formatRelativeTime(language, updated, now)}
                   </time>
                 </td>
               </tr>

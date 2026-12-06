@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- The task list and the filters of the board, the backlog and the list follow your interface
+  language, its dates too; a category filter reads the category's words, a column filter
+  the column's stored name (WI-183).
 - The navigation, the account menu, the theme menu and the home page follow your interface
   language, and so does a task's due date wherever it is shown; stored names stay as
   written (WI-181).
