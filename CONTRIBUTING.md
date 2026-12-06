@@ -121,12 +121,18 @@ and paste this setup script (doc
 #!/bin/bash
 # Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
 # the session-start hook starts and migrates the database in every session.
-repo="${CLAUDE_PROJECT_DIR:-$PWD}"
-if [ ! -f "$repo/scripts/run-bootstrap.mjs" ]; then
-  marker=$(find / -maxdepth 5 -path '*/scripts/run-bootstrap.mjs' -not -path '*/node_modules/*' -not -path '/proc/*' -print -quit 2>/dev/null)
+repo=""
+for folder in "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
+  if [ -n "$folder" ] && [ -f "$folder/scripts/run-bootstrap.mjs" ]; then
+    repo="$folder"
+    break
+  fi
+done
+if [ -z "$repo" ]; then
+  marker=$(find / -maxdepth 5 \( -path /proc -o -path /sys -o -name node_modules -o -name .git \) -prune -o -path '*/scripts/run-bootstrap.mjs' -print -quit 2>/dev/null)
   repo="${marker%/scripts/run-bootstrap.mjs}"
 fi
-if [ -z "$repo" ] || [ ! -f "$repo/scripts/run-bootstrap.mjs" ]; then
+if [ -z "$repo" ]; then
   echo "Opanel checkout not found: the session-start hook prepares it."
   exit 0
 fi

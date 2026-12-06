@@ -2,10 +2,10 @@
 // scripts/run-session-start.mjs, which calls `main` whatever path it was given. A session in
 // a checkout without dependencies (a new worktree) runs `node --run bootstrap -- --if-needed`
 // there; a cloud session (`CLAUDE_CODE_REMOTE=true`) runs the plain command, which starts and
-// migrates its database (WS-176); any other session returns at once. Runs before dependencies are installed, so it
-// imports only Node.js built-ins and uses only TypeScript that Node.js can strip, like
-// bootstrap.ts. Its stdout reaches the session as context, so it prints the command's
-// summary; it always exits 0, since a failing hook shows the agent nothing.
+// migrates its database (WS-176); any other session returns at once. Runs before dependencies
+// are installed, so it imports only Node.js built-ins and uses only TypeScript that Node.js
+// can strip, like bootstrap.ts. Its stdout reaches the session as context, so it prints the
+// command's summary; it always exits 0, since a failing hook shows the agent nothing.
 //
 // The decisions are pure and exported for scripts/session-start.test.ts; `main` does the rest.
 import { spawnSync } from "node:child_process";

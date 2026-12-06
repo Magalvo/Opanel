@@ -9,6 +9,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
+  closeSync,
   constants,
   copyFileSync,
   existsSync,
@@ -378,6 +379,7 @@ const PROJECT_LABELS = [
 ];
 const HEALTH_TIMEOUT_SECONDS = 60;
 const DAEMON_TIMEOUT_SECONDS = 30;
+const WINDOWS_SHIMS = ["corepack", "pnpm", "npm"];
 
 const HELP = `Usage: node --run bootstrap [-- options]
 
@@ -415,8 +417,7 @@ function run(
   args: readonly string[],
   options: { readonly show?: boolean; readonly env?: Record<string, string> } = {},
 ): RunResult {
-  const shims = ["corepack", "pnpm", "npm"];
-  const shell = process.platform === "win32" && shims.includes(command);
+  const shell = process.platform === "win32" && WINDOWS_SHIMS.includes(command);
   const env = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0", ...options.env };
   const stdio = options.show === true ? "inherit" : "pipe";
   const result = shell
@@ -514,13 +515,15 @@ function daemonAnswers(): boolean {
 
 /**
  * Starts Docker's daemon in a cloud session, where it may not run at start (WS-176): detached,
- * so it outlives the command, its output in a log in the temporary folder.
+ * so it outlives the command, its output in a log in the temporary folder. Resolves to the
+ * problem when it does not answer in time, else undefined.
  */
-async function startDaemon(): Promise<void> {
+async function startDaemon(): Promise<string | undefined> {
   const log = path.join(tmpdir(), "opanel-dockerd.log");
   say(`Starting Docker's daemon (dockerd), its output in ${log}`);
+  let out: number | undefined;
   try {
-    const out = openSync(log, "a");
+    out = openSync(log, "a");
     const daemon = spawn("dockerd", [], { detached: true, stdio: ["ignore", out, out] });
     daemon.on("error", () => {
       // Reported below: the daemon does not answer.
@@ -528,14 +531,17 @@ async function startDaemon(): Promise<void> {
     daemon.unref();
   } catch {
     // Reported below: the daemon does not answer.
+  } finally {
+    // The daemon has its own copy of the descriptor.
+    if (out !== undefined) closeSync(out);
   }
   for (let second = 0; second < DAEMON_TIMEOUT_SECONDS; second += 1) {
-    if (daemonAnswers()) return;
+    if (daemonAnswers()) return undefined;
     await sleep(1000);
   }
-  throw new StepFailure(
+  return (
     `Docker's daemon did not start within ${String(DAEMON_TIMEOUT_SECONDS)} seconds: read ` +
-      `${log}, start \`dockerd\` (as root), then run the command again.`,
+    `${log}, start \`dockerd\` (as root), then run the command again.`
   );
 }
 
@@ -665,9 +671,10 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
 
   async database(state) {
     let problem: string | undefined;
+    const cli = run("docker", ["--version"]).ok;
     const action = dockerAction({
-      cli: run("docker", ["--version"]).ok,
-      daemon: daemonAnswers(),
+      cli,
+      daemon: cli && daemonAnswers(),
       remote: process.env.CLAUDE_CODE_REMOTE === "true",
     });
     if (action === "missing") {
@@ -677,7 +684,7 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
     } else if (action === "not running") {
       problem = "Docker is not running: start Docker, then run the command again.";
     } else if (action === "start daemon") {
-      await startDaemon();
+      problem = await startDaemon();
     }
     if (problem !== undefined) {
       // A session-start hook must still copy the env files (WS-175).

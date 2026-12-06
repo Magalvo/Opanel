@@ -44,15 +44,15 @@ could be enabled.
 
 **Steps**, in order, each reported as `done`, `already done`, `skipped` or `failed`:
 
-| Step          | Already done when                                   | Otherwise                                                    |
-| ------------- | --------------------------------------------------- | ------------------------------------------------------------ |
-| pnpm          | `pnpm --version` is the one `packageManager` names  | `corepack enable pnpm`; a refusal is a warning               |
-| dependencies  | `node_modules/.pnpm/lock.yaml` equals the lockfile  | `pnpm install --frozen-lockfile`                             |
-| database      | the `opanel-dev` `db` container runs and is healthy | stopped: `docker start`; none: `docker compose up -d --wait` |
-| dev env file  | `.env` exists                                       | `.env.example`, a random secret, the port                    |
-| test env file | `.env.test.local` exists                            | the two test URLs on the port                                |
-| migrations    | the dev database has every journal entry applied    | `pnpm db:migrate`                                            |
-| browser       | every Playwright `chromium` install location exists | `playwright install chromium`                                |
+| Step          | Already done when                                   | Otherwise                                                                                |
+| ------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| pnpm          | `pnpm --version` is the one `packageManager` names  | no corepack: `npm install -g corepack`; then `corepack enable pnpm`, a refusal a warning |
+| dependencies  | `node_modules/.pnpm/lock.yaml` equals the lockfile  | `pnpm install --frozen-lockfile`                                                         |
+| database      | the `opanel-dev` `db` container runs and is healthy | stopped: `docker start`; none: `docker compose up -d --wait`                             |
+| dev env file  | `.env` exists                                       | `.env.example`, a random secret, the port                                                |
+| test env file | `.env.test.local` exists                            | the two test URLs on the port                                                            |
+| migrations    | the dev database has every journal entry applied    | `pnpm db:migrate`                                                                        |
+| browser       | every Playwright `chromium` install location exists | `playwright install chromium`                                                            |
 
 **Options.** `--skip-db` leaves out the database and the migrations; `--skip-browsers` the
 browser; `--help` prints the usage. Any other option is refused.
@@ -74,8 +74,9 @@ warnings, and either the next step of a failure or how to start the app. A failu
 the command, marks the remaining steps `not run` and exits with code 1. Each failure names
 what to do: Node.js 22.0 to 22.17 (install the version in `.nvmrc`; an older Node.js has
 no `node --run` and prints its own error), corepack missing and `npm install -g corepack`
-failing (run it by hand; the command first runs it itself, WS-176), Docker missing (install it, or `--skip-db`), Docker not
-running (start it), the database not healthy within 60 seconds (`docker compose logs db`),
+failing (run it by hand; the command first runs it itself, WS-176), Docker missing
+(install it, or `--skip-db`), Docker not running (start it; in a cloud session the command
+starts it, section 5), the database not healthy within 60 seconds (`docker compose logs db`),
 and a failed install, migration or browser download (read its output; `--skip-browsers`).
 
 **CI.** The `vitest` job prepares itself with `node --run bootstrap -- --skip-browsers`
@@ -109,8 +110,9 @@ under other worktrees, and the browser is a large download Playwright keeps per 
 The plain command does both.
 
 **The session-start hook.** `.claude/settings.json` has one `SessionStart` hook, matcher
-`startup|resume` (a cloud session's database does not survive a pause, WS-176), that runs `node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` (exec
-form, timeout 600 seconds). That shim checks the Node.js version, as `run-bootstrap.mjs`
+`startup|resume` (a cloud session's database does not survive a pause, WS-176), that runs
+`node ${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs` (exec form, timeout 600
+seconds). That shim checks the Node.js version, as `run-bootstrap.mjs`
 does, and calls `main` of `scripts/session-start.ts`, which uses Node.js built-ins only. It takes the session's
 folder from the `cwd` of the hook's input, finds the checkout that holds it, and:
 
@@ -167,12 +169,18 @@ that is a warning: type `corepack pnpm` for `pnpm`.
 #!/bin/bash
 # Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
 # the session-start hook starts and migrates the database in every session.
-repo="${CLAUDE_PROJECT_DIR:-$PWD}"
-if [ ! -f "$repo/scripts/run-bootstrap.mjs" ]; then
-  marker=$(find / -maxdepth 5 -path '*/scripts/run-bootstrap.mjs' -not -path '*/node_modules/*' -not -path '/proc/*' -print -quit 2>/dev/null)
+repo=""
+for folder in "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
+  if [ -n "$folder" ] && [ -f "$folder/scripts/run-bootstrap.mjs" ]; then
+    repo="$folder"
+    break
+  fi
+done
+if [ -z "$repo" ]; then
+  marker=$(find / -maxdepth 5 \( -path /proc -o -path /sys -o -name node_modules -o -name .git \) -prune -o -path '*/scripts/run-bootstrap.mjs' -print -quit 2>/dev/null)
   repo="${marker%/scripts/run-bootstrap.mjs}"
 fi
-if [ -z "$repo" ] || [ ! -f "$repo/scripts/run-bootstrap.mjs" ]; then
+if [ -z "$repo" ]; then
   echo "Opanel checkout not found: the session-start hook prepares it."
   exit 0
 fi

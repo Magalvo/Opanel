@@ -39,8 +39,9 @@ session"). Locally a resumed session costs the same two file checks as a new one
   whether the `docker` command answers, whether the daemon answers, and whether the session
   is remote. With the command but no daemon in a cloud session, it starts `dockerd`
   detached, its output in `opanel-dockerd.log` in the temporary folder, and waits up to 30
-  seconds for the daemon; then goes on as before. If it still does not answer, the step
-  fails and names the log. Everywhere else the existing messages stand.
+  seconds for the daemon; then goes on as before. If it still does not answer, that is a
+  problem naming the log, like "Docker is not running": a failure, or a warning with
+  `--if-needed` (deviation 2). Everywhere else the existing messages stand.
 - **corepack missing.** The pnpm step installs it with `npm install -g corepack` (shown),
   then goes on as before; if npm fails, the existing next step (`npm install -g corepack`,
   run by hand) stands. It never installs pnpm itself: every pnpm command of the command
@@ -53,8 +54,8 @@ Its text, in doc 0009 section 5 and `CONTRIBUTING.md`, identical in both (a test
 them):
 
 1. finds the checkout: `CLAUDE_PROJECT_DIR` when it holds `scripts/run-bootstrap.mjs`, else
-   the current folder, else a search of the usual home folders; with none, it says so and
-   ends (the hook then prepares everything);
+   the current folder when it does, else a search of the file system five folders deep
+   (deviation 1); with none, it says so and ends (the hook then prepares everything);
 2. runs `node --run bootstrap -- --skip-db`: pnpm, dependencies, env files, the browser;
 3. starts `dockerd` if the daemon does not answer, and runs `docker compose pull db`, so
    the pinned image is in the cache;
@@ -125,6 +126,74 @@ None.
 
 ## Deviations
 
+1. **The setup script searches the whole file system, five folders deep** (approach part
+   3 said "a search of the usual home folders"). The docs name no clone folder, so a list
+   of home folders would be a guess; the search starts at `/`, prunes `/proc`, `/sys`,
+   `node_modules` and `.git`, and takes the first checkout it finds. It runs only when
+   neither `CLAUDE_PROJECT_DIR` nor the current folder holds the checkout, in that order
+   (found by `/code-review`: the first text tried the current folder only when
+   `CLAUDE_PROJECT_DIR` was unset).
+2. **A daemon that will not start is a problem like the others** (found by `/code-review`).
+   The first text threw at once, so under `--if-needed` the env files were not copied; it
+   now takes the same path as "Docker is not running": a failure for the plain command, a
+   warning and `skipped` with `--if-needed`.
+
+### Review answers (`/code-review` against `origin/main`, 2026-12-06)
+
+Fixed in the review commit: the two deviations above; the log file's descriptor is closed
+once `dockerd` has its own copy; the daemon is asked only when the `docker` command
+exists; the Windows shim list is a module constant; doc 0009's pnpm row names the npm
+install; long lines rewrapped. Answered, not changed:
+
+- **Test 6 reads the source of `bootstrap.ts`** ("tests check behaviour through the public
+  interface"). The rule is about what the command may run, which no pure decision shows;
+  `scripts/*.test.ts` checks committed files this way already (WS-175 test 9, WS-174
+  test 12). A refactor that renames `run` fails it loudly, not silently.
+- **The daemon start is written twice** (`startDaemon`, and the setup script in bash). The
+  setup script cannot import TypeScript before the dependencies exist; both use the same
+  log file name, and the hook's copy is the one every session runs.
+- **`CLAUDE_CODE_REMOTE === "true"` in two scripts.** Each is a separate entry point that
+  runs before dependencies, and the check is one comparison; a shared module would be a
+  third file for one line.
+- **`hookReport`'s `session` defaults to `"local"`**, so WS-175's tests read as before.
+
 ## Implementation record
 
+- **Reproduced first:** on `origin/main` (3ba9c1d) the hook did nothing when
+  `CLAUDE_CODE_REMOTE=true` (`decide` returned `none`, WS-175 test 7 asserted it), the
+  matcher was `startup` only, the command failed at once without corepack, and doc 0009
+  section 5 had no setup script.
+- **Red:** 20627b3. 13 failed: `bootstrap.test.ts` 6 (`dockerAction`, `pnpmAction` did not
+  exist; test 6 found no npm install), `session-start.test.ts` 7 (the local decision's new
+  `session`, the cloud branch, `bootstrapArgs`, the matcher, the setup script missing from
+  both docs).
+- **Existing tests changed:** `session-start.test.ts`, WS-175 test 7: "prepares a local
+  checkout without dependencies" expects the decision's new `session: "local"`; "leaves a
+  cloud session alone (WI-176 prepares it)" became "treats only CLAUDE_CODE_REMOTE=true as
+  a cloud session", since WI-176 is that change. WS-175 test 9 expects the matcher
+  `startup|resume` (decision 8).
+- **By hand, test 8** (Windows 11, Node.js 24, shared container on 5433), at 98da416: the
+  hook script fed `{"cwd": "<this worktree>", "source": "resume"}` with
+  `CLAUDE_CODE_REMOTE=true` printed the cloud line, ran the plain command (pnpm, the
+  dependencies, the database on 5433, both env files and the browser `already done`; the
+  migrations `done`, drizzle reporting them up to date) and exited 0 in 25 s. The shared
+  container's start time (2026-12-05 13:58:29 UTC) did not change. The setup script passes
+  `bash -n`, and its `find` expression, run on a small tree, skipped `node_modules` and
+  `.git` and found the checkout.
+- **Quality gate:** see below.
+- **Not run: test 9**, the owner's cloud environment (Risks).
+
 ## Follow-ups
+
+- **Prove the cloud session (test 9).** The owner configures the environment as doc 0009
+  section 5 says (network: Limited with package managers, plus `cdn.playwright.dev` and
+  `playwright.download.prss.microsoft.com`; the setup script), starts a cloud session on
+  this branch, and records here that `pnpm check`, `pnpm test` and `pnpm test:e2e` pass
+  with no manual step, and the unknowns: where the setup script started, whether the
+  hook ran as root, the cloud's Node.js version. WI-176 is `Done` only then.
+- **The hook's report puts the command's stderr after its summary** (seen in test 8:
+  "Migrations are up to date." after the "Ready" line). Cosmetic; interleaving stdout and
+  stderr in order would fix it. (Run.)
+- **The migrations step reported `done` when drizzle found nothing to apply** (test 8),
+  so its count of applied migrations disagreed with the journal on the shared database;
+  worth a look in WS-174's check. (Run, not diagnosed.)
