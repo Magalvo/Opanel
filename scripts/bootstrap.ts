@@ -8,7 +8,7 @@
 // The decisions are pure and exported for scripts/bootstrap.test.ts; `main` does the rest.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { connect, createServer } from "node:net";
 import path from "node:path";
 
@@ -19,6 +19,8 @@ import path from "node:path";
 export interface Options {
   readonly skipDb: boolean;
   readonly skipBrowsers: boolean;
+  /** For the session-start hook (WS-175): only what is missing or down. */
+  readonly ifNeeded: boolean;
   readonly help: boolean;
 }
 
@@ -26,15 +28,17 @@ export interface Options {
 export function parseOptions(argv: readonly string[]): Options | { readonly error: string } {
   let skipDb = false;
   let skipBrowsers = false;
+  let ifNeeded = false;
   let help = false;
   for (const argument of argv) {
     if (argument === "--") continue;
     else if (argument === "--skip-db") skipDb = true;
     else if (argument === "--skip-browsers") skipBrowsers = true;
+    else if (argument === "--if-needed") ifNeeded = true;
     else if (argument === "--help" || argument === "-h") help = true;
     else return { error: `Unknown option ${argument}. Run \`node --run bootstrap -- --help\`.` };
   }
-  return { skipDb, skipBrowsers, help };
+  return { skipDb, skipBrowsers, ifNeeded, help };
 }
 
 export type StepId =
@@ -48,7 +52,8 @@ export interface PlannedStep {
 
 /**
  * The steps in order. The database comes before the env files: the port it runs on is the
- * one they record.
+ * one they record. `--if-needed` leaves out the migrations, which would change the shared
+ * database under other worktrees, and the browser, a large download (WS-175).
  */
 export function planSteps(options: Options): PlannedStep[] {
   return [
@@ -57,8 +62,8 @@ export function planSteps(options: Options): PlannedStep[] {
     { id: "database", label: "database", skip: options.skipDb },
     { id: "dev-env", label: "dev env file", skip: false },
     { id: "test-env", label: "test env file", skip: false },
-    { id: "migrations", label: "migrations", skip: options.skipDb },
-    { id: "browser", label: "browser", skip: options.skipBrowsers },
+    { id: "migrations", label: "migrations", skip: options.skipDb || options.ifNeeded },
+    { id: "browser", label: "browser", skip: options.skipBrowsers || options.ifNeeded },
   ];
 }
 
@@ -68,12 +73,15 @@ const LAST_PORT = 5532;
 /**
  * The database port (WT-21 decision 4): the existing container's; else 5432 when free; else
  * the next free one. An env file that names another port gets a warning, never a change.
+ * With `--if-needed`, the recorded port comes before the search (decision 6, WS-175).
  */
 export async function choosePort(input: {
   readonly containerPort?: number | undefined;
+  readonly recordedPort?: number | undefined;
   readonly isFree: (port: number) => Promise<boolean>;
 }): Promise<number> {
   if (input.containerPort !== undefined) return input.containerPort;
+  if (input.recordedPort !== undefined) return input.recordedPort;
   for (let port = DEFAULT_PORT; port <= LAST_PORT; port += 1) {
     if (await input.isFree(port)) return port;
   }
@@ -142,6 +150,56 @@ export function parseEnv(text: string): Map<string, string> {
     variables.set(match[1], quoted?.[2] ?? raw);
   }
   return variables;
+}
+
+/** The port an env file records: `OPANEL_DB_PORT`, else the port of `DATABASE_URL`. */
+export function recordedPort(text: string | undefined): number | undefined {
+  if (text === undefined) return undefined;
+  const env = parseEnv(text);
+  const variable = env.get("OPANEL_DB_PORT");
+  if (variable !== undefined) return toPort(variable);
+  const url = env.get("DATABASE_URL");
+  return url === undefined ? undefined : urlPort(url);
+}
+
+/**
+ * The main checkout of a linked worktree, whose `.git` is a file `gitdir: <dir>` and whose
+ * `<dir>/commondir` names the shared `.git` folder; undefined for a main checkout (its `.git`
+ * is a folder) or a submodule (no `commondir`). `read` gives a file's text, or undefined.
+ */
+export function mainCheckoutOf(
+  root: string,
+  read: (file: string) => string | undefined,
+): string | undefined {
+  const dotGit = read(path.join(root, ".git"));
+  const gitDir = dotGit === undefined ? undefined : /^gitdir:\s*(.+?)\s*$/m.exec(dotGit)?.[1];
+  if (gitDir === undefined) return undefined;
+  const absolute = path.resolve(root, gitDir);
+  const common = read(path.join(absolute, "commondir"))?.trim();
+  if (common === undefined || common === "") return undefined;
+  return path.dirname(path.resolve(absolute, common));
+}
+
+/** Where a missing env file comes from: kept, copied from the main checkout, or generated. */
+export function envSource(input: {
+  readonly exists: boolean;
+  readonly inMain: boolean;
+}): "keep" | "copy" | "generate" {
+  if (input.exists) return "keep";
+  return input.inMain ? "copy" : "generate";
+}
+
+/**
+ * Whether the dependencies count as installed: pnpm's copy of the lockfile equals the
+ * lockfile; with `--if-needed`, only that pnpm installed them at all (WS-175).
+ */
+export function dependenciesInstalled(
+  installedLock: string | undefined,
+  lockfile: string | undefined,
+  ifNeeded: boolean,
+): boolean {
+  if (installedLock === undefined) return false;
+  return ifNeeded || installedLock === lockfile;
 }
 
 /** A random session secret: 32 bytes, base64url. */
@@ -288,9 +346,13 @@ Prepares this checkout: pnpm, dependencies, PostgreSQL through Docker Compose on
 the env files (.env and .env.test.local, never overwritten), the migrations and the
 end-to-end browser. Safe to run again at any time.
 
+In a linked worktree, a missing env file is copied from the main checkout when it has one.
+
 Options:
   --skip-db        leave out the database and the migrations
   --skip-browsers  leave out the end-to-end browser
+  --if-needed      only install missing dependencies and start a stopped database on its
+                   recorded port; no migrations, no browser (the session-start hook)
   --help           show this text`;
 
 class StepFailure extends Error {}
@@ -331,7 +393,24 @@ function file(name: string): string {
 }
 
 function readIfExists(name: string): string | undefined {
-  return existsSync(file(name)) ? readFileSync(file(name), "utf8") : undefined;
+  return readText(file(name));
+}
+
+/** A file's text; undefined when it is missing or is a folder. */
+function readText(absolute: string): string | undefined {
+  try {
+    return readFileSync(absolute, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** The main checkout's copy of an env file, when this checkout is a linked worktree. */
+function mainCopy(name: string): string | undefined {
+  const main = mainCheckoutOf(ROOT, readText);
+  if (main === undefined) return undefined;
+  const copy = path.join(main, name);
+  return existsSync(copy) ? copy : undefined;
 }
 
 /** Whether nothing accepts connections on the port and it can be listened on. */
@@ -398,7 +477,7 @@ interface RunState {
 }
 
 interface Outcome {
-  readonly status: "done" | "already done";
+  readonly status: "done" | "already done" | "skipped";
   readonly detail?: string;
 }
 
@@ -412,8 +491,12 @@ async function resolvePort(state: RunState): Promise<number> {
           "run the command again.",
       );
     }
+    const mainEnv = mainCopy(".env");
     state.port = await choosePort({
       containerPort: state.container?.port,
+      recordedPort: state.options.ifNeeded
+        ? recordedPort(readIfExists(".env") ?? (mainEnv && readText(mainEnv)))
+        : undefined,
       isFree: isPortFree,
     });
   }
@@ -424,6 +507,22 @@ function packageManagerVersion(): string {
   const manifest: unknown = JSON.parse(readFileSync(file("package.json"), "utf8"));
   const value = field(manifest, "packageManager");
   return typeof value === "string" ? (value.split("@")[1]?.split("+")[0] ?? "") : "";
+}
+
+/**
+ * Copies a missing env file from the main checkout when this is a linked worktree and the
+ * main checkout has it (WT-21 decision 5); resolves to its text, or undefined.
+ */
+function copyFromMain(name: string): string | undefined {
+  const copy = mainCopy(name);
+  const source = envSource({
+    exists: readIfExists(name) !== undefined,
+    inMain: copy !== undefined,
+  });
+  if (source !== "copy" || copy === undefined) return undefined;
+  // COPYFILE_EXCL: never overwrite, even a file created since it was checked.
+  copyFileSync(copy, file(name), constants.COPYFILE_EXCL);
+  return readIfExists(name);
 }
 
 const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
@@ -448,9 +547,9 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
     return { status: "done", detail: `pnpm ${version}` };
   },
 
-  dependencies() {
+  dependencies(state) {
     const installed = readIfExists(path.join("node_modules", ".pnpm", "lock.yaml"));
-    if (installed !== undefined && installed === readIfExists("pnpm-lock.yaml")) {
+    if (dependenciesInstalled(installed, readIfExists("pnpm-lock.yaml"), state.options.ifNeeded)) {
       return { status: "already done" };
     }
     if (!run("corepack", ["pnpm", "install", "--frozen-lockfile"], { show: true }).ok) {
@@ -462,14 +561,19 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
   },
 
   async database(state) {
+    let problem: string | undefined;
     if (!run("docker", ["--version"]).ok) {
-      throw new StepFailure(
+      problem =
         "Docker not found: install Docker Desktop (or Docker Engine with Compose), then run " +
-          "the command again; or run `node --run bootstrap -- --skip-db`.",
-      );
+        "the command again; or run `node --run bootstrap -- --skip-db`.";
+    } else if (!run("docker", ["version", "--format", "{{.Server.Version}}"]).ok) {
+      problem = "Docker is not running: start Docker, then run the command again.";
     }
-    if (!run("docker", ["version", "--format", "{{.Server.Version}}"]).ok) {
-      throw new StepFailure("Docker is not running: start Docker, then run the command again.");
+    if (problem !== undefined) {
+      // A session-start hook must still copy the env files (WS-175).
+      if (!state.options.ifNeeded) throw new StepFailure(problem);
+      state.warnings.push(problem);
+      return { status: "skipped", detail: "no Docker" };
     }
     state.container = findContainer();
     const chosen = await resolvePort(state);
@@ -508,6 +612,11 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
       state.warnings.push(...checkDevEnv(existing, chosen));
       return { status: "already done", detail: ".env kept" };
     }
+    const copied = copyFromMain(".env");
+    if (copied !== undefined) {
+      state.warnings.push(...checkDevEnv(copied, chosen));
+      return { status: "done", detail: ".env copied from the main checkout" };
+    }
     const example = readIfExists(".env.example");
     if (example === undefined) throw new StepFailure(".env.example is missing: restore it.");
     // "wx": never overwrite, even a file created since it was checked.
@@ -521,6 +630,11 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
     if (existing !== undefined) {
       state.warnings.push(...checkTestEnv(existing, chosen));
       return { status: "already done", detail: ".env.test.local kept" };
+    }
+    const copied = copyFromMain(".env.test.local");
+    if (copied !== undefined) {
+      state.warnings.push(...checkTestEnv(copied, chosen));
+      return { status: "done", detail: ".env.test.local copied from the main checkout" };
     }
     writeFileSync(file(".env.test.local"), newTestEnv(chosen), { flag: "wx" });
     return { status: "done", detail: `.env.test.local written, port ${String(chosen)}` };

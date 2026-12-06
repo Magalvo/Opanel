@@ -1,0 +1,5 @@
+# Ignored files Claude Code copies into each worktree it creates (WS-175, doc 0009 section 4):
+# the main checkout's env files, so a new worktree uses the same database and secret. A
+# worktree made with `git worktree add` gets them from `node --run bootstrap`.
+.env
+.env.test.local

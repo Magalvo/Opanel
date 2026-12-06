@@ -52,5 +52,20 @@
       "Bash(git clean *)",
       "Bash(git branch -D *)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/scripts/session-start.ts"],
+            "timeout": 600
+          }
+        ]
+      }
+    ]
   }
 }

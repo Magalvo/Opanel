@@ -74,18 +74,18 @@ pieces.
 
 ## Files
 
-| Path                                                       | Change                                      |
-| ---------------------------------------------------------- | ------------------------------------------- |
-| `.worktreeinclude`                                         | create: `.env`, `.env.test.local`           |
-| `scripts/bootstrap.ts`, `scripts/bootstrap.test.ts`        | modify: worktree copy, `--if-needed`        |
+| Path                                                        | Change                                      |
+| ----------------------------------------------------------- | ------------------------------------------- |
+| `.worktreeinclude`                                          | create: `.env`, `.env.test.local`           |
+| `scripts/bootstrap.ts`, `scripts/bootstrap.test.ts`         | modify: worktree copy, `--if-needed`        |
 | `scripts/session-start.ts`, `scripts/session-start.test.ts` | create: the hook's script and its decisions |
-| `.claude/settings.json`                                    | modify: the `SessionStart` hook             |
-| `scripts/agent-skills.ts`                                  | modify: the settings schema reads the hooks |
-| `AGENTS.md`                                                | modify: section 5, two sentences            |
-| `docs/canonical/0009-development-environment.md`           | modify: section 4                           |
-| `CONTRIBUTING.md`                                          | modify: worktrees line                      |
-| `CHANGELOG.md`                                             | modify                                      |
-| `docs/work-items/WI-175-worktree-ready.md`, this work-spec | modify: status                              |
+| `.claude/settings.json`                                     | modify: the `SessionStart` hook             |
+| `scripts/agent-skills.ts`                                   | modify: the settings schema reads the hooks |
+| `AGENTS.md`                                                 | modify: section 5, two sentences            |
+| `docs/canonical/0009-development-environment.md`            | modify: section 4                           |
+| `CONTRIBUTING.md`                                           | modify: worktrees line                      |
+| `CHANGELOG.md`                                              | modify                                      |
+| `docs/work-items/WI-175-worktree-ready.md`, this work-spec  | modify: status                              |
 
 ## Data model changes
 
@@ -114,20 +114,20 @@ None.
 
 ## Test plan (written first, in this order)
 
-| #   | Level | Test                                                                                                    | Covers criterion |
-| --- | ----- | ------------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | unit  | `.worktreeinclude` lists `.env` and `.env.test.local`, and `.gitignore` ignores both                    | include file     |
-| 2   | unit  | main checkout: `.git` dir gives none; `gitdir:` with `commondir` gives the main folder; no `commondir`  | copy             |
-| 3   | unit  | env source: copy from main when it has the file; generate when not; keep an existing file               | copy             |
-| 4   | unit  | `--if-needed` parsed; steps: migrations and browser skipped; with `--skip-db` too                       | `--if-needed`    |
-| 5   | unit  | dependencies installed: lock missing, equal, different, with and without `--if-needed`                  | `--if-needed`    |
-| 6   | unit  | recorded port: `OPANEL_DB_PORT`, else `DATABASE_URL`'s port, else none; port choice prefers the container, then the recorded port | `--if-needed`    |
-| 7   | unit  | hook decision: cloud does nothing; no checkout nothing; dependencies present nothing; else run          | hook             |
-| 8   | unit  | hook output: the summary only, from the command's output; a line when no summary                       | hook             |
-| 9   | unit  | `.claude/settings.json`: one `SessionStart` `startup` command hook running `scripts/session-start.ts`   | hook, WS-154     |
+| #   | Level | Test                                                                                                                                                   | Covers criterion |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| 1   | unit  | `.worktreeinclude` lists `.env` and `.env.test.local`, and `.gitignore` ignores both                                                                   | include file     |
+| 2   | unit  | main checkout: `.git` dir gives none; `gitdir:` with `commondir` gives the main folder; no `commondir`                                                 | copy             |
+| 3   | unit  | env source: copy from main when it has the file; generate when not; keep an existing file                                                              | copy             |
+| 4   | unit  | `--if-needed` parsed; steps: migrations and browser skipped; with `--skip-db` too                                                                      | `--if-needed`    |
+| 5   | unit  | dependencies installed: lock missing, equal, different, with and without `--if-needed`                                                                 | `--if-needed`    |
+| 6   | unit  | recorded port: `OPANEL_DB_PORT`, else `DATABASE_URL`'s port, else none; port choice prefers the container, then the recorded port                      | `--if-needed`    |
+| 7   | unit  | hook decision: cloud does nothing; no checkout nothing; dependencies present nothing; else run                                                         | hook             |
+| 8   | unit  | hook output: the summary only, from the command's output; a line when no summary                                                                       | hook             |
+| 9   | unit  | `.claude/settings.json`: one `SessionStart` `startup` command hook running `scripts/session-start.ts`                                                  | hook, WS-154     |
 | 10  | hand  | fresh worktree, env files copied as `.worktreeinclude` says, no `node_modules`: the hook script with a session's JSON prepares it; `pnpm check` passes | new worktree     |
-| 11  | hand  | the hook script again: returns at once, prints nothing                                                  | hook             |
-| 12  | hand  | `git worktree add` in a scratch folder, `node --run bootstrap -- --skip-browsers`: `.env` copied        | copy             |
+| 11  | hand  | the hook script again: returns at once, prints nothing                                                                                                 | hook             |
+| 12  | hand  | `git worktree add` in a scratch folder, `node --run bootstrap -- --skip-browsers`: `.env` copied                                                       | copy             |
 
 ## Risks and open questions
 

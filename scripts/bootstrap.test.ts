@@ -342,7 +342,9 @@ describe("worktrees (WS-175)", () => {
       .map((line) => line.trim())
       .filter((line) => line !== "" && !line.startsWith("#"));
     expect(listed).toEqual([".env", ".env.test.local"]);
-    const ignored = read(".gitignore").split("\n").map((line) => line.trim());
+    const ignored = read(".gitignore")
+      .split("\n")
+      .map((line) => line.trim());
     expect(ignored).toContain(".env*");
     expect(ignored).not.toContain("!.env");
     expect(ignored).not.toContain("!.env.test.local");
