@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { onTaskEvents } from "@/components/task/events";
 
@@ -29,6 +30,7 @@ export function useLiveSync<Snapshot, Sync extends LiveSync<Snapshot>>({
 } & LivePage) {
   // One module per project, kept in state (a memo may be dropped); the page's handlers
   // reach it from an effect, before anything it does can call them.
+  const { t } = useInterfaceLanguage();
   const [made, setMade] = useState(() => ({ projectKey, sync: make(projectKey) }));
   let sync = made.sync;
   if (made.projectKey !== projectKey) {
@@ -37,8 +39,8 @@ export function useLiveSync<Snapshot, Sync extends LiveSync<Snapshot>>({
     sync = next.sync;
   }
   useEffect(() => {
-    sync.setPage({ announce, onArchived });
-  }, [sync, announce, onArchived]);
+    sync.setPage({ announce, onArchived, t });
+  }, [sync, announce, onArchived, t]);
   // Detached on unmount, so an answer that lands later changes nothing; strict mode
   // attaches it again.
   useEffect(() => {

@@ -109,7 +109,9 @@ test("two Members on one board read their own chrome over the same stored names 
     // The backlog: same titles in the same order; its own words differ.
     await english.page.goto(`/projects/${key}/backlog`);
     await portuguese.page.goto(`/projects/${key}/backlog`);
-    await expect(english.page.getByRole("button", { name: /^Move to board/ }).first()).toBeVisible();
+    await expect(
+      english.page.getByRole("button", { name: /^Move to board/ }).first(),
+    ).toBeVisible();
     await expect(
       portuguese.page.getByRole("button", { name: /^Mover para o quadro/ }).first(),
     ).toBeVisible();

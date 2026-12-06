@@ -360,6 +360,10 @@ describe("Backlog: the Sprint filter (WS-143 test 7)", () => {
 
 // WS-182 test 4: the backlog in the reader's interface language; stored text stays stored.
 describe("Backlog: in Português (WS-182)", () => {
+  afterEach(() => {
+    navigation.search = new URLSearchParams();
+  });
+
   it("writes its own copy in Portuguese and keeps the stored titles and order", async () => {
     await renderBacklog({ language: "pt-PT" });
 
@@ -374,8 +378,20 @@ describe("Backlog: in Português (WS-182)", () => {
     expect(screen.getByText("3 tarefas")).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Mensagens do backlog" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mover para o quadro OPA-1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mover OPA-1 Plan the release" })).toBeInTheDocument();
-    expect(await screen.findByText("3 de 3 tarefas correspondem.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Mover OPA-1 Plan the release" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says how many tasks a filter keeps, in Portuguese", async () => {
+    navigation.search = new URLSearchParams("type=story&type=bug");
+    on("GET /api/v1/projects/OPA/backlog?limit=100&type=story&type=bug", page([t2, t3]));
+    await renderBacklog({ language: "pt-PT" });
+
+    await waitFor(() => {
+      expect(screen.queryByText("Plan the release")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("2 de 3 tarefas correspondem.")).toBeInTheDocument();
   });
 
   it("says when the backlog is empty", async () => {

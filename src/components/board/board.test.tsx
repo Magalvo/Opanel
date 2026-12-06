@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
-import { sprint } from "@/components/sprints/test-data";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { sprint } from "@/components/sprints/test-data";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { InterfaceLanguage } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
@@ -748,7 +748,20 @@ describe("Board: in Português (WS-182)", () => {
     expect(cards[1]).toHaveTextContent("Erro");
     expect(cards[1]).toHaveTextContent("Bob Ross (inativo)");
     expect(screen.getByRole("status", { name: "Mensagens do quadro" })).toBeInTheDocument();
-    expect(await screen.findByText("3 de 3 tarefas correspondem.")).toBeInTheDocument();
+  });
+
+  it("says how many tasks a filter keeps, and which columns have none, in Portuguese", async () => {
+    navigation.search = new URLSearchParams("type=bug");
+    on("GET /api/v1/projects/OPA/tasks?limit=100&type=bug", page([t2]));
+    await renderBoard({ language: "pt-PT" });
+
+    await waitFor(() => {
+      expect(within(columnRegion("To do")).queryByText("Write the board")).not.toBeInTheDocument();
+    });
+    expect(
+      within(columnRegion("In progress")).getByText("Nenhuma tarefa corresponde"),
+    ).toBeVisible();
+    expect(screen.getByText("1 de 3 tarefas correspondem.")).toBeInTheDocument();
   });
 
   it("says it is loading, and why it could not load, in Portuguese", async () => {
@@ -808,7 +821,9 @@ describe("Board: in Português (WS-182)", () => {
     const dialog = screen.getByRole("dialog", { name: "Adicionar uma tarefa a In progress" });
     expect(within(dialog).getByText("Fica no fim da coluna.")).toBeInTheDocument();
     expect(
-      within(within(dialog).getByLabelText("Tipo")).getAllByRole("option").map((o) => o.textContent),
+      within(within(dialog).getByLabelText("Tipo"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
     ).toEqual(["Tarefa", "Erro", "História"]);
     await user.click(within(dialog).getByRole("button", { name: "Adicionar tarefa" }));
     expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription(
