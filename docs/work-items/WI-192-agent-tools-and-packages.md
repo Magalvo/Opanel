@@ -1,6 +1,6 @@
 # WI-192 — An agent sees Symdeck tools, and the packages take the name
 
-- Status: Approved (with WT-23, approved by the owner on 2026-12-06)
+- Status: In progress (with WT-23, approved by the owner on 2026-12-06)
 - Work-track: [WT-23](../work-tracks/WT-23-product-name.md)
 - Depends on: none
 - Work-spec: [WS-192](../work-specs/WS-192-agent-tools-and-packages.md)

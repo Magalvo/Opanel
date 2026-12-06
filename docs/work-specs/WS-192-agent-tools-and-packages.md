@@ -128,6 +128,12 @@ symdeck-mcp/1.2.3`); `mcp/src/guide.test.ts` for the bin, the server key `symdec
   the Red commit (`eslint --fix` had run on the working tree only); both fixed.
   `pnpm test`: 3827 passed and 30 failed, all on the 5 s timeout while three other
   worktrees ran their suites; the 18 failing files each pass when run alone.
+- On `1a64869` (`main` already taken in, nothing new on it): `pnpm check` passed
+  (typecheck, lint, format:check). `pnpm test:e2e`: 175 passed, the MCP journeys
+  included. `pnpm test`: 3808 passed and 49 failed in 11 files, on the 5 s timeout and on a
+  PostgreSQL deadlock (`40P01`) in the test cleanup's `delete from "projects"`, while
+  other worktrees ran; each of the 11 files passes when run alone. This item changes no
+  database code.
 
 ## Code review
 
@@ -158,4 +164,6 @@ From `/retro`:
 - **The suite under parallel worktrees.** About 30 tests fail on the 5 s timeout when
   three other worktrees run their suites at once, and pass alone. A lower worker count or
   a longer timeout for integration tests when several worktrees are active would make a
-  full run trustworthy. Proposed, not built.
+  full run trustworthy. A second run also met a deadlock (`40P01`) in the shared cleanup
+  `delete from "projects"` (`src/server/db/testing.ts`); worth a look with
+  `/diagnosing-bugs`. Proposed, not built.
