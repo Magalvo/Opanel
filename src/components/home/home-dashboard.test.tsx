@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import HomePage from "@/app/(app)/page";
 import { opa, page, QA_BOT } from "@/components/board/test-data";
-import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { item, OPS_ID, todo } from "@/components/task-list/test-data";
 import { formatCalendarDate } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
