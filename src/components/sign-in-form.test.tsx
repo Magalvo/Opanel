@@ -142,6 +142,16 @@ describe("SignInForm in Português (WS-180)", () => {
     ).toBeInTheDocument();
   });
 
+  it("says how long to wait in the plural", async () => {
+    fetchMock.mockResolvedValue(problem(429, { "Retry-After": "540" }));
+
+    await submitInPortuguese();
+
+    expect(
+      await screen.findByText("Demasiadas tentativas. Tente novamente dentro de 9 minutos."),
+    ).toBeInTheDocument();
+  });
+
   it("says how long to wait in the singular", async () => {
     fetchMock.mockResolvedValue(problem(429, { "Retry-After": "60" }));
 

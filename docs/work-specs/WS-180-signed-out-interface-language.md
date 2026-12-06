@@ -80,7 +80,7 @@ it. It stays English here and is a follow-up for the coordinator.
 | `src/app/layout.integration.test.ts`                                                   | Test 1                                      |
 | `src/components/signed-out-page.tsx`, `.test.tsx`                                      | create (test 4)                             |
 | `src/components/profile/profile-page.tsx`                                              | Uses `INTERFACE_LANGUAGE_NAMES`             |
-| `src/lib/sign-in-notice.ts`                                                            | Returns a key                               |
+| `src/lib/sign-in-notice.ts`, `.test.ts`                                                | Returns a key                               |
 | `src/app/sign-in/page.tsx`, `page.integration.test.ts`                                 | `SignedOutPage`, `generateMetadata`; test 2 |
 | `src/app/setup/page.tsx`, `page.integration.test.ts`                                   | The same; test 2                            |
 | `src/app/accept/page.tsx`, `page.test.tsx`                                             | The same; test 2                            |
@@ -141,6 +141,53 @@ None for the owner. Risks:
 
 ## Deviations
 
+1. **`signed-out-wait.ts`.** The `429` sentence of sign-in and accept, written twice before,
+   is one helper, `waitSentence`, in `src/components/signed-out-wait.ts`, beside the
+   components that use it (as `agents/labels.ts` sits beside its components). The Files
+   table did not list it.
+2. **`sign-in-notice.test.ts`** now reads the notice through the English catalog, since
+   `signInNotice` returns a key; the sentences it expects are unchanged.
+
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards. Fixed: setup's `isField` reads the field list from `FIELD_ERRORS`, so the four
+names are written once; the `CHANGELOG.md` line is added. Answered, not changed:
+
+- **Hard rule 4 (Zod at the boundary)** for the `Cookie` and `Accept-Language` headers.
+  Neither header is a shape to parse into a value: the cookie's one value and the browser's
+  first range are each read and then held to the two languages by `readInterfaceLanguage`
+  (or a comparison to `pt`/`pt-PT`), so nothing outside the two values passes. That is
+  WS-179's rule for the stored column, and `src/lib/i18n` stays free of Zod as WS-179 left
+  it. A Zod enum would repeat `INTERFACE_LANGUAGES` without refusing more.
+- **No unit test beside `signed-out.ts`.** WT-22's testing decisions ask for behaviour
+  through a public interface and not for the internals of cookie parsing; test 1 drives
+  every case through the root layout.
+- **`waitSentence` and the profile's `waitMessage` share a shape**, and two sentences repeat
+  across the `profile` and `signedOut` areas. Each area owns its sentences (WS-179), so one
+  area's wording can change without the other; merging them is a catalog-wide choice for
+  WI-190, not this item.
+- **`rememberSignedOutLanguage` beside the server's reader** in one module: the cookie's
+  name and its two values are one rule, read on one side and written on the other.
+- **`next/headers` `cookies()`** is not used: the pages' existing tests mock `headers()`
+  only, and the session is read the same way.
+- **`sentence()` wraps every occurrence of a code value.** The only values are
+  `SETUP_TOKEN` and `.env.example`, which do not appear elsewhere in the sentence.
+- **`INTERFACE_LANGUAGE_NAMES` in `languages.ts`**: one name list for the profile and the
+  signed-out switch, so a third language cannot be named in one and not the other. Each
+  shared file gains one export.
+
+Spec. Fixed: test 5 checks the Portuguese plural (`9 minutos`) beside the singular; test 6
+checks `<html lang>` after the Portuguese reload and opens `/accept` in a `pt` browser, not
+`pt-PT`. Answered: the follow-ups and deviations are now written.
+
 ## Implementation record
 
 ## Follow-ups
+
+- **The password's help box** (`FieldHelp`, `src/components/field-help/texts.ts`) on setup
+  and accept stays English. It is the shared help catalog of every screen and no WT-22
+  item names it; one item should move all field help to the catalog at once (WI-190, or
+  a new item). Only read.
+- **Other signed-out pages** (Next's default not-found, for example) get `<html lang>` from
+  the cookie or `Accept-Language` while their copy is Next's English, against doc 0010
+  decision 10. No WT-22 item owns them. Only read.

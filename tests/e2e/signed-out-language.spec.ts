@@ -49,6 +49,7 @@ test.describe("a European Portuguese browser", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Iniciar sessão no Opanel" }),
     ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
 
     // Signing in does not copy the choice onto the account: the app is English.
     await page.getByLabel("Email").fill(email);
@@ -60,8 +61,12 @@ test.describe("a European Portuguese browser", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
     await expect(page.getByRole("radio", { name: "English" })).toBeChecked();
   });
+});
 
-  test("reads the invitation page in Português", async ({ page }) => {
+test("a Portuguese browser reads the invitation page in Português", async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: E2E_BASE_URL, locale: "pt" });
+  try {
+    const page = await context.newPage();
     await page.goto("/accept");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
@@ -69,7 +74,10 @@ test.describe("a European Portuguese browser", () => {
       page.getByRole("heading", { level: 1, name: "Escolha a sua palavra-passe" }),
     ).toBeVisible();
     await expect(page.getByText("Esta ligação não é válida.")).toBeVisible();
-  });
+    await expect(page).toHaveTitle(/Escolher uma palavra-passe/);
+  } finally {
+    await context.close();
+  }
 });
 
 test("a Brazilian Portuguese browser reads sign-in in English", async ({ browser }) => {

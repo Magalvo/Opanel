@@ -48,8 +48,8 @@ const FIELD_ERRORS: Readonly<Record<Exclude<Field, "confirmation">, MessageKey>>
   password: "signedOut.passwordInvalid",
 };
 
-function isField(path: string): path is "setupToken" | "name" | "email" | "password" {
-  return path === "setupToken" || path === "name" || path === "email" || path === "password";
+function isField(path: string): path is keyof typeof FIELD_ERRORS {
+  return Object.hasOwn(FIELD_ERRORS, path);
 }
 
 /**
