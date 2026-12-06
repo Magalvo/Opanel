@@ -1,6 +1,6 @@
 # WI-191 — A person sees Symdeck
 
-- Status: Proposed
+- Status: Approved (with WT-23, approved by the owner on 2026-12-06)
 - Work-track: [WT-23](../work-tracks/WT-23-product-name.md)
 - Depends on: none
 - Work-spec: WS-191 (once written)

@@ -1,6 +1,6 @@
 # 0011 — The product name
 
-- Status: Proposed
+- Status: Approved (2026-12-06, by the owner)
 - Related: [0005](0005-mcp-server.md) (tool names), [0006](0006-operations.md) (install
   identifiers), [0007](0007-releases-and-versioning.md) (no release yet),
   [0010](0010-interface-language.md) (the copy a person reads),

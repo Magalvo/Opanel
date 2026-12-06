@@ -1,6 +1,6 @@
 # WI-193 — The living record names Symdeck
 
-- Status: Proposed
+- Status: Approved (with WT-23, approved by the owner on 2026-12-06)
 - Work-track: [WT-23](../work-tracks/WT-23-product-name.md)
 - Depends on: [WI-191](WI-191-person-sees-symdeck.md),
   [WI-192](WI-192-agent-tools-and-packages.md)

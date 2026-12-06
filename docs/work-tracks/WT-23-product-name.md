@@ -1,8 +1,8 @@
 # WT-23 — The product is named Symdeck
 
-- Status: Proposed
-- Canonical docs: [0011](../canonical/0011-product-name.md) (Proposed; the owner approves
-  it with this track)
+- Status: Approved (approved by the owner on 2026-12-06)
+- Canonical docs: [0011](../canonical/0011-product-name.md) (approved by the owner on
+  2026-12-06)
 
 ## Goal
 

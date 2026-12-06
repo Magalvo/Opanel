@@ -28,6 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   WI-179 (the profile speaks the interface language, pull request #197) is done; WI-180
   to WI-182 are in progress, WI-183 to WI-189 can start (at most a few sessions at once,
   e2e one worktree at a time); WI-190 closes the catalog.
+- **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
+  request #198): WI-191 (a person sees Symdeck) and WI-192 (an agent sees Symdeck tools,
+  and the packages take the name) can start; WI-193 waits until both are done.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
