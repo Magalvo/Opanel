@@ -1,0 +1,146 @@
+# WS-180 — Sign-in, setup, and the invitation follow the browser
+
+- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Work-item: [WI-180](../work-items/WI-180-signed-out-interface-language.md)
+- Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
+  (section 5), [WS-179](WS-179-profile-interface-language.md) (the mechanism reused here)
+
+## Approach
+
+WT-22 decision 5 is built here, with decision 7 for the three pages' own copy. Nothing
+new is invented beside WS-179's mechanism: the catalog, `getInterfaceLanguage()`,
+`getTranslator()`, `InterfaceLanguageProvider` and `useInterfaceLanguage()`.
+
+**The signed-out language** (`src/lib/i18n/signed-out.ts`, no dependency, shared by the
+server and the switch).
+
+- `INTERFACE_LANGUAGE_COOKIE = "opanel-interface-language"`.
+- `signedOutInterfaceLanguage({ cookie, acceptLanguage })` takes the raw `Cookie` and
+  `Accept-Language` headers. When the cookie is present, its value decides: `en` or
+  `pt-PT`, and any other value is English (decision 5: "any other cookie value is ignored
+  and the page is English"; doc 0010 decision 8). Without the cookie, the browser's
+  language is the first range of `Accept-Language` by `q` (ties keep their order, `q=0`
+  is not a choice): `pt` or `pt-PT` (any case) is European Portuguese; anything else,
+  `pt-BR` and `*` included, is English. Only the first range counts, so a Brazilian
+  browser that also lists `pt` is English (WT-22 story 30), and so is a French browser
+  that lists `pt` second: the browser's language is French.
+- `rememberSignedOutLanguage(language)`, for the client: writes the cookie with
+  `path=/`, one year, `SameSite=Lax`, and `Secure` on https, as the sidebar's cookie is
+  written today. No server operation (criterion 5); Next's docs allow a server component to
+  read a cookie, not to set one, and a Server Function would be a new operation.
+
+**The server.** `getInterfaceLanguage()` (WS-179) keeps the account first: a signed-in
+person's stored language wins over the cookie and `Accept-Language` (doc 0010 section 5,
+last line). Without a session it returns `signedOutInterfaceLanguage` of the request's
+headers, read through `headers()`, as `getSession` reads them. The root layout already
+writes it as `<html lang>` and hands it to the provider, so the first response of any
+signed-out page is in that language with no flash. Nothing at sign-in, setup or accept
+reads the cookie, so it never reaches the account (criterion 4).
+
+**The pages' copy** (decision 7). The visible copy of the three pages moves into client
+components that read `useInterfaceLanguage()`, so the switch changes all of it at once,
+not after a round trip. The server pages keep their checks (redirects, 404, the setup
+guard) and pass keys, not sentences:
+
+- `SignedOutPage` (`src/components/signed-out-page.tsx`): the `<main>` the three pages
+  share today, the switch, the `<h1>` and the paragraphs under it, each a catalog key;
+  a paragraph may name values shown as `<code>` (the locked setup page's `SETUP_TOKEN`
+  and `.env.example`).
+- `signInNotice` returns the notice's catalog key instead of its English sentence.
+- `SignInForm`, `SetupForm` and `AcceptForm` take every sentence from the catalog. A
+  field error is the catalog sentence for that field, never the wire's `message`: setup's
+  name ("Use 1 to 100 characters."), email ("Enter a valid email address."), password
+  ("Use 12 to 128 characters."), setup token (its existing "The setup token is not
+  correct."); accept's password (the same password sentence). The `429` wait sentence is
+  a plural on minutes, as on the profile.
+- Each page's title comes from `generateMetadata` through `getTranslator()`; `/accept`
+  keeps `referrer: "no-referrer"`.
+
+**The switch** (`SignedOutLanguageSwitch`, in `signed-out-page.tsx`). A radio group
+labelled "Language" / "Idioma", with the two options named in their own language and
+marked with their own `lang`. The names move from the profile into the catalog module as
+`INTERFACE_LANGUAGE_NAMES`, so the profile and this switch share them. Choosing one sets
+the page's language at once (copy and `<html lang>`, through the provider), writes the
+cookie, and calls `router.refresh()` so the title follows. It cannot fail, so there is no
+revert.
+
+**Out of this item.** The password's help box (`FieldHelp`) on setup and accept is the
+shared field-help catalog of every screen (`src/components/field-help/texts.ts`); no
+WT-22 item names it, and translating one field's box would start a second way of doing
+it. It stays English here and is a follow-up for the coordinator.
+
+## Files
+
+| Path                                                                | Change                                         |
+| ------------------------------------------------------------------- | ---------------------------------------------- |
+| `src/lib/i18n/signed-out.ts`                                        | create                                         |
+| `src/lib/i18n/languages.ts`, `index.ts`                             | `INTERFACE_LANGUAGE_NAMES`; the re-exports     |
+| `src/lib/i18n/messages/signed-out.ts`, `messages/index.ts`          | create the `signedOut` area; its lines         |
+| `src/server/auth/interface-language.ts`                             | The signed-out branch                          |
+| `src/app/layout.integration.test.ts`                                | Test 1                                         |
+| `src/components/signed-out-page.tsx`, `.test.tsx`                   | create (test 4)                                |
+| `src/components/profile/profile-page.tsx`                           | Uses `INTERFACE_LANGUAGE_NAMES`                |
+| `src/lib/sign-in-notice.ts`                                         | Returns a key                                  |
+| `src/app/sign-in/page.tsx`, `page.integration.test.ts`              | `SignedOutPage`, `generateMetadata`; test 2    |
+| `src/app/setup/page.tsx`, `page.integration.test.ts`                | The same; test 2                               |
+| `src/app/accept/page.tsx`, `page.test.tsx`                          | The same; test 2                               |
+| `src/components/sign-in-form.tsx`, `setup-form.tsx`, `accept-form.tsx` and their tests | The catalog copy; test 5          |
+| `src/app/api/v1/setup/route.integration.test.ts`, `auth/sign-in/…`  | Test 3                                         |
+| `tests/e2e/signed-out-language.spec.ts`                             | create (test 6)                                |
+| `CHANGELOG.md`                                                      | One line                                       |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None. No new operation; the cookie is written by the page and read by the page render.
+
+## Seams
+
+WT-22's three seams, as WS-179 used them.
+
+1. **The root layout** rendered on the server, as WS-179's test 6 does, with the request
+   headers given: catches the first response's language from `Accept-Language`, the
+   cookie overriding it, a bad cookie read as English, and the account winning over both.
+   Misses the page's sentences.
+2. **The pages** rendered on the server: catches the titles in both languages and the keys
+   the pages hand the shell. Misses the client copy.
+3. **The caller's account**: the setup and sign-in routes against PostgreSQL, with the
+   cookie sent: catches that the account stays `en`. Misses the page.
+4. **The shell and the forms**, rendered with the fake `fetch` and a provider: catches the
+   switch changing the copy and the document language at once and writing the cookie, and
+   the forms' catalog sentences, field errors and plural in Portuguese.
+5. **One browser journey**: catches the first response in the browser's language, the
+   switch at once, the next request with no flash, `pt-BR` as English, and sign-in
+   leaving the account English. Misses setup, which needs an empty install (seam 1 and 2
+   cover its language).
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                                                                                                                                       | Covers criterion |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | integration | Root layout signed out: `pt`, `pt-PT`, `PT-pt` → `pt-PT`; `en`, `pt-BR`, `fr, pt;q=0.9`, none → `en`; `pt-BR;q=0.5, pt-PT` → `pt-PT`; cookie `pt-PT` over `en`, `en` over `pt`; cookie `fr` with `pt` → `en`; signed in with cookie `pt-PT` → the account's `en` | 1, 3, 4 |
+| 2   | integration | Sign-in, setup and accept titles in English and Portuguese; sign-in hands the notice's key, nothing for an unknown notice; the setup and accept pages keep their checks                                       | 1, 5             |
+| 3   | integration | `POST /api/v1/setup` and `POST /api/v1/auth/sign-in` with the cookie `pt-PT` and `Accept-Language: pt-PT`: the account reads `en`                                                                          | 4                |
+| 4   | component   | The switch: "English" and "Português" in their own `lang`; choosing Português changes the heading, the paragraphs and `document.documentElement.lang` at once, writes the cookie, refreshes, sends no request | 2, 5             |
+| 5   | component   | In Português: the sign-in form's copy, its `401` and its `429` plural; setup's labels and a field error as the catalog sentence; accept's invalid link and its password error. In English, field errors are the catalog sentences | 5 |
+| 6   | e2e         | A `pt-PT` browser: sign-in in Portuguese at first response (`lang`, heading, title); switch to English at once; a reload stays English; back to Português and a reload stays; sign in: the app and the profile are English. A `pt-BR` browser gets English; `/accept` in a `pt` browser is Portuguese | 1, 2, 3, 4 |
+
+## Risks and open questions
+
+None for the owner. Risks:
+
+- `/accept` opened while signed in follows the account (doc 0010 section 5, last line);
+  the switch there changes the open page and the cookie, and the next request is the
+  account's language again. Rare, and by decision.
+- Any other signed-out page (Next's default not-found, for example) gets `<html lang>`
+  from the cookie or `Accept-Language` while its copy is Next's English. No item of WT-22
+  owns those pages; noted as a follow-up.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
