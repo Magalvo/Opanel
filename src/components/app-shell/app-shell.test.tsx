@@ -48,7 +48,7 @@ describe("AppShell", () => {
 
     await user.click(screen.getByRole("button", { name: /Account menu/ }));
 
-    expect(screen.getByRole("menu")).toHaveTextContent("Opanel 1.2.3");
+    expect(screen.getByRole("menu")).toHaveTextContent("Symdeck 1.2.3");
   });
 
   it("renders the page inside the main region", () => {
@@ -160,7 +160,7 @@ describe("AppShell", () => {
   it("shows the brand as a link to the home page", () => {
     renderShell();
 
-    expect(screen.getByRole("link", { name: "Opanel" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Symdeck" })).toHaveAttribute("href", "/");
   });
 
   it.each(["/teams", "/teams/frontend"])(

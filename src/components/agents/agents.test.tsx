@@ -191,7 +191,9 @@ describe("AgentsPage (WS-077 test 3)", () => {
     on("GET /api/v1/agents", () => Response.json({ items: [], nextCursor: null }));
     render(<AgentsPage />);
 
-    expect(await screen.findByText(/No agents yet/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No agents yet. Agents are programs that use Symdeck's API/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New agent" })).toBeInTheDocument();
   });
 });
@@ -208,6 +210,7 @@ describe("the agent form (WS-077 test 4)", () => {
     on("POST /api/v1/agents", () => Response.json(agent(), { status: 201 }));
     const dialog = await openCreate();
 
+    expect(dialog).toHaveTextContent("An agent is a program that uses Symdeck's API with a token.");
     expect(
       within(dialog)
         .getAllByRole("checkbox")

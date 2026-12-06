@@ -55,13 +55,13 @@ describe("AccountMenu", () => {
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
 
-  it("says which version of Opanel runs (WS-153)", async () => {
+  it("says which version of Symdeck runs (WS-153, WI-191)", async () => {
     const user = userEvent.setup();
     render(<AccountMenu account={account} version="1.2.3" />);
 
     await user.click(screen.getByRole("button", { name: /Account menu/ }));
 
-    expect(screen.getByRole("menu")).toHaveTextContent("Opanel 1.2.3");
+    expect(screen.getByRole("menu")).toHaveTextContent("Symdeck 1.2.3");
   });
 
   it("links to the person's own profile page", async () => {

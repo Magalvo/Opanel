@@ -157,11 +157,11 @@ describe("ActivityLine: the sentences (WS-119 test 1)", () => {
     },
   );
 
-  it("names an agent with its badge, and Opanel when no account acted", () => {
+  it("names an agent with its badge, and Symdeck when no account acted", () => {
     expect(sentence({ type: "deleted", actor: { ...bot, kind: "agent" } })).toBe(
       "QA BotAgent deleted the task",
     );
-    expect(sentence({ type: "deleted", actor: null })).toBe("Opanel deleted the task");
+    expect(sentence({ type: "deleted", actor: null })).toBe("Symdeck deleted the task");
   });
 });
 

@@ -9,7 +9,7 @@ import { accounts } from "@/server/db/schema";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 
-const { default: RootLayout } = await import("./layout");
+const { default: RootLayout, metadata } = await import("./layout");
 
 async function langOf(cookie: string | undefined): Promise<unknown> {
   vi.mocked(headers).mockResolvedValue(new Headers(cookie === undefined ? {} : { cookie }));
@@ -33,6 +33,10 @@ describe("the root layout's document language (WS-179)", () => {
       .where(eq(accounts.id, account.id));
 
     expect(await langOf(cookie)).toBe("pt-PT");
+  });
+
+  it("names the document Symdeck (WI-191)", () => {
+    expect(metadata.title).toBe("Symdeck");
   });
 
   it("is English without a session", async () => {
