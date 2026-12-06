@@ -1,6 +1,7 @@
 # WS-180 — Sign-in, setup, and the invitation follow the browser
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-180](../work-items/WI-180-signed-out-interface-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
   (section 5), [WS-179](WS-179-profile-interface-language.md) (the mechanism reused here)
@@ -182,6 +183,29 @@ checks `<html lang>` after the Portuguese reload and opens `/accept` in a `pt` b
 
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `edb4020`: 19 tests failing in 8 files, and `signed-out-page.test.tsx` failing
+  on the missing module. Test 3's two route tests passed from the start, as expected: they
+  guard that nothing reads the cookie, which was already true. The e2e journey (test 6)
+  was not run red.
+- **Existing tests changed:** `sign-in/page.integration.test.ts` "shows the notice…" reads
+  the `notice` key handed to the shell, not rendered text (the text is now client-side);
+  `setup/page.integration.test.ts` "shows no form and explains SETUP_TOKEN…" reads the
+  shell's `lines`, and the file mocks `next/headers` for `generateMetadata`;
+  `accept/page.test.tsx` reads `referrer` from `generateMetadata`;
+  `setup-form.test.tsx` "shows the server's field errors…" and `accept-form.test.tsx` the
+  same now expect the page's sentence, not the wire's (WT-22 decision 7);
+  `sign-in-notice.test.ts` (deviation 2).
+- **Quality gate**, on `f6fa9eb` (`main` at `3ba9c1d`, nothing to take in), 2026-12-06:
+  `pnpm check` passed (an earlier run on `05fa98a` failed `format:check` on this spec's
+  table only). `pnpm test`: first run 28 failed in 11 files, all timeouts and two deadlocks
+  in task, sprint and bug-report services this item does not touch, while the other
+  sessions were testing; two of those files passed alone (83 tests). Second run: 3810
+  passed, 1 failed (`docs-index.test.ts`, the 5 s timeout of WS-179's follow-up), which
+  passed alone in 0.3 s. `pnpm test:e2e`: first run on `9892637`, 166 passed and 7 failed
+  (accessibility and links-flow, elements not found in 5 s under load; the new journey
+  passed); second run on `f6fa9eb`, 173 passed.
+
 ## Follow-ups
 
 - **The password's help box** (`FieldHelp`, `src/components/field-help/texts.ts`) on setup
@@ -191,3 +215,21 @@ checks `<html lang>` after the Portuguese reload and opens `/accept` in a `pt` b
 - **Other signed-out pages** (Next's default not-found, for example) get `<html lang>` from
   the cookie or `Accept-Language` while their copy is Next's English, against doc 0010
   decision 10. No WT-22 item owns them. Only read.
+
+### From the retro (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated checks: the integration suite under parallel sessions.** With four
+   worktrees testing at once, a full `pnpm test` timed out in 28 tests (and hit two
+   deadlocks while deleting test rows), and the e2e run lost 7 tests to 5 s waits. One
+   gate took three runs. A per-machine lock for `pnpm test`, like the one e2e already
+   follows by ports, or longer timeouts for the integration project, would spare the
+   reruns.
+2. **Navigation: Python on Windows writes CRLF.** Edits through a Python script in text
+   mode left CRLF in the working copy (Git normalised it on commit). One line in
+   CONTRIBUTING, "write with `newline=''`", or a `.editorconfig` check, saves the cleanup.
+3. **Navigation: how a translated sentence carries markup.** The catalog gives strings
+   only; the locked setup sentence needed `<code>` around two values, done here by
+   `SignedOutPage`'s `codes`. If later items meet the same need (links, emphasis), WS-179's
+   "What later items reuse" should name one way.
