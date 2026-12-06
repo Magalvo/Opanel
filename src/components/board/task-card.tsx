@@ -17,8 +17,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { AccountAvatar } from "@/components/account-avatar";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { LabelChips } from "@/components/labels/label-chip";
-import { SEVERITY_LABELS } from "@/components/task/bug-labels";
+import { SEVERITY_KEYS } from "@/components/task/bug-labels";
 import { isOverdue } from "@/components/task/due-date";
 import {
   DueDateText,
@@ -29,6 +30,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useToday } from "@/hooks/use-today";
+import type { MessageKey, T } from "@/lib/i18n";
 import type { TaskSummary, TaskType } from "@/lib/schemas/tasks";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +38,13 @@ import { CardMenu } from "./card-menu";
 import type { MenuMove } from "./moves";
 
 export const TYPE_LABELS: Record<TaskType, string> = { task: "Task", bug: "Bug", story: "Story" };
+
+/** Each type in the catalog (WS-182); `TYPE_LABELS` stays for the screens not yet moved. */
+export const TYPE_KEYS: Record<TaskType, MessageKey> = {
+  task: "taskMeta.type.task",
+  bug: "taskMeta.type.bug",
+  story: "taskMeta.type.story",
+};
 
 const TYPE_ICONS = { task: SquareCheckIcon, bug: BugIcon, story: BookmarkIcon } as const;
 
@@ -46,9 +55,11 @@ const TYPE_COLOURS: Record<TaskType, string> = {
   story: "text-success-strong",
 };
 
-function assigneeName(task: TaskSummary): string | null {
+function assigneeName(t: T, task: TaskSummary): string | null {
   if (task.assignee === null) return null;
-  return task.assignee.active ? task.assignee.name : `${task.assignee.name} (inactive)`;
+  return task.assignee.active
+    ? task.assignee.name
+    : t("board.card.inactive", { name: task.assignee.name });
 }
 
 /** The task's own page: `/projects/OPA/tasks/OPA-12` (WS-038). */
@@ -73,8 +84,9 @@ export function CardBody({
   handle,
   done = false,
 }: Readonly<{ task: TaskSummary; linked?: boolean; handle?: ReactNode; done?: boolean }>) {
+  const { t } = useInterfaceLanguage();
   const Icon = TYPE_ICONS[task.type];
-  const person = assigneeName(task);
+  const person = assigneeName(t, task);
   const today = useToday();
   return (
     <>
@@ -101,7 +113,7 @@ export function CardBody({
         <PriorityIcon priority={task.priority} />
         <Badge variant="outline">
           <Icon aria-hidden="true" className={TYPE_COLOURS[task.type]} />
-          {TYPE_LABELS[task.type]}
+          {t(TYPE_KEYS[task.type])}
         </Badge>
         {task.severity !== null && (
           <Badge
@@ -113,14 +125,14 @@ export function CardBody({
                 "border-destructive/60 text-destructive",
             )}
           >
-            <span className="sr-only">Severity: </span>
-            {SEVERITY_LABELS[task.severity]}
+            <span className="sr-only">{t("taskMeta.severityLabel")}</span>
+            {t(SEVERITY_KEYS[task.severity])}
           </Badge>
         )}
         {task.occurrences > 1 && (
           <span className="inline-flex items-center gap-1">
             <RepeatIcon aria-hidden="true" className="size-3 shrink-0" />
-            {task.occurrences} reports
+            {t("board.card.reports", { count: task.occurrences })}
           </span>
         )}
         {task.assignee !== null && person !== null && (
@@ -140,7 +152,7 @@ export function CardBody({
         {task.storyPoints !== null && (
           <span
             role="img"
-            aria-label={storyPointsName(task.storyPoints)}
+            aria-label={storyPointsName(t, task.storyPoints)}
             className="inline-flex items-center gap-1 tabular-nums"
           >
             <GaugeIcon aria-hidden="true" className="size-3 shrink-0" />
@@ -151,7 +163,7 @@ export function CardBody({
         {task.parent !== null && (
           <span
             role="img"
-            aria-label={`Sub-task of ${task.parent.key}`}
+            aria-label={t("board.card.subtaskOf", { key: task.parent.key })}
             className="inline-flex items-center gap-1 font-mono"
           >
             <CornerDownRightIcon aria-hidden="true" className="size-3 shrink-0" />
@@ -161,7 +173,10 @@ export function CardBody({
         {task.subtasks !== null && (
           <span
             role="img"
-            aria-label={`${String(task.subtasks.done)} of ${String(task.subtasks.total)} sub-tasks done`}
+            aria-label={t("board.card.subtasksDone", {
+              done: task.subtasks.done,
+              total: task.subtasks.total,
+            })}
             className="inline-flex items-center gap-1"
           >
             <ListChecksIcon aria-hidden="true" className="size-3 shrink-0" />
@@ -206,6 +221,7 @@ export function SortableCard({
   onMove: (move: MenuMove) => void;
 }>) {
   const reducedMotion = useReducedMotion();
+  const { t } = useInterfaceLanguage();
   const {
     attributes,
     listeners,
@@ -225,7 +241,7 @@ export function SortableCard({
       type="button"
       ref={setActivatorNodeRef}
       {...attributes}
-      aria-label={`Move ${task.key} ${task.title}`}
+      aria-label={t("board.card.move", { key: task.key, title: task.title })}
       data-task-id={task.id}
       className="-my-1 -mr-1 inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
     >

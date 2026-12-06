@@ -236,3 +236,19 @@ describe("POST /api/v1/setup", () => {
     expect(await getDb().select().from(accounts)).toHaveLength(1);
   });
 });
+
+describe("POST /api/v1/setup and the signed-out language (WS-180)", () => {
+  it("leaves the new admin English, whatever the page's stored choice and the browser say", async () => {
+    const response = await POST(
+      postRequest(path, body, {
+        Cookie: "opanel-interface-language=pt-PT",
+        "Accept-Language": "pt-PT",
+      }),
+      undefined,
+    );
+
+    expect(response.status).toBe(201);
+    const [admin] = await getDb().select().from(accounts);
+    expect(admin?.interfaceLanguage).toBe("en");
+  });
+});

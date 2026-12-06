@@ -66,6 +66,14 @@ renames a sentence where it lives rather than adding the name to titles that did
 have it. The setup headings and the two startup sentences gained assertions in the
 review pass; they were already using the constant.
 
+After `main` took in WI-180 and WI-181 (WT-22), the sign-in and setup headings, the setup
+title and the account menu's labels live in the interface catalogue. The four catalogue
+sentences that name the product (`signedOut.signIn.heading` and `signedOut.setup.title`,
+in English and European Portuguese) are built from `PRODUCT_NAME` in
+`src/lib/i18n/messages/signed-out.ts`, so the name stays in one place (doc 0011 decision 1)
+in both languages; the pages take WI-180's `SignedOutPage` as they are on `main`. WI-180's
+tests that read those headings now expect Symdeck.
+
 ## Implementation record
 
 - **Reproduced first:** the seam tests expected Symdeck and received Opanel. Ten failed
@@ -81,6 +89,10 @@ review pass; they were already using the constant.
   `pnpm exec vitest run --project unit --project ui` passed, 2361 tests. The integration
   and end-to-end runs need Docker, which this machine does not have, so the layout
   integration test and the two end-to-end assertions were not executed here.
+- **Merge of `main` (2026-12-06, coordinator session):** conflicts in `CHANGELOG.md` (both
+  lines kept), the sign-in and setup pages (`main`'s `SignedOutPage` taken), and the
+  account menu (translated role kept, `PRODUCT_NAME` on the version line). The full gate,
+  integration and end-to-end included, ran on the merged result on Windows with Docker.
 
 ## Follow-ups
 

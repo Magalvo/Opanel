@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { AppShell } = await import("./app-shell");
+const { InterfaceLanguageProvider } = await import("@/components/interface-language");
 
 const account = {
   id: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
@@ -189,5 +190,51 @@ describe("AppShell", () => {
     for (const link of within(nav).getAllByRole("link")) {
       expect(link).not.toHaveAttribute("aria-current");
     }
+  });
+});
+
+describe("AppShell in Português (WS-181 test 2)", () => {
+  beforeEach(() => {
+    navigation.pathname = "/";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({}))),
+    );
+  });
+
+  it("names the navigation, its links, the sidebar trigger and the theme menu in Português", async () => {
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <AppShell
+          defaultSidebarOpen
+          account={account}
+          version="1.2.3"
+          canManageAccounts
+          canManageAgents
+        >
+          <p>page content</p>
+        </AppShell>
+      </InterfaceLanguageProvider>,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Projetos", "Tarefas", "Equipas", "Pessoas", "Agentes"]);
+    const topBar = screen.getByRole("banner");
+    expect(
+      within(topBar).getByRole("button", { name: "Mostrar ou ocultar a barra lateral" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(topBar).getByRole("button", { name: "Tema" }));
+
+    expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual([
+      "Claro",
+      "Escuro",
+      "Sistema",
+    ]);
   });
 });

@@ -12,6 +12,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   Sidebar,
   SidebarContent,
@@ -19,6 +20,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { PRODUCT_NAME } from "@/lib/product-name";
 
@@ -42,12 +44,22 @@ function NavLink({
   );
 }
 
+/** The top bar's button that shows or hides the sidebar, named in the interface language. */
+export function AppSidebarTrigger() {
+  const { t } = useInterfaceLanguage();
+  return <SidebarTrigger aria-label={t("shell.sidebar.toggle")} />;
+}
+
 export function AppSidebar({
   canManageAccounts,
   canManageAgents,
 }: Readonly<{ canManageAccounts: boolean; canManageAgents: boolean }>) {
+  const { t } = useInterfaceLanguage();
   return (
-    <Sidebar>
+    <Sidebar
+      mobileTitle={t("shell.sidebar.title")}
+      mobileDescription={t("shell.sidebar.description")}
+    >
       <SidebarHeader>
         <Link
           href="/"
@@ -64,13 +76,17 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         {/* More items arrive with the first screens of WT-03. */}
-        <nav aria-label="Main" className="flex-1">
+        <nav aria-label={t("shell.nav.label")} className="flex-1">
           <SidebarMenu>
-            <NavLink href="/projects" icon={FolderKanbanIcon} label="Projects" />
-            <NavLink href="/tasks" icon={ListTodoIcon} label="Tasks" />
-            <NavLink href="/teams" icon={UsersRoundIcon} label="Teams" />
-            {canManageAccounts && <NavLink href="/people" icon={UsersIcon} label="People" />}
-            {canManageAgents && <NavLink href="/agents" icon={BotIcon} label="Agents" />}
+            <NavLink href="/projects" icon={FolderKanbanIcon} label={t("shell.nav.projects")} />
+            <NavLink href="/tasks" icon={ListTodoIcon} label={t("shell.nav.tasks")} />
+            <NavLink href="/teams" icon={UsersRoundIcon} label={t("shell.nav.teams")} />
+            {canManageAccounts && (
+              <NavLink href="/people" icon={UsersIcon} label={t("shell.nav.people")} />
+            )}
+            {canManageAgents && (
+              <NavLink href="/agents" icon={BotIcon} label={t("shell.nav.agents")} />
+            )}
           </SidebarMenu>
         </nav>
       </SidebarContent>

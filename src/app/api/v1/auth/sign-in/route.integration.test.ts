@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { accountSummarySchema } from "@/lib/schemas/auth";
@@ -11,7 +12,7 @@ import {
   TEST_PASSWORD,
 } from "@/server/auth/testing";
 import { getDb } from "@/server/db/client";
-import { auditLog, rateLimits, sessions } from "@/server/db/schema";
+import { accounts, auditLog, rateLimits, sessions } from "@/server/db/schema";
 import { serverBusy } from "@/server/http/errors";
 
 import { POST } from "./route";
@@ -242,5 +243,27 @@ describe("POST /api/v1/auth/sign-in", () => {
     expect(response.status).toBe(500);
     expect(response.headers.getSetCookie()).toEqual([]);
     expect(await getDb().select().from(sessions)).toEqual([]);
+  });
+});
+
+describe("POST /api/v1/auth/sign-in and the signed-out language (WS-180)", () => {
+  it("does not copy the page's stored choice onto the account", async () => {
+    const account = await createTestAccount();
+
+    const response = await POST(
+      postRequest(
+        path,
+        { email: "ada@example.com", password: TEST_PASSWORD },
+        { Cookie: "opanel-interface-language=pt-PT", "Accept-Language": "pt-PT" },
+      ),
+      undefined,
+    );
+
+    expect(response.status).toBe(200);
+    const [stored] = await getDb()
+      .select({ interfaceLanguage: accounts.interfaceLanguage })
+      .from(accounts)
+      .where(eq(accounts.id, account.id));
+    expect(stored?.interfaceLanguage).toBe("en");
   });
 });

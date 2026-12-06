@@ -210,7 +210,7 @@ export function createBacklogSync({
         },
         moved: () => {
           setRows(removeRow(rows(), taskId));
-          core.announce(`${task.key} was moved to ${first.name}.`);
+          core.announce(core.t()("backlog.movedToColumn", { key: task.key, column: first.name }));
         },
         end: { sending: null },
       },

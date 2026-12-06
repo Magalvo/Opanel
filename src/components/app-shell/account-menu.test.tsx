@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh, push: vi.fn() }) }));
 
 const { AccountMenu } = await import("./account-menu");
+const { InterfaceLanguageProvider } = await import("@/components/interface-language");
 
 const account = {
   id: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
@@ -98,5 +99,41 @@ describe("AccountMenu", () => {
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe("/api/v1/me");
     expect(init?.method ?? "GET").toBe("GET");
+  });
+
+  it("speaks Português, and keeps the stored name and email (WS-181 test 3)", async () => {
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <AccountMenu account={account} version="1.2.3" />
+      </InterfaceLanguageProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Menu da conta, AA" }));
+
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getByText("Ada Admin")).toBeInTheDocument();
+    expect(within(menu).getByText("ada@example.com")).toBeInTheDocument();
+    expect(within(menu).getByText("Administrador")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Perfil" })).toHaveAttribute(
+      "href",
+      "/profile",
+    );
+    expect(within(menu).getByRole("menuitem", { name: "Terminar sessão" })).toBeInTheDocument();
+  });
+
+  it("names each human role in Português", async () => {
+    const user = userEvent.setup();
+    const roles = { viewer: "Leitor", member: "Membro", manager: "Gestor", admin: "Administrador" };
+    for (const [role, name] of Object.entries(roles)) {
+      const { unmount } = render(
+        <InterfaceLanguageProvider language="pt-PT">
+          <AccountMenu account={{ ...account, role }} version="1.2.3" />
+        </InterfaceLanguageProvider>,
+      );
+      await user.click(screen.getByRole("button", { name: /Menu da conta/ }));
+      expect(within(screen.getByRole("menu")).getByText(name)).toBeInTheDocument();
+      unmount();
+    }
   });
 });

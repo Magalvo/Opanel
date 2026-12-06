@@ -2,22 +2,16 @@
 
 import { type SubmitEvent, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
+import { waitSentence } from "@/components/signed-out-wait";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import { signInContract } from "@/lib/schemas/auth";
 
-function waitMessage(retryAfter: string | null): string {
-  const seconds = Number(retryAfter);
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "Too many attempts. Try again later.";
-  }
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  return `Too many attempts. Try again in ${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}.`;
-}
-
 /** Sign-in form (WS-017). Uses the same public API as everyone else. */
 export function SignInForm({ next }: Readonly<{ next: string }>) {
+  const { t } = useInterfaceLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -35,11 +29,11 @@ export function SignInForm({ next }: Readonly<{ next: string }>) {
       window.location.assign(next);
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.status === 401) {
-        setMessage("Invalid email or password.");
+        setMessage(t("signedOut.signIn.invalid"));
       } else if (failure instanceof ApiFailure && failure.status === 429) {
-        setMessage(waitMessage(failure.retryAfter));
+        setMessage(waitSentence(t, failure.retryAfter));
       } else {
-        setMessage("Something went wrong. Please try again.");
+        setMessage(t("signedOut.failed"));
       }
     } finally {
       setPending(false);
@@ -50,7 +44,7 @@ export function SignInForm({ next }: Readonly<{ next: string }>) {
     <form onSubmit={(event) => void onSubmit(event)} className="grid gap-4" noValidate>
       <div className="grid gap-1.5">
         <label htmlFor="sign-in-email" className="text-sm font-medium">
-          Email
+          {t("signedOut.email")}
         </label>
         <Input
           id="sign-in-email"
@@ -66,7 +60,7 @@ export function SignInForm({ next }: Readonly<{ next: string }>) {
       </div>
       <div className="grid gap-1.5">
         <label htmlFor="sign-in-password" className="text-sm font-medium">
-          Password
+          {t("signedOut.password")}
         </label>
         <Input
           id="sign-in-password"
@@ -86,11 +80,9 @@ export function SignInForm({ next }: Readonly<{ next: string }>) {
         </p>
       )}
       <Button type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t("signedOut.signIn.pending") : t("signedOut.signIn.submit")}
       </Button>
-      <p className="text-sm text-muted-foreground">
-        Forgot your password? Ask an administrator for a reset link.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("signedOut.signIn.forgot")}</p>
     </form>
   );
 }

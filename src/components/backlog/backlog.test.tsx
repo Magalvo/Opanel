@@ -15,7 +15,9 @@ import {
   todo,
 } from "@/components/board/test-data";
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
+import type { InterfaceLanguage } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
@@ -46,13 +48,16 @@ const t3 = inBacklog(3, { title: "A story", type: "story" });
 async function renderBacklog({
   project = opa,
   canWriteTasks = true,
-}: { project?: Project; canWriteTasks?: boolean } = {}) {
+  language = "en",
+}: { project?: Project; canWriteTasks?: boolean; language?: InterfaceLanguage } = {}) {
   on(PROJECT, json(project));
   const user = userEvent.setup();
   render(
-    <ProjectFrame projectKey="OPA" canManageProjects={false}>
-      <Backlog canWriteTasks={canWriteTasks} />
-    </ProjectFrame>,
+    <InterfaceLanguageProvider language={language}>
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        <Backlog canWriteTasks={canWriteTasks} />
+      </ProjectFrame>
+    </InterfaceLanguageProvider>,
   );
   await screen.findByRole("region", { name: "Backlog" });
   return user;
@@ -350,5 +355,81 @@ describe("Backlog: the Sprint filter (WS-143 test 7)", () => {
 
     const bar = await screen.findByRole("search", { name: "Filter tasks" });
     expect(within(bar).queryByRole("button", { name: "Sprint" })).not.toBeInTheDocument();
+  });
+});
+
+// WS-182 test 4: the backlog in the reader's interface language; stored text stays stored.
+describe("Backlog: in Português (WS-182)", () => {
+  afterEach(() => {
+    navigation.search = new URLSearchParams();
+  });
+
+  it("writes its own copy in Portuguese and keeps the stored titles and order", async () => {
+    await renderBacklog({ language: "pt-PT" });
+
+    expect(screen.getByRole("heading", { level: 2, name: "Backlog" })).toBeInTheDocument();
+    expect(rows().map((row) => row.querySelector("[data-title]")?.textContent)).toEqual([
+      "Plan the release",
+      "Fix the login",
+      "A story",
+    ]);
+    expect(rows()[1]).toHaveTextContent("Gravidade: Alta");
+    expect(rows()[2]).toHaveTextContent("História");
+    expect(screen.getByText("3 tarefas")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Mensagens do backlog" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mover para o quadro OPA-1" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Mover OPA-1 Plan the release" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says how many tasks a filter keeps, in Portuguese", async () => {
+    navigation.search = new URLSearchParams("type=story&type=bug");
+    on("GET /api/v1/projects/OPA/backlog?limit=100&type=story&type=bug", page([t2, t3]));
+    await renderBacklog({ language: "pt-PT" });
+
+    await waitFor(() => {
+      expect(screen.queryByText("Plan the release")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("2 de 3 tarefas correspondem.")).toBeInTheDocument();
+  });
+
+  it("says when the backlog is empty", async () => {
+    on(BACKLOG, page([]));
+    await renderBacklog({ language: "pt-PT" });
+
+    expect(screen.getByText("O backlog está vazio.")).toBeInTheDocument();
+    expect(screen.getByText("0 tarefas")).toBeInTheDocument();
+  });
+
+  it("announces a move to the board with the stored column name", async () => {
+    on(`POST /api/v1/tasks/${t1.id}/move`, json(full({ ...t1, columnId: todo.id, version: 2 })));
+    const user = await renderBacklog({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Mover para o quadro OPA-1" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Mensagens do backlog" })).toHaveTextContent(
+        "OPA-1 foi movida para To do.",
+      );
+    });
+  });
+
+  it("adds a task through a Portuguese dialog, and announces it", async () => {
+    on(
+      "POST /api/v1/projects/OPA/tasks",
+      json(full(inBacklog(4, { title: "Nova", type: "bug" })), 201),
+    );
+    const user = await renderBacklog({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Adicionar tarefa" }));
+    const dialog = screen.getByRole("dialog", { name: "Adicionar uma tarefa ao backlog" });
+    expect(dialog).toHaveTextContent("Fica no fim do backlog.");
+    await user.type(within(dialog).getByLabelText("Título"), "Nova");
+    await user.click(within(dialog).getByRole("button", { name: "Adicionar tarefa" }));
+
+    expect(screen.getByRole("status", { name: "Mensagens do backlog" })).toHaveTextContent(
+      "OPA-4 foi adicionada ao backlog.",
+    );
   });
 });

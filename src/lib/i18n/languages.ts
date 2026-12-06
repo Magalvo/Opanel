@@ -5,6 +5,15 @@ export type InterfaceLanguage = (typeof INTERFACE_LANGUAGES)[number];
 
 export const DEFAULT_INTERFACE_LANGUAGE: InterfaceLanguage = "en";
 
+/**
+ * Each language named in itself, so it can be found while the page is in the other one
+ * (canonical doc 0010 decision 14). The profile and the signed-out pages show the same.
+ */
+export const INTERFACE_LANGUAGE_NAMES: Readonly<Record<InterfaceLanguage, string>> = {
+  en: "English",
+  "pt-PT": "Português",
+};
+
 export function isInterfaceLanguage(value: unknown): value is InterfaceLanguage {
   return INTERFACE_LANGUAGES.some((language) => language === value);
 }

@@ -13,6 +13,7 @@ import {
   writeSort,
 } from "@/components/filters/task-filter";
 import { HomeCount } from "@/components/home/home-count";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { dayBefore, isOverdue } from "@/components/task/due-date";
 import { DueDateText } from "@/components/task/task-meta";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,9 @@ const UNPICKED_FILTER: TaskFilter = {
 };
 
 type Phase = "loading" | "ready" | "error";
+
+/** A task section's sentences live under `home.<area>.*` (WS-181). */
+type TaskArea = "open" | "overdue" | "bugs";
 
 /** The list view's own link for a filter and an order (WS-130). */
 function taskListHref(filter: TaskFilter, sort: TaskSort): Route {
@@ -112,17 +116,13 @@ function useProjects(): { phase: Phase; items: Project[]; retry: () => void } {
 
 const LINK = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring hover:underline";
 
-function Count({
-  value,
-  singular,
-  plural,
-}: Readonly<{ value: number; singular: string; plural: string }>) {
+function Count({ value, words }: Readonly<{ value: number; words: string }>) {
   return (
     <p className="text-sm text-muted-foreground">
       <span className="text-2xl font-semibold text-foreground tabular-nums">
         <HomeCount value={value} />
       </span>{" "}
-      {value === 1 ? singular : plural}
+      {words}
     </p>
   );
 }
@@ -163,32 +163,24 @@ function TaskRows({
 }
 
 function TaskSection({
-  title,
+  area,
   headingId,
   href,
   phase,
   items,
   today,
   onRetry,
-  loading,
-  error,
-  empty,
-  singular,
-  plural,
 }: Readonly<{
-  title: string;
+  area: TaskArea;
   headingId: string;
   href: Route | null;
   phase: Phase;
   items: readonly TaskListItem[];
   today: string | null;
   onRetry: () => void;
-  loading: string;
-  error: string;
-  empty: string;
-  singular: string;
-  plural: string;
 }>) {
+  const { t } = useInterfaceLanguage();
+  const title = t(`home.${area}.title`);
   return (
     <section aria-labelledby={headingId} className="grid gap-3">
       <h2 id={headingId} className="text-lg font-semibold tracking-tight">
@@ -200,21 +192,27 @@ function TaskSection({
           </Link>
         )}
       </h2>
-      {phase === "loading" && <p className="text-sm text-muted-foreground">{loading}</p>}
+      {phase === "loading" && (
+        <p className="text-sm text-muted-foreground">{t(`home.${area}.loading`)}</p>
+      )}
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(`home.${area}.error`)}
           </p>
           <Button variant="outline" size="sm" onClick={onRetry}>
-            Retry
+            {t("home.retry")}
           </Button>
         </div>
       )}
       {phase === "ready" && (
         <>
-          <Count value={items.length} singular={singular} plural={plural} />
-          {items.length === 0 ? <Empty>{empty}</Empty> : <TaskRows items={items} today={today} />}
+          <Count value={items.length} words={t(`home.${area}.count`, { count: items.length })} />
+          {items.length === 0 ? (
+            <Empty>{t(`home.${area}.empty`)}</Empty>
+          ) : (
+            <TaskRows items={items} today={today} />
+          )}
         </>
       )}
     </section>
@@ -230,6 +228,7 @@ function recentProjects(projects: readonly Project[]): Project[] {
 
 /** The signed-in person's home: their work, unpicked agent bugs, and recent projects. */
 export function HomeDashboard() {
+  const { t } = useInterfaceLanguage();
   const today = useToday();
   const overdueFilter = useMemo(
     () => (today === null ? null : { ...OPEN_FILTER, dueTo: [dayBefore(today)] }),
@@ -242,70 +241,55 @@ export function HomeDashboard() {
 
   return (
     <div className="grid max-w-5xl gap-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Home</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("home.title")}</h1>
       <TaskSection
-        title="Open tasks"
+        area="open"
         headingId="open-tasks"
         href={taskListHref(OPEN_FILTER, "-updated")}
         phase={open.phase}
         items={open.items}
         today={today}
         onRetry={open.retry}
-        loading="Loading open tasks…"
-        error="Open tasks could not be loaded."
-        empty="No open tasks are assigned to you."
-        singular="open task"
-        plural="open tasks"
       />
       <TaskSection
-        title="Overdue"
+        area="overdue"
         headingId="overdue"
         href={overdueFilter === null ? null : taskListHref(overdueFilter, "dueDate")}
         phase={overdue.phase}
         items={overdue.items}
         today={today}
         onRetry={overdue.retry}
-        loading="Loading overdue tasks…"
-        error="Overdue tasks could not be loaded."
-        empty="Nothing assigned to you is overdue."
-        singular="overdue task"
-        plural="overdue tasks"
       />
       <TaskSection
-        title="Unpicked bugs"
+        area="bugs"
         headingId="unpicked-bugs"
         href={taskListHref(UNPICKED_FILTER, "-created")}
         phase={bugs.phase}
         items={bugs.items}
         today={today}
         onRetry={bugs.retry}
-        loading="Loading unpicked bugs…"
-        error="Unpicked bugs could not be loaded."
-        empty="No bugs from agents are waiting to be picked up."
-        singular="unpicked bug"
-        plural="unpicked bugs"
       />
       <section aria-labelledby="recent-projects" className="grid gap-3">
         <h2 id="recent-projects" className="text-lg font-semibold tracking-tight">
           <Link href="/projects" className={LINK}>
-            Recent projects
+            {t("home.projects.title")}
           </Link>
         </h2>
         {projects.phase === "loading" && (
-          <p className="text-sm text-muted-foreground">Loading projects…</p>
+          <p className="text-sm text-muted-foreground">{t("home.projects.loading")}</p>
         )}
         {projects.phase === "error" && (
           <div className="flex items-center gap-2">
             <p role="alert" className="text-sm text-destructive">
-              Projects could not be loaded.
+              {t("home.projects.error")}
             </p>
             <Button variant="outline" size="sm" onClick={projects.retry}>
-              Retry
+              {t("home.retry")}
             </Button>
           </div>
         )}
         {projects.phase === "ready" && projects.items.length === 0 && (
-          <Empty>No projects yet.</Empty>
+          <Empty>{t("home.projects.empty")}</Empty>
         )}
         {projects.phase === "ready" && projects.items.length > 0 && (
           <ul className="grid gap-2">
