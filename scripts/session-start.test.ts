@@ -6,7 +6,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { claudeSettings } from "./agent-skills";
-import { decide, findCheckout, hookReport, INSTALLED_LOCK, sessionFolder } from "./session-start";
+import {
+  bootstrapArgs,
+  decide,
+  findCheckout,
+  hookReport,
+  INSTALLED_LOCK,
+  sessionFolder,
+} from "./session-start";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -15,7 +22,11 @@ describe("the hook's decision (WS-175 test 7)", () => {
   const local = { remote: undefined, checkout: "/work/opanel", dependencies: false };
 
   it("prepares a local checkout without dependencies", () => {
-    expect(decide(local)).toEqual({ action: "bootstrap", checkout: "/work/opanel" });
+    expect(decide(local)).toEqual({
+      action: "bootstrap",
+      checkout: "/work/opanel",
+      session: "local",
+    });
   });
 
   it("returns at once when the dependencies are there", () => {
@@ -26,9 +37,8 @@ describe("the hook's decision (WS-175 test 7)", () => {
     expect(decide({ ...local, checkout: undefined })).toEqual({ action: "none" });
   });
 
-  it("leaves a cloud session alone (WI-176 prepares it)", () => {
-    expect(decide({ ...local, remote: "true" })).toEqual({ action: "none" });
-    expect(decide({ ...local, remote: "false" })).toMatchObject({ action: "bootstrap" });
+  it("treats only CLAUDE_CODE_REMOTE=true as a cloud session", () => {
+    expect(decide({ ...local, remote: "false" })).toEqual(decide(local));
   });
 });
 
@@ -89,11 +99,11 @@ describe("what the hook prints (WS-175 test 8)", () => {
 });
 
 describe("the committed hook (WS-175 test 9)", () => {
-  it("runs the script once, on startup, in exec form, with a timeout for an install", () => {
+  it("runs the script once, on startup and resume (WS-176 test 3), in exec form, with a timeout for an install", () => {
     const settings = claudeSettings(read(".claude/settings.json"));
     expect(settings.hooks?.SessionStart).toEqual([
       {
-        matcher: "startup",
+        matcher: "startup|resume",
         hooks: [
           {
             type: "command",
@@ -126,5 +136,64 @@ describe("the committed hook (WS-175 test 9)", () => {
     expect(read("scripts/bootstrap.ts")).toContain(
       'path.join("node_modules", ".pnpm", "lock.yaml")',
     );
+  });
+});
+
+describe("a cloud session (WS-176)", () => {
+  const cloud = { remote: "true", checkout: "/work/opanel", dependencies: true };
+
+  it("WS-176 test 1: runs the plain command, with or without the dependencies", () => {
+    const expected = { action: "bootstrap", checkout: "/work/opanel", session: "cloud" };
+    expect(decide(cloud)).toEqual(expected);
+    expect(decide({ ...cloud, dependencies: false })).toEqual(expected);
+  });
+
+  it("WS-176 test 1: does nothing outside a checkout", () => {
+    expect(decide({ ...cloud, checkout: undefined })).toEqual({ action: "none" });
+  });
+
+  it("WS-176 test 1: runs node --run bootstrap with no option in the cloud", () => {
+    expect(bootstrapArgs("cloud")).toEqual(["--run", "bootstrap"]);
+    expect(bootstrapArgs("local")).toEqual(["--run", "bootstrap", "--", "--if-needed"]);
+  });
+
+  it("WS-176 test 2: the report says what ran, and why", () => {
+    const summary = ["Bootstrap summary:", "  database  done"].join("\n");
+    const report = hookReport(summary, 0, "cloud");
+    expect(report).toContain("cloud session");
+    expect(report).toContain("`node --run bootstrap`");
+    expect(report).not.toContain("--if-needed");
+    expect(report).toContain(summary);
+    expect(hookReport("", 0, "local")).toContain("node --run bootstrap -- --if-needed");
+  });
+});
+
+describe("the cloud setup script (WS-176 test 7)", () => {
+  const MARKER = "<!-- cloud-setup-script -->";
+
+  /** The bash block right after the marker, in a doc. */
+  function setupScript(file: string): string {
+    const lines = read(file).split(/\r?\n/);
+    const start = lines.indexOf(MARKER);
+    if (start === -1 || lines[start + 1] !== "" || lines[start + 2] !== "```bash") {
+      throw new Error(`no setup script in ${file}`);
+    }
+    const end = lines.indexOf("```", start + 3);
+    return lines.slice(start + 3, end).join("\n");
+  }
+
+  it("is the same in doc 0009 and the contributing guide", () => {
+    expect(setupScript("CONTRIBUTING.md")).toBe(
+      setupScript("docs/canonical/0009-development-environment.md"),
+    );
+  });
+
+  it("prepares everything but the database, pulls its image, and never fails", () => {
+    const script = setupScript("docs/canonical/0009-development-environment.md");
+    expect(script.split("\n")[0]).toBe("#!/bin/bash");
+    expect(script).toContain("node --run bootstrap -- --skip-db || true");
+    expect(script).toContain("docker compose pull db || true");
+    expect(script).not.toMatch(/set -e|docker compose up|npm install -g pnpm/);
+    expect(script.trimEnd().split("\n").at(-1)).toBe("exit 0");
   });
 });
