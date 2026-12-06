@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { type ColumnCategory, columnCategorySchema, columnNameSchema } from "@/lib/schemas/columns";
 
-import { CATEGORY_LABELS } from "./categories";
+import { CATEGORY_KEYS } from "./categories";
 
 export interface ColumnDraft {
   name: string;
@@ -45,6 +46,7 @@ export function ColumnDialog({
   returnFocusTo: () => HTMLElement | null;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState<ColumnCategory>(initial.category);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +56,9 @@ export function ColumnDialog({
     event.preventDefault();
     const parsed = columnNameSchema.safeParse(name);
     if (!parsed.success) {
-      setError(name.trim() === "" ? "Enter a name." : "Use at most 100 characters.");
+      setError(
+        name.trim() === "" ? t("projects.field.nameRequired") : t("projects.field.nameTooLong"),
+      );
       return;
     }
     setError(null);
@@ -78,12 +82,12 @@ export function ColumnDialog({
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Tasks in a Done column count as finished.</DialogDescription>
+          <DialogDescription>{t("projects.settings.columns.doneCounts")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
             <label htmlFor={`${id}-name`} className="text-sm font-medium">
-              Name
+              {t("projects.field.name")}
             </label>
             <Input
               id={`${id}-name`}
@@ -104,7 +108,7 @@ export function ColumnDialog({
           <div className="grid gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-category`} className="text-sm font-medium">
-                Category
+                {t("projects.settings.columns.category")}
               </label>
               <FieldHelp field="columnCategory" />
             </div>
@@ -118,7 +122,7 @@ export function ColumnDialog({
             >
               {columnCategorySchema.options.map((option) => (
                 <option key={option} value={option}>
-                  {CATEGORY_LABELS[option]}
+                  {t(CATEGORY_KEYS[option])}
                 </option>
               ))}
             </select>

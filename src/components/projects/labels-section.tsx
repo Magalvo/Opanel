@@ -3,7 +3,8 @@
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { COLOUR_NAMES } from "@/components/labels/colours";
+import { useInterfaceLanguage } from "@/components/interface-language";
+import { COLOUR_KEYS } from "@/components/labels/colours";
 import { LabelChip } from "@/components/labels/label-chip";
 import {
   AlertDialog,
@@ -34,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import {
   createLabelContract,
   deleteLabelContract,
@@ -48,15 +50,14 @@ import {
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 
-const MESSAGES: Record<string, string> = {
-  label_name_taken: "Another label has this name.",
-  too_many_labels: "This project already has 200 labels.",
-  project_archived: "The project is archived.",
+// The catalog's sentence for each problem code a label change can meet (WT-22 decision 7).
+const MESSAGES: Readonly<Record<string, MessageKey>> = {
+  label_name_taken: "projects.settings.labels.nameTaken",
+  too_many_labels: "projects.settings.labels.tooMany",
+  project_archived: "projects.archivedProblem",
 };
 
-const CONFLICT = "Someone else changed this label. The list was refreshed.";
-
-function explain(failure: unknown, fallback: string): string {
+function explain(failure: unknown, fallback: MessageKey): MessageKey {
   if (!(failure instanceof ApiFailure) || failure.code === null) return fallback;
   return MESSAGES[failure.code] ?? fallback;
 }
@@ -75,6 +76,7 @@ export function LabelsSection({
   readOnly,
 }: Readonly<{ announce: (message: string) => void; readOnly: boolean }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const { project } = useProject();
   const projectKey = project.key;
   const [labels, setLabels] = useState<Label[] | null>(null);
@@ -134,20 +136,20 @@ export function LabelsSection({
       return null;
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === "version_conflict") {
-        announce(CONFLICT);
+        announce(t("projects.settings.labels.conflict"));
         await reload();
         return null;
       }
-      return explain(failure, "Could not save the label. Try again.");
+      return t(explain(failure, "projects.settings.labels.saveFailed"));
     }
   }
 
   async function remove(label: Label) {
     try {
       await callApi(deleteLabelContract, { params: { labelId: label.id } });
-      announce(`Deleted label ${label.name}.`);
+      announce(t("projects.settings.labels.deleted", { name: label.name }));
     } catch (failure) {
-      announce(explain(failure, "Could not delete the label. Try again."));
+      announce(t(explain(failure, "projects.settings.labels.deleteFailed")));
     }
     await reload();
   }
@@ -156,7 +158,7 @@ export function LabelsSection({
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-heading`} className="text-lg font-semibold">
-          Labels
+          {t("projects.settings.labels.title")}
         </h2>
         {!readOnly && (
           <Button
@@ -168,7 +170,7 @@ export function LabelsSection({
               setAdding(true);
             }}
           >
-            Add label
+            {t("projects.settings.labels.add")}
           </Button>
         )}
       </div>
@@ -176,25 +178,29 @@ export function LabelsSection({
       {failedToLoad && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the labels.
+            {t("projects.settings.labels.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={() => void reload()}>
-            Retry
+            {t("projects.retry")}
           </Button>
         </div>
       )}
       {labels === null && !failedToLoad && (
-        <p className="text-sm text-muted-foreground">Loading labels…</p>
+        <p className="text-sm text-muted-foreground">{t("projects.settings.labels.loading")}</p>
       )}
-      {labels?.length === 0 && <p className="text-sm text-muted-foreground">No labels yet.</p>}
+      {labels?.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t("projects.settings.labels.empty")}</p>
+      )}
 
       {labels !== null && labels.length > 0 && (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Label</TableHead>
-              <TableHead>Colour</TableHead>
-              {!readOnly && <TableHead className="w-24 text-right">Actions</TableHead>}
+              <TableHead>{t("projects.settings.labels.label")}</TableHead>
+              <TableHead>{t("projects.settings.labels.colour")}</TableHead>
+              {!readOnly && (
+                <TableHead className="w-24 text-right">{t("projects.actions")}</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -203,14 +209,14 @@ export function LabelsSection({
                 <TableCell className="max-w-0">
                   <LabelChip label={label} />
                 </TableCell>
-                <TableCell>{COLOUR_NAMES[label.colour]}</TableCell>
+                <TableCell>{t(COLOUR_KEYS[label.colour])}</TableCell>
                 {!readOnly && (
                   <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Edit ${label.name}`}
+                        aria-label={t("projects.settings.labels.edit", { name: label.name })}
                         onClick={(event) => {
                           opener.current = event.currentTarget;
                           setEditing(label);
@@ -221,7 +227,7 @@ export function LabelsSection({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Delete ${label.name}`}
+                        aria-label={t("projects.settings.labels.remove", { name: label.name })}
                         onClick={(event) => {
                           opener.current = event.currentTarget;
                           setDeleting(label);
@@ -244,14 +250,14 @@ export function LabelsSection({
             setAdding(false);
           }}
           returnFocusTo={returnFocus}
-          title="Add a label"
-          submitLabel="Add label"
+          title={t("projects.settings.labels.addTitle")}
+          submitLabel={t("projects.settings.labels.add")}
           initial={{ name: "", colour: "gray" }}
           onSubmit={(draft) =>
             save(
               () =>
                 callApi(createLabelContract, { params: { projectId: projectKey }, body: draft }),
-              (label) => `Added label ${label.name}.`,
+              (label) => t("projects.settings.labels.added", { name: label.name }),
             )
           }
         />
@@ -263,8 +269,8 @@ export function LabelsSection({
             setEditing(null);
           }}
           returnFocusTo={returnFocus}
-          title="Edit label"
-          submitLabel="Save"
+          title={t("projects.settings.labels.editTitle")}
+          submitLabel={t("projects.save")}
           initial={{ name: editing.name, colour: editing.colour }}
           onSubmit={(draft) =>
             save(
@@ -277,7 +283,7 @@ export function LabelsSection({
                     version: editing.version,
                   },
                 }),
-              (label) => `Saved label ${label.name}.`,
+              (label) => t("projects.settings.labels.saved", { name: label.name }),
             )
           }
         />
@@ -297,13 +303,15 @@ export function LabelsSection({
             }}
           >
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete label {deleting.name}?</AlertDialogTitle>
+              <AlertDialogTitle>
+                {t("projects.settings.labels.deleteConfirm", { name: deleting.name })}
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                It is removed from every task that has it. This cannot be undone.
+                {t("projects.settings.labels.deleteExplain")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("projects.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 onClick={() => {
@@ -314,7 +322,7 @@ export function LabelsSection({
                   void remove(label);
                 }}
               >
-                Delete
+                {t("projects.delete")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -345,6 +353,7 @@ function LabelDialog({
   onSubmit: (draft: LabelDraft) => Promise<string | null>;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [name, setName] = useState(initial.name);
   const [colour, setColour] = useState<LabelColour>(initial.colour);
   const [error, setError] = useState<string | null>(null);
@@ -355,7 +364,11 @@ function LabelDialog({
     event.preventDefault();
     const parsed = labelNameSchema.safeParse(name);
     if (!parsed.success) {
-      setError(name.trim() === "" ? "Enter a name." : "Use at most 40 characters.");
+      setError(
+        name.trim() === ""
+          ? t("projects.field.nameRequired")
+          : t("projects.settings.labels.nameTooLong"),
+      );
       return;
     }
     setError(null);
@@ -385,12 +398,12 @@ function LabelDialog({
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Everyone who can apply labels sees it on tasks.</DialogDescription>
+          <DialogDescription>{t("projects.settings.labels.dialogExplain")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
             <label htmlFor={`${id}-name`} className="text-sm font-medium">
-              Name
+              {t("projects.field.name")}
             </label>
             <Input
               id={`${id}-name`}
@@ -410,7 +423,9 @@ function LabelDialog({
             )}
           </div>
           <fieldset className="grid gap-1.5">
-            <legend className="mb-1.5 text-sm font-medium">Colour</legend>
+            <legend className="mb-1.5 text-sm font-medium">
+              {t("projects.settings.labels.colour")}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {LABEL_COLOURS.map((option) => (
                 <label key={option} className="inline-flex items-center gap-1.5">
@@ -419,13 +434,13 @@ function LabelDialog({
                     name={`${id}-colour`}
                     value={option}
                     checked={colour === option}
-                    aria-label={COLOUR_NAMES[option]}
+                    aria-label={t(COLOUR_KEYS[option])}
                     onChange={() => {
                       setColour(option);
                     }}
                     className="size-4"
                   />
-                  <LabelChip label={{ name: COLOUR_NAMES[option], colour: option }} />
+                  <LabelChip label={{ name: t(COLOUR_KEYS[option]), colour: option }} />
                 </label>
               ))}
             </div>

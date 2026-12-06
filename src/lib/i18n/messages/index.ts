@@ -8,8 +8,10 @@ import { fieldHelp } from "./field-help";
 import { filters } from "./filters";
 import { home } from "./home";
 import { labelChips } from "./label-chips";
+import { labelColours } from "./label-colours";
 import { markdownEditor } from "./markdown-editor";
 import { profile } from "./profile";
+import { projects } from "./projects";
 import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
@@ -30,8 +32,10 @@ const en = {
   ...filters.en,
   ...home.en,
   ...labelChips.en,
+  ...labelColours.en,
   ...markdownEditor.en,
   ...profile.en,
+  ...projects.en,
   ...roles.en,
   ...shell.en,
   ...signedOut.en,
@@ -54,8 +58,10 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...filters["pt-PT"],
   ...home["pt-PT"],
   ...labelChips["pt-PT"],
+  ...labelColours["pt-PT"],
   ...markdownEditor["pt-PT"],
   ...profile["pt-PT"],
+  ...projects["pt-PT"],
   ...roles["pt-PT"],
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],

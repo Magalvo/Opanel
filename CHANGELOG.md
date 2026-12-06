@@ -19,6 +19,9 @@ line to "Unreleased"; a release moves that section under its version.
 - The task page and the task dialog follow your interface language: fields, buttons, empty
   states, sub-tasks, links, bug reports, times, and the sentences for refusals and field
   errors; the title, description and every stored name stay as written (WI-184).
+- The projects list, a project's header and tabs, and its settings follow your interface
+  language; a project's name, its column names and its label names stay as written
+  (WI-186).
 - The task list and the filters of the board, the backlog and the list follow your interface
   language, its dates too; a category filter reads the category's words, a column filter
   the column's stored name (WI-183).

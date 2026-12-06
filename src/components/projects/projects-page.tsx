@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -33,8 +34,8 @@ export type ProjectsView = "active" | "archived";
 type Phase = "loading" | "error" | "ready";
 
 const VIEWS = [
-  { view: "active", label: "Active", href: "/projects" },
-  { view: "archived", label: "Archived", href: "/projects?view=archived" },
+  { view: "active", labelKey: "projects.list.active", href: "/projects" },
+  { view: "archived", labelKey: "projects.list.archived", href: "/projects?view=archived" },
 ] as const;
 
 /** The projects list (WS-036): active ones, or archived ones on request. */
@@ -42,6 +43,7 @@ export function ProjectsPage({
   view,
   canManageProjects,
 }: Readonly<{ view: ProjectsView; canManageProjects: boolean }>) {
+  const { t } = useInterfaceLanguage();
   const archived = view === "archived";
   const list = usePagedList<Project>();
   const { items: projects, nextCursor, loadingMore, show, invalidate } = list;
@@ -83,18 +85,18 @@ export function ProjectsPage({
     try {
       await list.loadMore((cursor) => listProjects(archived, cursor));
     } catch {
-      setMessage("Could not load more projects. Try again.");
+      setMessage(t("projects.list.loadMoreFailed"));
     }
   }
 
   return (
     <div className="grid max-w-3xl gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("projects.title")}</h1>
         {canManageProjects && <NewProjectDialog />}
       </div>
 
-      <nav aria-label="Project views" className="flex gap-1">
+      <nav aria-label={t("projects.list.views")} className="flex gap-1">
         {VIEWS.map((item) => (
           <Link
             key={item.view}
@@ -107,7 +109,7 @@ export function ProjectsPage({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {item.label}
+            {t(item.labelKey)}
           </Link>
         ))}
       </nav>
@@ -118,7 +120,7 @@ export function ProjectsPage({
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading projects…</p>
+          <p className="text-sm text-muted-foreground">{t("projects.list.loading")}</p>
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
@@ -127,17 +129,17 @@ export function ProjectsPage({
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load projects.
+            {t("projects.list.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("projects.retry")}
           </Button>
         </div>
       )}
 
       {phase === "ready" && projects.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {archived ? "No archived projects." : "No projects yet."}
+          {archived ? t("projects.list.emptyArchived") : t("projects.list.empty")}
         </p>
       )}
 
@@ -146,8 +148,8 @@ export function ProjectsPage({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Project</TableHead>
-                <TableHead className="w-32">Key</TableHead>
+                <TableHead>{t("projects.list.project")}</TableHead>
+                <TableHead className="w-32">{t("projects.list.key")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -169,7 +171,7 @@ export function ProjectsPage({
           {nextCursor !== null && (
             <div>
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                Load more
+                {t("projects.loadMore")}
               </Button>
             </div>
           )}

@@ -1,6 +1,6 @@
 # WI-192 — An agent sees Symdeck tools, and the packages take the name
 
-- Status: In progress (with WT-23, approved by the owner on 2026-12-06)
+- Status: Done (with WT-23, approved by the owner on 2026-12-06; done on 2026-12-06)
 - Work-track: [WT-23](../work-tracks/WT-23-product-name.md)
 - Depends on: none
 - Work-spec: [WS-192](../work-specs/WS-192-agent-tools-and-packages.md)
@@ -15,19 +15,19 @@ field `x-opanel-permission`, **problem codes**, and the `OPANEL_` environment pr
 
 ## Acceptance criteria
 
-- [ ] Every tool the MCP server offers is named `symdeck_<verb>_<thing>`, and no offered
+- [x] Every tool the MCP server offers is named `symdeck_<verb>_<thing>`, and no offered
       tool keeps the old prefix (WT-23 seam 2).
-- [ ] The OpenAPI document's title is Symdeck API, and its description names Symdeck. A
+- [x] The OpenAPI document's title is Symdeck API, and its description names Symdeck. A
       sentence in that document that mentions the session cookie keeps the cookie's
       name.
-- [ ] `x-opanel-permission` is still on the operations that declare it. **Problem codes**
+- [x] `x-opanel-permission` is still on the operations that declare it. **Problem codes**
       are unchanged.
-- [ ] The app package is named `symdeck`, the MCP package `@symdeck/mcp`, and the bin
+- [x] The app package is named `symdeck`, the MCP package `@symdeck/mcp`, and the bin
       `symdeck-mcp`.
-- [ ] Doc 0005 records the tool prefix, the bin, and the product name as doc 0011
+- [x] Doc 0005 records the tool prefix, the bin, and the product name as doc 0011
       decisions 4 and 5. The environment variables it tells an operator to set keep the
       `OPANEL_` prefix.
-- [ ] No new API version, and no migration.
+- [x] No new API version, and no migration.
 
 ## Notes
 

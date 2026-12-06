@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { boardHasTasks } from "@/components/sprints/api";
 import { SPRINT_ACTIVE, sprintManagementUnavailable } from "@/components/sprints/messages";
 import {
@@ -22,17 +23,6 @@ import { updateProjectContract } from "@/lib/schemas/projects";
 
 import { useProject } from "./project-frame";
 
-const CONFLICT =
-  "Someone else changed this project. Their version is shown; make your change again.";
-
-const ON_WITH_TASKS =
-  "Tasks on the board become 'Sprint 1', with their parents and sub-tasks, active from today " +
-  "for 14 days. You can rename it and change its dates in the backlog.";
-const ON_EMPTY = "No sprint is created.";
-const OFF =
-  "Done tasks of completed sprints come back to the board, and planned sprints are kept for " +
-  "later.";
-
 /**
  * The "Sprints" setting (WS-144 section 3): a switch that turns sprints on or off after a
  * confirmation saying what happens to the board's tasks. Everyone who reads the settings
@@ -44,6 +34,7 @@ export function SprintsSection({
   readOnly,
 }: Readonly<{ announce: (message: string) => void; readOnly: boolean }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
   const on = project.sprintsEnabled;
   const toggle = useRef<HTMLButtonElement>(null);
@@ -62,8 +53,8 @@ export function SprintsSection({
       readOnly
         ? sprintManagementUnavailable(project.archivedAt !== null)
         : on
-          ? "Sprints were already turned on."
-          : "Sprints were already turned off.",
+          ? t("projects.settings.sprints.alreadyOn")
+          : t("projects.settings.sprints.alreadyOff"),
     );
   }
 
@@ -100,7 +91,9 @@ export function SprintsSection({
           body: { sprintsEnabled: to, version: project.version },
         }),
       );
-      announce(to ? "Sprints are on." : "Sprints are off.");
+      announce(
+        to ? t("projects.settings.sprints.turnedOn") : t("projects.settings.sprints.turnedOff"),
+      );
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : null;
       const current = conflictCurrent(updateProjectContract, failure);
@@ -108,11 +101,11 @@ export function SprintsSection({
         setBlocked(true);
       } else if (current !== null) {
         setProject(current);
-        announce(CONFLICT);
+        announce(t("projects.settings.conflict"));
       } else if (code === "project_archived") {
-        announce("The project is archived.");
+        announce(t("projects.archivedProblem"));
       } else {
-        announce("Could not change the setting. Try again.");
+        announce(t("projects.settings.sprints.changeFailed"));
       }
     } finally {
       setConfirmation(null);
@@ -123,11 +116,10 @@ export function SprintsSection({
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
       <h2 ref={heading} id={`${id}-heading`} tabIndex={-1} className="text-lg font-semibold">
-        Sprints
+        {t("projects.settings.sprints.title")}
       </h2>
       <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-        Work in time-boxed sprints: the board shows the active sprint, and the backlog groups the
-        tasks by sprint.
+        {t("projects.settings.sprints.hint")}
       </p>
       <div className="flex items-center gap-3">
         <Switch
@@ -140,7 +132,7 @@ export function SprintsSection({
         />
         <div className="flex items-center gap-1">
           <label htmlFor={`${id}-switch`} className="text-sm font-medium">
-            Use sprints
+            {t("projects.settings.sprints.use")}
           </label>
           <FieldHelp field="useSprints" />
         </div>
@@ -149,7 +141,7 @@ export function SprintsSection({
         <p role="alert" className="text-sm text-destructive">
           {`${SPRINT_ACTIVE} `}
           <Link href={`/projects/${project.key}`} className="underline underline-offset-4">
-            Open the board
+            {t("projects.settings.sprints.openBoard")}
           </Link>
         </p>
       )}
@@ -168,19 +160,23 @@ export function SprintsSection({
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>{to ? "Use sprints?" : "Stop using sprints?"}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {to
+                ? t("projects.settings.sprints.useConfirm")
+                : t("projects.settings.sprints.stopConfirm")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {to
                 ? boardTasks === null
-                  ? "Reading the board…"
+                  ? t("projects.settings.sprints.reading")
                   : boardTasks
-                    ? ON_WITH_TASKS
-                    : ON_EMPTY
-                : OFF}
+                    ? t("projects.settings.sprints.onWithTasks")
+                    : t("projects.settings.sprints.onEmpty")
+                : t("projects.settings.sprints.off")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{t("projects.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={!canSubmit}
               onClick={(event) => {
@@ -188,7 +184,7 @@ export function SprintsSection({
                 void change();
               }}
             >
-              {to ? "Use sprints" : "Stop using sprints"}
+              {to ? t("projects.settings.sprints.use") : t("projects.settings.sprints.stop")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
