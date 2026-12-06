@@ -1,6 +1,7 @@
 # WS-181 — The shell and the home follow the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-181](../work-items/WI-181-shell-and-home-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
 
@@ -176,8 +177,33 @@ Spec: every criterion and test present; the Portuguese read as European. Answere
 - **Red:** `8c939f7`, 8 component tests failing (no Portuguese anywhere in the shell, the
   home or `DueDateText`). The e2e journey (test 5) was not run red.
 - **Existing tests changed:** none. They render without a provider and stay English.
+- **Quality gate**, 2026-12-06, on `19431d4` (`main` at `3ba9c1d`). Three other worktrees
+  were testing at the same time, at 100% CPU:
+  - `pnpm check`: the first run, on `de3df53`, failed lint (an unsorted import in
+    `home-dashboard.test.tsx`, fixed in `19431d4`); on `19431d4` it passed.
+  - `pnpm test`: first run 147 failed in 38 files, second run 50 in 14 files: every one a
+    5 s timeout or a deadlock in server services this item does not touch, while WI-180's
+    and WI-176's `vitest` ran beside it. The 14 files were rerun: 8 passed together, the last
+    6 passed with `--no-file-parallelism` on an idle machine. Every one of the 293 files
+    passed on `19431d4`.
+  - `pnpm test:e2e`: 166 passed, 5 failed (three 30 s timeouts, two live-board timing
+    checks). The five, run again with the home and test 5: 21 passed, 3 failed
+    (`links-flow`, two `live-board`, all waiting on live sync). Those 3 with
+    `--workers=1`: all 11 tests of the two files passed on the first attempt. Every e2e test
+    passed on `19431d4`.
+  - After taking in `main` at `65f3cd1` (docs, `scripts/` and `.claude/settings.json`, no
+    app code; `CHANGELOG.md` conflict resolved by keeping both lines), on `88140c8`:
+    `pnpm check` passed; `pnpm test` 3800 passed, 1 failed
+    (`project-frame.test.tsx` test 2, "no event source was opened", a timing check of
+    untouched code), which passed alone with `docs-index.test.ts` after the status lines.
+    `pnpm test:e2e` was not run again: `main` brought no code the browser runs.
 
 ## Follow-ups
+
+- The shared test machine fails the integration suite under the load of three parallel
+  worktrees: 5 s test timeouts and deadlocks in the concurrency tests (`task-restore`
+  "does not deadlock with attaches", `tasks` "twenty concurrent creations", `task-move`).
+  Run, not fixed.
 
 - `SidebarTrigger` and `SidebarRail` in `src/components/ui/sidebar.tsx` keep the English
   "Toggle sidebar" as hidden text and title; the shell's `aria-label` names the trigger,
@@ -185,3 +211,25 @@ Spec: every criterion and test present; the Portuguese read as European. Answere
 - WI-182 also announced a change to `task-meta.tsx`; it was told `DueDateText` and the
   `dueDate.*` area are here and agreed beforehand to fit around them. Whichever merges
   second takes the other in.
+
+### From `/retro` (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Information access: parallel sessions share one CPU and see no signal of it.** Most of
+   this item's time went into gate runs failing on timeouts while other worktrees tested.
+   The note "run e2e one worktree at a time" covers e2e only. A lock file that `pnpm test`
+   and `pnpm test:e2e` take (in `scripts/`, held across worktrees), or a per-machine queue,
+   would turn a flaky hour into a wait with a message.
+2. **Navigation: a shared component owned by no item.** `DueDateText` is on the home, the
+   board, the task list and the task page, and both WI-181 and WI-182 started to change it;
+   two messages crossed before one owner was agreed. `/to-tickets` could name the owner of
+   each component two items touch, in the work-items' Notes.
+3. **Tool economy: lint is the slowest check and found the only mistake.** `pnpm lint` took
+   6.5 minutes under load to report one unsorted import that `eslint --fix` on the changed
+   files fixes in seconds. A note in CONTRIBUTING ("before `pnpm check`, run
+   `pnpm exec eslint --fix` on the files you changed"), or a lint-staged pre-commit hook,
+   saves a full rerun.
+4. **Automated check: the catalogue index.** Two lines per area in `messages/index.ts`
+   (one per language) are a merge conflict for every parallel item. Building `ptPT` from
+   the same list of areas (`areas.map(...)`) leaves one line per area.
