@@ -8,5 +8,5 @@ export {
   readInterfaceLanguage,
 } from "./languages";
 export type { MessageKey } from "./messages";
-export { type T, translate } from "./translate";
+export { type T, translate, translatorFor } from "./translate";
 export type { MessageValues } from "./translator";

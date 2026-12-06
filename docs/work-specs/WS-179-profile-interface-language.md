@@ -119,6 +119,7 @@ English (WI-181).
 | `src/lib/i18n/format.ts`, `format.test.ts`                 | create (test 2)                                               |
 | `src/lib/i18n/messages/profile.ts`, `messages/index.ts`    | create                                                        |
 | `src/lib/i18n/index.ts`                                    | create                                                        |
+| `src/lib/i18n/translate.ts`, `messages/time.ts`            | create (see deviations)                                       |
 | `src/lib/schemas/interface-language.ts`                    | create: the Zod enum `InterfaceLanguage`                      |
 | `src/lib/schemas/auth.ts`                                  | `HumanMe` and `UpdateMeRequest` gain the field                |
 | `src/lib/schemas/audit.ts`                                 | `account.interface_language_changed`                          |
@@ -144,8 +145,10 @@ routes.
 Migration `0030_interface_language`: `accounts.interface_language text default 'en'`;
 `update accounts set interface_language = null where kind = 'agent'`; check
 `accounts_interface_language_check`:
-`(kind = 'human' and interface_language in ('en', 'pt-PT')) or (kind = 'agent' and
-interface_language is null)`. No index.
+`(kind = 'human' and interface_language is not null and interface_language in ('en',
+'pt-PT')) or (kind = 'agent' and interface_language is null)`. No index. The `update` is
+written by hand between the two generated statements: a regenerated migration (`AGENTS.md`
+section 8) must keep it.
 
 ## API contract
 
@@ -203,6 +206,72 @@ None for the owner. Risks:
 
 ## Deviations
 
+1. **The check names `is not null`.** As first written, a person's null passed it: in
+   SQL, `null in (...)` is null, and a check that is null passes. Test 3 caught it. The
+   check now says `interface_language is not null` for a person.
+2. **A `time` area.** `formatRelativeTime` writes "just now", a sentence, so the catalog
+   has a second area, `messages/time.ts` (`time.justNow`), beside `profile`.
+3. **`translate.ts`.** The app's `translate`, the bound type `T` and `translatorFor` live
+   in their own module, because `format.ts` needs `translate` and `index.ts` re-exports
+   `format.ts`. `index.ts` stays the one import path. It also exports
+   `isInterfaceLanguage` and `DEFAULT_INTERFACE_LANGUAGE`.
+4. **The current password's two sentences** are chosen by whether the field was empty
+   when sent: the server's field error says only that the path failed, and its `message`
+   is not shown (WT-22 decision 7).
+5. **Existing tests that write an agent directly** now give it no language, as the check
+   requires: `accounts`, `agents` and `triage` schema tests, `account-management`,
+   `people`, `setup` and `teams` service tests, and `PATCH /api/v1/accounts/{id}`.
+
+### Review (`/code-review` against `origin/main`, 2026-12-06)
+
+Standards: no breach of a documented rule. Fixed: the binding of `translate` to a
+language was written twice (provider and server); it is now `translatorFor`. The profile's
+language names are a `Record<InterfaceLanguage, string>`, so a third language does not
+compile without its name. The provider's `seen` is `lastFromServer`. The far-time-zone
+test reads the zone through `vi.stubEnv` (ESLint bans `process.env`). Answered, not
+changed:
+
+- The language list also lives in the check and the migration. A third language is a new
+  canonical doc and a migration anyway (doc 0010 section 10); a check built from the
+  array would still need that migration.
+- The formatters and `translate` take `string`, not `InterfaceLanguage`: an unknown value
+  reads as English by decision (doc 0010 decision 8), so the reader stays where that
+  rule is.
+- The column stays `text` without `$type`: the schema test writes `fr` to prove the
+  check, and `readInterfaceLanguage` at the edges is the same rule as above.
+- `createTranslator` is generic so that its test can show a missing Portuguese sentence,
+  which the app's complete catalog cannot.
+
+Spec: every criterion and test in the plan is present. Answered:
+
+- "The time-zone test passes whatever the zone": it does not. With `timeZone: "UTC"`
+  removed from `formatCalendarDate`, the `Pacific/Pago_Pago` case fails (`Nov 30, 2026`);
+  run on 2026-12-06.
+- "`is not null` is redundant": it is not; see deviation 1.
+- The revert goes back to the language the page showed before the choice, which is the
+  account's unless another tab changed it in the meantime; that tab's change then
+  reaches this page at its next `visibilitychange`.
+- Deviations 2 and 3 were not yet written down; they are now.
+
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `3079afb` (19 account tests failing: no column, no `updateSelf`). The catalog
+  tests failed on missing modules before `5b9f944`, which carries the code with them. The
+  component tests (tests 7 and 8) were written before the code and run red against the
+  old profile and a stub provider: 11 failed. The e2e journey (test 9) was not run red.
+- **Existing tests changed:** deviation 5; `profile-page.test.tsx` "shows the field error
+  of a 400" now expects the page's sentence, not the wire's (WT-22 decision 7), and the
+  wrong-current-password test sends a different wire `message`; `ME` fixtures in the
+  profile, `auth.test.ts`, `mcp/src/start.test.ts` and `mcp/src/tools.test.ts` gain
+  `interfaceLanguage` (`HumanMe` is strict); `audit.test.ts` counts 47 actions;
+  `project-access.integration.test.ts` names `profile.updateSelf`.
+- **Quality gate:** see below.
+
 ## Follow-ups
+
+- The language list sits in `INTERFACE_LANGUAGES`, the check and the migration. A third
+  language (a new canonical doc) changes all three. Only read.
+- The follower listens for `visibilitychange`, not `focus`: two windows side by side, both
+  visible, do not follow until one is hidden and shown. Only read; WT-22 decision 4 names
+  visibility.

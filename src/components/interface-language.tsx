@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 
 import { callApi } from "@/lib/api-client";
-import { DEFAULT_INTERFACE_LANGUAGE, type InterfaceLanguage, type T, translate } from "@/lib/i18n";
+import {
+  DEFAULT_INTERFACE_LANGUAGE,
+  type InterfaceLanguage,
+  type T,
+  translatorFor,
+} from "@/lib/i18n";
 import { meContract } from "@/lib/schemas/auth";
 
 interface LanguageState {
@@ -15,14 +20,10 @@ interface LanguageState {
   setLanguage: (language: InterfaceLanguage) => void;
 }
 
-function bound(language: InterfaceLanguage): T {
-  return (key, values) => translate(language, key, values);
-}
-
 // No provider: English, so a component rendered alone keeps its English copy.
 const LanguageContext = createContext<LanguageState>({
   language: DEFAULT_INTERFACE_LANGUAGE,
-  t: bound(DEFAULT_INTERFACE_LANGUAGE),
+  t: translatorFor(DEFAULT_INTERFACE_LANGUAGE),
   setLanguage: () => undefined,
 });
 
@@ -35,9 +36,9 @@ export function InterfaceLanguageProvider({
   children,
 }: Readonly<{ language: InterfaceLanguage; children: ReactNode }>) {
   const [language, setLanguage] = useState(fromServer);
-  const [seen, setSeen] = useState(fromServer);
-  if (fromServer !== seen) {
-    setSeen(fromServer);
+  const [lastFromServer, setLastFromServer] = useState(fromServer);
+  if (fromServer !== lastFromServer) {
+    setLastFromServer(fromServer);
     setLanguage(fromServer);
   }
 
@@ -45,7 +46,7 @@ export function InterfaceLanguageProvider({
     document.documentElement.lang = language;
   }, [language]);
 
-  const value = useMemo(() => ({ language, t: bound(language), setLanguage }), [language]);
+  const value = useMemo(() => ({ language, t: translatorFor(language), setLanguage }), [language]);
   return <LanguageContext value={value}>{children}</LanguageContext>;
 }
 

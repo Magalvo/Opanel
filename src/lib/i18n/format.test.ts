@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { formatCalendarDate, formatRelativeTime, formatTimestamp } from "./format";
 
@@ -32,14 +32,12 @@ describe("formatCalendarDate", () => {
   it.each(["Pacific/Kiritimati", "Pacific/Pago_Pago"])(
     "keeps the same day for a browser in %s, in both languages",
     (zone) => {
-      const before = process.env.TZ;
-      process.env.TZ = zone;
+      vi.stubEnv("TZ", zone);
       try {
         expect(formatCalendarDate("en", "2026-12-01")).toBe("Dec 1, 2026");
         expect(formatCalendarDate("pt-PT", "2026-12-01")).toBe("01/12/2026");
       } finally {
-        if (before === undefined) delete process.env.TZ;
-        else process.env.TZ = before;
+        vi.unstubAllEnvs();
       }
     },
   );

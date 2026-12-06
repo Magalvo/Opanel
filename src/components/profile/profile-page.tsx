@@ -7,7 +7,7 @@ import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
-import { type InterfaceLanguage, type T } from "@/lib/i18n";
+import { INTERFACE_LANGUAGES, type InterfaceLanguage, type T } from "@/lib/i18n";
 import { changePasswordContract, updateMeContract } from "@/lib/schemas/auth";
 
 function waitMessage(t: T, retryAfter: string | null): string {
@@ -248,10 +248,10 @@ function PasswordForm() {
 
 // Each language is named in itself, so it can be found while the page is in the other one
 // (canonical doc 0010 decision 14).
-const LANGUAGE_NAMES: readonly { language: InterfaceLanguage; name: string }[] = [
-  { language: "en", name: "English" },
-  { language: "pt-PT", name: "Português" },
-];
+const LANGUAGE_NAMES: Readonly<Record<InterfaceLanguage, string>> = {
+  en: "English",
+  "pt-PT": "Português",
+};
 
 /**
  * The interface language switch (WS-179). The page follows the choice at once; a failed save
@@ -284,19 +284,19 @@ function LanguageForm({ labelledBy }: Readonly<{ labelledBy: string }>) {
   return (
     <div className="grid gap-2">
       <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-wrap gap-4">
-        {LANGUAGE_NAMES.map((option) => (
-          <label key={option.language} className="flex items-center gap-2 text-sm">
+        {INTERFACE_LANGUAGES.map((option) => (
+          <label key={option} className="flex items-center gap-2 text-sm">
             <input
               type="radio"
               name="interfaceLanguage"
-              value={option.language}
-              lang={option.language}
-              checked={language === option.language}
+              value={option}
+              lang={option}
+              checked={language === option}
               disabled={pending}
-              onChange={() => void choose(option.language)}
+              onChange={() => void choose(option)}
               className="size-4 accent-primary"
             />
-            <span lang={option.language}>{option.name}</span>
+            <span lang={option}>{LANGUAGE_NAMES[option]}</span>
           </label>
         ))}
       </div>

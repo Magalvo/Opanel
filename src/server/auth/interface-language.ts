@@ -5,7 +5,7 @@ import {
   type InterfaceLanguage,
   readInterfaceLanguage,
   type T,
-  translate,
+  translatorFor,
 } from "@/lib/i18n";
 
 import { getSession } from "./session";
@@ -24,5 +24,5 @@ export const getInterfaceLanguage = cache(async (): Promise<InterfaceLanguage> =
 /** The request's language and its sentences, for a server component or `generateMetadata`. */
 export async function getTranslator(): Promise<{ language: InterfaceLanguage; t: T }> {
   const language = await getInterfaceLanguage();
-  return { language, t: (key, values) => translate(language, key, values) };
+  return { language, t: translatorFor(language) };
 }
