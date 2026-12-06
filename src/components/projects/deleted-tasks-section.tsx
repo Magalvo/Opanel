@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -12,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { formatTimestamp } from "@/lib/i18n";
 import { listColumnsContract } from "@/lib/schemas/columns";
 import {
   listTasksContract,
@@ -33,17 +35,21 @@ function listDeletedTasks(projectKey: string, cursor?: string): Promise<TaskPage
   });
 }
 
+/** Where a restored task is now: the backlog, a column by its stored name, or its column. */
+type Place = { in: "backlog" } | { in: "column"; name: string } | { in: "itsColumn" };
+
 /**
- * Where a restored task is now, by name. The answer has only the column's id, so the columns
- * are read; the restore worked, so a read that fails is no error (WS-147 section 4).
+ * Where a restored task is now. The answer has only the column's id, so the columns are
+ * read; the restore worked, so a read that fails is no error (WS-147 section 4).
  */
-async function placeName(projectKey: string, { columnId }: Task): Promise<string> {
-  if (columnId === null) return "the backlog";
+async function placeOf(projectKey: string, { columnId }: Task): Promise<Place> {
+  if (columnId === null) return { in: "backlog" };
   try {
     const { items } = await callApi(listColumnsContract, { params: { projectId: projectKey } });
-    return items.find((column) => column.id === columnId)?.name ?? "its column";
+    const name = items.find((column) => column.id === columnId)?.name;
+    return name === undefined ? { in: "itsColumn" } : { in: "column", name };
   } catch {
-    return "its column";
+    return { in: "itsColumn" };
   }
 }
 
@@ -53,6 +59,7 @@ export function DeletedTasksSection({
   readOnly,
 }: Readonly<{ announce: (message: string) => void; readOnly: boolean }>) {
   const id = useId();
+  const { language, t } = useInterfaceLanguage();
   const { project } = useProject();
   const projectKey = project.key;
   const [tasks, setTasks] = useState<TaskSummary[] | null>(null);
@@ -114,7 +121,7 @@ export function DeletedTasksSection({
       setTasks((current) => [...(current ?? []), ...page.items]);
       setNextCursor(page.nextCursor);
     } catch {
-      announce("Could not load more deleted tasks. Try again.");
+      announce(t("projects.settings.deleted.loadMoreFailed"));
     } finally {
       setLoadingMore(false);
     }
@@ -124,16 +131,22 @@ export function DeletedTasksSection({
     try {
       const restored = await callApi(restoreTaskContract, { params: { taskId: task.id } });
       setTasks((current) => (current ?? []).filter((other) => other.id !== task.id));
-      const place = await placeName(projectKey, restored);
+      const place = await placeOf(projectKey, restored);
+      const restoredTo =
+        place.in === "backlog"
+          ? t("projects.settings.deleted.restoredToBacklog", { key: task.key })
+          : place.in === "column"
+            ? t("projects.settings.deleted.restoredToColumn", { key: task.key, column: place.name })
+            : t("projects.settings.deleted.restoredToItsColumn", { key: task.key });
       const detached = task.parent !== null && restored.parent === null;
       announce(
-        `${task.key} was restored to ${place}.${detached ? " It is no longer a sub-task." : ""}`,
+        detached ? `${restoredTo} ${t("projects.settings.deleted.noLongerSubtask")}` : restoredTo,
       );
     } catch (failure) {
       announce(
         failure instanceof ApiFailure && failure.code === "project_archived"
-          ? "The project is archived."
-          : `Could not restore ${task.key}. Try again.`,
+          ? t("projects.archivedProblem")
+          : t("projects.settings.deleted.restoreFailed", { key: task.key }),
       );
     }
   }
@@ -141,26 +154,28 @@ export function DeletedTasksSection({
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
       <h2 id={`${id}-heading`} className="text-lg font-semibold">
-        Deleted tasks
+        {t("projects.settings.deleted.title")}
       </h2>
       {failedToLoad && (
         <p role="alert" className="text-sm text-destructive">
-          Could not load the deleted tasks.
+          {t("projects.settings.deleted.loadFailed")}
         </p>
       )}
       {tasks === null && !failedToLoad && (
-        <p className="text-sm text-muted-foreground">Loading deleted tasks…</p>
+        <p className="text-sm text-muted-foreground">{t("projects.settings.deleted.loading")}</p>
       )}
-      {tasks?.length === 0 && <p className="text-sm text-muted-foreground">No deleted tasks.</p>}
+      {tasks?.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t("projects.settings.deleted.empty")}</p>
+      )}
       {tasks !== null && tasks.length > 0 && (
         <>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-28">Task</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Deleted</TableHead>
-                <TableHead className="w-24 text-right">Actions</TableHead>
+                <TableHead className="w-28">{t("projects.settings.deleted.task")}</TableHead>
+                <TableHead>{t("projects.settings.deleted.taskTitle")}</TableHead>
+                <TableHead>{t("projects.settings.deleted.at")}</TableHead>
+                <TableHead className="w-24 text-right">{t("projects.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -169,17 +184,17 @@ export function DeletedTasksSection({
                   <TableCell className="font-mono text-xs">{task.key}</TableCell>
                   <TableCell className="max-w-0 truncate">{task.title}</TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {task.deletedAt === null ? "" : new Date(task.deletedAt).toLocaleString()}
+                    {task.deletedAt === null ? "" : formatTimestamp(language, task.deletedAt)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label={`Restore ${task.key}`}
+                      aria-label={t("projects.settings.deleted.restoreTask", { key: task.key })}
                       disabled={readOnly}
                       onClick={() => void restore(task)}
                     >
-                      Restore
+                      {t("projects.settings.deleted.restore")}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -189,7 +204,7 @@ export function DeletedTasksSection({
           {nextCursor !== null && (
             <div>
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                Load more
+                {t("projects.loadMore")}
               </Button>
             </div>
           )}

@@ -77,20 +77,20 @@ announced stays in the language it was written in until the next one replaces it
 
 ## Files
 
-| Path                                                             | Change                                 |
-| ---------------------------------------------------------------- | -------------------------------------- |
-| `src/lib/i18n/messages/projects.ts`, `label-colours.ts`          | create                                 |
-| `src/lib/i18n/messages/index.ts`                                 | the two areas                          |
-| `src/components/labels/colours.ts`                              | `COLOUR_KEYS` replaces `COLOUR_NAMES`  |
-| `src/components/projects/*.tsx`                                  | the catalog                            |
-| `src/components/projects/projects-page.test.tsx`                 | test 1                                 |
-| `src/components/projects/project-frame.test.tsx`                 | test 2                                 |
-| `src/components/projects/project-settings.test.tsx`              | tests 3 to 6; the timestamp expectation |
-| `src/components/projects/sprints-section.test.tsx`               | test 7                                 |
-| `src/app/(app)/projects/page.tsx`, `[projectKey]/settings/page.tsx` | `generateMetadata`                  |
-| `src/app/(app)/projects/projects-metadata.test.ts`               | create (test 8)                        |
-| `tests/e2e/projects-language.spec.ts`                            | create (test 9)                        |
-| `CHANGELOG.md`                                                   | one line                               |
+| Path                                                                | Change                                  |
+| ------------------------------------------------------------------- | --------------------------------------- |
+| `src/lib/i18n/messages/projects.ts`, `label-colours.ts`             | create                                  |
+| `src/lib/i18n/messages/index.ts`                                    | the two areas                           |
+| `src/components/labels/colours.ts`                                  | `COLOUR_KEYS` replaces `COLOUR_NAMES`   |
+| `src/components/projects/*.tsx`                                     | the catalog                             |
+| `src/components/projects/projects-page.test.tsx`                    | test 1                                  |
+| `src/components/projects/project-frame.test.tsx`                    | test 2                                  |
+| `src/components/projects/project-settings.test.tsx`                 | tests 3 to 6; the timestamp expectation |
+| `src/components/projects/sprints-section.test.tsx`                  | test 7                                  |
+| `src/app/(app)/projects/page.tsx`, `[projectKey]/settings/page.tsx` | `generateMetadata`                      |
+| `src/app/(app)/projects/projects-metadata.test.ts`                  | create (test 8)                         |
+| `tests/e2e/projects-language.spec.ts`                               | create (test 9)                         |
+| `CHANGELOG.md`                                                      | one line                                |
 
 ## Data model changes
 
@@ -117,17 +117,17 @@ WT-22's three, plus the component seam WS-179 and WS-182 used.
 
 ## Test plan (written first, in this order)
 
-| #   | Level     | Test                                                                                                                                                                                                                         | Covers criterion |
-| --- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| #   | Level     | Test                                                                                                                                                                                                                                 | Covers criterion |
+| --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
 | 1   | component | The projects list in `pt-PT`: heading, views, table headers, empty states, load failure; project names and keys as stored. The "New project" dialog: its copy with the three stored column names, a field error, `project_key_taken` | 1, 2, 3, 4       |
-| 2   | component | The frame in `pt-PT`: "All projects", the tabs, the "Archived" badge, the missing and error copy; the project's name as stored                                                                                               | 1, 3             |
-| 3   | component | Settings details in `pt-PT`: labels, Save, archive confirmation and announcement; `version_conflict` and `project_archived` say the catalog sentence, not the `detail`                                                     | 1, 4             |
-| 4   | component | Settings columns in `pt-PT`: headers, a column "To do" with category "Por fazer", the move and edit buttons named with the stored name, the dialog's categories, `last_done_column` in Portuguese                          | 1, 2, 4          |
-| 5   | component | Settings labels in `pt-PT`: headers, colour words, the label name as stored, `label_name_taken` in the dialog in Portuguese                                                                                                 | 1, 3, 4          |
-| 6   | component | Settings triage and deleted tasks in `pt-PT`: labels, "No team", the deleted time by `formatTimestamp("pt-PT", …)`, the restore announcement with the stored column name                                                    | 1, 3             |
-| 7   | component | The sprints section in `pt-PT`: switch, confirmation and outcome                                                                                                                                                           | 1                |
-| 8   | unit      | The two pages' titles in each language                                                                                                                                                                                       | 1                |
-| 9   | e2e       | A Manager in Português: the projects list and a new project's settings in Portuguese; the project's name, its columns "To do", "In progress", "Done" and a label's name as stored; `<html lang="pt-PT">`                    | 1, 2, 3          |
+| 2   | component | The frame in `pt-PT`: "All projects", the tabs, the "Archived" badge, the missing and error copy; the project's name as stored                                                                                                       | 1, 3             |
+| 3   | component | Settings details in `pt-PT`: labels, Save, archive confirmation and announcement; `version_conflict` and `project_archived` say the catalog sentence, not the `detail`                                                               | 1, 4             |
+| 4   | component | Settings columns in `pt-PT`: headers, a column "To do" with category "Por fazer", the move and edit buttons named with the stored name, the dialog's categories, `last_done_column` in Portuguese                                    | 1, 2, 4          |
+| 5   | component | Settings labels in `pt-PT`: headers, colour words, the label name as stored, `label_name_taken` in the dialog in Portuguese                                                                                                          | 1, 3, 4          |
+| 6   | component | Settings triage and deleted tasks in `pt-PT`: labels, "No team", the deleted time by `formatTimestamp("pt-PT", …)`, the restore announcement with the stored column name                                                             | 1, 3             |
+| 7   | component | The sprints section in `pt-PT`: switch, confirmation and outcome                                                                                                                                                                     | 1                |
+| 8   | unit      | The two pages' titles in each language                                                                                                                                                                                               | 1                |
+| 9   | e2e       | A Manager in Português: the projects list and a new project's settings in Portuguese; the project's name, its columns "To do", "In progress", "Done" and a label's name as stored; `<html lang="pt-PT">`                             | 1, 2, 3          |
 
 Criterion 5 (a missing Portuguese sentence shows English) is the translator's, covered by
 WS-179's tests; this item's areas are complete in both languages.
@@ -144,6 +144,16 @@ Risks:
   a list of spread lines, resolved by keeping both.
 
 ## Deviations
+
+1. **Sentences several sections share** sit under `projects.*` once rather than per section:
+   `projects.retry`, `projects.loadMore`, `projects.cancel`, `projects.save`,
+   `projects.delete`, `projects.actions`, `projects.field.*` (name, description, the name's
+   two errors) and `projects.archivedProblem` (the sentence for `project_archived`).
+   `projects.settings.conflict` is the details' and the sprints' shared conflict sentence.
+2. **The new project's three columns** are put into `projects.new.startsWith` as literal
+   values in the dialog: the names are a constant of the server's project service, which a
+   client component cannot import. A comment beside them says why they are not catalog words.
+3. **The e2e journey** (test 9) checks the page titles too, so test 8 is covered twice.
 
 ## Implementation record
 

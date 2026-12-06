@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,6 +49,7 @@ export function ProjectFrame({
   modal?: ReactNode;
 }>) {
   const pathname = usePathname();
+  const { t } = useInterfaceLanguage();
   const [project, setLoadedProject] = useState<Project | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
 
@@ -120,26 +122,26 @@ export function ProjectFrame({
           href="/projects"
           className="text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:underline"
         >
-          All projects
+          {t("projects.frame.all")}
         </Link>
       </div>
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading the project…</p>
+          <p className="text-sm text-muted-foreground">{t("projects.frame.loading")}</p>
           <Skeleton className="h-8 w-48" />
         </div>
       )}
 
-      {phase === "missing" && <p className="text-sm">This project does not exist.</p>}
+      {phase === "missing" && <p className="text-sm">{t("projects.frame.missing")}</p>}
 
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the project.
+            {t("projects.frame.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("projects.retry")}
           </Button>
         </div>
       )}
@@ -152,34 +154,36 @@ export function ProjectFrame({
                 {project.name}
               </h1>
               <span className="font-mono text-xs text-muted-foreground">{project.key}</span>
-              {project.archivedAt !== null && <Badge variant="secondary">Archived</Badge>}
+              {project.archivedAt !== null && (
+                <Badge variant="secondary">{t("projects.frame.archived")}</Badge>
+              )}
             </div>
-            <nav aria-label="Project" className="flex gap-1 border-b">
+            <nav aria-label={t("projects.frame.nav")} className="flex gap-1 border-b">
               <Link
                 href={boardHref}
                 aria-current={onBoard ? "page" : undefined}
                 className={tabClass(onBoard)}
               >
-                Board
+                {t("projects.frame.board")}
               </Link>
               <Link
                 href={backlogHref}
                 aria-current={onBacklog ? "page" : undefined}
                 className={tabClass(onBacklog)}
               >
-                Backlog
+                {t("projects.frame.backlog")}
               </Link>
               {/* The list across projects, for this project (WS-130): it leaves the project's
                   pages, so it is never the current tab. */}
               <Link href={`/tasks?projectId=${project.key}`} className={tabClass(false)}>
-                List
+                {t("projects.frame.list")}
               </Link>
               <Link
                 href={epicsHref}
                 aria-current={pathname === epicsHref ? "page" : undefined}
                 className={tabClass(pathname === epicsHref)}
               >
-                Epics
+                {t("projects.frame.epics")}
               </Link>
               {canManageProjects && (
                 <Link
@@ -187,7 +191,7 @@ export function ProjectFrame({
                   aria-current={pathname === settingsHref ? "page" : undefined}
                   className={tabClass(pathname === settingsHref)}
                 >
-                  Settings
+                  {t("projects.frame.settings")}
                 </Link>
               )}
             </nav>

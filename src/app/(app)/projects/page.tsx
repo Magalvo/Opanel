@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
+
 import { ProjectsPage, type ProjectsView } from "@/components/projects/projects-page";
 import { can } from "@/server/auth/actor";
+import { getTranslator } from "@/server/auth/interface-language";
 import { requireAccount } from "@/server/auth/session";
 
-export const metadata = { title: "Projects" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return { title: t("projects.title") };
+}
 
 /**
  * The projects list (WS-036). Every signed-in person reads it; Managers and Admins also

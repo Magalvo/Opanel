@@ -4,7 +4,9 @@ import { board } from "./board";
 import { categories } from "./categories";
 import { dueDate } from "./due-date";
 import { home } from "./home";
+import { labelColours } from "./label-colours";
 import { profile } from "./profile";
+import { projects } from "./projects";
 import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
@@ -18,7 +20,9 @@ const en = {
   ...categories.en,
   ...dueDate.en,
   ...home.en,
+  ...labelColours.en,
   ...profile.en,
+  ...projects.en,
   ...roles.en,
   ...shell.en,
   ...signedOut.en,
@@ -34,7 +38,9 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...categories["pt-PT"],
   ...dueDate["pt-PT"],
   ...home["pt-PT"],
+  ...labelColours["pt-PT"],
   ...profile["pt-PT"],
+  ...projects["pt-PT"],
   ...roles["pt-PT"],
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],

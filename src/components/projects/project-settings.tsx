@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
+
 import { ColumnsSection } from "./columns-section";
 import { DeletedTasksSection } from "./deleted-tasks-section";
 import { DetailsSection } from "./details-section";
@@ -20,6 +22,7 @@ export function ProjectSettings({
   canManageSprints = false,
 }: Readonly<{ canRestoreTasks: boolean; canManageTriage: boolean; canManageSprints?: boolean }>) {
   const { project } = useProject();
+  const { t } = useInterfaceLanguage();
   const [message, setMessage] = useState("");
   const archived = project.archivedAt !== null;
 
@@ -28,7 +31,7 @@ export function ProjectSettings({
       <div role="status" className="min-h-5 text-sm text-muted-foreground">
         {message}
       </div>
-      {archived && <p className="text-sm">This project is archived, so it is read-only.</p>}
+      {archived && <p className="text-sm">{t("projects.settings.readOnly")}</p>}
       <DetailsSection announce={setMessage} />
       <ColumnsSection announce={setMessage} readOnly={archived} />
       <SprintsSection announce={setMessage} readOnly={archived || !canManageSprints} />

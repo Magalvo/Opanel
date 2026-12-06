@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- The projects list, a project's header and tabs, and its settings follow your interface
+  language; a project's name, its column names and its label names stay as written
+  (WI-186).
 - The navigation, the account menu, the theme menu and the home page follow your interface
   language, and so does a task's due date wherever it is shown; stored names stay as
   written (WI-181).
