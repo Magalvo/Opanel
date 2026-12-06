@@ -141,6 +141,7 @@ describe("BETTER_AUTH_SECRET published in the repository (WS-112)", () => {
     const error = captureError({ ...base, NODE_ENV: "production", BETTER_AUTH_SECRET: secret });
 
     expect(error.variables).toEqual(["BETTER_AUTH_SECRET"]);
+    expect(error.message).toContain("Symdeck");
     expect(error.message).toContain("openssl rand -base64 32");
     expect(error.message).not.toContain(secret);
   });
@@ -347,6 +348,7 @@ describe("productionWarnings", () => {
     const warnings = productionWarnings({ NODE_ENV: "production", CLIENT_IP_HEADER: undefined });
 
     expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("Symdeck");
     expect(warnings[0]).toContain("CLIENT_IP_HEADER");
     expect(warnings[0]).toContain("per email only");
   });

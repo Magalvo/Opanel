@@ -59,6 +59,13 @@ bullet on the work-item, and they follow the same constant. Comments stay in WI-
 
 ## Deviations
 
+Page titles that never named the product stay as they are (`Home`, `Projects`, and the
+rest). The root document title, which was the product name, is Symdeck. A template that
+would put the product name on every tab is a new sentence, and doc 0011 decision 14
+renames a sentence where it lives rather than adding the name to titles that did not
+have it. The setup headings and the two startup sentences gained assertions in the
+review pass; they were already using the constant.
+
 ## Implementation record
 
 - **Reproduced first:** the seam tests expected Symdeck and received Opanel. Ten failed
