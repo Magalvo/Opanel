@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiFailure } from "@/lib/api-client";
+import { translatorFor } from "@/lib/i18n";
 import type { ProblemCode } from "@/lib/schemas/problem";
 
 import { sprintManagementUnavailable, sprintRuleSentence } from "./messages";
@@ -32,5 +33,23 @@ describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => 
       sprintRuleSentence(new ApiFailure({ status: 409, code: "version_conflict" })),
     ).toBeNull();
     expect(sprintRuleSentence(new Error("offline"))).toBeNull();
+  });
+});
+
+// WS-184 test 9: the same sentences in the reader's language, English without one.
+describe("the sentences of the sprint rules in the interface language (WS-184)", () => {
+  it("says each refusal in Portuguese with a Portuguese translator", () => {
+    const failure = new ApiFailure({ status: 409, code: "sprints_disabled" });
+
+    expect(sprintRuleSentence(failure, translatorFor("pt-PT"))).toBe(
+      "Este projeto não usa sprints.",
+    );
+    expect(sprintRuleSentence(failure)).toBe("This project does not use sprints.");
+    expect(
+      sprintRuleSentence(
+        new ApiFailure({ status: 409, code: "version_conflict" }),
+        translatorFor("pt-PT"),
+      ),
+    ).toBeNull();
   });
 });

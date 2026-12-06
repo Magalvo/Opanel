@@ -174,8 +174,11 @@ export const taskPage = {
 
     "taskPage.reported.once": "Reported once",
     "taskPage.reported.onceOn": "Reported once, on {time}",
-    "taskPage.reported.times": "Reported {count} times",
-    "taskPage.reported.timesLastOn": "Reported {count} times, last on {time}",
+    "taskPage.reported.times": { one: "Reported {count} time", other: "Reported {count} times" },
+    "taskPage.reported.timesLastOn": {
+      one: "Reported {count} time, last on {time}",
+      other: "Reported {count} times, last on {time}",
+    },
     "taskPage.reports.heading": "Reports",
     "taskPage.reports.none": "No reports yet.",
     "taskPage.reports.loadFailed": "Could not load more reports.",
@@ -244,7 +247,7 @@ export const taskPage = {
     "taskPage.failed.parent": "Não foi possível mudar a tarefa-mãe. Tente novamente.",
     "taskPage.failed.addLink": "Não foi possível adicionar a ligação. Tente novamente.",
     "taskPage.failed.removeLink": "Não foi possível remover a ligação. Tente novamente.",
-    "taskPage.failed.search": "Não foi possível pesquisar. Tente novamente.",
+    "taskPage.failed.search": "Não foi possível procurar. Tente novamente.",
     "taskPage.failed.searchPeople": "Não foi possível procurar pessoas. Tente novamente.",
 
     "taskPage.problem.projectArchived": "O projeto está arquivado.",
@@ -345,7 +348,7 @@ export const taskPage = {
     "taskPage.subtasks.progress": "{done} de {total} concluídas",
     "taskPage.subtasks.backlog": "Backlog",
     "taskPage.subtasks.unknownColumn": "Coluna desconhecida",
-    "taskPage.subtasks.unassigned": "Sem pessoa",
+    "taskPage.subtasks.unassigned": "Sem atribuição",
 
     "taskPage.links.heading": "Ligações",
     "taskPage.links.add": "Adicionar ligação",
@@ -373,8 +376,11 @@ export const taskPage = {
 
     "taskPage.reported.once": "Reportado uma vez",
     "taskPage.reported.onceOn": "Reportado uma vez, em {time}",
-    "taskPage.reported.times": "Reportado {count} vezes",
-    "taskPage.reported.timesLastOn": "Reportado {count} vezes, a última em {time}",
+    "taskPage.reported.times": { one: "Reportado {count} vez", other: "Reportado {count} vezes" },
+    "taskPage.reported.timesLastOn": {
+      one: "Reportado {count} vez, a última em {time}",
+      other: "Reportado {count} vezes, a última em {time}",
+    },
     "taskPage.reports.heading": "Relatórios",
     "taskPage.reports.none": "Ainda sem relatórios.",
     "taskPage.reports.loadFailed": "Não foi possível carregar mais relatórios.",

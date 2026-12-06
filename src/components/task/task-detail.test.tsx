@@ -2855,6 +2855,10 @@ describe("TaskDetail: interface language (WS-184)", () => {
     expect(within(form).getByRole("group", { name: "Pessoa" })).toBeInTheDocument();
     expect(within(form).getByRole("button", { name: "Limpar prazo" })).toBeInTheDocument();
     expect(within(form).getByRole("button", { name: "Guardar alterações" })).toBeDisabled();
+    // The shared pieces this item owns (WS-184): the editor, the help, the badge.
+    expect(within(form).getByRole("button", { name: "Escrever" })).toBeVisible();
+    expect(within(form).getByRole("button", { name: "Pré-visualizar" })).toBeVisible();
+    expect(within(form).getByRole("button", { name: "Ajuda: prioridade" })).toBeVisible();
 
     on("POST /api/v1/tasks/OPA-1/move", json({ ...bug, columnId: doing.id, version: 4 }));
     await user.selectOptions(column, doing.id);

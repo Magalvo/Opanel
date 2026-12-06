@@ -1,3 +1,4 @@
+import { useInterfaceLanguage } from "@/components/interface-language";
 import type { LabelColour, LabelRef } from "@/lib/schemas/labels";
 import { cn } from "@/lib/utils";
 
@@ -44,9 +45,10 @@ export function LabelChip({
 
 /** A task's labels as a list of chips; nothing when it has none. */
 export function LabelChips({ labels }: Readonly<{ labels: readonly LabelRef[] }>) {
+  const { t } = useInterfaceLanguage();
   if (labels.length === 0) return null;
   return (
-    <ul aria-label="Labels" className="flex flex-wrap gap-1">
+    <ul aria-label={t("labelChips.list")} className="flex flex-wrap gap-1">
       {labels.map((label) => (
         <li key={label.id} className="min-w-0">
           <LabelChip label={label} />

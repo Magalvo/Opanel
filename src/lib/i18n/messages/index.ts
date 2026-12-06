@@ -1,28 +1,38 @@
 import type { Catalogs } from "../translator";
+import { accountName } from "./account-name";
 import { backlog } from "./backlog";
 import { board } from "./board";
 import { categories } from "./categories";
 import { dueDate } from "./due-date";
+import { fieldHelp } from "./field-help";
 import { home } from "./home";
+import { labelChips } from "./label-chips";
+import { markdownEditor } from "./markdown-editor";
 import { profile } from "./profile";
 import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
+import { sprintRules } from "./sprint-rules";
 import { taskMeta } from "./task-meta";
 import { taskPage } from "./task-page";
 import { time } from "./time";
 
 // One area per screen (WS-179): a later item adds its area file and its line in each list.
 const en = {
+  ...accountName.en,
   ...backlog.en,
   ...board.en,
   ...categories.en,
   ...dueDate.en,
+  ...fieldHelp.en,
   ...home.en,
+  ...labelChips.en,
+  ...markdownEditor.en,
   ...profile.en,
   ...roles.en,
   ...shell.en,
   ...signedOut.en,
+  ...sprintRules.en,
   ...taskMeta.en,
   ...taskPage.en,
   ...time.en,
@@ -31,15 +41,20 @@ const en = {
 export type MessageKey = keyof typeof en;
 
 const ptPT: Catalogs<MessageKey>["pt-PT"] = {
+  ...accountName["pt-PT"],
   ...backlog["pt-PT"],
   ...board["pt-PT"],
   ...categories["pt-PT"],
   ...dueDate["pt-PT"],
+  ...fieldHelp["pt-PT"],
   ...home["pt-PT"],
+  ...labelChips["pt-PT"],
+  ...markdownEditor["pt-PT"],
   ...profile["pt-PT"],
   ...roles["pt-PT"],
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],
+  ...sprintRules["pt-PT"],
   ...taskMeta["pt-PT"],
   ...taskPage["pt-PT"],
   ...time["pt-PT"],

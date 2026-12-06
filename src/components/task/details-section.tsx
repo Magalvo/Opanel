@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
-import { formatTimestamp, type MessageKey, type T } from "@/lib/i18n";
+import { formatTimestamp, type InterfaceLanguage, type MessageKey, type T } from "@/lib/i18n";
 import { SEVERITIES, type Severity, severitySchema } from "@/lib/schemas/bug-reports";
 import type { Column } from "@/lib/schemas/columns";
 import type { Epic } from "@/lib/schemas/epics";
@@ -41,7 +41,7 @@ import { SEVERITY_KEYS } from "./bug-labels";
 import { isOverdue } from "./due-date";
 import { ParentField } from "./parent-field";
 import { PersonField, personLabel } from "./person-field";
-import { DueDateText, formatPoints, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
+import { DueDateText, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
 
 const SELECT =
   "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30";
@@ -68,7 +68,7 @@ const FIELD_ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
 };
 
 /** A field error's sentence in the page's language; the points' bounds as its numbers. */
-function fieldErrorText(t: T, language: string, key: MessageKey): string {
+function fieldErrorText(t: T, language: InterfaceLanguage, key: MessageKey): string {
   if (key !== "taskPage.fieldError.storyPoints") return t(key);
   const number = new Intl.NumberFormat(language);
   return t(key, { max: number.format(STORY_POINTS_MAX), step: number.format(STORY_POINTS_STEP) });
@@ -325,7 +325,7 @@ export function DetailsSection(props: Readonly<DetailsProps>) {
           <Row term={t("taskPage.field.storyPoints")}>
             {task.storyPoints === null
               ? t("taskPage.value.noStoryPoints")
-              : formatPoints(task.storyPoints)}
+              : new Intl.NumberFormat(language).format(task.storyPoints)}
           </Row>
           <Row term={t("taskPage.field.labels")}>
             {task.labels.length === 0 ? (

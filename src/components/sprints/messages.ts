@@ -1,19 +1,26 @@
 // The sentences of the sprint rules (WS-143 section 3, WS-144 section 9), shared by the task
 // page, the board and the backlog, so each refusal reads the same everywhere.
 import { ApiFailure } from "@/lib/api-client";
+import { type MessageKey, type T, translatorFor } from "@/lib/i18n";
 
-/** What to do about each refusal of the sprint rules (WS-143 section 3). */
-const SPRINT_RULES: Readonly<Record<string, string>> = {
-  no_active_sprint: "No sprint is active. Start one from the backlog to put tasks on the board.",
-  subtask_follows_parent: "A sub-task stays where its parent is. Move the parent instead.",
-  sprint_completed: "This task belongs to a completed sprint's record.",
-  sprints_disabled: "This project does not use sprints.",
+/** What to do about each refusal of the sprint rules (WS-143 section 3), in the catalog. */
+const SPRINT_RULES: Readonly<Record<string, MessageKey>> = {
+  no_active_sprint: "sprintRules.no_active_sprint",
+  subtask_follows_parent: "sprintRules.subtask_follows_parent",
+  sprint_completed: "sprintRules.sprint_completed",
+  sprints_disabled: "sprintRules.sprints_disabled",
 };
 
-/** The sentence for a refusal of the sprint rules; `null` for any other failure. */
-export function sprintRuleSentence(failure: unknown): string | null {
+const english = translatorFor("en");
+
+/**
+ * The sentence for a refusal of the sprint rules; `null` for any other failure. In the
+ * language of `t`, English without it (WI-184).
+ */
+export function sprintRuleSentence(failure: unknown, t: T = english): string | null {
   if (!(failure instanceof ApiFailure) || failure.code === null) return null;
-  return SPRINT_RULES[failure.code] ?? null;
+  const key = SPRINT_RULES[failure.code];
+  return key === undefined ? null : t(key);
 }
 
 /** Another sprint is active: refused when starting one, or turning sprints off. */

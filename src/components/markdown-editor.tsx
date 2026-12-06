@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +27,7 @@ export function MarkdownEditor({
   rows?: number;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [preview, setPreview] = useState(false);
 
   return (
@@ -44,7 +46,7 @@ export function MarkdownEditor({
               setPreview(false);
             }}
           >
-            Write
+            {t("markdownEditor.write")}
           </Button>
           <Button
             type="button"
@@ -55,14 +57,14 @@ export function MarkdownEditor({
               setPreview(true);
             }}
           >
-            Preview
+            {t("markdownEditor.preview")}
           </Button>
         </div>
       </div>
       {preview ? (
         <div className="min-h-24 rounded-lg border p-3">
           {value.trim() === "" ? (
-            <p className="text-sm text-muted-foreground">Nothing to preview.</p>
+            <p className="text-sm text-muted-foreground">{t("markdownEditor.nothingToPreview")}</p>
           ) : (
             <Markdown>{value}</Markdown>
           )}

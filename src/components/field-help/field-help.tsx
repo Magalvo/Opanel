@@ -3,6 +3,7 @@
 import { CircleHelp } from "lucide-react";
 import { useRef } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   Popover,
   PopoverContent,
@@ -12,7 +13,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
-import { FIELD_HELP, type HelpField } from "./texts";
+import { fieldHelpText, type HelpField } from "./texts";
 
 /**
  * A field's help (WS-151 section 2): a question-mark button, put after the label's text and
@@ -24,8 +25,9 @@ export function FieldHelp({
   field,
   className,
 }: Readonly<{ field: HelpField; className?: string }>) {
-  const { name, text } = FIELD_HELP[field];
-  const label = `About ${name}`;
+  const { language, t } = useInterfaceLanguage();
+  const { name, text } = fieldHelpText(language, field);
+  const label = t("fieldHelp.about", { name });
   const trigger = useRef<HTMLButtonElement>(null);
   // Beside the button where there is room, below it on a narrow screen.
   const narrow = useIsMobile();

@@ -264,7 +264,7 @@ export function TaskDetail({
         return;
       }
       // The sprint rules read the same on the board and the backlog (WS-144 section 9).
-      const sentence = sprintRuleSentence(failure);
+      const sentence = sprintRuleSentence(failure, t);
       if (sentence !== null) {
         setMessage(sentence);
         return;
