@@ -64,7 +64,7 @@ test("two Members on one board read their own chrome over the same stored names 
     for (const title of ["Backlog one", "Backlog two"]) {
       const created = await manager.page.request.post(`/api/v1/projects/${key}/tasks`, {
         headers,
-        data: { title },
+        data: { title, columnId: null },
       });
       expect(created.status()).toBe(201);
     }
@@ -94,6 +94,7 @@ test("two Members on one board read their own chrome over the same stored names 
     expect(await namesIn(portuguese.page, "Quadro", "link")).toEqual(
       await namesIn(english.page, "Board", "link"),
     );
+    expect(await namesIn(english.page, "Board", "link")).toEqual(["Zebra first", "Alpha second"]);
     expect(await namesIn(english.page, "Board", "heading")).toEqual([
       "To do",
       "In progress",

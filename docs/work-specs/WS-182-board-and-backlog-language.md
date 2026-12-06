@@ -1,6 +1,7 @@
 # WS-182 — The board and the backlog follow the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-06; done on
+  2026-12-06)
 - Work-item: [WI-182](../work-items/WI-182-board-and-backlog-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md),
   [0003 task management](../canonical/0003-task-management.md) (column names and categories)
@@ -196,12 +197,20 @@ person). Answered: "pontos de história" stays, the plain Portuguese for story p
 
 - **Reproduced first:** nothing was broken; the item adds behaviour.
 - **Red:** `7d901a1`, 17 tests failing (board 5, card 2, `task-meta` 2, backlog 4, board
-  sync 4). The e2e journey (test 6) was not run red.
+  sync 4). The e2e journey (test 6) was not run red; its first run failed on its own data (above).
 - **Existing tests changed:** `board.test.tsx` "shows the API's field errors at the field"
   became "shows the page's sentence for the API's field error, not the wire's message":
   it expects "Use at most 200 characters." instead of the wire's "Too long." (WT-22
   decision 7). The board's and backlog's render helpers take a `language`.
-- **Quality gate:** see below.
+- **Quality gate**, 2026-12-06 (`main` at `3ba9c1d`, nothing to take in):
+  - On `dd2c28d`: `pnpm check` passed. `pnpm test` failed 83 tests, all outside this
+    item: it shared `opanel_test` with another worktree's run (deadlocks, timeouts; retro 1).
+  - On `0d86426`, with `DATABASE_URL` on `opanel_wi182_test`: `pnpm check` passed;
+    `pnpm test` 3797 passed, 2 failed on 5 s timeouts (`setup-form.test.tsx`, the move
+    route's integration test), both passing alone (15 tests).
+  - `pnpm test:e2e` on `0d86426`: 170 passed, 1 failed: this item's journey, whose data
+    created the backlog's tasks without `columnId: null`, so they went to the board. Fixed
+    in the test; the journey then passed alone (with the setup projects, 3 passed).
 
 ## Follow-ups
 
@@ -210,3 +219,21 @@ person). Answered: "pontos de história" stays, the plain Portuguese for story p
   (WI-186) use the `*_KEYS` maps. WI-190 checks none is left. Only read.
 - A status message already shown stays in the language it was written in until the next
   one replaces it (Approach). Only read.
+
+### From `/retro` (2026-12-06)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated checks: parallel worktrees share one test database.** Bootstrap writes the
+   same `opanel_test` into every worktree's `.env.test.local`. While another worktree ran
+   `pnpm test`, this item's first full run failed 83 tests (deadlocks while cleaning
+   `columns` and `projects`, and timeouts) in code it never touched; a database of its own
+   (`opanel_wi182_test`) brought it to 2 load timeouts. Bootstrap could name the database
+   after the worktree.
+2. **Navigation: shared vocabulary across parallel items.** `DueDateText`, the priority,
+   type, severity and category words sit on screens of several WT-22 items at once; WI-181
+   and this item both changed `DueDateText` the same day and settled it by message. A
+   track that splits screens across parallel items could name, in the track, which item
+   owns each shared component, as WS-182's "What the card borrows" now does for these.
+3. **Tool economy:** `pnpm lint` took 8 to 15 minutes while other worktrees were testing;
+   start the gate in the background at once (as WS-179's retro said).
