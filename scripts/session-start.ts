@@ -1,4 +1,5 @@
-// The SessionStart hook of `.claude/settings.json` (WS-175, WT-21 decision 7). A session in
+// The SessionStart hook of `.claude/settings.json` (WS-175, WT-21 decision 7), run through
+// scripts/run-session-start.mjs, which calls `main` whatever path it was given. A session in
 // a checkout without dependencies (a new worktree) runs `node --run bootstrap -- --if-needed`
 // there; any other session returns at once. Runs before dependencies are installed, so it
 // imports only Node.js built-ins and uses only TypeScript that Node.js can strip, like
@@ -9,7 +10,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 // ---------------------------------------------------------------------------------------
 // Decisions
@@ -60,17 +60,30 @@ export function findCheckout(
   }
 }
 
-const COMMAND = "node --run bootstrap -- --if-needed";
+const BOOTSTRAP_ARGS = ["--run", "bootstrap", "--", "--if-needed"];
+const COMMAND = `node ${BOOTSTRAP_ARGS.join(" ")}`;
+// Claude Code stops the hook after 600 seconds (.claude/settings.json); the command is
+// stopped first, so the session still reads what happened.
+const BOOTSTRAP_TIMEOUT_MS = 540_000;
 
-/** What the hook prints: one line on what ran, then the command's summary only. */
-export function hookReport(output: string, exitCode: number): string {
+/** Where pnpm records what it installed: the same check as bootstrap.ts's dependencies step. */
+export const INSTALLED_LOCK = path.join("node_modules", ".pnpm", "lock.yaml");
+
+/**
+ * What the hook prints: one line on what ran, then the command's summary only. `outcome` is
+ * the exit code, or why the command did not finish.
+ */
+export function hookReport(output: string, outcome: number | string): string {
   const start = output.indexOf("Bootstrap summary:");
+  const ended = typeof outcome === "number" ? `exit code ${String(outcome)}` : outcome;
   const head =
     `This checkout had no dependencies, so the session-start hook ran \`${COMMAND}\` ` +
-    `(exit code ${String(exitCode)}). Run \`node --run bootstrap\` for the migrations and ` +
-    "the end-to-end browser.";
+    `(${ended}). Run \`node --run bootstrap\` for the migrations and the end-to-end browser.`;
   const body = start === -1 ? output.trim() : output.slice(start).trim();
-  return `${head}\n\n${body}\n`;
+  return `${head}
+
+${body}
+`;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -85,27 +98,29 @@ function readStdin(): string {
   }
 }
 
-function main(): void {
+/** Runs the hook; scripts/run-session-start.mjs calls it. */
+export function main(): void {
   const folder = sessionFolder(readStdin(), process.cwd());
   const checkout = findCheckout(folder, existsSync);
   const decision = decide({
     remote: process.env.CLAUDE_CODE_REMOTE,
     checkout,
-    dependencies:
-      checkout !== undefined &&
-      existsSync(path.join(checkout, "node_modules", ".pnpm", "lock.yaml")),
+    dependencies: checkout !== undefined && existsSync(path.join(checkout, INSTALLED_LOCK)),
   });
   if (decision.action === "none") return;
 
-  const result = spawnSync(process.execPath, ["--run", "bootstrap", "--", "--if-needed"], {
+  const result = spawnSync(process.execPath, BOOTSTRAP_ARGS, {
     cwd: decision.checkout,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
+    timeout: BOOTSTRAP_TIMEOUT_MS,
   });
-  const output = `${result.stdout}${result.stderr}`;
-  process.stdout.write(hookReport(output, result.status ?? 1));
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  // Null at run time when the command could not start, whatever the types say.
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const output = `${text(result.stdout)}${text(result.stderr)}`;
+  const outcome =
+    result.error === undefined
+      ? (result.status ?? `stopped by ${String(result.signal)}`)
+      : `it did not finish: ${result.error.message}`;
+  process.stdout.write(hookReport(output, outcome));
 }

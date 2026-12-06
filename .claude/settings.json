@@ -61,7 +61,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/scripts/session-start.ts"],
+            "args": ["${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs"],
             "timeout": 600
           }
         ]

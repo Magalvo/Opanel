@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { claudeSettings } from "./agent-skills";
-import { decide, findCheckout, hookReport, sessionFolder } from "./session-start";
+import { decide, findCheckout, hookReport, INSTALLED_LOCK, sessionFolder } from "./session-start";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -80,6 +80,12 @@ describe("what the hook prints (WS-175 test 8)", () => {
     expect(report).toContain("exit code 9");
     expect(report).toContain("node: bad option");
   });
+
+  it("says why when the command did not finish", () => {
+    expect(hookReport("", "it did not finish: spawnSync node ETIMEDOUT")).toContain(
+      "(it did not finish: spawnSync node ETIMEDOUT)",
+    );
+  });
 });
 
 describe("the committed hook (WS-175 test 9)", () => {
@@ -92,7 +98,7 @@ describe("the committed hook (WS-175 test 9)", () => {
           {
             type: "command",
             command: "node",
-            args: ["${CLAUDE_PROJECT_DIR}/scripts/session-start.ts"],
+            args: ["${CLAUDE_PROJECT_DIR}/scripts/run-session-start.mjs"],
             timeout: 600,
           },
         ],
@@ -106,5 +112,19 @@ describe("the committed hook (WS-175 test 9)", () => {
     );
     expect(imports.length).toBeGreaterThan(0);
     for (const name of imports) expect(name).toMatch(/^node:/);
+  });
+
+  it("runs main whatever path the hook was given, through a shim of another name", () => {
+    const shim = read("scripts/run-session-start.mjs");
+    expect(shim).toContain('await import("./session-start.ts")');
+    expect(shim).toMatch(/^\s*main\(\);$/m);
+    expect(read("scripts/session-start.ts")).not.toContain("process.argv");
+  });
+
+  it("checks the dependencies where bootstrap.ts does", () => {
+    expect(INSTALLED_LOCK).toBe(path.join("node_modules", ".pnpm", "lock.yaml"));
+    expect(read("scripts/bootstrap.ts")).toContain(
+      'path.join("node_modules", ".pnpm", "lock.yaml")',
+    );
   });
 });

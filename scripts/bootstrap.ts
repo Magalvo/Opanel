@@ -73,7 +73,8 @@ const LAST_PORT = 5532;
 /**
  * The database port (WT-21 decision 4): the existing container's; else 5432 when free; else
  * the next free one. An env file that names another port gets a warning, never a change.
- * With `--if-needed`, the recorded port comes before the search (decision 6, WS-175).
+ * A recorded port, which the caller passes only for `--if-needed` (decision 6, WS-175), comes
+ * before the search.
  */
 export async function choosePort(input: {
   readonly containerPort?: number | undefined;
@@ -405,8 +406,8 @@ function readText(absolute: string): string | undefined {
   }
 }
 
-/** The main checkout's copy of an env file, when this checkout is a linked worktree. */
-function mainCopy(name: string): string | undefined {
+/** The path of the main checkout's copy of an env file, when this is a linked worktree. */
+function mainCopyPath(name: string): string | undefined {
   const main = mainCheckoutOf(ROOT, readText);
   if (main === undefined) return undefined;
   const copy = path.join(main, name);
@@ -491,12 +492,9 @@ async function resolvePort(state: RunState): Promise<number> {
           "run the command again.",
       );
     }
-    const mainEnv = mainCopy(".env");
     state.port = await choosePort({
       containerPort: state.container?.port,
-      recordedPort: state.options.ifNeeded
-        ? recordedPort(readIfExists(".env") ?? (mainEnv && readText(mainEnv)))
-        : undefined,
+      recordedPort: state.options.ifNeeded ? recordedPortOfCheckouts() : undefined,
       isFree: isPortFree,
     });
   }
@@ -509,20 +507,38 @@ function packageManagerVersion(): string {
   return typeof value === "string" ? (value.split("@")[1]?.split("+")[0] ?? "") : "";
 }
 
+/** The port this checkout's `.env` records, else the one the main checkout's records. */
+function recordedPortOfCheckouts(): number | undefined {
+  const mainEnv = mainCopyPath(".env");
+  return recordedPort(readIfExists(".env")) ?? recordedPort(mainEnv && readText(mainEnv));
+}
+
 /**
- * Copies a missing env file from the main checkout when this is a linked worktree and the
- * main checkout has it (WT-21 decision 5); resolves to its text, or undefined.
+ * One env file: kept and checked when it exists; else copied from the main checkout of a
+ * linked worktree when that has it (WT-21 decision 5), and checked; else generated. Never
+ * overwrites, even a file created since it was checked.
  */
-function copyFromMain(name: string): string | undefined {
-  const copy = mainCopy(name);
-  const source = envSource({
-    exists: readIfExists(name) !== undefined,
-    inMain: copy !== undefined,
-  });
-  if (source !== "copy" || copy === undefined) return undefined;
-  // COPYFILE_EXCL: never overwrite, even a file created since it was checked.
-  copyFileSync(copy, file(name), constants.COPYFILE_EXCL);
-  return readIfExists(name);
+function prepareEnvFile(
+  name: string,
+  port: number,
+  check: (text: string, port: number) => string[],
+  generate: () => string,
+  warnings: string[],
+): Outcome {
+  const existing = readIfExists(name);
+  const copy = existing === undefined ? mainCopyPath(name) : undefined;
+  switch (envSource({ exists: existing !== undefined, inMain: copy !== undefined })) {
+    case "keep":
+      warnings.push(...check(existing ?? "", port));
+      return { status: "already done", detail: `${name} kept` };
+    case "copy":
+      copyFileSync(copy ?? "", file(name), constants.COPYFILE_EXCL);
+      warnings.push(...check(readIfExists(name) ?? "", port));
+      return { status: "done", detail: `${name} copied from the main checkout` };
+    case "generate":
+      writeFileSync(file(name), generate(), { flag: "wx" });
+      return { status: "done", detail: `${name} written, port ${String(port)}` };
+  }
 }
 
 const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
@@ -607,37 +623,18 @@ const STEPS: Record<StepId, (state: RunState) => Promise<Outcome> | Outcome> = {
 
   async "dev-env"(state) {
     const chosen = await resolvePort(state);
-    const existing = readIfExists(".env");
-    if (existing !== undefined) {
-      state.warnings.push(...checkDevEnv(existing, chosen));
-      return { status: "already done", detail: ".env kept" };
-    }
-    const copied = copyFromMain(".env");
-    if (copied !== undefined) {
-      state.warnings.push(...checkDevEnv(copied, chosen));
-      return { status: "done", detail: ".env copied from the main checkout" };
-    }
     const example = readIfExists(".env.example");
-    if (example === undefined) throw new StepFailure(".env.example is missing: restore it.");
-    // "wx": never overwrite, even a file created since it was checked.
-    writeFileSync(file(".env"), newDevEnv(example, chosen, newSecret()), { flag: "wx" });
-    return { status: "done", detail: `.env written, port ${String(chosen)}` };
+    const generate = () => {
+      if (example === undefined) throw new StepFailure(".env.example is missing: restore it.");
+      return newDevEnv(example, chosen, newSecret());
+    };
+    return prepareEnvFile(".env", chosen, checkDevEnv, generate, state.warnings);
   },
 
   async "test-env"(state) {
     const chosen = await resolvePort(state);
-    const existing = readIfExists(".env.test.local");
-    if (existing !== undefined) {
-      state.warnings.push(...checkTestEnv(existing, chosen));
-      return { status: "already done", detail: ".env.test.local kept" };
-    }
-    const copied = copyFromMain(".env.test.local");
-    if (copied !== undefined) {
-      state.warnings.push(...checkTestEnv(copied, chosen));
-      return { status: "done", detail: ".env.test.local copied from the main checkout" };
-    }
-    writeFileSync(file(".env.test.local"), newTestEnv(chosen), { flag: "wx" });
-    return { status: "done", detail: `.env.test.local written, port ${String(chosen)}` };
+    const generate = () => newTestEnv(chosen);
+    return prepareEnvFile(".env.test.local", chosen, checkTestEnv, generate, state.warnings);
   },
 
   migrations(state) {
