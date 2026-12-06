@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AccountSummary } from "@/lib/schemas/auth";
 
 import { AccountMenu } from "./account-menu";
-import { AppSidebar } from "./app-sidebar";
+import { AppSidebar, AppSidebarTrigger } from "./app-sidebar";
 
 interface AppShellProps {
   children: ReactNode;
@@ -37,7 +37,7 @@ export function AppShell({
         <AppSidebar canManageAccounts={canManageAccounts} canManageAgents={canManageAgents} />
         <div className="flex min-h-svh min-w-0 flex-1 flex-col bg-background">
           <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
-            <SidebarTrigger />
+            <AppSidebarTrigger />
             <div className="flex items-center gap-1">
               <ThemeToggle />
               <AccountMenu account={account} version={version} />

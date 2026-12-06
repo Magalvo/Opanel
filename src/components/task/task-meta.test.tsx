@@ -59,6 +59,26 @@ describe("DueDateText", () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("is written in the interface language, on the same calendar day (WS-181 test 1)", () => {
+    const date = formatCalendarDate("pt-PT", "2026-12-01");
+    expect(date).toContain("2026");
+    const { rerender } = render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <DueDateText dueDate="2026-12-01" overdue={false} />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(screen.getByText(`Prazo: ${date}`)).toBeInTheDocument();
+
+    rerender(
+      <InterfaceLanguageProvider language="pt-PT">
+        <DueDateText dueDate="2026-12-01" overdue />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(screen.getByText(`Em atraso, prazo: ${date}`)).toBeInTheDocument();
+  });
 });
 
 // WS-182 test 3: the words follow the interface language; the day does not move.

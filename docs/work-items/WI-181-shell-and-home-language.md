@@ -1,9 +1,9 @@
 # WI-181 — The shell and the home follow the interface language
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-06)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-181 (once written)
+- Work-spec: [WS-181](../work-specs/WS-181-shell-and-home-language.md)
 
 ## What to build
 
@@ -13,13 +13,13 @@ they were written.
 
 ## Acceptance criteria
 
-- [ ] Navigation, the account menu, and the home page show their fixed copy in the person's
+- [x] Navigation, the account menu, and the home page show their fixed copy in the person's
       interface language, and in English when that is the account's language.
-- [ ] Dates and relative times on the home follow the interface language. The document
+- [x] Dates and relative times on the home follow the interface language. The document
       language matches the page.
-- [ ] A stored name on the home stays as stored. List order does not change with the
+- [x] A stored name on the home stays as stored. List order does not change with the
       language.
-- [ ] A missing Portuguese sentence on these pages shows the English sentence, never a key.
+- [x] A missing Portuguese sentence on these pages shows the English sentence, never a key.
 
 ## Notes
 

@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- The navigation, the account menu, the theme menu and the home page follow your interface
+  language, and so does a task's due date wherever it is shown; stored names stay as
+  written (WI-181).
 - Sign-in, first-time setup and the invitation page open in your browser's language when it
   is English or European Portuguese, and in English otherwise; a switch there keeps your
   choice for the next visit without changing your account (WI-180).
