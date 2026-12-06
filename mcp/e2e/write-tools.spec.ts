@@ -10,10 +10,10 @@ import { agentWithToken, headers, json, startServer, taskHistory, uniqueId } fro
 // each change under the agent; a qa_agent's assistant is offered only the comment.
 
 const WRITE_TOOLS = [
-  "opanel_add_comment",
-  "opanel_create_task",
-  "opanel_update_task",
-  "opanel_move_task",
+  "symdeck_add_comment",
+  "symdeck_create_task",
+  "symdeck_update_task",
+  "symdeck_move_task",
 ];
 
 test("an agent's assistant creates, updates, moves and comments on a task, as the agent (WS-104)", async ({
@@ -45,12 +45,12 @@ test("an agent's assistant creates, updates, moves and comments on a task, as th
     };
 
     const created = taskSchema.parse(
-      await call("opanel_create_task", { projectId: key, title: "Made by an agent" }),
+      await call("symdeck_create_task", { projectId: key, title: "Made by an agent" }),
     );
     expect(created.reporter.id).toBe(worker.agentId);
 
     const updated = taskSchema.parse(
-      await call("opanel_update_task", {
+      await call("symdeck_update_task", {
         taskId: created.key,
         title: "Renamed by an agent",
         version: created.version,
@@ -59,7 +59,7 @@ test("an agent's assistant creates, updates, moves and comments on a task, as th
     expect(updated.title).toBe("Renamed by an agent");
 
     const moved = taskSchema.parse(
-      await call("opanel_move_task", {
+      await call("symdeck_move_task", {
         taskId: created.key,
         columnId: inProgress.id,
         version: updated.version,
@@ -68,7 +68,7 @@ test("an agent's assistant creates, updates, moves and comments on a task, as th
     expect(moved.columnId).toBe(inProgress.id);
 
     const stale = await client.callTool({
-      name: "opanel_update_task",
+      name: "symdeck_update_task",
       arguments: { taskId: created.key, title: "Too late", version: updated.version },
     });
     expect(stale.isError).toBe(true);
@@ -80,7 +80,7 @@ test("an agent's assistant creates, updates, moves and comments on a task, as th
     expect(staleText).toContain("Renamed by an agent");
 
     const comment = commentSchema.parse(
-      await call("opanel_add_comment", { taskId: created.key, body: "Done by an agent." }),
+      await call("symdeck_add_comment", { taskId: created.key, body: "Done by an agent." }),
     );
     expect(comment.author?.id).toBe(worker.agentId);
 
@@ -106,7 +106,7 @@ test("a qa_agent's assistant is offered only the comment among the writes (WS-10
   const { client } = await startServer(qa.token);
   try {
     const offered = (await client.listTools()).tools.map((tool) => tool.name);
-    expect(offered.filter((name) => WRITE_TOOLS.includes(name))).toEqual(["opanel_add_comment"]);
+    expect(offered.filter((name) => WRITE_TOOLS.includes(name))).toEqual(["symdeck_add_comment"]);
   } finally {
     await client.close();
   }

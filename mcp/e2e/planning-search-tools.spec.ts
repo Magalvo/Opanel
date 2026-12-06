@@ -85,39 +85,39 @@ test("an assistant of a restricted agent reads the backlog, labels, epics, a sea
       return result.structuredContent;
     };
 
-    const backlog = taskPageSchema.parse(await call("opanel_get_backlog", { projectId: a }));
+    const backlog = taskPageSchema.parse(await call("symdeck_get_backlog", { projectId: a }));
     expect(backlog.items.map((task) => task.key)).toEqual([`${a}-2`, `${a}-3`]);
     const labelled = taskPageSchema.parse(
-      await call("opanel_get_backlog", { projectId: a, labelId: [release.id] }),
+      await call("symdeck_get_backlog", { projectId: a, labelId: [release.id] }),
     );
     expect(labelled.items.map((task) => task.key)).toEqual([`${a}-2`]);
 
-    const labels = labelListSchema.parse(await call("opanel_list_labels", { projectId: a }));
+    const labels = labelListSchema.parse(await call("symdeck_list_labels", { projectId: a }));
     expect(labels.items.map((label) => label.name)).toEqual(["release"]);
 
-    const epics = epicPageSchema.parse(await call("opanel_list_epics", { projectId: a }));
+    const epics = epicPageSchema.parse(await call("symdeck_list_epics", { projectId: a }));
     expect(epics.items.map((epic) => epic.title)).toEqual(["Launch"]);
 
     const words = taskListItemPageSchema.parse(
-      await call("opanel_search_tasks", { q: "log", sort: "key" }),
+      await call("symdeck_search_tasks", { q: "log", sort: "key" }),
     );
     expect(words.items.map((task) => task.key)).toEqual([`${a}-1`, `${a}-2`]);
     const urgent = taskListItemPageSchema.parse(
-      await call("opanel_search_tasks", { priority: ["high", "urgent"], sort: "-priority" }),
+      await call("symdeck_search_tasks", { priority: ["high", "urgent"], sort: "-priority" }),
     );
     expect(urgent.items.map((task) => task.key)).toEqual([`${a}-1`, `${a}-2`]);
     expect(urgent.items[1]?.column).toBeNull();
 
     const activity = activityPageSchema.parse(
-      await call("opanel_get_task_activity", { taskId: `${a}-1` }),
+      await call("symdeck_get_task_activity", { taskId: `${a}-1` }),
     );
     const last = activity.items.at(-1);
     expect(last?.kind === "event" ? last.field : null).toBe("dueDate");
 
     for (const [name, args] of [
-      ["opanel_search_tasks", { projectId: b }],
-      ["opanel_get_backlog", { projectId: b }],
-      ["opanel_get_task_activity", { taskId: `${b}-1` }],
+      ["symdeck_search_tasks", { projectId: b }],
+      ["symdeck_get_backlog", { projectId: b }],
+      ["symdeck_get_task_activity", { taskId: `${b}-1` }],
     ] as const) {
       const refused = await client.callTool({ name, arguments: args });
       expect(refused.isError, name).toBe(true);

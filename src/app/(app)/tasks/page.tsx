@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
+
 import { TaskList } from "@/components/task-list/task-list";
+import { getTranslator } from "@/server/auth/interface-language";
 import { requireAccount } from "@/server/auth/session";
 
-export const metadata = { title: "Tasks" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return { title: t("taskList.title") };
+}
 
 /**
  * The list view (WS-130): the tasks of every project the viewer may read. Everyone signed

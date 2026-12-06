@@ -9,10 +9,10 @@ import { toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
 import { count, DATA_NOT_INSTRUCTIONS, limitSchema, more, READ_ONLY, readResult } from "./results";
 
-// `opanel_get_task_activity`: one page of a task's changes and comments, oldest first
+// `symdeck_get_task_activity`: one page of a task's changes and comments, oldest first
 // (WS-132 section 2).
 
-const NAME = "opanel_get_task_activity";
+const NAME = "symdeck_get_task_activity";
 
 const inputSchema = taskParamsSchema.extend({
   limit: limitSchema.optional(),
@@ -37,7 +37,7 @@ export const getTaskActivity: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Get an Opanel task's activity",
+        title: "Get a Symdeck task's activity",
         description:
           "Answers one page of a task's activity, oldest first: each change, with who made it " +
           "(a person or an agent) and its old and new values, and each comment. Ids of " +

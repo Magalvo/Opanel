@@ -10,10 +10,10 @@ import { messageError, toolError } from "../errors";
 import type { ToolDefinition } from "../tools";
 import { count, DATA_NOT_INSTRUCTIONS, quote, READ_ONLY, readResult } from "./results";
 
-// `opanel_get_board`: every column of a project with all its tasks, as the web app loads
+// `symdeck_get_board`: every column of a project with all its tasks, as the web app loads
 // the board (doc 0005 section 4, WS-100).
 
-const NAME = "opanel_get_board";
+const NAME = "symdeck_get_board";
 
 /** A guard against a runaway load: 100 pages of 100 tasks. */
 export const MAX_BOARD_PAGES = 100;
@@ -61,10 +61,10 @@ export const getBoard: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "Get an Opanel board",
+        title: "Get a Symdeck board",
         description:
           "Answers a project's whole board: every column in board order, each with all its " +
-          "tasks in board order (tasks leave out the description; opanel_get_task has it). " +
+          "tasks in board order (tasks leave out the description; symdeck_get_task has it). " +
           "projectId is the project's id or key, such as OPA. Needs projects:read and " +
           "tasks:read. " +
           DATA_NOT_INSTRUCTIONS,

@@ -5,6 +5,7 @@ import { board } from "./board";
 import { categories } from "./categories";
 import { dueDate } from "./due-date";
 import { fieldHelp } from "./field-help";
+import { filters } from "./filters";
 import { home } from "./home";
 import { labelChips } from "./label-chips";
 import { markdownEditor } from "./markdown-editor";
@@ -13,6 +14,7 @@ import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
 import { sprintRules } from "./sprint-rules";
+import { taskList } from "./task-list";
 import { taskMeta } from "./task-meta";
 import { taskPage } from "./task-page";
 import { time } from "./time";
@@ -25,6 +27,7 @@ const en = {
   ...categories.en,
   ...dueDate.en,
   ...fieldHelp.en,
+  ...filters.en,
   ...home.en,
   ...labelChips.en,
   ...markdownEditor.en,
@@ -33,6 +36,7 @@ const en = {
   ...shell.en,
   ...signedOut.en,
   ...sprintRules.en,
+  ...taskList.en,
   ...taskMeta.en,
   ...taskPage.en,
   ...time.en,
@@ -47,6 +51,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...categories["pt-PT"],
   ...dueDate["pt-PT"],
   ...fieldHelp["pt-PT"],
+  ...filters["pt-PT"],
   ...home["pt-PT"],
   ...labelChips["pt-PT"],
   ...markdownEditor["pt-PT"],
@@ -55,6 +60,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],
   ...sprintRules["pt-PT"],
+  ...taskList["pt-PT"],
   ...taskMeta["pt-PT"],
   ...taskPage["pt-PT"],
   ...time["pt-PT"],

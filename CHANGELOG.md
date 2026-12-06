@@ -9,13 +9,19 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Before you upgrade
 
-Nothing.
+- An agent sees Symdeck: the MCP tools are named `symdeck_<verb>_<thing>` and no longer
+  `opanel_`, the packages are `symdeck` and `@symdeck/mcp` with the command `symdeck-mcp`,
+  and the OpenAPI document is titled Symdeck API. Rename any tool name an assistant's
+  configuration allows or mentions; `OPANEL_URL` and `OPANEL_TOKEN` stay (WI-192).
 
 ### Added
 
 - The task page and the task dialog follow your interface language: fields, buttons, empty
   states, sub-tasks, links, bug reports, times, and the sentences for refusals and field
   errors; the title, description and every stored name stay as written (WI-184).
+- The task list and the filters of the board, the backlog and the list follow your interface
+  language, its dates too; a category filter reads the category's words, a column filter
+  the column's stored name (WI-183).
 - The navigation, the account menu, the theme menu and the home page follow your interface
   language, and so does a task's due date wherever it is shown; stored names stay as
   written (WI-181).

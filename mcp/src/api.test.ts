@@ -63,7 +63,7 @@ describe("ApiClient.call", () => {
     expect(call?.method).toBe("GET");
     expect(call?.headers.get("Authorization")).toBe(`Bearer ${TOKEN}`);
     expect(call?.headers.get("Accept")).toBe("application/json");
-    expect(call?.headers.get("User-Agent")).toBe("opanel-mcp/1.2.3");
+    expect(call?.headers.get("User-Agent")).toBe("symdeck-mcp/1.2.3");
     expect(call?.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -153,7 +153,7 @@ describe("ApiClient.call", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: { kind: "unreachable", message: `Opanel is unreachable at ${URL_BASE}.` },
+      error: { kind: "unreachable", message: `Symdeck is unreachable at ${URL_BASE}.` },
     });
   });
 
@@ -245,7 +245,7 @@ describe("ApiClient.call", () => {
     expect(fake.calls).toHaveLength(1);
     const error = result.ok ? null : result.error;
     expect(error?.kind === "unreachable" ? error.message : "").toMatch(
-      /may have been made.*opanel_get_task/,
+      /may have been made.*symdeck_get_task/,
     );
   });
 });

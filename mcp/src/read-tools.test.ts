@@ -38,17 +38,17 @@ import { taskWithCommentsSchema } from "./tools/task";
 
 // The project reads, then teams and people, then the task reads (WS-132 question 1).
 const READ_TOOLS = [
-  "opanel_list_projects",
-  "opanel_get_board",
-  "opanel_get_backlog",
-  "opanel_list_labels",
-  "opanel_list_epics",
-  "opanel_list_sprints",
-  "opanel_list_teams",
-  "opanel_find_people",
-  "opanel_search_tasks",
-  "opanel_get_task",
-  "opanel_get_task_activity",
+  "symdeck_list_projects",
+  "symdeck_get_board",
+  "symdeck_get_backlog",
+  "symdeck_list_labels",
+  "symdeck_list_epics",
+  "symdeck_list_sprints",
+  "symdeck_list_teams",
+  "symdeck_find_people",
+  "symdeck_search_tasks",
+  "symdeck_get_task",
+  "symdeck_get_task_activity",
 ];
 
 type Respond = (call: FakeCall, url: URL) => Response;
@@ -80,38 +80,38 @@ afterEach(() => {
 });
 
 describe("the read tools", () => {
-  it("are offered to a qa_agent after opanel_whoami, before its writes (WS-104, WS-105)", async () => {
+  it("are offered to a qa_agent after symdeck_whoami, before its writes (WS-104, WS-105)", async () => {
     const { client } = await serve(notFound);
 
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name)).toEqual([
-      "opanel_whoami",
+      "symdeck_whoami",
       ...READ_TOOLS,
-      "opanel_add_comment",
-      "opanel_submit_bug_report",
+      "symdeck_add_comment",
+      "symdeck_submit_bug_report",
     ]);
   });
 
   it("follow every permission their calls need", async () => {
     const onlyTasks = await serve(notFound, ["tasks:read"]);
     expect((await onlyTasks.client.listTools()).tools.map((tool) => tool.name)).toEqual([
-      "opanel_whoami",
-      "opanel_get_backlog",
-      "opanel_list_labels",
-      "opanel_list_epics",
-      "opanel_list_sprints",
-      "opanel_search_tasks",
-      "opanel_get_task",
-      "opanel_get_task_activity",
+      "symdeck_whoami",
+      "symdeck_get_backlog",
+      "symdeck_list_labels",
+      "symdeck_list_epics",
+      "symdeck_list_sprints",
+      "symdeck_search_tasks",
+      "symdeck_get_task",
+      "symdeck_get_task_activity",
     ]);
 
     const onlyProjects = await serve(notFound, ["projects:read"]);
     expect((await onlyProjects.client.listTools()).tools.map((tool) => tool.name)).toEqual([
-      "opanel_whoami",
-      "opanel_list_projects",
-      "opanel_list_teams",
-      "opanel_find_people",
+      "symdeck_whoami",
+      "symdeck_list_projects",
+      "symdeck_list_teams",
+      "symdeck_find_people",
     ]);
   });
 
@@ -127,21 +127,21 @@ describe("the read tools", () => {
       expect(tool.inputSchema.type, tool.name).toBe("object");
       expect(tool.outputSchema?.type, tool.name).toBe("object");
     }
-    const board = tools.find((tool) => tool.name === "opanel_get_board");
+    const board = tools.find((tool) => tool.name === "symdeck_get_board");
     expect(board?.description).toMatch(/projects:read and tasks:read/);
-    const projects = tools.find((tool) => tool.name === "opanel_list_projects");
+    const projects = tools.find((tool) => tool.name === "symdeck_list_projects");
     expect(projects?.inputSchema.properties?.limit).toMatchObject({ type: "integer" });
   });
 });
 
-describe("opanel_list_projects", () => {
+describe("symdeck_list_projects", () => {
   it("sends only the given query and answers the page with its next cursor", async () => {
     const body = page([project("Opanel", "OPA"), project("Web", "WEB")], "abc/+=");
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
-    const first = await client.callTool({ name: "opanel_list_projects", arguments: {} });
+    const first = await client.callTool({ name: "symdeck_list_projects", arguments: {} });
     const next = await client.callTool({
-      name: "opanel_list_projects",
+      name: "symdeck_list_projects",
       arguments: { limit: 2, cursor: "abc/+=", archived: "true" },
     });
 
@@ -157,7 +157,7 @@ describe("opanel_list_projects", () => {
     const text = textOf(first);
     expect(text.startsWith(NOTICE)).toBe(true);
     expect(text).toContain('2 projects: "Opanel" (OPA), "Web" (WEB).');
-    expect(text).toContain('More: call opanel_list_projects with cursor "abc/+=".');
+    expect(text).toContain('More: call symdeck_list_projects with cursor "abc/+=".');
     expect(text).toContain(JSON.stringify(body, null, 2));
     expect(next.isError).not.toBe(true);
   });
@@ -171,19 +171,19 @@ describe("opanel_list_projects", () => {
   ])("refuses %j without a request", async (input) => {
     const { client, calls } = await serve(() => jsonResponse(200, page([])));
 
-    const result = await client.callTool({ name: "opanel_list_projects", arguments: input });
+    const result = await client.callTool({ name: "symdeck_list_projects", arguments: input });
 
     expect(result.isError).toBe(true);
     expect(calls).toHaveLength(0);
   });
 });
 
-describe("opanel_list_teams and opanel_find_people", () => {
+describe("symdeck_list_teams and symdeck_find_people", () => {
   it("answers a page of teams", async () => {
     const body = page([team("Frontend", 3), team("API", 1)]);
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
-    const result = await client.callTool({ name: "opanel_list_teams", arguments: { limit: 5 } });
+    const result = await client.callTool({ name: "symdeck_list_teams", arguments: { limit: 5 } });
 
     expect(urls()[0]?.pathname).toBe("/api/v1/teams");
     expect(urls()[0]?.searchParams.get("limit")).toBe("5");
@@ -196,7 +196,7 @@ describe("opanel_list_teams and opanel_find_people", () => {
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_find_people",
+      name: "symdeck_find_people",
       arguments: { q: "Ana & co" },
     });
 
@@ -209,14 +209,14 @@ describe("opanel_list_teams and opanel_find_people", () => {
   it("refuses an empty search without a request", async () => {
     const { client, calls } = await serve(() => jsonResponse(200, page([])));
 
-    const result = await client.callTool({ name: "opanel_find_people", arguments: { q: "" } });
+    const result = await client.callTool({ name: "symdeck_find_people", arguments: { q: "" } });
 
     expect(result.isError).toBe(true);
     expect(calls).toHaveLength(0);
   });
 });
 
-describe("opanel_get_board", () => {
+describe("symdeck_get_board", () => {
   const pages = [
     page([taskSummary(1, TODO_ID), taskSummary(2, TODO_ID)], "p2"),
     page([taskSummary(3, TODO_ID), taskSummary(4, DONE_ID)], "p3"),
@@ -242,7 +242,7 @@ describe("opanel_get_board", () => {
     const { client, urls } = await serve(board());
 
     const result = await client.callTool({
-      name: "opanel_get_board",
+      name: "symdeck_get_board",
       arguments: { projectId: "OPA" },
     });
 
@@ -268,7 +268,7 @@ describe("opanel_get_board", () => {
   it("accepts the project's id", async () => {
     const { client, urls } = await serve(() => jsonResponse(200, page([])));
 
-    await client.callTool({ name: "opanel_get_board", arguments: { projectId: PROJECT_ID } });
+    await client.callTool({ name: "symdeck_get_board", arguments: { projectId: PROJECT_ID } });
 
     expect(urls()[0]?.pathname).toBe(`/api/v1/projects/${PROJECT_ID}/tasks`);
   });
@@ -277,7 +277,7 @@ describe("opanel_get_board", () => {
     const { client, calls } = await serve(board());
 
     const result = await client.callTool({
-      name: "opanel_get_board",
+      name: "symdeck_get_board",
       arguments: { projectId: "../me" },
     });
 
@@ -290,7 +290,7 @@ describe("opanel_get_board", () => {
     const { client } = await serve(board(withBacklog));
 
     const result = await client.callTool({
-      name: "opanel_get_board",
+      name: "symdeck_get_board",
       arguments: { projectId: "OPA" },
     });
 
@@ -307,7 +307,7 @@ describe("opanel_get_board", () => {
     const { client } = await serve(board(pages, COLUMNS.slice(0, 2)));
 
     const result = await client.callTool({
-      name: "opanel_get_board",
+      name: "symdeck_get_board",
       arguments: { projectId: "OPA" },
     });
 
@@ -320,7 +320,7 @@ describe("opanel_get_board", () => {
     const { client, urls } = await serve(board([pages[0] ?? page([])]));
 
     const result = await client.callTool({
-      name: "opanel_get_board",
+      name: "symdeck_get_board",
       arguments: { projectId: "OPA" },
     });
 
@@ -337,7 +337,7 @@ describe("opanel_get_board", () => {
     });
 
     const result = await client.callTool({
-      name: "opanel_get_board",
+      name: "symdeck_get_board",
       arguments: { projectId: "OPA" },
     });
 
@@ -347,7 +347,7 @@ describe("opanel_get_board", () => {
   });
 });
 
-describe("opanel_get_task", () => {
+describe("symdeck_get_task", () => {
   const comments = page([comment("First."), comment("Second.")], "c2");
 
   function taskApi(answerTask: () => Response = () => jsonResponse(200, task())): Respond {
@@ -362,7 +362,7 @@ describe("opanel_get_task", () => {
     const { client, urls } = await serve(taskApi());
 
     const result = await client.callTool({
-      name: "opanel_get_task",
+      name: "symdeck_get_task",
       arguments: { taskId: "OPA-12" },
     });
 
@@ -377,14 +377,14 @@ describe("opanel_get_task", () => {
     });
     const text = textOf(result);
     expect(text).toContain('OPA-12, a task: "Login fails". 2 comments shown.');
-    expect(text).toContain('More comments: call opanel_get_task with commentsCursor "c2".');
+    expect(text).toContain('More comments: call symdeck_get_task with commentsCursor "c2".');
   });
 
   it("passes the comments' cursor and limit on", async () => {
     const { client, urls } = await serve(taskApi());
 
     await client.callTool({
-      name: "opanel_get_task",
+      name: "symdeck_get_task",
       arguments: { taskId: "OPA-12", commentsCursor: "c2", commentsLimit: 10 },
     });
 
@@ -400,7 +400,7 @@ describe("opanel_get_task", () => {
     );
 
     const result = await client.callTool({
-      name: "opanel_get_task",
+      name: "symdeck_get_task",
       arguments: { taskId: "OPA-12" },
     });
 
@@ -413,7 +413,7 @@ describe("opanel_get_task", () => {
     const { client, calls } = await serve(taskApi());
 
     const result = await client.callTool({
-      name: "opanel_get_task",
+      name: "symdeck_get_task",
       arguments: { taskId: "opa-12" },
     });
 
@@ -426,7 +426,7 @@ describe("answers and user-written text", () => {
   it("reports a problem code from a newer server as that code, not as unexpected (WS-161 test 3)", async () => {
     const { client } = await serve(() => problemResponse(422, "brand_new_rule", "A newer rule."));
 
-    const result = await client.callTool({ name: "opanel_list_teams", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_list_teams", arguments: {} });
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("422 brand_new_rule: A newer rule.");
@@ -437,7 +437,7 @@ describe("answers and user-written text", () => {
     const odd = page([{ ...team("Frontend"), secret: "x" }]);
     const { client } = await serve(() => jsonResponse(200, odd));
 
-    const result = await client.callTool({ name: "opanel_list_teams", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_list_teams", arguments: {} });
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("unexpected answer (status 200)");
@@ -453,7 +453,7 @@ describe("answers and user-written text", () => {
     );
 
     const result = await client.callTool({
-      name: "opanel_get_task",
+      name: "symdeck_get_task",
       arguments: { taskId: "OPA-12" },
     });
 
@@ -468,11 +468,11 @@ describe("answers and user-written text", () => {
       problemResponse(400, "invalid_request", `Bad header Bearer ${TOKEN}`),
     );
     const calls: [string, Record<string, unknown>][] = [
-      ["opanel_list_projects", {}],
-      ["opanel_get_board", { projectId: "OPA" }],
-      ["opanel_list_teams", {}],
-      ["opanel_find_people", { q: "a" }],
-      ["opanel_get_task", { taskId: "OPA-12" }],
+      ["symdeck_list_projects", {}],
+      ["symdeck_get_board", { projectId: "OPA" }],
+      ["symdeck_list_teams", {}],
+      ["symdeck_find_people", { q: "a" }],
+      ["symdeck_get_task", { taskId: "OPA-12" }],
     ];
 
     for (const [name, args] of calls) {

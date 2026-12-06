@@ -837,3 +837,20 @@ describe("Board: in Português (WS-182)", () => {
     );
   });
 });
+
+// WS-183 test 5: a filter on one column names the stored column, in either language.
+describe("Board: a column filter's chip (WS-183 test 5)", () => {
+  it("names the stored column, and its category in the reader's words", async () => {
+    navigation.search = new URLSearchParams(`columnId=${doing.id}&category=todo`);
+    on(`${TASKS}&category=todo&columnId=${doing.id}`, page([]));
+    await renderBoard({ language: "pt-PT" });
+
+    const chips = await screen.findByRole("list", { name: "Filtros ativos" });
+    expect(
+      within(chips).getByRole("button", { name: "Remover Coluna: In progress" }),
+    ).toBeVisible();
+    expect(
+      within(chips).getByRole("button", { name: "Remover Categoria da coluna: Por fazer" }),
+    ).toBeVisible();
+  });
+});

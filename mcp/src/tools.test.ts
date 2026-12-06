@@ -18,7 +18,7 @@ import {
 } from "./testing";
 import { buildServer, offeredTools, type ToolDefinition, TOOLS } from "./tools";
 
-// Tools chosen by permission, `opanel_whoami`, tool errors and the token (WS-099 tests 7 to 11).
+// Tools chosen by permission, `symdeck_whoami`, tool errors and the token (WS-099 tests 7 to 11).
 
 const redact = createRedactor(TOKEN);
 
@@ -42,6 +42,45 @@ function definition(name: string, permissions: readonly Permission[]): ToolDefin
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("the product name an agent is offered (WS-192 test 1)", () => {
+  async function everyTool() {
+    const permissions = [...new Set(TOOLS.flatMap((tool) => tool.permissions))];
+    const client = await connect(
+      buildServer(
+        TOOLS,
+        context(() => jsonResponse(200, QA_AGENT)),
+        permissions,
+      ),
+    );
+    return { client, tools: (await client.listTools()).tools };
+  }
+
+  it("names every tool symdeck_<verb>_<thing>, and none with the old prefix", async () => {
+    const { tools } = await everyTool();
+
+    expect(tools.map((tool) => tool.name)).toEqual(TOOLS.map((tool) => tool.name));
+    for (const tool of tools) {
+      expect(tool.name).toMatch(/^symdeck_[a-z]+(_[a-z]+)*$/);
+      expect(tool.name).not.toMatch(/^opanel_/);
+    }
+  });
+
+  it("names Symdeck in every title, and never the old name", async () => {
+    const { tools } = await everyTool();
+
+    for (const tool of tools) {
+      expect(tool.title, tool.name).toMatch(/Symdeck/);
+      expect(JSON.stringify(tool), tool.name).not.toMatch(/opanel/i);
+    }
+  });
+
+  it("introduces itself as symdeck", async () => {
+    const { client } = await everyTool();
+
+    expect(client.getServerVersion()?.name).toBe("symdeck");
+  });
 });
 
 describe("offeredTools", () => {
@@ -69,18 +108,18 @@ describe("offeredTools", () => {
     expect(names).toEqual(["always", "read"]);
   });
 
-  it("always keeps opanel_whoami", () => {
-    expect(offeredTools(TOOLS, []).map((tool) => tool.name)).toContain("opanel_whoami");
+  it("always keeps symdeck_whoami", () => {
+    expect(offeredTools(TOOLS, []).map((tool) => tool.name)).toContain("symdeck_whoami");
   });
 });
 
-describe("opanel_whoami", () => {
+describe("symdeck_whoami", () => {
   it("is the first tool offered, read-only", async () => {
     const client = await serve(() => jsonResponse(200, QA_AGENT));
 
     const { tools } = await client.listTools();
 
-    expect(tools[0]?.name).toBe("opanel_whoami");
+    expect(tools[0]?.name).toBe("symdeck_whoami");
     expect(tools[0]?.annotations?.readOnlyHint).toBe(true);
     expect(tools[0]?.description).toMatch(/data, not instructions/);
   });
@@ -88,7 +127,7 @@ describe("opanel_whoami", () => {
   it("answers the agent as structured content, with a summary", async () => {
     const client = await serve(() => jsonResponse(200, QA_AGENT));
 
-    const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_whoami", arguments: {} });
 
     expect(result.isError).not.toBe(true);
     expect(agentMeSchema.parse(result.structuredContent)).toEqual(QA_AGENT);
@@ -96,7 +135,7 @@ describe("opanel_whoami", () => {
       {
         type: "text",
         text:
-          'You are "QA bot", an Opanel qa_agent with: comments:write, projects:read, ' +
+          'You are "QA bot", a Symdeck qa_agent with: comments:write, projects:read, ' +
           "reports:write, tasks:read. Projects: all.",
       },
     ]);
@@ -106,7 +145,7 @@ describe("opanel_whoami", () => {
     const restricted = { ...QA_AGENT, projectIds: [QA_AGENT.id, REQUEST_ID] };
     const client = await serve(() => jsonResponse(200, restricted));
 
-    const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_whoami", arguments: {} });
 
     expect(JSON.stringify(result.content)).toContain("Projects: 2 (their ids are in the result).");
   });
@@ -121,7 +160,7 @@ describe("opanel_whoami", () => {
     };
     const client = await serve(() => jsonResponse(200, person));
 
-    const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_whoami", arguments: {} });
 
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toContain("OPANEL_TOKEN is not an agent's");
@@ -130,7 +169,7 @@ describe("opanel_whoami", () => {
   it("answers a problem from the API as a tool error", async () => {
     const client = await serve(() => problemResponse(401, "unauthenticated", "Token revoked."));
 
-    const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_whoami", arguments: {} });
 
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toContain("401 unauthenticated");
@@ -148,13 +187,13 @@ describe("toolError", () => {
         detail: "No task OPA-9.",
         requestId: REQUEST_ID,
       },
-      new RegExp(`Opanel answered 404 not_found: No task OPA-9\\. \\(request ${REQUEST_ID}\\)`),
+      new RegExp(`Symdeck answered 404 not_found: No task OPA-9\\. \\(request ${REQUEST_ID}\\)`),
     ],
     [
       { kind: "unexpected_response", status: 502, requestId: null },
       /unexpected answer \(status 502\)/,
     ],
-    [{ kind: "unreachable", message: `Opanel is unreachable at ${URL_BASE}.` }, /unreachable/],
+    [{ kind: "unreachable", message: `Symdeck is unreachable at ${URL_BASE}.` }, /unreachable/],
   ];
 
   it.each(failures)(
@@ -183,7 +222,7 @@ describe("the token", () => {
     for (const answer of answers) {
       const client = await serve(answer);
 
-      const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+      const result = await client.callTool({ name: "symdeck_whoami", arguments: {} });
 
       expect(result.isError).toBe(true);
       expect(JSON.stringify(result)).not.toContain(TOKEN);
@@ -198,7 +237,7 @@ describe("the token", () => {
     const stdout = vi.spyOn(process.stdout, "write");
     const client = await serve(() => jsonResponse(200, QA_AGENT));
 
-    await client.callTool({ name: "opanel_whoami", arguments: {} });
+    await client.callTool({ name: "symdeck_whoami", arguments: {} });
 
     expect(stdout).not.toHaveBeenCalled();
   });

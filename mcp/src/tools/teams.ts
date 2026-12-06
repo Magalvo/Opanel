@@ -13,9 +13,9 @@ import {
   readResult,
 } from "./results";
 
-// `opanel_list_teams`: one page of teams (doc 0005 section 4, WS-100).
+// `symdeck_list_teams`: one page of teams (doc 0005 section 4, WS-100).
 
-const NAME = "opanel_list_teams";
+const NAME = "symdeck_list_teams";
 
 const inputSchema = paginationQuerySchema.extend({ limit: limitSchema.optional() });
 
@@ -37,7 +37,7 @@ export const listTeams: ToolDefinition = {
     server.registerTool(
       NAME,
       {
-        title: "List Opanel teams",
+        title: "List Symdeck teams",
         description:
           "Lists the teams that work can be assigned to (such as Frontend, API or Backend), " +
           "ordered by name, one page at a time: pass the answer's nextCursor as cursor for the " +

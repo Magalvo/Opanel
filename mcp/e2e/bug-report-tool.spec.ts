@@ -29,7 +29,7 @@ test("an agent's assistant files a bug, then the same bug again (WS-105)", async
   try {
     const submit = async () => {
       const result = await client.callTool({
-        name: "opanel_submit_bug_report",
+        name: "symdeck_submit_bug_report",
         arguments: report,
       });
       expect(result.isError, JSON.stringify(result.content)).not.toBe(true);
