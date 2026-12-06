@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { type Task, type TaskListItem, updateTaskContract } from "@/lib/schemas/tasks";
 
 import { searchParents } from "./api";
@@ -65,7 +66,10 @@ export function ParentField({
   const { t } = useInterfaceLanguage();
   const [choosing, setChoosing] = useState(false);
 
-  async function setParent(parentId: string | null, message: string): Promise<string | null> {
+  async function setParent(
+    parentId: string | null,
+    message: string,
+  ): Promise<MessageKey | "" | null> {
     setBusy(true);
     try {
       onSaved(
@@ -77,7 +81,7 @@ export function ParentField({
       );
       return null;
     } catch (failure) {
-      if (parentRefused(failure)) return t("taskPage.problem.parentRefused");
+      if (parentRefused(failure)) return "taskPage.problem.parentRefused";
       const current = conflictCurrent(updateTaskContract, failure);
       if (current === null) onFailure(failure, t("taskPage.failed.parent"));
       else onConflict(current);
@@ -174,13 +178,14 @@ function ParentDialog({
   busy: boolean;
   onClose: () => void;
   /** Answers the API's refusal to show, or null when it saved, `""` when shown elsewhere. */
-  onChoose: (choice: TaskListItem) => Promise<string | null>;
+  onChoose: (choice: TaskListItem) => Promise<MessageKey | "" | null>;
 }>) {
   const id = useId();
   const { t } = useInterfaceLanguage();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<readonly TaskListItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // A catalog key, so the sentence follows a switch of language.
+  const [error, setError] = useState<MessageKey | null>(null);
   const latest = useRef(0);
 
   useEffect(() => {
@@ -194,7 +199,7 @@ function ParentDialog({
           if (asked === latest.current) setResults(page.items);
         },
         () => {
-          if (asked === latest.current) setError(t("taskPage.failed.search"));
+          if (asked === latest.current) setError("taskPage.failed.search");
         },
       );
     }, SEARCH_DELAY_MS);
@@ -241,7 +246,7 @@ function ParentDialog({
           </div>
           {error !== null && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           {results !== null && offered.length === 0 && (

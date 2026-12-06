@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- The task page and the task dialog follow your interface language: fields, buttons, empty
+  states, sub-tasks, links, bug reports, times, and the sentences for refusals and field
+  errors; the title, description and every stored name stay as written (WI-184).
 - The navigation, the account menu, the theme menu and the home page follow your interface
   language, and so does a task's due date wherever it is shown; stored names stay as
   written (WI-181).

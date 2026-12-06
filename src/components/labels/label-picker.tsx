@@ -4,7 +4,6 @@ import { XIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
