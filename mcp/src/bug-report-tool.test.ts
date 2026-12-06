@@ -20,10 +20,10 @@ import {
 import { buildServer, TOOLS } from "./tools";
 import { NOTICE } from "./tools/results";
 
-// `opanel_submit_bug_report` (WS-105 tests 1 to 7), through real MCP calls against a fake
+// `symdeck_submit_bug_report` (WS-105 tests 1 to 7), through real MCP calls against a fake
 // fetch.
 
-const NAME = "opanel_submit_bug_report";
+const NAME = "symdeck_submit_bug_report";
 const FINGERPRINT = "6f1c9a0e4b7d2c3f5a8e1b0d9c7f6a5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a";
 
 type Respond = (call: FakeCall) => Response;
@@ -57,7 +57,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("opanel_submit_bug_report", () => {
+describe("symdeck_submit_bug_report", () => {
   it("explains the ranked location of a new bug with and without sprints (WS-150)", async () => {
     const { client } = await serve(() => jsonResponse(201, bugCreated()));
     const { tools } = await client.listTools();
@@ -175,7 +175,7 @@ describe("opanel_submit_bug_report", () => {
     expect(silent.calls).toHaveLength(1);
     expect(textOf(silentResult)).toContain("the report may have been kept");
     expect(textOf(silentResult)).toContain("counts it once more on the same bug");
-    expect(textOf(silentResult)).not.toContain("opanel_get_task");
+    expect(textOf(silentResult)).not.toContain("symdeck_get_task");
   });
 
   it("quotes the title after the notice, and never holds the token", async () => {

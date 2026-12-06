@@ -111,7 +111,7 @@ describe("guideCodeDrift (WS-166)", () => {
     expect(
       guideCodeDrift(
         [
-          "`version_conflict`, `409 link_exists`, `qa_agent`, `relates_to`, `opanel_list_sprints`,",
+          "`version_conflict`, `409 link_exists`, `qa_agent`, `relates_to`, `symdeck_list_sprints`,",
           "`tasks:write`, `projectId`, `429`",
           "| `404`  | `not_found` | It does not exist |",
         ].join("\n"),
@@ -256,7 +256,7 @@ describe("docs/agents.md (WS-078)", () => {
       expect.arrayContaining([
         "tasks:read",
         "tasks:write",
-        "opanel_list_sprints",
+        "symdeck_list_sprints",
         ...sprintQuerySchema.keyof().options,
         ...sprintStateSchema.options,
         ...sprintProgressSchema.keyof().options,

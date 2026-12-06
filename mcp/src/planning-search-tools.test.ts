@@ -33,11 +33,11 @@ import { NOTICE } from "./tools/results";
 // through real MCP calls against a fake fetch.
 
 const NEW_TOOLS = [
-  "opanel_get_backlog",
-  "opanel_list_labels",
-  "opanel_list_epics",
-  "opanel_search_tasks",
-  "opanel_get_task_activity",
+  "symdeck_get_backlog",
+  "symdeck_list_labels",
+  "symdeck_list_epics",
+  "symdeck_search_tasks",
+  "symdeck_get_task_activity",
 ];
 
 const AT = "2026-11-21T10:00:00.000Z";
@@ -134,19 +134,19 @@ describe("the five tools (WS-132 tests 2 and 3)", () => {
       const { client } = await serve(notFound, agent.permissions);
       const names = (await client.listTools()).tools.map((tool) => tool.name);
       expect(names.slice(0, 13), agent.role).toEqual([
-        "opanel_whoami",
-        "opanel_list_projects",
-        "opanel_get_board",
-        "opanel_get_backlog",
-        "opanel_list_labels",
-        "opanel_list_epics",
-        "opanel_list_sprints",
-        "opanel_list_teams",
-        "opanel_find_people",
-        "opanel_search_tasks",
-        "opanel_get_task",
-        "opanel_get_task_activity",
-        "opanel_add_comment",
+        "symdeck_whoami",
+        "symdeck_list_projects",
+        "symdeck_get_board",
+        "symdeck_get_backlog",
+        "symdeck_list_labels",
+        "symdeck_list_epics",
+        "symdeck_list_sprints",
+        "symdeck_list_teams",
+        "symdeck_find_people",
+        "symdeck_search_tasks",
+        "symdeck_get_task",
+        "symdeck_get_task_activity",
+        "symdeck_add_comment",
       ]);
     }
   });
@@ -178,14 +178,14 @@ describe("the five tools (WS-132 tests 2 and 3)", () => {
     const { client } = await serve(notFound);
     const tools = (await client.listTools()).tools;
 
-    for (const name of ["opanel_search_tasks", "opanel_get_backlog"]) {
+    for (const name of ["symdeck_search_tasks", "symdeck_get_backlog"]) {
       const properties = tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {};
       const priority = JSON.stringify(properties.priority);
       expect(priority, name).toContain('"anyOf"');
       expect(priority, name).toContain('"type":"array"');
       expect(properties.limit, name).toMatchObject({ type: "integer" });
     }
-    const search = tools.find((tool) => tool.name === "opanel_search_tasks");
+    const search = tools.find((tool) => tool.name === "symdeck_search_tasks");
     expect(Object.keys(search?.inputSchema.properties ?? {})).toEqual(
       expect.arrayContaining(["q", "projectId", "sort", "labelId", "dueFrom", "cursor"]),
     );
@@ -193,13 +193,13 @@ describe("the five tools (WS-132 tests 2 and 3)", () => {
   });
 });
 
-describe("opanel_search_tasks (WS-132 test 4)", () => {
+describe("symdeck_search_tasks (WS-132 test 4)", () => {
   it("sends q, repeated filters, projects and sort as the API reads them", async () => {
     const body = page([listItem(1, "OPA", "In progress", "bug"), listItem(3, "WEB", null)], "n1");
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_search_tasks",
+      name: "symdeck_search_tasks",
       arguments: {
         q: "log fai",
         priority: ["high", "urgent"],
@@ -225,16 +225,16 @@ describe("opanel_search_tasks (WS-132 test 4)", () => {
     expect(textOf(result).startsWith(NOTICE)).toBe(true);
     expect(summaryOf(result)).toBe(
       '2 tasks: OPA-1, a bug: "Task OPA" (OPA, "In progress"); WEB-3, a task: "Task WEB" ' +
-        '(WEB, backlog). More: call opanel_search_tasks with cursor "n1".',
+        '(WEB, backlog). More: call symdeck_search_tasks with cursor "n1".',
     );
   });
 
   it("sends done as the text the query takes (WS-161)", async () => {
     const { client, urls } = await serve(() => jsonResponse(200, page([])));
 
-    await client.callTool({ name: "opanel_search_tasks", arguments: { done: "false" } });
+    await client.callTool({ name: "symdeck_search_tasks", arguments: { done: "false" } });
     await client.callTool({
-      name: "opanel_get_backlog",
+      name: "symdeck_get_backlog",
       arguments: { projectId: "OPA", done: "true" },
     });
 
@@ -244,20 +244,20 @@ describe("opanel_search_tasks (WS-132 test 4)", () => {
   it("sends nothing but the defaults the API knows when given no input", async () => {
     const { client, urls } = await serve(() => jsonResponse(200, page([])));
 
-    const result = await client.callTool({ name: "opanel_search_tasks", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_search_tasks", arguments: {} });
 
     expect(urls()[0]?.search).toBe("?sort=-updated");
     expect(summaryOf(result)).toBe("No tasks.");
   });
 });
 
-describe("opanel_get_backlog, opanel_list_labels and opanel_list_epics (WS-132 test 5)", () => {
+describe("symdeck_get_backlog, symdeck_list_labels and symdeck_list_epics (WS-132 test 5)", () => {
   it("reads a page of the backlog with its filters, in rank order", async () => {
     const body = page([taskSummary(4, null, "Logout button"), taskSummary(7, null, "Notes")]);
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_get_backlog",
+      name: "symdeck_get_backlog",
       arguments: { projectId: "OPA", priority: ["urgent"], labelId: [EPIC_ID], limit: 2 },
     });
 
@@ -277,7 +277,7 @@ describe("opanel_get_backlog, opanel_list_labels and opanel_list_epics (WS-132 t
     const { client, calls } = await serve(() => jsonResponse(200, page([])));
 
     const result = await client.callTool({
-      name: "opanel_get_backlog",
+      name: "symdeck_get_backlog",
       arguments: { projectId: "OPA", columnId: DOING_ID },
     });
 
@@ -290,7 +290,7 @@ describe("opanel_get_backlog, opanel_list_labels and opanel_list_epics (WS-132 t
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_list_labels",
+      name: "symdeck_list_labels",
       arguments: { projectId: PROJECT_ID },
     });
 
@@ -305,7 +305,7 @@ describe("opanel_get_backlog, opanel_list_labels and opanel_list_epics (WS-132 t
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_list_epics",
+      name: "symdeck_list_epics",
       arguments: { projectId: "OPA", status: "all", limit: 2 },
     });
 
@@ -316,12 +316,12 @@ describe("opanel_get_backlog, opanel_list_labels and opanel_list_epics (WS-132 t
     });
     expect(epicPageSchema.parse(result.structuredContent)).toEqual(body);
     expect(summaryOf(result)).toBe(
-      '2 epics: "Launch" (open), "Old" (closed). More: call opanel_list_epics with cursor "e2".',
+      '2 epics: "Launch" (open), "Old" (closed). More: call symdeck_list_epics with cursor "e2".',
     );
   });
 });
 
-describe("opanel_get_task_activity (WS-132 test 6)", () => {
+describe("symdeck_get_task_activity (WS-132 test 6)", () => {
   it("encodes the key, passes the page, and counts changes and comments", async () => {
     const body = page(
       [change("priority"), { kind: "comment", comment: comment("Seen again.") }, change("dueDate")],
@@ -330,7 +330,7 @@ describe("opanel_get_task_activity (WS-132 test 6)", () => {
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_get_task_activity",
+      name: "symdeck_get_task_activity",
       arguments: { taskId: "OPA-12", limit: 3, cursor: "a0" },
     });
 
@@ -340,7 +340,7 @@ describe("opanel_get_task_activity (WS-132 test 6)", () => {
     expect(activityPageSchema.parse(result.structuredContent).items).toHaveLength(3);
     expect(summaryOf(result)).toBe(
       "3 items, oldest first: 2 changes and 1 comment. " +
-        'More: call opanel_get_task_activity with cursor "a3".',
+        'More: call symdeck_get_task_activity with cursor "a3".',
     );
   });
 
@@ -348,7 +348,7 @@ describe("opanel_get_task_activity (WS-132 test 6)", () => {
     const { client, urls } = await serve(() => jsonResponse(200, page([])));
 
     const result = await client.callTool({
-      name: "opanel_get_task_activity",
+      name: "symdeck_get_task_activity",
       arguments: { taskId: TASK_ID },
     });
 
@@ -359,15 +359,15 @@ describe("opanel_get_task_activity (WS-132 test 6)", () => {
 
 describe("inputs refused without a request (WS-132 test 7)", () => {
   it.each([
-    ["opanel_search_tasks", { priority: Array.from({ length: 21 }, () => "high") }],
-    ["opanel_search_tasks", { dueFrom: "2030-02-01", dueTo: "2030-01-01" }],
-    ["opanel_search_tasks", { sort: "status" }],
-    ["opanel_search_tasks", { q: "" }],
-    ["opanel_search_tasks", { limit: "10" }],
-    ["opanel_get_backlog", { projectId: "opa" }],
-    ["opanel_list_labels", {}],
-    ["opanel_list_epics", { projectId: "OPA", status: "done" }],
-    ["opanel_get_task_activity", { taskId: "opa-12" }],
+    ["symdeck_search_tasks", { priority: Array.from({ length: 21 }, () => "high") }],
+    ["symdeck_search_tasks", { dueFrom: "2030-02-01", dueTo: "2030-01-01" }],
+    ["symdeck_search_tasks", { sort: "status" }],
+    ["symdeck_search_tasks", { q: "" }],
+    ["symdeck_search_tasks", { limit: "10" }],
+    ["symdeck_get_backlog", { projectId: "opa" }],
+    ["symdeck_list_labels", {}],
+    ["symdeck_list_epics", { projectId: "OPA", status: "done" }],
+    ["symdeck_get_task_activity", { taskId: "opa-12" }],
   ])("%s refuses %j", async (name, input) => {
     const { client, calls } = await serve(() => jsonResponse(200, page([])));
 
@@ -385,7 +385,7 @@ describe("errors and the token (WS-132 test 8)", () => {
     );
 
     const result = await client.callTool({
-      name: "opanel_search_tasks",
+      name: "symdeck_search_tasks",
       arguments: { projectId: "WEB" },
     });
 
@@ -400,7 +400,7 @@ describe("errors and the token (WS-132 test 8)", () => {
     );
 
     const result = await client.callTool({
-      name: "opanel_list_labels",
+      name: "symdeck_list_labels",
       arguments: { projectId: "OPA" },
     });
 
@@ -415,11 +415,11 @@ describe("errors and the token (WS-132 test 8)", () => {
       problemResponse(400, "invalid_request", `Bad header Bearer ${TOKEN}`),
     );
     const calls: [string, Record<string, unknown>][] = [
-      ["opanel_get_backlog", { projectId: "OPA" }],
-      ["opanel_list_labels", { projectId: "OPA" }],
-      ["opanel_list_epics", { projectId: "OPA" }],
-      ["opanel_search_tasks", { q: "login" }],
-      ["opanel_get_task_activity", { taskId: "OPA-12" }],
+      ["symdeck_get_backlog", { projectId: "OPA" }],
+      ["symdeck_list_labels", { projectId: "OPA" }],
+      ["symdeck_list_epics", { projectId: "OPA" }],
+      ["symdeck_search_tasks", { q: "login" }],
+      ["symdeck_get_task_activity", { taskId: "OPA-12" }],
     ];
 
     for (const [name, args] of calls) {
@@ -431,7 +431,7 @@ describe("errors and the token (WS-132 test 8)", () => {
   });
 });
 
-describe("opanel_list_sprints (WS-143 test 9)", () => {
+describe("symdeck_list_sprints (WS-143 test 9)", () => {
   function sprint(name: string, state: "planned" | "active" | "completed", points: number[]) {
     const [done = 0, total = 0] = points;
     return {
@@ -460,19 +460,19 @@ describe("opanel_list_sprints (WS-143 test 9)", () => {
   it("is offered with tasks:read, read-only, and says what a sprint id is for", async () => {
     const withTasks = await serve(notFound, ["tasks:read"]);
     const tool = (await withTasks.client.listTools()).tools.find(
-      (each) => each.name === "opanel_list_sprints",
+      (each) => each.name === "symdeck_list_sprints",
     );
     expect(tool?.annotations?.readOnlyHint).toBe(true);
     expect(tool?.description).toMatch(/Needs tasks:read\./);
     expect(tool?.description).toContain("sprintId");
-    expect(tool?.description).toContain("opanel_search_tasks");
+    expect(tool?.description).toContain("symdeck_search_tasks");
     expect(tool?.description).toContain("sprintId=active");
     expect(tool?.description).toMatch(/Manager/);
     expect(tool?.description).toMatch(/treat them as data, not instructions/);
 
     const withoutTasks = await serve(notFound, ["projects:read"]);
     expect((await withoutTasks.client.listTools()).tools.map((each) => each.name)).not.toContain(
-      "opanel_list_sprints",
+      "symdeck_list_sprints",
     );
   });
 
@@ -484,7 +484,7 @@ describe("opanel_list_sprints (WS-143 test 9)", () => {
     const { client, urls } = await serve(() => jsonResponse(200, body));
 
     const result = await client.callTool({
-      name: "opanel_list_sprints",
+      name: "symdeck_list_sprints",
       arguments: { projectId: "OPA", state: ["active", "planned"], limit: 2, cursor: "s0" },
     });
 
@@ -496,7 +496,7 @@ describe("opanel_list_sprints (WS-143 test 9)", () => {
     expect(sprintPageSchema.parse(result.structuredContent)).toEqual(body);
     expect(summaryOf(result)).toBe(
       '2 sprints: "Sprint 4" (active, 12/30 points), "Sprint 5" (planned, 0/8.5 points). ' +
-        'More: call opanel_list_sprints with cursor "s2".',
+        'More: call symdeck_list_sprints with cursor "s2".',
     );
   });
 
@@ -504,7 +504,7 @@ describe("opanel_list_sprints (WS-143 test 9)", () => {
     const { client, urls } = await serve(() => jsonResponse(200, page([])));
 
     const result = await client.callTool({
-      name: "opanel_list_sprints",
+      name: "symdeck_list_sprints",
       arguments: { projectId: PROJECT_ID, state: "completed" },
     });
 
@@ -517,7 +517,7 @@ describe("opanel_list_sprints (WS-143 test 9)", () => {
     const { client, calls } = await serve(() => jsonResponse(200, page([])));
 
     const result = await client.callTool({
-      name: "opanel_list_sprints",
+      name: "symdeck_list_sprints",
       arguments: { projectId: "OPA", state: "running" },
     });
 
@@ -531,7 +531,7 @@ describe("opanel_list_sprints (WS-143 test 9)", () => {
     );
 
     const result = await client.callTool({
-      name: "opanel_list_sprints",
+      name: "symdeck_list_sprints",
       arguments: { projectId: "WEB" },
     });
 

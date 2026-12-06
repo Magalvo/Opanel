@@ -38,24 +38,24 @@ test("an agent's assistant lists its tools and asks who it is, then a revoked to
     // WS-143 the sprints).
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name)).toEqual([
-      "opanel_whoami",
-      "opanel_list_projects",
-      "opanel_get_board",
-      "opanel_get_backlog",
-      "opanel_list_labels",
-      "opanel_list_epics",
-      "opanel_list_sprints",
-      "opanel_list_teams",
-      "opanel_find_people",
-      "opanel_search_tasks",
-      "opanel_get_task",
-      "opanel_get_task_activity",
-      "opanel_add_comment",
-      "opanel_submit_bug_report",
+      "symdeck_whoami",
+      "symdeck_list_projects",
+      "symdeck_get_board",
+      "symdeck_get_backlog",
+      "symdeck_list_labels",
+      "symdeck_list_epics",
+      "symdeck_list_sprints",
+      "symdeck_list_teams",
+      "symdeck_find_people",
+      "symdeck_search_tasks",
+      "symdeck_get_task",
+      "symdeck_get_task_activity",
+      "symdeck_add_comment",
+      "symdeck_submit_bug_report",
     ]);
 
     // E2: the agent, as the API knows it.
-    const result = await client.callTool({ name: "opanel_whoami", arguments: {} });
+    const result = await client.callTool({ name: "symdeck_whoami", arguments: {} });
     expect(result.isError).not.toBe(true);
     expect(agentMeSchema.parse(result.structuredContent)).toEqual({
       id: agent.agentId,

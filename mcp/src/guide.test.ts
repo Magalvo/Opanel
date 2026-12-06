@@ -82,7 +82,7 @@ async function startMessage(
   await prepare({ env, fetch: fakeFetch(respond).fetch, stderr });
   const [first = ""] = stderr.text().split("\n");
   return first
-    .replace(/^opanel-mcp: /, "")
+    .replace(/^symdeck-mcp: /, "")
     .replaceAll(URL_BASE, "<OPANEL_URL>")
     .replaceAll("opanel.internal", "<host>");
 }
@@ -125,7 +125,7 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
     const variables = new Set(Object.keys(env));
     expect(readConfig(env).ok).toBe(true);
 
-    for (const [name] of guide.matchAll(/\bopanel_[a-z_]+/g)) expect(tools, name).toContain(name);
+    for (const [name] of guide.matchAll(/\bsymdeck_[a-z_]+/g)) expect(tools, name).toContain(name);
     for (const [name] of guide.matchAll(/\b[a-z]+_agent\b/g)) expect(roles, name).toContain(name);
     for (const span of codeSpans(guide).filter((each) => /^[a-z]+:[a-z]+$/.test(each))) {
       expect(scopes, span).toContain(span);
@@ -153,9 +153,9 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
     const project = codeBlocks(guide, "json").find((block) => block.includes("mcpServers"));
     expect(project).toBeDefined();
     const parsed = JSON.parse(project ?? "{}") as {
-      mcpServers?: { opanel?: { command?: string; args?: string[]; env?: Record<string, string> } };
+      mcpServers?: { symdeck?: { command?: string; args?: string[]; env?: Record<string, string> } };
     };
-    const server = parsed.mcpServers?.opanel;
+    const server = parsed.mcpServers?.symdeck;
     expect(server?.command).toBe("node");
     expect(server?.env).toEqual({
       OPANEL_URL: "${OPANEL_URL}",
@@ -164,7 +164,7 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
     expect(server?.args?.at(-1)).toMatch(/mcp\/dist\/index\.js$/);
 
     const bin = (JSON.parse(read("mcp/package.json")) as { bin: Record<string, string> }).bin;
-    expect(bin["opanel-mcp"]).toBe("dist/index.js");
+    expect(bin["symdeck-mcp"]).toBe("dist/index.js");
   });
 
   it("links only to files that exist, and gives claude mcp add its options in order", () => {
@@ -183,7 +183,7 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
       const words = command.trim().split(/\s+/);
       // The name first, as `claude mcp add --help` shows it: after a variadic `-e`, a name
       // would be read as one more variable.
-      expect(words[3], command).toBe("opanel");
+      expect(words[3], command).toBe("symdeck");
       const separator = words.indexOf("--");
       expect(separator, command).toBeGreaterThan(3);
       expect(words[separator + 1], command).toBe("node");
@@ -204,7 +204,7 @@ describe("the tool table of mcp/README.md (WS-106)", () => {
   it("lists every tool, in order, with the permissions it declares", () => {
     const rows = read("mcp/README.md")
       .split("\n")
-      .filter((line) => line.startsWith("| `opanel_"))
+      .filter((line) => line.startsWith("| `symdeck_"))
       .map((line) => {
         const cells = line.split("|").map((cell) => cell.trim());
         const permissions = cells[3] === "none" ? [] : codeSpans(cells[3] ?? "");
@@ -214,5 +214,34 @@ describe("the tool table of mcp/README.md (WS-106)", () => {
     expect(rows).toEqual(
       TOOLS.map((tool) => ({ name: tool.name, permissions: [...tool.permissions] })),
     );
+  });
+});
+
+describe("the names an agent author reads (WS-192 tests 4 and 5)", () => {
+  it("names the app package symdeck, the MCP package @symdeck/mcp, and its bin symdeck-mcp", () => {
+    type Manifest = { name: string; description?: string; bin?: Record<string, string> };
+    const app = JSON.parse(read("package.json")) as Manifest;
+    const mcp = JSON.parse(read("mcp/package.json")) as Manifest;
+
+    expect(app.name).toBe("symdeck");
+    expect(mcp.name).toBe("@symdeck/mcp");
+    expect(mcp.bin).toEqual({ "symdeck-mcp": "dist/index.js" });
+    expect(mcp.description).toMatch(/^Symdeck /);
+  });
+
+  it("records in doc 0005 the prefix, every offered tool, the bin and the variables", () => {
+    const doc = read("docs/canonical/0005-mcp-server.md");
+    const rows = doc
+      .split("\n")
+      .filter((line) => /^\| `[a-z]+_/.test(line))
+      .map((line) => codeSpans(line.split("|")[1] ?? "")[0]);
+
+    expect(doc).toContain("Named `symdeck_<verb>_<thing>`.");
+    expect(rows).toEqual(TOOLS.map((tool) => tool.name));
+    expect(doc).toContain("symdeck-mcp");
+    expect(doc).not.toMatch(/opanel_[a-z]|opanel-mcp|@opanel\//);
+    expect(doc.split("\n")[0]).toMatch(/Symdeck/);
+    expect(doc).not.toMatch(/Opanel/);
+    expect(doc).toContain("`OPANEL_URL` and `OPANEL_TOKEN`");
   });
 });

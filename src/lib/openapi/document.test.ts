@@ -47,6 +47,7 @@ const documentSchema = z.object({
   openapi: z.string(),
   info: z.object({
     title: z.string(),
+    description: z.string(),
     version: z.string(),
     license: z.object({ name: z.string() }),
   }),
@@ -76,9 +77,29 @@ describe("buildOpenApiDocument", () => {
     const document = parsedDocument();
 
     expect(document.openapi).toMatch(/^3\.1\.\d+$/);
-    expect(document.info.title).toBe("Opanel API");
+    expect(document.info.title).toBe("Symdeck API");
     expect(document.info.version).toBe(packageJson.version);
     expect(document.info.license.name).toBe("MIT");
+  });
+
+  it("names Symdeck, and keeps only the identifiers that stay (WS-192 test 3)", () => {
+    const document = parsedDocument();
+    expect(document.info.description).toMatch(/^Symdeck /);
+
+    // Doc 0011 decision 6: the vendor field and the cookie's name stay spelled opanel.
+    const text = JSON.stringify(documentAsJson())
+      .replaceAll('"x-opanel-permission"', "")
+      .replaceAll(SESSION_COOKIE_NAMES[1], "")
+      .replaceAll(SESSION_COOKIE_NAMES[0], "");
+    expect(text).not.toMatch(/opanel/i);
+    expect(JSON.stringify(documentAsJson())).toContain('"x-opanel-permission"');
+
+    const cookie = documentAsJson() as {
+      components: { securitySchemes: { sessionCookie: { description: string } } };
+    };
+    expect(cookie.components.securitySchemes.sessionCookie.description).toMatch(
+      /When Symdeck is served over https the cookie is named `__Secure-opanel\.session_token`/,
+    );
   });
 
   it("describes GET /api/v1/health with both responses", () => {
