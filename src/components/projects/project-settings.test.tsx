@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
+import { formatTimestamp, type InterfaceLanguage } from "@/lib/i18n";
 import type { Column } from "@/lib/schemas/columns";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Label } from "@/lib/schemas/labels";
@@ -134,6 +136,7 @@ async function renderSettings({
   triage = noTriage,
   teams = [web, platform, qa],
   labels = [bug, ui],
+  language = "en",
 }: {
   project?: Project;
   canRestoreTasks?: boolean;
@@ -143,6 +146,7 @@ async function renderSettings({
   triage?: TriageSettings;
   teams?: TeamSummary[];
   labels?: Label[];
+  language?: InterfaceLanguage;
 } = {}) {
   on(PROJECT, json(project));
   on(COLUMNS, columns(cols));
@@ -152,14 +156,17 @@ async function renderSettings({
   on(LABELS, json({ items: labels, nextCursor: null }));
   const user = userEvent.setup();
   render(
-    <ProjectFrame projectKey="OPA" canManageProjects>
-      <ProjectSettings canRestoreTasks={canRestoreTasks} canManageTriage={canManageTriage} />
-    </ProjectFrame>,
+    <InterfaceLanguageProvider language={language}>
+      <ProjectFrame projectKey="OPA" canManageProjects>
+        <ProjectSettings canRestoreTasks={canRestoreTasks} canManageTriage={canManageTriage} />
+      </ProjectFrame>
+    </InterfaceLanguageProvider>,
   );
-  await screen.findByRole("heading", { level: 2, name: "Details" });
+  const pt = language === "pt-PT";
+  await screen.findByRole("heading", { level: 2, name: pt ? "Detalhes" : "Details" });
   await screen.findByRole("row", { name: /In progress/ });
-  await screen.findByLabelText("Triage team");
-  await screen.findByRole("region", { name: "Labels" });
+  await screen.findByLabelText(pt ? "Equipa de triagem" : "Triage team");
+  await screen.findByRole("region", { name: pt ? "Etiquetas" : "Labels" });
   return user;
 }
 
@@ -416,7 +423,7 @@ describe("ProjectSettings: deleted tasks", () => {
     const tasks = section("Deleted tasks");
     const row = within(tasks).getByRole("row", { name: /OPA-3/ });
     expect(within(row).getByText("Old idea")).toBeVisible();
-    expect(within(row).getByText(new Date(deleted.deletedAt ?? "").toLocaleString())).toBeVisible();
+    expect(within(row).getByText(formatTimestamp("en", deleted.deletedAt ?? ""))).toBeVisible();
 
     await user.click(within(row).getByRole("button", { name: "Restore OPA-3" }));
 
@@ -1337,5 +1344,155 @@ describe("ProjectSettings: field help (WS-151)", () => {
       expect(calls("POST")).toHaveLength(1);
     });
     expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ name: "Review", category: "in_progress" });
+  });
+});
+
+// WS-186 tests 3 to 6: the settings in the reader's interface language. Stored names stay.
+describe("ProjectSettings in Portuguese", () => {
+  function regionPt(name: string) {
+    return screen.getByRole("region", { name });
+  }
+
+  it("writes the details in Portuguese and archives with a Portuguese confirmation (test 3)", async () => {
+    on("POST /api/v1/projects/OPA/archive", json({ ...opa, archivedAt: "2026-11-14T10:00:00.000Z" }));
+    const user = await renderSettings({ language: "pt-PT" });
+    const details = regionPt("Detalhes");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Opanel" })).toBeVisible();
+    expect(within(details).getByLabelText("Nome")).toHaveValue("Opanel");
+    expect(within(details).getByLabelText("Descrição")).toHaveValue("The *tracker*.");
+    expect(within(details).getByRole("button", { name: "Guardar" })).toBeVisible();
+
+    await user.click(within(details).getByRole("button", { name: "Arquivar projeto" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Arquivar OPA?" });
+    expect(
+      within(confirm).getByText("Tudo o que contém fica só de leitura até ser desarquivado."),
+    ).toBeVisible();
+    expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeVisible();
+    await user.click(within(confirm).getByRole("button", { name: "Arquivar" }));
+
+    expect(await within(details).findByRole("button", { name: "Desarquivar projeto" })).toBeVisible();
+    expect(status()).toHaveTextContent("OPA foi arquivado.");
+    expect(
+      screen.getByText("Este projeto está arquivado, por isso é só de leitura."),
+    ).toBeVisible();
+  });
+
+  it("says the catalog's sentence for a problem code, never the detail (test 3)", async () => {
+    on("PATCH /api/v1/projects/OPA", problem(409, "project_archived"));
+    const user = await renderSettings({ language: "pt-PT" });
+    const details = regionPt("Detalhes");
+
+    await user.clear(within(details).getByLabelText("Nome"));
+    await user.click(within(details).getByRole("button", { name: "Guardar" }));
+    expect(within(details).getByText("Introduza um nome.")).toBeInTheDocument();
+
+    await user.type(within(details).getByLabelText("Nome"), "Opanel 2");
+    await user.click(within(details).getByRole("button", { name: "Guardar" }));
+
+    await vi.waitFor(() => {
+      expect(status()).toHaveTextContent("O projeto está arquivado.");
+    });
+    expect(status()).not.toHaveTextContent("A problem.");
+  });
+
+  it("keeps the stored column names beside the category's Portuguese words (test 4)", async () => {
+    on(`DELETE /api/v1/columns/${done.id}`, problem(409, "last_done_column"));
+    const user = await renderSettings({ language: "pt-PT" });
+    const columnsRegion = regionPt("Colunas");
+
+    expect(
+      within(columnsRegion)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Coluna", "Categoria", "Ações"]);
+    const row = within(columnsRegion).getByRole("row", { name: /^To do/ });
+    expect(within(row).getByText("To do")).toBeVisible();
+    expect(within(row).getByText("Por fazer")).toBeVisible();
+    expect(within(row).getByRole("button", { name: "Editar To do" })).toBeVisible();
+    expect(within(row).getByRole("button", { name: "Mover To do para baixo" })).toBeVisible();
+
+    await user.click(within(columnsRegion).getByRole("button", { name: "Adicionar coluna" }));
+    const dialog = screen.getByRole("dialog", { name: "Adicionar uma coluna" });
+    expect(
+      within(within(dialog).getByLabelText("Categoria"))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Por fazer", "Em curso", "Concluído"]);
+    await user.keyboard("{Escape}");
+
+    await user.click(within(columnsRegion).getByRole("button", { name: "Eliminar Done" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Eliminar Done?" });
+    await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+    await vi.waitFor(() => {
+      expect(status()).toHaveTextContent(
+        "Um projeto precisa de pelo menos uma coluna da categoria Concluído.",
+      );
+    });
+  });
+
+  it("announces a column move in Portuguese with the stored name (test 4)", async () => {
+    on(`POST /api/v1/columns/${done.id}/move`, json({ ...done, version: 5 }));
+    const user = await renderSettings({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Mover Done para cima" }));
+
+    await vi.waitFor(() => {
+      expect(status()).toHaveTextContent("Done foi movida para cima.");
+    });
+  });
+
+  it("writes the labels' chrome and colours in Portuguese, the names as stored (test 5)", async () => {
+    on("POST /api/v1/projects/OPA/labels", problem(409, "label_name_taken"));
+    const user = await renderSettings({ language: "pt-PT" });
+    const labelsRegion = regionPt("Etiquetas");
+
+    expect(
+      within(labelsRegion)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Etiqueta", "Cor", "Ações"]);
+    const row = within(labelsRegion).getByRole("row", { name: /Bug/ });
+    expect(within(row).getByText("Bug")).toBeVisible();
+    expect(within(row).getByText("Vermelho")).toBeVisible();
+    expect(within(row).getByRole("button", { name: "Editar Bug" })).toBeVisible();
+
+    await user.click(within(labelsRegion).getByRole("button", { name: "Adicionar etiqueta" }));
+    const dialog = screen.getByRole("dialog", { name: "Adicionar uma etiqueta" });
+    expect(within(dialog).getByRole("radio", { name: "Cinzento" })).toBeChecked();
+    await user.type(within(dialog).getByLabelText("Nome"), "Bug");
+    await user.click(within(dialog).getByRole("button", { name: "Adicionar etiqueta" }));
+
+    expect(await within(dialog).findByText("Outra etiqueta já tem este nome.")).toBeVisible();
+  });
+
+  it("writes triage and the deleted tasks in Portuguese, the time in its words (test 6)", async () => {
+    on(
+      `POST /api/v1/tasks/${deleted.id}/restore`,
+      json({ ...deleted, description: "", links: [], subtaskList: [], deletedAt: null }),
+    );
+    const user = await renderSettings({ language: "pt-PT" });
+
+    const triage = regionPt("Triagem");
+    const select = within(triage).getByLabelText<HTMLSelectElement>("Equipa de triagem");
+    expect(within(select).getByRole("option", { name: "Nenhuma equipa" })).toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: "Web" })).toBeInTheDocument();
+    expect(within(triage).getByRole("button", { name: "Guardar" })).toBeVisible();
+
+    const tasks = regionPt("Tarefas eliminadas");
+    expect(
+      within(tasks)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Tarefa", "Título", "Eliminada", "Ações"]);
+    const row = within(tasks).getByRole("row", { name: /OPA-3/ });
+    expect(within(row).getByText(formatTimestamp("pt-PT", deleted.deletedAt ?? ""))).toBeVisible();
+
+    await user.click(within(row).getByRole("button", { name: "Restaurar OPA-3" }));
+
+    await vi.waitFor(() => {
+      expect(status()).toHaveTextContent("OPA-3 foi restaurada em To do.");
+    });
   });
 });

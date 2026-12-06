@@ -1,0 +1,150 @@
+# WS-186 — Projects follow the interface language
+
+- Status: Approved (within WT-22, by the implementing session on 2026-12-06)
+- Work-item: [WI-186](../work-items/WI-186-projects-language.md)
+- Canonical docs: [0010 interface language](../canonical/0010-interface-language.md),
+  [0003 task management](../canonical/0003-task-management.md) (column names and categories)
+
+## Approach
+
+WT-22's decisions stand. This item applies decision 7 to the projects list and a project's
+settings, with the mechanism WI-179 built (WS-179, "What later items reuse") and the
+patterns of WS-182: `useInterfaceLanguage()` in the client components, `getTranslator()`
+in `generateMetadata`, one new area file, and `formatTimestamp` for a timestamp. Nothing
+new is invented.
+
+**What this item owns.** Every fixed sentence written in `src/components/projects/`:
+
+- the projects list and its "New project" dialog;
+- the project frame: "All projects", its loading, missing and error copy, the "Archived"
+  badge, and the tabs (Board, Backlog, List, Epics, Settings), which WS-182 left to this
+  item;
+- the settings page and its sections: details (with archive and unarchive), columns and
+  the column dialog, sprints (the switch and its confirmation), labels and the label
+  dialog, triage, deleted tasks;
+- the page titles "Projects" and "Project settings" (`generateMetadata`).
+
+**What it borrows and leaves.** `FieldHelp` (WI-184) and the sprint-rule sentences of
+`src/components/sprints/messages.ts` that the sprints section shows ("Complete the active
+sprint first.", "You can no longer manage sprints.") keep their English until their items
+(WI-184, WI-188). A label chip shows the label's stored name.
+
+**Stored text stays stored** (decision 2). A project's name and key, a column's name, a
+label's name, a team's name, a task's key and title are values put into a sentence, never
+looked up. The column table's category cell and the column dialog's category options come
+from WI-182's `CATEGORY_KEYS`, so a column still called "To do" shows "To do" beside the
+category "Por fazer". The "New project" dialog names the three columns a project starts
+with by the names they are stored under ("To do", "In progress", "Done"), in both
+languages: they are values of the sentence, not words of the catalog.
+
+**Label colours.** The colour names become catalog words: `COLOUR_KEYS` in
+`src/components/labels/colours.ts` replaces `COLOUR_NAMES`, whose only caller is the labels
+section. The colour stored on a label (`red`) does not change.
+
+**The catalog.** Two area files, each complete in both languages:
+
+- `messages/projects.ts`: `projects.*` — the list (`projects.list.*`), the dialog
+  (`projects.new.*`), the frame (`projects.frame.*`) and the settings
+  (`projects.settings.*`, one prefix per section: `details`, `columns`, `sprints`,
+  `labels`, `triage`, `deleted`).
+- `messages/label-colours.ts`: `labelColour.*`, the ten colours.
+
+`messages/index.ts` gains each in its alphabetical place.
+
+**Sentences with a value are one sentence.** "Moved {name} up.", "Delete {name}?",
+"{key} was archived.", "Could not restore {key}. Try again." each have their key; a
+direction or an outcome is its own sentence, never a word put into another one. The
+restore announcement has one sentence per place: the backlog, a named column, or "its
+column" when the columns cannot be read; "It is no longer a sub-task." is a sentence of its
+own after it.
+
+**Failures by problem code** (decision 7). The columns' and the labels' code-to-sentence
+maps hold catalog keys; the details, sprints, triage and deleted-tasks sections already
+branch on the code (`project_archived`, `project_key_taken`, `version_conflict`,
+`sprint_active`) and say a catalog sentence. A field error is the catalog's sentence for the
+failed rule, as today, never the wire's `message` or `detail`. The triage section's
+"a team you chose no longer exists" stays the sentence for any `400` with field errors.
+
+**Dates.** A deleted task's time goes through `formatTimestamp(language, deletedAt)`: the
+browser's zone, the words of the language. The existing test that built it with
+`toLocaleString()` now expects `formatTimestamp("en", …)` (WT-22 testing decisions).
+
+**Order.** Nothing that orders projects, columns, labels, teams or deleted tasks reads the
+language.
+
+**What a switch does to a message already shown.** As in WS-182: a status message already
+announced stays in the language it was written in until the next one replaces it.
+
+## Files
+
+| Path                                                             | Change                                 |
+| ---------------------------------------------------------------- | -------------------------------------- |
+| `src/lib/i18n/messages/projects.ts`, `label-colours.ts`          | create                                 |
+| `src/lib/i18n/messages/index.ts`                                 | the two areas                          |
+| `src/components/labels/colours.ts`                              | `COLOUR_KEYS` replaces `COLOUR_NAMES`  |
+| `src/components/projects/*.tsx`                                  | the catalog                            |
+| `src/components/projects/projects-page.test.tsx`                 | test 1                                 |
+| `src/components/projects/project-frame.test.tsx`                 | test 2                                 |
+| `src/components/projects/project-settings.test.tsx`              | tests 3 to 6; the timestamp expectation |
+| `src/components/projects/sprints-section.test.tsx`               | test 7                                 |
+| `src/app/(app)/projects/page.tsx`, `[projectKey]/settings/page.tsx` | `generateMetadata`                  |
+| `src/app/(app)/projects/projects-metadata.test.ts`               | create (test 8)                        |
+| `tests/e2e/projects-language.spec.ts`                            | create (test 9)                        |
+| `CHANGELOG.md`                                                   | one line                               |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+WT-22's three, plus the component seam WS-179 and WS-182 used.
+
+1. **Catalog**: WS-179's tests cover the resolve and the formatters. This item adds
+   sentences only; the key comparison is WI-190's.
+2. **The caller's account**: untouched.
+3. **The browser**: one journey, a Manager reading Português on the projects list and a
+   project's settings. Catches the chrome in Portuguese while the project's name, the
+   seeded column names and a label's name stay stored. Misses sentence by sentence.
+4. **The components**, rendered inside `InterfaceLanguageProvider` with the fake `fetch`, as
+   the projects tests already do. Catches each piece of fixed copy, the problem-code
+   sentences, the field errors and the timestamp. Misses whether the server hands the
+   provider the right language (WS-179's layout test).
+
+## Test plan (written first, in this order)
+
+| #   | Level     | Test                                                                                                                                                                                                                         | Covers criterion |
+| --- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | component | The projects list in `pt-PT`: heading, views, table headers, empty states, load failure; project names and keys as stored. The "New project" dialog: its copy with the three stored column names, a field error, `project_key_taken` | 1, 2, 3, 4       |
+| 2   | component | The frame in `pt-PT`: "All projects", the tabs, the "Archived" badge, the missing and error copy; the project's name as stored                                                                                               | 1, 3             |
+| 3   | component | Settings details in `pt-PT`: labels, Save, archive confirmation and announcement; `version_conflict` and `project_archived` say the catalog sentence, not the `detail`                                                     | 1, 4             |
+| 4   | component | Settings columns in `pt-PT`: headers, a column "To do" with category "Por fazer", the move and edit buttons named with the stored name, the dialog's categories, `last_done_column` in Portuguese                          | 1, 2, 4          |
+| 5   | component | Settings labels in `pt-PT`: headers, colour words, the label name as stored, `label_name_taken` in the dialog in Portuguese                                                                                                 | 1, 3, 4          |
+| 6   | component | Settings triage and deleted tasks in `pt-PT`: labels, "No team", the deleted time by `formatTimestamp("pt-PT", …)`, the restore announcement with the stored column name                                                    | 1, 3             |
+| 7   | component | The sprints section in `pt-PT`: switch, confirmation and outcome                                                                                                                                                           | 1                |
+| 8   | unit      | The two pages' titles in each language                                                                                                                                                                                       | 1                |
+| 9   | e2e       | A Manager in Português: the projects list and a new project's settings in Portuguese; the project's name, its columns "To do", "In progress", "Done" and a label's name as stored; `<html lang="pt-PT">`                    | 1, 2, 3          |
+
+Criterion 5 (a missing Portuguese sentence shows English) is the translator's, covered by
+WS-179's tests; this item's areas are complete in both languages.
+
+## Risks and open questions
+
+None for the owner. Wording follows WS-179 and WS-182: "Projetos", "projeto", "coluna",
+"etiqueta", "Definições", "arquivado", "Tentar novamente", "Guardar", "triagem", "equipa".
+"Backlog", "Sprint", "Frontend", "API" and "Backend" stay as the words Portuguese teams use.
+
+Risks:
+
+- WI-183 and WI-184 add their areas to `messages/index.ts` in parallel; a conflict there is
+  a list of spread lines, resolved by keeping both.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups

@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { json, opa, page, PROJECT, task } from "@/components/board/test-data";
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
+import type { InterfaceLanguage } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
 
 vi.mock("next/navigation", () => ({
@@ -36,13 +38,16 @@ function Harness({ readOnly }: Readonly<{ readOnly: boolean }>) {
 async function renderSection({
   project = opa,
   readOnly = false,
-}: { project?: Project; readOnly?: boolean } = {}) {
+  language = "en",
+}: { project?: Project; readOnly?: boolean; language?: InterfaceLanguage } = {}) {
   on(PROJECT, json(project));
   const user = userEvent.setup();
   const tree = (locked: boolean) => (
-    <ProjectFrame projectKey="OPA" canManageProjects>
-      <Harness readOnly={locked} />
-    </ProjectFrame>
+    <InterfaceLanguageProvider language={language}>
+      <ProjectFrame projectKey="OPA" canManageProjects>
+        <Harness readOnly={locked} />
+      </ProjectFrame>
+    </InterfaceLanguageProvider>
   );
   const view = render(tree(readOnly));
   await screen.findByRole("region", { name: "Sprints" });
@@ -313,5 +318,35 @@ describe("SprintsSection: field help (WS-151)", () => {
 
     expect(screen.getByRole("alertdialog", { name: "Use sprints?" })).toBeInTheDocument();
     expect(calls("PATCH")).toHaveLength(0);
+  });
+});
+
+// WS-186 test 7: the "Sprints" setting in the reader's interface language.
+describe("SprintsSection in Portuguese", () => {
+  it("names the switch, asks and answers in Portuguese", async () => {
+    on(PATCH, json({ ...opa, sprintsEnabled: true, version: 4 }));
+    const user = await renderSection({ language: "pt-PT" });
+    const region = screen.getByRole("region", { name: "Sprints" });
+    expect(
+      within(region).getByText(
+        "Trabalhe em sprints com duração fixa: o quadro mostra o sprint ativo e o backlog " +
+          "agrupa as tarefas por sprint.",
+      ),
+    ).toBeVisible();
+
+    await user.click(within(region).getByRole("switch", { name: "Usar sprints" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Usar sprints?" });
+    expect(
+      await within(dialog).findByText(
+        "As tarefas do quadro passam para o 'Sprint 1', com as tarefas-mãe e as sub-tarefas, " +
+          "ativo a partir de hoje durante 14 dias. Pode mudar-lhe o nome e as datas no backlog.",
+      ),
+    ).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Cancelar" })).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Usar sprints" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Os sprints estão ativados.");
+    });
   });
 });

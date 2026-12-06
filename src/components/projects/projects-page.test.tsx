@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import type { Project } from "@/lib/schemas/projects";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -233,5 +234,86 @@ describe("ProjectsPage: field help (WS-151)", () => {
     });
     expect(calls("POST")).toHaveLength(1);
     expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ key: "API", name: "The API" });
+  });
+});
+
+// WS-186 test 1: the list and the "New project" dialog in the reader's interface language.
+describe("ProjectsPage in Portuguese", () => {
+  function renderPt(view: "active" | "archived" = "active") {
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectsPage view={view} canManageProjects />
+      </InterfaceLanguageProvider>,
+    );
+    return user;
+  }
+
+  it("writes the list's chrome in Portuguese and the projects as stored", async () => {
+    on(ACTIVE, page([opa, web], "next"));
+    renderPt();
+    expect(screen.getByText("A carregar projetos…")).toBeInTheDocument();
+
+    const table = await screen.findByRole("table");
+    expect(screen.getByRole("heading", { level: 1, name: "Projetos" })).toBeVisible();
+    const views = screen.getByRole("navigation", { name: "Vistas de projetos" });
+    expect(
+      within(views)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Ativos", "Arquivados"]);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Projeto", "Chave"]);
+    expect(within(table).getByRole("link", { name: "Opanel" })).toBeVisible();
+    expect(within(table).getByText("WEB")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Carregar mais" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Novo projeto" })).toBeVisible();
+  });
+
+  it("says the empty archive and a failed load in Portuguese", async () => {
+    on(ARCHIVED, page([]));
+    const { unmount } = render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectsPage view="archived" canManageProjects={false} />
+      </InterfaceLanguageProvider>,
+    );
+    expect(await screen.findByText("Não há projetos arquivados.")).toBeVisible();
+    unmount();
+
+    on(ACTIVE, problem(500, "internal"));
+    renderPt();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os projetos.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  });
+
+  it("asks for a new project in Portuguese, naming the stored columns, and explains a taken key", async () => {
+    on(ACTIVE, page([opa]));
+    on("POST /api/v1/projects", problem(409, "project_key_taken"));
+    const user = renderPt();
+    await screen.findByRole("table");
+
+    await user.click(screen.getByRole("button", { name: "Novo projeto" }));
+    const dialog = screen.getByRole("dialog", { name: "Novo projeto" });
+    expect(
+      within(dialog).getByText("Começa com as colunas To do, In progress e Done."),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Criar projeto" }));
+    expect(
+      within(dialog).getByText("Use 2 a 10 letras e algarismos, a começar por uma letra."),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Introduza um nome.")).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText("Chave"), "opa");
+    await user.type(within(dialog).getByLabelText("Nome"), "Again");
+    await user.type(within(dialog).getByLabelText("Descrição"), "x");
+    await user.click(within(dialog).getByRole("button", { name: "Criar projeto" }));
+
+    expect(await within(dialog).findByText("Outro projeto já tem esta chave.")).toBeVisible();
+    expect(within(dialog).queryByText("A problem.")).not.toBeInTheDocument();
   });
 });

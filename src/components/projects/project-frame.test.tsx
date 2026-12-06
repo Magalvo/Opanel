@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchMock, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Project } from "@/lib/schemas/projects";
@@ -348,5 +349,50 @@ describe("ProjectFrame keeps the newest project (WS-123)", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(screen.getByText("Renamed, version 3, archived")).toBeVisible();
+  });
+});
+
+// WS-186 test 2: the frame in the reader's interface language; the project's name as stored.
+describe("ProjectFrame in Portuguese", () => {
+  function renderPt(canManageProjects = true) {
+    return render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={canManageProjects}>
+          page
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+  }
+
+  it("writes the link back, the tabs and the badge in Portuguese", async () => {
+    on("GET /api/v1/projects/OPA", () =>
+      Response.json({ ...opa, archivedAt: "2026-11-14T10:00:00.000Z" }),
+    );
+    renderPt();
+    expect(screen.getByText("A carregar o projeto…")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Todos os projetos" })).toBeVisible();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Opanel" })).toBeVisible();
+    expect(screen.getByText("Arquivado")).toBeVisible();
+    const nav = screen.getByRole("navigation", { name: "Projeto" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Quadro", "Backlog", "Lista", "Épicos", "Definições"]);
+  });
+
+  it("says a missing project and a failed load in Portuguese", async () => {
+    on("GET /api/v1/projects/OPA", problem(404, "not_found"));
+    const { unmount } = renderPt();
+    expect(await screen.findByText("Este projeto não existe.")).toBeVisible();
+    unmount();
+
+    on("GET /api/v1/projects/OPA", problem(500, "internal"));
+    renderPt();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar o projeto.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   });
 });
