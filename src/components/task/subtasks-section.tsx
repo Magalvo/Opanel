@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 
 import { NewTaskDialog } from "@/components/board/new-task-dialog";
 import { taskHref } from "@/components/board/task-card";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import type { Column } from "@/lib/schemas/columns";
 import type { Task } from "@/lib/schemas/tasks";
@@ -32,6 +33,7 @@ export function SubtasksSection({
   onArchived: () => void;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   // The button that opened the dialog, which gets the focus back when it closes.
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   const list = task.subtaskList;
@@ -46,7 +48,7 @@ export function SubtasksSection({
     <section aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${id}-heading`} className="text-sm font-semibold">
-          Sub-tasks
+          {t("taskPage.subtasks.heading")}
         </h3>
         {editable && (
           <Button
@@ -57,21 +59,23 @@ export function SubtasksSection({
             }}
           >
             <PlusIcon aria-hidden="true" />
-            Add sub-task
+            {t("taskPage.subtasks.add")}
           </Button>
         )}
       </div>
       <p className="text-sm text-muted-foreground">
         {progress === null
-          ? "No sub-tasks yet."
-          : `${String(progress.done)} of ${String(progress.total)} done`}
+          ? t("taskPage.subtasks.none")
+          : t("taskPage.subtasks.progress", { done: progress.done, total: progress.total })}
       </p>
       {list.length > 0 && (
         <ul className="grid gap-1 text-sm">
           {list.map((subtask) => {
             const column = columns.find((item) => item.id === subtask.columnId);
             const status =
-              subtask.columnId === null ? "Backlog" : (column?.name ?? "Unknown column");
+              subtask.columnId === null
+                ? t("taskPage.subtasks.backlog")
+                : (column?.name ?? t("taskPage.subtasks.unknownColumn"));
             return (
               <li
                 key={subtask.id}
@@ -86,7 +90,7 @@ export function SubtasksSection({
                 <span className="min-w-0 flex-1 break-words">{subtask.title}</span>
                 <span className="text-muted-foreground">{status}</span>
                 <span className="text-muted-foreground">
-                  {subtask.assignee?.name ?? "Unassigned"}
+                  {subtask.assignee?.name ?? t("taskPage.subtasks.unassigned")}
                 </span>
               </li>
             );

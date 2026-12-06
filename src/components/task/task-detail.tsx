@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isNewer } from "@/components/board/live";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { listOpenSprints } from "@/components/sprints/api";
@@ -74,12 +75,6 @@ interface Loaded {
 
 type Phase = "loading" | "missing" | "error" | "ready";
 
-const CONFLICT = "Someone else changed this task. Their version is shown; make your change again.";
-const CHANGED = "Someone else changed this task.";
-const CHANGED_WHILE_EDITING =
-  "Someone else changed this task. Saving will show their version first.";
-const DELETED = "This task was deleted.";
-
 /**
  * A task: its fields, description, column, comments and deletion (WS-038). The same screen
  * is a full page and, from the board, a dialog over it. The data is read through the API.
@@ -95,6 +90,7 @@ export function TaskDetail({
   accountId,
 }: Readonly<TaskDetailProps>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
   const [phase, setPhase] = useState<Phase>("loading");
   const [data, setData] = useState<Loaded | null>(null);
@@ -231,24 +227,24 @@ export function TaskDetail({
     const held = live.current.version;
     if (alreadyRemoved || current.version !== held + 1) {
       if (isNewer(held, current.version)) changedElsewhere(current);
-      if (alreadyRemoved) setMessage("That link was already removed.");
+      if (alreadyRemoved) setMessage(t("taskPage.status.linkAlreadyRemoved"));
       return;
     }
-    linked(current, "Link removed.");
+    linked(current, t("taskPage.status.linkRemoved"));
   }
 
   function conflict(current: Task) {
     setSaveVersion(null);
     setConflicts((count) => count + 1);
     setTask(current);
-    setMessage(CONFLICT);
+    setMessage(t("taskPage.status.conflict"));
     announceTaskChanged(current);
   }
 
   function failed(failure: unknown, fallback: string) {
     if (failure instanceof ApiFailure) {
       if (failure.code === "project_archived") {
-        setMessage("The project is archived.");
+        setMessage(t("taskPage.problem.projectArchived"));
         callApi(getProjectContract, { params: { projectId: project.key } }).then(
           setProject,
           () => undefined,
@@ -256,15 +252,15 @@ export function TaskDetail({
         return;
       }
       if (failure.code === "account_inactive") {
-        setMessage("This person is deactivated and cannot be assigned.");
+        setMessage(t("taskPage.problem.accountInactive"));
         return;
       }
       if (failure.code === "has_subtasks") {
-        setMessage("Delete or detach its sub-tasks first.");
+        setMessage(t("taskPage.problem.hasSubtasks"));
         return;
       }
       if (failure.code === "too_many_subtasks") {
-        setMessage("That task already has 100 sub-tasks.");
+        setMessage(t("taskPage.problem.tooManySubtasks"));
         return;
       }
       // The sprint rules read the same on the board and the backlog (WS-144 section 9).
@@ -274,7 +270,7 @@ export function TaskDetail({
         return;
       }
       if (failure.status === 400) {
-        setMessage("Some fields need attention.");
+        setMessage(t("taskPage.problem.invalid"));
         return;
       }
     }
@@ -290,9 +286,9 @@ export function TaskDetail({
     const held = live.current.version;
     if (live.current.dirty) {
       setSaveVersion((version) => version ?? held);
-      setMessage(CHANGED_WHILE_EDITING);
+      setMessage(t("taskPage.status.changedWhileEditing"));
     } else {
-      setMessage(CHANGED);
+      setMessage(t("taskPage.status.changed"));
     }
     setTask(current);
   }
@@ -365,7 +361,7 @@ export function TaskDetail({
       (current) => {
         if (current.deletedAt !== null) {
           setDeleted(true);
-          setMessage(DELETED);
+          setMessage(t("taskPage.status.deleted"));
           return;
         }
         if (live.current.busy) {
@@ -377,7 +373,7 @@ export function TaskDetail({
       (failure: unknown) => {
         if (failure instanceof ApiFailure && failure.status === 404) {
           setDeleted(true);
-          setMessage(DELETED);
+          setMessage(t("taskPage.status.deleted"));
         }
       },
     );
@@ -416,7 +412,7 @@ export function TaskDetail({
         case "task.deleted":
           if (!own) return;
           setDeleted(true);
-          setMessage(DELETED);
+          setMessage(t("taskPage.status.deleted"));
           return;
         case "task.restored":
           if (!own) return;
@@ -478,14 +474,15 @@ export function TaskDetail({
         params: { taskId: task.key },
         body: { columnId, version: task.version },
       });
-      const name =
-        columnId === null
-          ? "the backlog"
-          : (columns.find((column) => column.id === columnId)?.name ?? "the column");
-      saved(moved, `Moved to ${name}.`);
+      const name = columns.find((column) => column.id === columnId)?.name;
+      let text: string;
+      if (columnId === null) text = t("taskPage.status.movedToBacklog");
+      else if (name === undefined) text = t("taskPage.status.movedToColumn");
+      else text = t("taskPage.status.movedTo", { name });
+      saved(moved, text);
     } catch (failure) {
       const current = conflictCurrent(moveTaskContract, failure);
-      if (current === null) failed(failure, "Could not move the task. Try again.");
+      if (current === null) failed(failure, t("taskPage.failed.move"));
       else conflict(current);
     } finally {
       setWriting(false);
@@ -505,11 +502,13 @@ export function TaskDetail({
       });
       saved(
         answer,
-        answer.sprint === null ? "Taken out of the sprint." : `Moved to ${answer.sprint.name}.`,
+        answer.sprint === null
+          ? t("taskPage.status.outOfSprint")
+          : t("taskPage.status.movedTo", { name: answer.sprint.name }),
       );
     } catch (failure) {
       const current = conflictCurrent(updateTaskContract, failure);
-      if (current === null) failed(failure, "Could not change the sprint. Try again.");
+      if (current === null) failed(failure, t("taskPage.failed.sprint"));
       else conflict(current);
     } finally {
       setWriting(false);
@@ -524,14 +523,14 @@ export function TaskDetail({
       if (mode === "dialog") router.back();
       else router.push(`/projects/${project.key}`);
     } catch (failure) {
-      failed(failure, `Could not delete ${task.key}. Try again.`);
+      failed(failure, t("taskPage.delete.failed", { key: task.key }));
     } finally {
       setWriting(false);
     }
   }
 
   const status = (
-    <p role="status" aria-label="Task messages" className="min-h-5 text-sm">
+    <p role="status" aria-label={t("taskPage.messages")} className="min-h-5 text-sm">
       {message}
     </p>
   );
@@ -539,23 +538,23 @@ export function TaskDetail({
   if (phase === "loading") {
     return (
       <div className="grid gap-2">
-        <p className="text-sm text-muted-foreground">Loading the task…</p>
+        <p className="text-sm text-muted-foreground">{t("taskPage.loading")}</p>
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
       </div>
     );
   }
   if (phase === "missing") {
-    return <p className="text-sm">This task does not exist.</p>;
+    return <p className="text-sm">{t("taskPage.missing")}</p>;
   }
   if (phase === "error" || data === null) {
     return (
       <div className="flex items-center gap-2">
         <p role="alert" className="text-sm text-destructive">
-          Could not load the task.
+          {t("taskPage.loadFailed")}
         </p>
         <Button variant="outline" size="sm" onClick={retry}>
-          Retry
+          {t("taskPage.retry")}
         </Button>
       </div>
     );
@@ -574,36 +573,34 @@ export function TaskDetail({
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" size="sm" disabled={busy}>
-                  Delete task
+                  {t("taskPage.delete.button")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete {task.key}?</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    {t("taskPage.delete.title", { key: task.key })}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
-                    A Manager can restore it from the project settings.
+                    {t("taskPage.delete.description")}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{t("taskPage.delete.cancel")}</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
                     onClick={() => {
                       void remove(task);
                     }}
                   >
-                    Delete
+                    {t("taskPage.delete.confirm")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
           )}
         </div>
-        {archived && (
-          <p className="text-sm text-muted-foreground">
-            This project is archived. The task is read-only.
-          </p>
-        )}
+        {archived && <p className="text-sm text-muted-foreground">{t("taskPage.archived")}</p>}
       </header>
       {status}
       <DetailsSection
@@ -637,11 +634,11 @@ export function TaskDetail({
               projectKey={project.key}
               editable={editable}
               onCreated={() => {
-                setMessage("Sub-task added.");
+                setMessage(t("taskPage.status.subtaskAdded"));
                 refreshSubtasks();
               }}
               onArchived={() => {
-                setMessage("The project is archived.");
+                setMessage(t("taskPage.problem.projectArchived"));
                 callApi(getProjectContract, { params: { projectId: project.key } }).then(
                   setProject,
                   () => undefined,
@@ -666,7 +663,7 @@ export function TaskDetail({
               busy={busy}
               setBusy={setWriting}
               onAdded={() => {
-                setMessage("Comment added.");
+                setMessage(t("taskPage.status.commentAdded"));
               }}
               onFailure={failed}
             />

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { taskHref } from "@/components/board/task-card";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,11 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
-import {
-  addTaskLinkContract,
-  LINK_READINGS,
-  removeTaskLinkContract,
-} from "@/lib/schemas/task-links";
+import type { MessageKey, T } from "@/lib/i18n";
+import { addTaskLinkContract, removeTaskLinkContract } from "@/lib/schemas/task-links";
 import { getTaskContract, type Task, type TaskLink, type TaskListItem } from "@/lib/schemas/tasks";
 
 import { searchTasks } from "./api";
@@ -42,21 +40,29 @@ interface LinksSectionProps {
   onFailure: (failure: unknown, fallback: string) => void;
 }
 
-/** What the dialog shows for a refusal of the API, or null for the page to show it. */
-function refusalOf(failure: unknown): string | null {
+/**
+ * The catalog sentence the dialog shows for a refusal of the API, or null for the page to
+ * show it. A refusal at `taskId` is the page's sentence, never the wire's `message` (WS-184).
+ */
+function refusalOf(failure: unknown): MessageKey | null {
   if (!(failure instanceof ApiFailure)) return null;
-  if (failure.code === "link_exists") return "That link exists already.";
-  if (failure.code === "too_many_links") return "One of the tasks already has 100 links.";
-  if (failure.status === 403) return "You cannot link to that task.";
-  if (failure.status === 400) {
-    return failure.errors.find((error) => error.path === "taskId")?.message ?? null;
+  if (failure.code === "link_exists") return "taskPage.problem.linkExists";
+  if (failure.code === "too_many_links") return "taskPage.problem.tooManyLinks";
+  if (failure.status === 403) return "taskPage.problem.cannotLink";
+  if (failure.status === 400 && failure.errors.some((error) => error.path === "taskId")) {
+    return "taskPage.problem.linkRefused";
   }
   return null;
 }
 
 /** "Remove link: blocks API-3", as the link reads from this task. */
-function removeName(link: TaskLink): string {
-  return `Remove link: ${LINK_READINGS[link.type][link.direction]} ${link.task.key}`;
+function removeName(t: T, link: TaskLink): string {
+  const group = LINK_GROUPS.find(
+    (each) => each.type === link.type && each.direction === link.direction,
+  );
+  // `relates_to` reads the same both ways, so it has only the outgoing reading.
+  const reading = group?.reading ?? "taskPage.links.reading.relatesTo";
+  return t("taskPage.links.removeName", { reading: t(reading), key: link.task.key });
 }
 
 /**
@@ -74,6 +80,7 @@ export function LinksSection({
   onFailure,
 }: Readonly<LinksSectionProps>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [adding, setAdding] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
   // After a removal the focus goes to "Add link", once the page is no longer busy and the
@@ -103,13 +110,13 @@ export function LinksSection({
       onRemoved(await callApi(getTaskContract, { params: { taskId: task.key } }), alreadyRemoved);
       focusAdd.current = true;
     } catch (failure) {
-      onFailure(failure, "Could not remove the link. Try again.");
+      onFailure(failure, t("taskPage.failed.removeLink"));
     } finally {
       setBusy(false);
     }
   }
 
-  async function add(reading: LinkReading, other: TaskListItem): Promise<string | null> {
+  async function add(reading: LinkReading, other: TaskListItem): Promise<MessageKey | null> {
     setBusy(true);
     try {
       const current = await callApi(addTaskLinkContract, {
@@ -121,13 +128,13 @@ export function LinksSection({
         },
       });
       setAdding(false);
-      onLinked(current, "Link added.");
+      onLinked(current, t("taskPage.status.linkAdded"));
       return null;
     } catch (failure) {
       const refused = refusalOf(failure);
       if (refused !== null) return refused;
       setAdding(false);
-      onFailure(failure, "Could not add the link. Try again.");
+      onFailure(failure, t("taskPage.failed.addLink"));
       return null;
     } finally {
       setBusy(false);
@@ -138,14 +145,14 @@ export function LinksSection({
     <section aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${id}-heading`} className="text-sm font-semibold">
-          Links
+          {t("taskPage.links.heading")}
         </h3>
         {editable && (
           <Dialog open={adding} onOpenChange={setAdding}>
             <DialogTrigger asChild>
               <Button ref={addButton} variant="outline" size="sm" disabled={busy}>
                 <PlusIcon aria-hidden="true" />
-                Add link
+                {t("taskPage.links.add")}
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -155,7 +162,7 @@ export function LinksSection({
         )}
       </div>
       {task.links.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No links yet.</p>
+        <p className="text-sm text-muted-foreground">{t("taskPage.links.none")}</p>
       ) : (
         <dl className="grid min-w-0 gap-2 text-sm">
           {LINK_GROUPS.map((group) => {
@@ -165,7 +172,7 @@ export function LinksSection({
             if (shown.length === 0) return null;
             return (
               <div key={group.label} className="grid min-w-0 gap-1">
-                <dt className="text-muted-foreground">{group.label}</dt>
+                <dt className="text-muted-foreground">{t(group.label)}</dt>
                 <dd className="min-w-0">
                   <ul className="grid gap-1">
                     {shown.map((link) => (
@@ -183,8 +190,8 @@ export function LinksSection({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={removeName(link)}
-                            title="Remove"
+                            aria-label={removeName(t, link)}
+                            title={t("taskPage.links.remove")}
                             disabled={busy}
                             onClick={() => void remove(link)}
                           >
@@ -213,13 +220,15 @@ function LinkForm({
   task: Task;
   busy: boolean;
   /** Answers the refusal to show in the dialog, or null when the dialog is done. */
-  onChoose: (reading: LinkReading, other: TaskListItem) => Promise<string | null>;
+  onChoose: (reading: LinkReading, other: TaskListItem) => Promise<MessageKey | null>;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [readingIndex, setReadingIndex] = useState(0);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<readonly TaskListItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // A catalog key, so the sentence follows a switch of language.
+  const [error, setError] = useState<MessageKey | null>(null);
   const latest = useRef(0);
 
   useEffect(() => {
@@ -233,7 +242,7 @@ function LinkForm({
           if (asked === latest.current) setResults(page.items);
         },
         () => {
-          if (asked === latest.current) setError("Could not search. Try again.");
+          if (asked === latest.current) setError("taskPage.failed.search");
         },
       );
     }, SEARCH_DELAY_MS);
@@ -249,16 +258,16 @@ function LinkForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Link {task.key} to another task</DialogTitle>
+        <DialogTitle>{t("taskPage.links.dialogTitle", { key: task.key })}</DialogTitle>
         <DialogDescription>
-          Choose how {task.key} relates to it, then find the task in any project.
+          {t("taskPage.links.dialogDescription", { key: task.key })}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-3">
         <div className="grid gap-2">
           <div className="flex items-center gap-1">
             <label htmlFor={`${id}-type`} className="text-sm font-medium">
-              Link type
+              {t("taskPage.links.type")}
             </label>
             <FieldHelp field="linkType" />
           </div>
@@ -273,14 +282,14 @@ function LinkForm({
           >
             {LINK_GROUPS.map((group, index) => (
               <option key={group.label} value={index}>
-                {group.label}
+                {t(group.label)}
               </option>
             ))}
           </select>
         </div>
         <div className="grid gap-2">
           <label htmlFor={`${id}-q`} className="text-sm font-medium">
-            Find a task
+            {t("taskPage.search.find")}
           </label>
           <div className="relative">
             <SearchIcon
@@ -291,7 +300,7 @@ function LinkForm({
               id={`${id}-q`}
               type="search"
               value={q}
-              placeholder="A key or words of its title"
+              placeholder={t("taskPage.search.placeholder")}
               className="pl-8"
               onChange={(event) => {
                 setQ(event.target.value);
@@ -302,11 +311,11 @@ function LinkForm({
         </div>
         {error !== null && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         {results !== null && offered.length === 0 && (
-          <p className="text-sm text-muted-foreground">No task found.</p>
+          <p className="text-sm text-muted-foreground">{t("taskPage.search.none")}</p>
         )}
         {offered.length > 0 && reading !== undefined && (
           <ul className="grid max-h-64 gap-1 overflow-y-auto">

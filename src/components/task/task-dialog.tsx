@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 /**
@@ -14,6 +15,7 @@ export function TaskDialog({
   children,
 }: Readonly<{ taskKey: string; children: ReactNode }>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   return (
     <Dialog
       open
@@ -25,7 +27,7 @@ export function TaskDialog({
         aria-describedby={undefined}
         className="max-h-[90vh] overflow-y-auto sm:max-w-5xl"
       >
-        <DialogTitle className="sr-only">Task {taskKey}</DialogTitle>
+        <DialogTitle className="sr-only">{t("taskPage.dialogTitle", { key: taskKey })}</DialogTitle>
         {children}
       </DialogContent>
     </Dialog>

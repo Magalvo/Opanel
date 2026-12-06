@@ -3,11 +3,13 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { callApi } from "@/lib/api-client";
+import { formatTimestamp } from "@/lib/i18n";
 import type { Page } from "@/lib/paged-list";
 import {
   type BugReport,
@@ -15,7 +17,7 @@ import {
   listBugReportsContract,
 } from "@/lib/schemas/task-bug-reports";
 
-import { confidenceText, LAYER_LABELS, OUTCOME_LABELS, SEVERITY_LABELS } from "./bug-labels";
+import { confidenceText, LAYER_KEYS, OUTCOME_KEYS, SEVERITY_KEYS } from "./bug-labels";
 
 const TEXT = "min-w-0 whitespace-pre-wrap break-words";
 const PRE = "max-w-full overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs";
@@ -34,21 +36,22 @@ function Field({ label, children }: Readonly<{ label: string; children: ReactNod
  * link (WS-091 section 5, question 3). React escapes text, so nothing becomes markup.
  */
 function Evidence({ report }: Readonly<{ report: BugReport }>) {
+  const { t } = useInterfaceLanguage();
   const { summary, evidence } = report;
   if (summary === null && evidence === null) return null;
   return (
     <details className="min-w-0 text-sm">
       <summary className="cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-        Evidence
+        {t("taskPage.evidence.heading")}
       </summary>
       <div className="mt-2 grid min-w-0 gap-2">
         {summary !== null && (
-          <Field label="Summary">
+          <Field label={t("taskPage.evidence.summary")}>
             <p className={TEXT}>{summary}</p>
           </Field>
         )}
         {evidence?.stepsToReproduce !== undefined && (
-          <Field label="Steps to reproduce">
+          <Field label={t("taskPage.evidence.steps")}>
             <ol className="ml-5 list-decimal">
               {evidence.stepsToReproduce.map((step, index) => (
                 // The steps are an ordered list the agent sent; equal steps may repeat.
@@ -60,22 +63,22 @@ function Evidence({ report }: Readonly<{ report: BugReport }>) {
           </Field>
         )}
         {evidence?.expected !== undefined && (
-          <Field label="Expected">
+          <Field label={t("taskPage.evidence.expected")}>
             <p className={TEXT}>{evidence.expected}</p>
           </Field>
         )}
         {evidence?.actual !== undefined && (
-          <Field label="Actual">
+          <Field label={t("taskPage.evidence.actual")}>
             <p className={TEXT}>{evidence.actual}</p>
           </Field>
         )}
         {evidence?.url !== undefined && (
-          <Field label="URL">
+          <Field label={t("taskPage.evidence.url")}>
             <p className={`${TEXT} break-all`}>{evidence.url}</p>
           </Field>
         )}
         {evidence?.http !== undefined && (
-          <Field label="HTTP">
+          <Field label={t("taskPage.evidence.http")}>
             <p
               className={`${TEXT} font-mono text-xs break-all`}
             >{`${evidence.http.method} ${evidence.http.path} → ${String(evidence.http.status)}`}</p>
@@ -85,7 +88,7 @@ function Evidence({ report }: Readonly<{ report: BugReport }>) {
           </Field>
         )}
         {evidence?.consoleErrors !== undefined && (
-          <Field label="Console errors">
+          <Field label={t("taskPage.evidence.consoleErrors")}>
             {evidence.consoleErrors.map((error, index) => (
               <pre key={index} className={PRE}>
                 {error}
@@ -94,7 +97,7 @@ function Evidence({ report }: Readonly<{ report: BugReport }>) {
           </Field>
         )}
         {evidence?.diagnosis !== undefined && (
-          <Field label="Diagnosis">
+          <Field label={t("taskPage.evidence.diagnosis")}>
             <p className={TEXT}>{evidence.diagnosis}</p>
           </Field>
         )}
@@ -104,26 +107,27 @@ function Evidence({ report }: Readonly<{ report: BugReport }>) {
 }
 
 function Report({ report }: Readonly<{ report: BugReport }>) {
+  const { language, t } = useInterfaceLanguage();
   return (
     <article className="grid min-w-0 gap-2 rounded-lg border p-3">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">
           <AccountName account={report.agent} />
         </span>
-        <span>· {new Date(report.createdAt).toLocaleString()}</span>
-        <Badge variant="outline">{OUTCOME_LABELS[report.outcome]}</Badge>
+        <span>· {formatTimestamp(language, report.createdAt)}</span>
+        <Badge variant="outline">{t(OUTCOME_KEYS[report.outcome])}</Badge>
       </p>
       <p className="min-w-0 font-medium break-words">{report.title}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-        <dt className="text-muted-foreground">Layer</dt>
-        <dd>{LAYER_LABELS[report.originLayer]}</dd>
-        <dt className="text-muted-foreground">Confidence</dt>
-        <dd>{confidenceText(report.confidence)}</dd>
-        <dt className="text-muted-foreground">Severity</dt>
-        <dd>{SEVERITY_LABELS[report.severity]}</dd>
-        <dt className="text-muted-foreground">Run</dt>
-        <dd className="min-w-0 break-all">{report.runId ?? "None"}</dd>
-        <dt className="text-muted-foreground">Fingerprint</dt>
+        <dt className="text-muted-foreground">{t("taskPage.reports.layer")}</dt>
+        <dd>{t(LAYER_KEYS[report.originLayer])}</dd>
+        <dt className="text-muted-foreground">{t("taskPage.reports.confidence")}</dt>
+        <dd>{confidenceText(language, report.confidence)}</dd>
+        <dt className="text-muted-foreground">{t("taskPage.reports.severity")}</dt>
+        <dd>{t(SEVERITY_KEYS[report.severity])}</dd>
+        <dt className="text-muted-foreground">{t("taskPage.reports.run")}</dt>
+        <dd className="min-w-0 break-all">{report.runId ?? t("taskPage.reports.noRun")}</dd>
+        <dt className="text-muted-foreground">{t("taskPage.reports.fingerprint")}</dt>
         <dd className="min-w-0 font-mono break-all">{report.fingerprint}</dd>
       </dl>
       <Evidence report={report} />
@@ -146,6 +150,7 @@ export function ReportsSection({
   marker: string;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const list = usePagedList<BugReport>(initial ?? undefined);
   const { items: reports, nextCursor: cursor, loadingMore } = list;
   const [loadError, setLoadError] = useState(false);
@@ -207,10 +212,10 @@ export function ReportsSection({
   return (
     <section aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-3">
       <h3 id={`${id}-heading`} className="font-semibold">
-        Reports
+        {t("taskPage.reports.heading")}
       </h3>
       {reports.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No reports yet.</p>
+        <p className="text-sm text-muted-foreground">{t("taskPage.reports.none")}</p>
       ) : (
         <div className="grid min-w-0 gap-3">
           {reports.map((report) => (
@@ -220,7 +225,7 @@ export function ReportsSection({
       )}
       {loadError && (
         <p role="alert" className="text-sm text-destructive">
-          Could not load more reports.
+          {t("taskPage.reports.loadFailed")}
         </p>
       )}
       {cursor !== null && (
@@ -232,7 +237,7 @@ export function ReportsSection({
             disabled={loadingMore}
             onClick={() => void loadMore()}
           >
-            Load more
+            {t("taskPage.reports.loadMore")}
           </Button>
         </div>
       )}

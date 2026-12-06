@@ -364,7 +364,7 @@ describe("TaskDetail: editing", () => {
     );
   });
 
-  it("explains a deactivated person and shows field errors at their field", async () => {
+  it("explains a deactivated person and shows the page's sentence for a field error", async () => {
     on("PATCH /api/v1/tasks/OPA-1", problem(409, "account_inactive"));
     const user = await renderTask();
     await user.type(within(details()).getByLabelText("Title"), "!");
@@ -1675,7 +1675,7 @@ describe("TaskDetail: priority and due date (WS-110)", () => {
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ title: "Renamed", version: 3 });
   });
 
-  it("shows a due date error from the API at the field", async () => {
+  it("shows the page's sentence for a due date error from the API at the field", async () => {
     on(
       "PATCH /api/v1/tasks/OPA-1",
       problem(400, "invalid_request", [{ path: "dueDate", message: "Not a calendar date." }]),
@@ -1688,7 +1688,7 @@ describe("TaskDetail: priority and due date (WS-110)", () => {
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(within(details()).getByLabelText("Due date")).toHaveAccessibleDescription(
-      "Not a calendar date.",
+      "Enter a valid date.",
     );
   });
 
@@ -1771,7 +1771,7 @@ describe("TaskDetail: story points (WS-139 test 10)", () => {
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ title: "Renamed", version: 3 });
   });
 
-  it("shows a story points error from the API at the field", async () => {
+  it("shows the page's sentence for a story points error from the API at the field", async () => {
     on(
       "PATCH /api/v1/tasks/OPA-1",
       problem(400, "invalid_request", [
@@ -1786,7 +1786,7 @@ describe("TaskDetail: story points (WS-139 test 10)", () => {
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(within(details()).getByLabelText("Story points")).toHaveAccessibleDescription(
-      "Too big: expected number to be <=999.5",
+      "Use 0 to 999.5, in steps of 0.5.",
     );
   });
 });

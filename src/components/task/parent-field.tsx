@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { taskHref } from "@/components/board/task-card";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,10 +35,16 @@ interface ParentFieldProps {
   onFailure: (failure: unknown, fallback: string) => void;
 }
 
-/** The message of a `400` on `parentId`, when the API sent one. */
-function parentError(failure: unknown): string | null {
-  if (!(failure instanceof ApiFailure) || failure.status !== 400) return null;
-  return failure.errors.find((error) => error.path === "parentId")?.message ?? null;
+/**
+ * Whether the API refused the chosen task at `parentId` (WS-184): the page says so in its
+ * own sentence, never the wire's `message`.
+ */
+function parentRefused(failure: unknown): boolean {
+  return (
+    failure instanceof ApiFailure &&
+    failure.status === 400 &&
+    failure.errors.some((error) => error.path === "parentId")
+  );
 }
 
 /**
@@ -55,6 +62,7 @@ export function ParentField({
   onConflict,
   onFailure,
 }: Readonly<ParentFieldProps>) {
+  const { t } = useInterfaceLanguage();
   const [choosing, setChoosing] = useState(false);
 
   async function setParent(parentId: string | null, message: string): Promise<string | null> {
@@ -69,10 +77,9 @@ export function ParentField({
       );
       return null;
     } catch (failure) {
-      const refused = parentError(failure);
-      if (refused !== null) return refused;
+      if (parentRefused(failure)) return t("taskPage.problem.parentRefused");
       const current = conflictCurrent(updateTaskContract, failure);
-      if (current === null) onFailure(failure, "Could not change the parent. Try again.");
+      if (current === null) onFailure(failure, t("taskPage.failed.parent"));
       else onConflict(current);
       return "";
     } finally {
@@ -86,7 +93,7 @@ export function ParentField({
     value = (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span>
-          Sub-task of{" "}
+          {t("taskPage.parent.subtaskOf")}{" "}
           <Link
             href={taskHref(parent.key)}
             className="underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -99,15 +106,15 @@ export function ParentField({
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void setParent(null, "Parent removed.")}
+            onClick={() => void setParent(null, t("taskPage.status.parentRemoved"))}
           >
-            Remove parent
+            {t("taskPage.parent.remove")}
           </Button>
         )}
       </span>
     );
   } else if (task.subtasks !== null) {
-    value = "Has sub-tasks; it cannot be a sub-task.";
+    value = t("taskPage.parent.hasSubtasks");
   } else if (editable) {
     value = (
       <Button
@@ -118,17 +125,17 @@ export function ParentField({
           setChoosing(true);
         }}
       >
-        Set parent
+        {t("taskPage.parent.set")}
       </Button>
     );
   } else {
-    value = "None";
+    value = t("taskPage.value.noParent");
   }
 
   return (
     <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 text-sm">
       <span className="flex items-center gap-1 text-muted-foreground">
-        <span>Parent</span>
+        <span>{t("taskPage.field.parent")}</span>
         {editable && <FieldHelp field="parent" />}
       </span>
       <div className="min-w-0 break-words">{value}</div>
@@ -141,7 +148,10 @@ export function ParentField({
             setChoosing(false);
           }}
           onChoose={async (choice) => {
-            const refused = await setParent(choice.id, `Now a sub-task of ${choice.key}.`);
+            const refused = await setParent(
+              choice.id,
+              t("taskPage.status.nowSubtaskOf", { key: choice.key }),
+            );
             if (refused === null || refused === "") setChoosing(false);
             return refused;
           }}
@@ -167,6 +177,7 @@ function ParentDialog({
   onChoose: (choice: TaskListItem) => Promise<string | null>;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<readonly TaskListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -183,7 +194,7 @@ function ParentDialog({
           if (asked === latest.current) setResults(page.items);
         },
         () => {
-          if (asked === latest.current) setError("Could not search. Try again.");
+          if (asked === latest.current) setError(t("taskPage.failed.search"));
         },
       );
     }, SEARCH_DELAY_MS);
@@ -204,14 +215,12 @@ function ParentDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Set a parent for {task.key}</DialogTitle>
-          <DialogDescription>
-            A task of this project that is not a sub-task. This one takes its epic.
-          </DialogDescription>
+          <DialogTitle>{t("taskPage.parent.dialogTitle", { key: task.key })}</DialogTitle>
+          <DialogDescription>{t("taskPage.parent.dialogDescription")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           <label htmlFor={`${id}-q`} className="text-sm font-medium">
-            Find a task
+            {t("taskPage.search.find")}
           </label>
           <div className="relative">
             <SearchIcon
@@ -222,7 +231,7 @@ function ParentDialog({
               id={`${id}-q`}
               type="search"
               value={q}
-              placeholder="A key or words of its title"
+              placeholder={t("taskPage.search.placeholder")}
               className="pl-8"
               onChange={(event) => {
                 setQ(event.target.value);
@@ -236,7 +245,7 @@ function ParentDialog({
             </p>
           )}
           {results !== null && offered.length === 0 && (
-            <p className="text-sm text-muted-foreground">No task found.</p>
+            <p className="text-sm text-muted-foreground">{t("taskPage.search.none")}</p>
           )}
           {offered.length > 0 && (
             <ul className="grid max-h-64 gap-1 overflow-y-auto">

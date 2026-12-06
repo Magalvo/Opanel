@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
+
 import { TaskDetail } from "@/components/task/task-detail";
+import { getTranslator } from "@/server/auth/interface-language";
 
 import { taskAccess } from "../../task-access";
 
-export const metadata = { title: "Task" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return { title: t("taskPage.title") };
+}
 
 /** A task as its own page: a direct visit, a reload or a shared link (WS-038). */
 export default async function TaskRoute({
