@@ -96,6 +96,66 @@ reconfigured; there is no release yet (doc 0007), and the changelog line says so
 
 ## Deviations
 
+- `scripts/problem-docs.ts` recognises a tool name in a guide by its prefix, so its pattern
+  is `symdeck_` now. It was not in the files table; without it `docs/agents.md` would fail
+  its code-drift check.
+- The troubleshooting table of `docs/mcp.md` quotes the server's own start-up messages, and
+  `mcp/src/guide.test.ts` checks the quotes against the code, so those three quoted
+  messages say Symdeck. The advice beside them, and the rest of that guide's prose, are
+  WI-193's.
+- The start-up message for a bad `OPANEL_URL` gives `https://symdeck.your-company.com` as
+  its example, a message an agent author reads (decision 3). The guides still show
+  `opanel.your-company.com` until WI-193 renames their example hostnames (decision 12).
+- Code comments that name the product in prose stay for WI-193 (WT-23 implementation
+  decisions). A comment that names a tool says its new name, so a search finds the tool.
+
 ## Implementation record
 
+- **Reproduced first:** the new and updated tests expected the Symdeck names and received
+  the old ones before any production change.
+- **Red:** `58dace1`, 143 failed in `mcp/src`, `src/lib/openapi/document.test.ts` and
+  `scripts/agents-guide.test.ts`.
+- **Green:** `de57878`. Review fixes: `e8ced63`; lint and format: the commit after it.
+- **Existing tests changed:** every MCP unit and end-to-end test that names a tool
+  (`opanel_` to `symdeck_`), and the messages they assert (`Symdeck is unreachable`,
+  `Symdeck answered`, `a Symdeck qa_agent`, `not ... Symdeck server`, `User-Agent
+symdeck-mcp/1.2.3`); `mcp/src/guide.test.ts` for the bin, the server key `symdeck` and
+  the stderr prefix; `scripts/agents-guide.test.ts` for the tool it names; the OpenAPI
+  title in `document.test.ts`. The fixture project Opanel, key `OPA`, and the fixture
+  URLs `opanel.example.com` and `opanel.internal` stay (decision 9).
+- **Quality gate:** on `de57878`, `pnpm typecheck` passed; `pnpm lint` failed on one
+  `type` that should be an `interface` and `pnpm format:check` on three test files from
+  the Red commit (`eslint --fix` had run on the working tree only); both fixed.
+  `pnpm test`: 3827 passed and 30 failed, all on the 5 s timeout while three other
+  worktrees ran their suites; the 18 failing files each pass when run alone.
+
+## Code review
+
+`/code-review` against `origin/main`.
+
+- Standards: no hard violation. `documentAsJson()` was called three times in one test:
+  fixed. The Symdeck literal repeated across the MCP tool files: answered in the approach
+  (the MCP package may not import `src/lib/product-name.ts`, and literal tool names stay
+  searchable). The fixture project Opanel: answered above (decision 9).
+- Spec: every acceptance criterion met. Three prose comments in `mcp/src` had been
+  renamed: reverted, they are WI-193's. The `problem-docs.ts` change and the example
+  hostname: recorded under Deviations. Doc 0005's section 4 line was not wrapped: fixed.
+  Guides mixing the two names until WI-193: expected by the track.
+
 ## Follow-ups
+
+From `/retro`:
+
+- **WI-193:** `docs/mcp.md`, `mcp/README.md` and `docs/agents.md` now name `symdeck_`
+  tools and `symdeck-mcp` beside prose that still says Opanel, and their example hostname
+  is `opanel.your-company.com` while the server's message says
+  `symdeck.your-company.com`. The prose comments in `mcp/src` still say Opanel. Read, not
+  run.
+- **Lint the branch, not the working tree.** A guide that says to run `eslint --fix` on
+  the files you changed missed files from the Red commit. A script that lints and formats
+  the files changed since `origin/main` (for example `pnpm check:changed`) would close
+  that gap. Proposed, not built.
+- **The suite under parallel worktrees.** About 30 tests fail on the 5 s timeout when
+  three other worktrees run their suites at once, and pass alone. A lower worker count or
+  a longer timeout for integration tests when several worktrees are active would make a
+  full run trustworthy. Proposed, not built.
