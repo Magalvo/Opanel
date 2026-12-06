@@ -29,6 +29,8 @@ export const accounts = pgTable(
     // Agents only (WT-05 decision 7, WS-071 question 2): true for every project, false for
     // the projects listed in agent_projects, even when there are none.
     allProjects: boolean("all_projects"),
+    // People only (WT-22 decision 1, WS-179): `en` or `pt-PT`. Agents hold none.
+    interfaceLanguage: text("interface_language").default("en"),
     disabledAt: timestamp("disabled_at", { withTimezone: true }),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
     createdBy: uuid("created_by").references((): AnyPgColumn => accounts.id, {
@@ -57,6 +59,12 @@ export const accounts = pgTable(
       "accounts_agent_fields_check",
       sql`(${table.kind} = 'human' and ${table.description} is null and ${table.allProjects} is null)
         or (${table.kind} = 'agent' and ${table.allProjects} is not null)`,
+    ),
+    check(
+      "accounts_interface_language_check",
+      sql`(${table.kind} = 'human' and ${table.interfaceLanguage} is not null
+          and ${table.interfaceLanguage} in ('en', 'pt-PT'))
+        or (${table.kind} = 'agent' and ${table.interfaceLanguage} is null)`,
     ),
     check(
       "accounts_description_length_check",

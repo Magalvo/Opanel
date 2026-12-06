@@ -13,6 +13,9 @@ Nothing.
 
 ### Added
 
+- Your profile sets your interface language, English or Português; the open page follows at
+  once, and so does your other tab when you come back to it. `GET` and `PATCH /api/v1/me`
+  carry `interfaceLanguage` for a person only (WI-179).
 - The home page's three counts rise to their number once, in 0.4 seconds; with reduced
   motion they show the number at once (WI-170).
 - The Claude desktop app's preview pane runs the app of the session's checkout on port 3000,

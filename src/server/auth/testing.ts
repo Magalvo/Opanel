@@ -79,6 +79,7 @@ export async function createTestAgent(
       name: overrides.name ?? "QA Bot",
       role: overrides.role ?? "qa_agent",
       allProjects: projectIds === null,
+      interfaceLanguage: null,
       disabledAt: overrides.disabled ? new Date() : null,
     })
     .returning();

@@ -78,6 +78,7 @@ describe("accounts, credentials and sessions tables", () => {
       email: null,
       role: "qa_agent",
       allProjects: true,
+      interfaceLanguage: null,
     });
 
     expect(agent.kind).toBe("agent");
@@ -96,6 +97,7 @@ describe("accounts, credentials and sessions tables", () => {
       email: null,
       role: "qa_agent",
       allProjects: true,
+      interfaceLanguage: null,
       name: "a",
     });
     await insertHuman({
@@ -103,6 +105,7 @@ describe("accounts, credentials and sessions tables", () => {
       email: null,
       role: "qa_agent",
       allProjects: true,
+      interfaceLanguage: null,
       name: "b",
     });
   });

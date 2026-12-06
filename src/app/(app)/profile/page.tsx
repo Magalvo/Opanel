@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
+
 import { ProfilePage } from "@/components/profile/profile-page";
+import { getTranslator } from "@/server/auth/interface-language";
 import { requireAccount } from "@/server/auth/session";
 
-export const metadata = { title: "Profile" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return { title: t("profile.title") };
+}
 
 /**
  * The signed-in person's profile (WS-021). Every role has one, so there is no permission

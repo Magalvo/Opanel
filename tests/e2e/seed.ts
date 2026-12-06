@@ -131,7 +131,13 @@ export async function seedAgent(name: string): Promise<string> {
     const db = drizzle({ client, schema });
     const [agent] = await db
       .insert(schema.accounts)
-      .values({ kind: "agent", name, role: "qa_agent", allProjects: true })
+      .values({
+        kind: "agent",
+        name,
+        role: "qa_agent",
+        allProjects: true,
+        interfaceLanguage: null,
+      })
       .returning();
     if (!agent) throw new Error("agent not created");
     await db

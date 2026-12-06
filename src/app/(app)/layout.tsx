@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
+import { InterfaceLanguageFollower } from "@/components/interface-language";
 import { OPANEL_VERSION } from "@/lib/version";
 import { can } from "@/server/auth/actor";
 import { requireAccount } from "@/server/auth/session";
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       canManageAccounts={can(actor, "accounts:manage")}
       canManageAgents={can(actor, "agents:manage")}
     >
+      <InterfaceLanguageFollower />
       {children}
     </AppShell>
   );

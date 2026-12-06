@@ -77,9 +77,14 @@ describe("listAccounts", () => {
     await getDb()
       .insert(accounts)
       .values({ kind: "human", name: "Invited", email: "invited@example.com", role: "member" });
-    await getDb()
-      .insert(accounts)
-      .values({ kind: "agent", name: "bot", email: null, role: "qa_agent", allProjects: true });
+    await getDb().insert(accounts).values({
+      kind: "agent",
+      name: "bot",
+      email: null,
+      role: "qa_agent",
+      allProjects: true,
+      interfaceLanguage: null,
+    });
 
     const page = await listAccounts(actor, { limit: 50 });
 
@@ -425,7 +430,14 @@ describe("unknown ids and agents", () => {
     const { actor } = await admin();
     const [agent] = await getDb()
       .insert(accounts)
-      .values({ kind: "agent", name: "bot", email: null, role: "qa_agent", allProjects: true })
+      .values({
+        kind: "agent",
+        name: "bot",
+        email: null,
+        role: "qa_agent",
+        allProjects: true,
+        interfaceLanguage: null,
+      })
       .returning();
     const ids = [crypto.randomUUID(), agent?.id ?? ""];
 

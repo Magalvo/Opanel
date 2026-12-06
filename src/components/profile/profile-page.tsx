@@ -3,25 +3,27 @@
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useId, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { type InterfaceLanguage, type T } from "@/lib/i18n";
 import { changePasswordContract, updateMeContract } from "@/lib/schemas/auth";
 
-const GENERIC_ERROR = "Something went wrong. Please try again.";
-
-function waitMessage(retryAfter: string | null): string {
+function waitMessage(t: T, retryAfter: string | null): string {
   const seconds = Number(retryAfter);
   if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "Too many attempts. Try again later.";
+    return t("profile.waitLater");
   }
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  return `Too many attempts. Try again in ${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}.`;
+  return t("profile.waitMinutes", { count: Math.max(1, Math.ceil(seconds / 60)) });
 }
 
-/** The field errors of a `400` problem, by path; empty if there are none. */
-function fieldErrors(failure: ApiFailure): Record<string, string> {
-  return Object.fromEntries(failure.errors.map((error) => [error.path, error.message]));
+/**
+ * The paths of a `400` problem's field errors. The page writes its own sentence for each
+ * (WT-22 decision 7): the wire's `message` is English and is not shown.
+ */
+function failedFields(failure: ApiFailure): ReadonlySet<string> {
+  return new Set(failure.errors.map((error) => error.path));
 }
 
 function Field({
@@ -66,10 +68,16 @@ function Field({
   );
 }
 
-function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
+function Section({
+  title,
+  headingId,
+  children,
+}: Readonly<{ title: string; headingId?: string; children: React.ReactNode }>) {
   return (
     <section className="grid gap-4 rounded-lg border p-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 id={headingId} className="text-lg font-semibold">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -77,6 +85,7 @@ function Section({ title, children }: Readonly<{ title: string; children: React.
 
 function NameForm({ name: initialName, email }: Readonly<{ name: string; email: string }>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | undefined>();
   const [status, setStatus] = useState<string | null>(null);
@@ -89,19 +98,18 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
     setPending(true);
     try {
       await callApi(updateMeContract, { body: { name } });
-      setStatus("Saved.");
+      setStatus(t("profile.name.saved"));
       // The shell reads the account on the server: re-render it with the new name.
       router.refresh();
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.status === 400) {
-        const errors = fieldErrors(failure);
-        if (errors.name === undefined) {
-          setStatus("Please check the name and try again.");
+        if (failedFields(failure).has("name")) {
+          setError(t("profile.name.invalid"));
         } else {
-          setError(errors.name);
+          setStatus(t("profile.name.check"));
         }
       } else {
-        setStatus(GENERIC_ERROR);
+        setStatus(t("profile.failed"));
       }
     } finally {
       setPending(false);
@@ -111,7 +119,7 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="grid gap-4" noValidate>
       <Field
-        label="Name"
+        label={t("profile.name.label")}
         name="name"
         type="text"
         autoComplete="name"
@@ -120,9 +128,9 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
         error={error}
       />
       <div className="grid gap-0.5 text-sm">
-        <span className="font-medium">Email</span>
+        <span className="font-medium">{t("profile.email.label")}</span>
         <span>{email}</span>
-        <span className="text-muted-foreground">Your email cannot be changed.</span>
+        <span className="text-muted-foreground">{t("profile.email.fixed")}</span>
       </div>
       {status !== null && (
         <p role="status" className="text-sm">
@@ -130,7 +138,7 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
         </p>
       )}
       <Button type="submit" disabled={pending} className="justify-self-start">
-        Save name
+        {t("profile.name.save")}
       </Button>
     </form>
   );
@@ -139,6 +147,7 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
 type PasswordField = "currentPassword" | "newPassword" | "confirmation";
 
 function PasswordForm() {
+  const { t } = useInterfaceLanguage();
   const [values, setValues] = useState<Record<PasswordField, string>>({
     currentPassword: "",
     newPassword: "",
@@ -161,7 +170,7 @@ function PasswordForm() {
     setStatus(null);
     // Checked here and never sent: the confirmation is a typing aid, not data.
     if (values.newPassword !== values.confirmation) {
-      setErrors({ confirmation: "The new passwords do not match." });
+      setErrors({ confirmation: t("profile.password.mismatch") });
       return;
     }
     setErrors({});
@@ -171,26 +180,31 @@ function PasswordForm() {
         body: { currentPassword: values.currentPassword, newPassword: values.newPassword },
       });
       setValues({ currentPassword: "", newPassword: "", confirmation: "" });
-      setStatus("Password changed. You were signed out on your other devices.");
+      setStatus(t("profile.password.changed"));
     } catch (failure) {
       if (!(failure instanceof ApiFailure)) {
-        setStatus(GENERIC_ERROR);
+        setStatus(t("profile.failed"));
       } else if (failure.status === 429) {
-        setStatus(waitMessage(failure.retryAfter));
+        setStatus(waitMessage(t, failure.retryAfter));
       } else if (failure.status === 400) {
-        const found = fieldErrors(failure);
-        const known = {
-          ...(found.currentPassword === undefined
-            ? {}
-            : { currentPassword: found.currentPassword }),
-          ...(found.newPassword === undefined ? {} : { newPassword: found.newPassword }),
+        const failed = failedFields(failure);
+        const known: Partial<Record<PasswordField, string>> = {
+          ...(failed.has("currentPassword")
+            ? {
+                currentPassword:
+                  values.currentPassword === ""
+                    ? t("profile.password.currentRequired")
+                    : t("profile.password.currentWrong"),
+              }
+            : {}),
+          ...(failed.has("newPassword") ? { newPassword: t("profile.password.newInvalid") } : {}),
         };
         setErrors(known);
         if (Object.keys(known).length === 0) {
-          setStatus("Please check the details and try again.");
+          setStatus(t("profile.password.check"));
         }
       } else {
-        setStatus(GENERIC_ERROR);
+        setStatus(t("profile.failed"));
       }
     } finally {
       setPending(false);
@@ -200,21 +214,21 @@ function PasswordForm() {
   return (
     <form onSubmit={(event) => void onSubmit(event)} className="grid gap-4" noValidate>
       <Field
-        label="Current password"
+        label={t("profile.password.current")}
         name="currentPassword"
         type="password"
         autoComplete="current-password"
         {...field("currentPassword")}
       />
       <Field
-        label="New password"
+        label={t("profile.password.new")}
         name="newPassword"
         type="password"
         autoComplete="new-password"
         {...field("newPassword")}
       />
       <Field
-        label="Confirm new password"
+        label={t("profile.password.confirm")}
         name="confirmation"
         type="password"
         autoComplete="new-password"
@@ -226,21 +240,89 @@ function PasswordForm() {
         </p>
       )}
       <Button type="submit" disabled={pending} className="justify-self-start">
-        Change password
+        {t("profile.password.submit")}
       </Button>
     </form>
   );
 }
 
-/** The signed-in person's own name and password (WS-021). Any role. */
+// Each language is named in itself, so it can be found while the page is in the other one
+// (canonical doc 0010 decision 14).
+const LANGUAGE_NAMES: readonly { language: InterfaceLanguage; name: string }[] = [
+  { language: "en", name: "English" },
+  { language: "pt-PT", name: "Português" },
+];
+
+/**
+ * The interface language switch (WS-179). The page follows the choice at once; a failed save
+ * puts back the language the account still holds.
+ */
+function LanguageForm({ labelledBy }: Readonly<{ labelledBy: string }>) {
+  const router = useRouter();
+  const { language, setLanguage, t } = useInterfaceLanguage();
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function choose(next: InterfaceLanguage) {
+    if (next === language) return;
+    const previous = language;
+    setFailed(false);
+    setPending(true);
+    setLanguage(next);
+    try {
+      await callApi(updateMeContract, { body: { interfaceLanguage: next } });
+      // The server components and the title follow the stored language.
+      router.refresh();
+    } catch {
+      setLanguage(previous);
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-2">
+      <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-wrap gap-4">
+        {LANGUAGE_NAMES.map((option) => (
+          <label key={option.language} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="interfaceLanguage"
+              value={option.language}
+              lang={option.language}
+              checked={language === option.language}
+              disabled={pending}
+              onChange={() => void choose(option.language)}
+              className="size-4 accent-primary"
+            />
+            <span lang={option.language}>{option.name}</span>
+          </label>
+        ))}
+      </div>
+      {failed && (
+        <p role="status" className="text-sm text-destructive">
+          {t("profile.language.failed")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The signed-in person's own name, interface language and password (WS-021, WS-179). */
 export function ProfilePage({ name, email }: Readonly<{ name: string; email: string }>) {
+  const { t } = useInterfaceLanguage();
+  const languageHeading = useId();
   return (
     <div className="grid max-w-xl gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-      <Section title="Name">
+      <h1 className="text-2xl font-semibold tracking-tight">{t("profile.title")}</h1>
+      <Section title={t("profile.name.section")}>
         <NameForm name={name} email={email} />
       </Section>
-      <Section title="Password">
+      <Section title={t("profile.language.section")} headingId={languageHeading}>
+        <LanguageForm labelledBy={languageHeading} />
+      </Section>
+      <Section title={t("profile.password.section")}>
         <PasswordForm />
       </Section>
     </div>
