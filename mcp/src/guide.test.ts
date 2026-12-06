@@ -153,7 +153,9 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
     const project = codeBlocks(guide, "json").find((block) => block.includes("mcpServers"));
     expect(project).toBeDefined();
     const parsed = JSON.parse(project ?? "{}") as {
-      mcpServers?: { symdeck?: { command?: string; args?: string[]; env?: Record<string, string> } };
+      mcpServers?: {
+        symdeck?: { command?: string; args?: string[]; env?: Record<string, string> };
+      };
     };
     const server = parsed.mcpServers?.symdeck;
     expect(server?.command).toBe("node");
@@ -219,7 +221,11 @@ describe("the tool table of mcp/README.md (WS-106)", () => {
 
 describe("the names an agent author reads (WS-192 tests 4 and 5)", () => {
   it("names the app package symdeck, the MCP package @symdeck/mcp, and its bin symdeck-mcp", () => {
-    type Manifest = { name: string; description?: string; bin?: Record<string, string> };
+    interface Manifest {
+      name: string;
+      description?: string;
+      bin?: Record<string, string>;
+    }
     const app = JSON.parse(read("package.json")) as Manifest;
     const mcp = JSON.parse(read("mcp/package.json")) as Manifest;
 

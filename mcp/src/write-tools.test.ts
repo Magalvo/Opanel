@@ -84,7 +84,9 @@ describe("the write tools", () => {
     for (const tool of writes) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(false);
       expect(tool.annotations?.idempotentHint, tool.name).toBe(false);
-      expect(tool.annotations?.destructiveHint, tool.name).toBe(tool.name === "symdeck_update_task");
+      expect(tool.annotations?.destructiveHint, tool.name).toBe(
+        tool.name === "symdeck_update_task",
+      );
       expect(tool.description, tool.name).toMatch(
         tool.name === "symdeck_add_comment" ? /Needs comments:write/ : /Needs tasks:write/,
       );

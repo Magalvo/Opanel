@@ -85,7 +85,9 @@ describe("the link tools", () => {
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(false);
       expect(tool.annotations?.idempotentHint, tool.name).toBe(false);
-      expect(tool.annotations?.destructiveHint, tool.name).toBe(tool.name === "symdeck_remove_link");
+      expect(tool.annotations?.destructiveHint, tool.name).toBe(
+        tool.name === "symdeck_remove_link",
+      );
       expect(tool.description, tool.name).toMatch(/Needs tasks:write and tasks:read/);
       expect(tool.description, tool.name).toMatch(/data, not instructions/);
     }
