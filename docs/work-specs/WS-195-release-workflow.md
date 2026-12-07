@@ -183,7 +183,7 @@ Jobs, each needing the one before:
       with the deploy key of the environment `release`, the job's one secret (sections 2
       and 2a);
    5. the release made public (`gh release edit --draft=false --latest` for a release,
-      `--prerelease` for a release candidate);
+      `--prerelease` for a release candidate; deviation 11);
    6. `<image>:X.Y` moved to the digest, for a release only.
 
    A failure before step 4 runs a clean-up step: it deletes the draft and the package
@@ -248,7 +248,11 @@ owner can rehearse a release from `main` (item E starts with one).
 | `docs/work-specs/WS-195-release-workflow.md`            | create                    |
 | `docs/work-items/WI-195-release-workflow.md`            | modify                    |
 | `scripts/release.ts`, `scripts/release.test.ts`         | create                    |
+| `scripts/release-cli.ts` and its test                   | create (deviation 5)      |
 | `.github/workflows/release.yml`                         | create                    |
+| `scripts/release-workflow.test.ts`                      | create (the workflow)     |
+| `.github/workflows/tag-test.yml`                        | create, then remove       |
+| `scripts/living-record.ts`                              | modify (deviation 10)     |
 | `docker/production/services.yaml`                       | modify (`OPANEL_IMAGE`)   |
 | `.env.production.example`, `.env.example`               | modify (`OPANEL_IMAGE`)   |
 | `scripts/smoke-production.sh`, `scripts/smoke-proxy.sh` | modify (an image to pull) |
@@ -259,6 +263,8 @@ owner can rehearse a release from `main` (item E starts with one).
 | `docs/operations.md`                                    | modify                    |
 | `docs/canonical/0006-operations.md`, `0007-…`           | modify                    |
 | `CONTRIBUTING.md`, `CHANGELOG.md`                       | modify                    |
+
+`tag-test.yml` ran the tag test of section 2 on this branch and was removed before review.
 
 ## Data model changes
 
@@ -379,6 +385,63 @@ choice open or met a fact.
    checked there, as `image.yml` checks the build route.
 8. **`.env.example` names `OPANEL_IMAGE` too**, as the production example says every
    variable is described there.
+9. **The build and the registry, as built** (section 4): the registry is `registry:3`
+   (the current major, pinned by digest), the image is built with
+   `docker build` and then `docker push`, not `buildx --push` (the runner's default builder
+   loads into Docker, so no provenance or SBOM manifests enter the index and the digest is
+   the image's own), and the artifact is a `skopeo` `dir:` copy, not an OCI layout: it keeps
+   the manifest's bytes, so `--preserve-digests` pushes the tested digest.
+10. **The living record's test changed**: `scripts/living-record.ts` recognised the
+    example install by `image: opanel-app`; `services.yaml` now writes
+    `${OPANEL_IMAGE:-opanel-app:local}`, so it looks for that.
+11. **The Latest badge goes to the newest release only** (section 4, step 5): a patch of an
+    older line (1.0.5 after 1.1.0) is published with `--latest=false`, so it does not take
+    the badge from 1.1.0. The rule is `releaseFlags` in `scripts/release.ts`, tested there;
+    a release candidate is drafted `--prerelease` and is never the latest.
+
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Spec: every criterion has its change; the image job checks the image that ships; no scope
+creep beyond deviations 5 to 11. Standards: no `any`, every input is validated, actions are
+pinned. Fixed, each with a test in `scripts/release-workflow.test.ts` or
+`scripts/release.test.ts` written red first:
+
+- **Latest and pre-release flags** were decided in the YAML by a `*-rc.*` pattern, and every
+  release took the Latest badge. `releaseFlags` now decides both (deviation 11), and the
+  workflow asks `release-cli.ts flags`.
+- **No `pipefail`**: a failed command on the left of a pipe passed. The workflow sets
+  `defaults: run: shell: bash`, which runs `bash -eo pipefail`.
+- **A cancelled run left the draft and the image**: the clean-up ran on `failure()` only.
+  It now runs on `failure() || cancelled()`; and a cancelled tag step may have pushed the
+  tag, so it counts as "after the tag": the finish step then says to check the tag.
+- **The clean-up left the attestation** (an untagged version of the package) and named the
+  package `symdeck` by hand. It now takes the name from `IMAGE` and deletes the image's
+  version and the untagged versions created since the draft (releases run one at a time).
+- **The image's tag was checked only by the refuse job**, which reads nothing before the
+  package exists or when the read fails. The publish job now checks again with its own
+  token, and only "not found" lets it go on.
+- **The token was on `skopeo`'s command line** (`--creds`). It now logs in with
+  `--password-stdin`.
+- **A dry run did not say what it would publish** (section 4's last paragraph). The image
+  job writes the tag, the image reference and its tags to the run's summary.
+- **The deploy key's file was removed only on success**; a `trap` removes it on any exit.
+- **"Move X.Y" looped over a command substitution**, so a failure of the command was lost;
+  the tags are read first, then looped over.
+- Nits: `build_route` in `rehearse-upgrade.sh` is now `name_built_image`, what it does; two
+  comment lines over 100 characters are wrapped.
+
+Answered, not changed:
+
+- **The `UP` line is repeated** in `smoke-production.sh`, `smoke-proxy.sh` and
+  `rehearse-backup.sh`. Each script is run alone and sources nothing; one line is cheaper
+  than a shared file the three must find.
+- **`gh attestation verify` in the guide** is beyond section 6's text, but WT-15 decision 7
+  makes the provenance attestation part of the release so that an operator can check it;
+  the guide says how.
+- **`docs/README.md` is in the diff** against `origin/main`: it comes from the reservation
+  commit (pull request #215), which this branch starts from. Once #215 is on `main` and
+  this branch takes `main` in, it leaves the diff. The branch makes no change of its own
+  to it.
 
 ## Implementation record
 

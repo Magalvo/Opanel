@@ -159,8 +159,9 @@ assert_project() {
 }
 
 # Runs one block of the guide as an operator would, in the clone, with the placeholders
-# filled in: VERSION, OLD, OLD_REF, NEW_REF and BACKUP. SHIM is Bash put before it, AFTER what follows it on
-# the same line. Leaves the output in ${WORK}/out and answers the block's exit code.
+# filled in: VERSION, OLD, OLD_REF, NEW_REF and BACKUP. SHIM is Bash put before it, AFTER
+# what follows it on the same line. Leaves the output in ${WORK}/out and answers the block's
+# exit code.
 VERSION="" BACKUP="" SHIM="" AFTER=""
 guide_block() {
   local text status=0
@@ -286,7 +287,7 @@ back_up() {
   [[ -s "${CLONE}/${BACKUP:-none}" ]] || fail "no backup file named '${BACKUP}'"
 }
 # The new image's name, as the guide's build gives it, for the revision $1.
-build_route() {
+name_built_image() {
   VERSION="$1"
   NEW_REF="opanel-app:$(git -C "$CLONE" rev-parse --short "$1")"
   TAGS+=("$NEW_REF")
@@ -294,7 +295,7 @@ build_route() {
 # The upgrade up to the app being stopped, for the revision $1 built; $2 is edited in at the
 # last moment before the stop.
 build_and_stop() {
-  build_route "$1"
+  name_built_image "$1"
   pause
   run upgrade-build
   old_schema "after the build"
@@ -418,7 +419,7 @@ git -C "$CLONE" -c user.name=rehearsal -c user.email=rehearsal@example.com \
   commit -qam "a build that fails"
 unbuildable="$(git -C "$CLONE" rev-parse HEAD)"
 git -C "$CLONE" checkout -q --detach "$OLD"
-build_route "$unbuildable"
+name_built_image "$unbuildable"
 pause
 if guide_block upgrade-build; then fail "the build did not fail"; fi
 [[ "$(app_state)" == running ]] || fail "a failed build stopped the app"
@@ -493,7 +494,7 @@ if [[ -n "$PULL_IMAGE" ]]; then
   old_schema "after the pull"
 else
   echo "== upgrade, building"
-  build_route "$NEW_COMMIT"
+  name_built_image "$NEW_COMMIT"
   pause
   run upgrade-build
   old_schema "after the build"

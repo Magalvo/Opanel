@@ -1,5 +1,6 @@
 // Reads the images the example install pulls, the Dockerfile's base, and the registry the
-// release workflow runs (WS-195), each pinned by digest (WS-062, WS-067, WS-126). Run weekly by the Dependency audit workflow:
+// release workflow runs (WS-195), each pinned by digest (WS-062, WS-067, WS-126). Run weekly
+// by the Dependency audit workflow:
 // `pnpm exec tsx scripts/check-image-pins.ts` fails once a pinned tag resolves to another
 // digest, so a pin cannot hold back security updates unnoticed (see CONTRIBUTING.md,
 // "Image pins"). It needs Docker with buildx, and reads only manifests from the registry.
