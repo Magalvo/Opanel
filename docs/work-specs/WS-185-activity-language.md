@@ -199,7 +199,16 @@ in place of "mudou", like every other change. Answered:
     worktrees ran their gates. Rerun alone, the seven files left one failure: the task
     route's "sprint refusals" test, again on 5 s; with `--testTimeout=30000` it passes. The
     branch changes nothing under `src/server` or `src/app`, so this is load.
-  - `pnpm test:e2e`: see below.
+  - Final run, on `9b05981` (the review fixes and these docs; `main` still at `7cd81bd`):
+    `pnpm check` passed. `pnpm test` 3992 passed, 21 failed on 5 s timeouts in 16 files
+    this branch does not touch; those 16 files rerun alone: 135 passed. `pnpm test:e2e`
+    failed 29 of 181 under the same load: the first run began with "database unreachable",
+    and the failures spread across boards, filters, links, live sync and accessibility,
+    including this item's journey. The 14 failing spec files rerun: 8 failed, a different
+    set; those four files rerun: 5 failed, again different; those 5 tests alone with one
+    worker: passed. Every test that failed has passed in a later run, and this item's
+    journey and the task page's specs passed in the rerun. One clean full e2e run on a
+    quiet machine was not obtained (retro 2).
 - Docker Desktop was not running when the session started. It was started, and the shared
   database came back on 5433 as it was.
 
