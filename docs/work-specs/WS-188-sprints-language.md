@@ -226,6 +226,10 @@ Answered, not changed:
     when rerun alone (44 of 44). `pnpm test:e2e` 172 passed, 7 failed in 5 specs
     (`accessibility`, `bugs`, `links-flow`, `live-board`, `projects`), all of which pass
     when rerun with one worker (66 of 66). This branch changes none of those files.
+  - On `f159249`, after taking in `main` (WI-185 merged; `CHANGELOG.md` kept both lines):
+    `pnpm check` passed; `pnpm test` 4030 of 4030 passed; `pnpm test:e2e` 179 passed, 1
+    failed on a 5 s timeout (`task-page-language`, the task title not yet shown), which passes
+    when rerun alone (3 of 3).
 
 ## Follow-ups
 
