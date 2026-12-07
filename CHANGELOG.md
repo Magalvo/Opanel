@@ -19,6 +19,9 @@ line to "Unreleased"; a release moves that section under its version.
 - Sprints follow your interface language: the active sprint's header, the sprint backlog,
   the sprint dialogs, the completed sprints, their dates and counts, and the refusals and
   field errors; a sprint's name and goal and the column names stay as written (WI-188).
+- A task's activity follows your interface language: each change reads as one sentence, with
+  its relative and full time, while titles, column names and comments stay as written
+  (WI-185).
 - The task page and the task dialog follow your interface language: fields, buttons, empty
   states, sub-tasks, links, bug reports, times, and the sentences for refusals and field
   errors; the title, description and every stored name stay as written (WI-184).

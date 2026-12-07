@@ -229,8 +229,8 @@ Answered, not changed:
 
 ## Follow-ups
 
-- `formatDueDate` (`task/due-date.ts`) only passes the call to `formatCalendarDate`. Once
-  WI-185 moves the activity to `formatCalendarDate`, it has no caller and can go (WI-190).
+- `formatDueDate` (`task/due-date.ts`) only passes the call to `formatCalendarDate`. Since
+  WI-185 merged, it has no caller outside its tests and can go (WI-190).
 - The sprint name and goal limits (`sprintNameSchema`, `sprintGoalSchema`) could be named
   constants, so `sprints.fieldError.*TooLong` take `{max}` as a value.
 - One exported English fallback translator in `@/lib/i18n` would replace the
