@@ -15,8 +15,9 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item B (protect `main` and the release tags), which
-  depends on nothing and waits for the owner's ruleset in GitHub; then D and E. Items A
+- **Next:** WT-15 (releases), item B (protect `main` and the release tags): the owner
+  turned the rulesets on on 2026-12-07, and WI-194 records them and updates the docs; then
+  D and E. Items A
   and C are done (WI-152, WI-153). Open for the owner: does WT-22 finish before
   `1.0.0-rc.1`? WI-179 already offers Português, so a release before WI-190 shows a
   partly translated interface.
@@ -313,6 +314,7 @@ operations (doc 0006), are done.
 | [WI-191](work-items/WI-191-person-sees-symdeck.md)              | A person sees Symdeck                                             | [WS-191](work-specs/WS-191-person-sees-symdeck.md)              |
 | [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name       | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
 | [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                   | [WS-193](work-specs/WS-193-living-record.md)                    |
+| [WI-194](work-items/WI-194-protect-main-and-tags.md)            | Protect `main` and the release tags                               | [WS-194](work-specs/WS-194-protect-main-and-tags.md)            |
 
 ## Follow-ups
 
