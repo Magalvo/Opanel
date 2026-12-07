@@ -20,7 +20,7 @@ import { PRODUCT_NAME } from "@/lib/product-name";
 import { accountRefSchema } from "@/lib/schemas/account-ref";
 import type { ActivityEvent } from "@/lib/schemas/activity";
 import { severitySchema, TASK_LINK_TYPES } from "@/lib/schemas/bug-reports";
-import { TASK_HISTORY_FIELDS, type TaskHistoryField } from "@/lib/schemas/task-fields";
+import { TASK_HISTORY_FIELDS } from "@/lib/schemas/task-fields";
 import { prioritySchema, taskTypeSchema } from "@/lib/schemas/tasks";
 
 import { SEVERITY_KEYS } from "./bug-labels";
@@ -37,6 +37,7 @@ type Say = (key: MessageKey, places?: Readonly<Record<string, ReactNode>>) => Re
 /**
  * Resolves the sentence with its places open, then puts each value in its place. A stored
  * value is never read for places, so a title holding `{actor}` stays as written (WS-185).
+ * A place with no value is left empty: the reader never sees a place's name.
  */
 function sayer(t: T): Say {
   return function say(key, places = {}) {
@@ -50,7 +51,7 @@ function sayer(t: T): Say {
             part
           ) : (
             // The parts of one sentence never move, so their index is their key.
-            <Fragment key={index}>{places[part] ?? `{${part}}`}</Fragment>
+            <Fragment key={index}>{places[part] ?? ""}</Fragment>
           ),
         )}
       </>
@@ -115,12 +116,9 @@ function quoted(text: string): string {
 const VALUE_FIELDS = ["title", "type", "severity", "priority", "dueDate", "storyPoints"] as const;
 type ValueField = (typeof VALUE_FIELDS)[number];
 
-function isValueField(field: string): field is ValueField {
-  return (VALUE_FIELDS as readonly string[]).includes(field);
-}
-
-function isHistoryField(field: string): field is TaskHistoryField {
-  return (TASK_HISTORY_FIELDS as readonly string[]).includes(field);
+/** Whether a field read from the wire is one of `list`. */
+function isOneOf<Field extends string>(list: readonly Field[], field: string): field is Field {
+  return (list as readonly string[]).includes(field);
 }
 
 /** A field's value as words, `null` when it has none, or `undefined` when it is not one. */
@@ -172,7 +170,7 @@ function changedValue(
   oldValue: unknown,
   newValue: unknown,
 ): ReactNode {
-  if (!isValueField(field)) return undefined;
+  if (!isOneOf(VALUE_FIELDS, field)) return undefined;
   const before = labelled(reader, field, oldValue);
   const after = labelled(reader, field, newValue);
   if (before === undefined || after === undefined) return undefined;
@@ -184,11 +182,6 @@ function changedValue(
 
 /** The fields that name a team, an epic, a sprint or a parent task. */
 const REF_FIELDS = ["assigneeTeamId", "epicId", "sprintId", "parentId"] as const;
-type RefField = (typeof REF_FIELDS)[number];
-
-function isRefField(field: string): field is RefField {
-  return (REF_FIELDS as readonly string[]).includes(field);
-}
 
 /** Assignee, team, epic, sprint or parent: "assigned it to", "changed … from … to …", "unassigned". */
 function changedRef(
@@ -219,7 +212,7 @@ function changedRef(
       after: <AccountName account={after.data} />,
     });
   }
-  if (!isRefField(field)) return undefined;
+  if (!isOneOf(REF_FIELDS, field)) return undefined;
   const ref = namedSchema.nullable();
   const before = ref.safeParse(oldValue);
   const after = ref.safeParse(newValue);
@@ -383,7 +376,7 @@ function what(reader: Reader, event: ActivityEvent): ReactNode {
           : (changedValue(reader, field, event.oldValue, event.newValue) ??
             changedRef(reader, field, event.oldValue, event.newValue));
       if (sentence !== undefined) return sentence;
-      return isHistoryField(field)
+      return isOneOf(TASK_HISTORY_FIELDS, field)
         ? say(`activity.field.${field}.unread`)
         : say("activity.field.other", { field });
     }

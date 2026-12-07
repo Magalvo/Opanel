@@ -228,7 +228,7 @@ export const activity = {
     "activity.field.parentId.setDeleted": "tornou-a subtarefa de uma tarefa eliminada",
     "activity.field.parentId.cleared": "retirou-a da tarefa-mãe {name}",
     "activity.field.parentId.clearedDeleted": "retirou-a de uma tarefa-mãe eliminada",
-    "activity.field.parentId.changed": "mudou a tarefa-mãe de {before} para {after}",
+    "activity.field.parentId.changed": "alterou a tarefa-mãe de {before} para {after}",
     "activity.field.parentId.deleted": "uma tarefa eliminada",
     "activity.field.parentId.unread": "alterou a tarefa-mãe",
 

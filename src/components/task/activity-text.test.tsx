@@ -492,7 +492,7 @@ describe("ActivityLine in Portuguese (WS-185 test 1)", () => {
     ],
     [
       { field: "parentId", oldValue: task("OPA-1"), newValue: task("OPA-4") },
-      "mudou a tarefa-mãe de OPA-1 para OPA-4",
+      "alterou a tarefa-mãe de OPA-1 para OPA-4",
     ],
     [
       {
