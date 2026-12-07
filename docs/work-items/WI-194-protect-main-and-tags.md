@@ -1,6 +1,6 @@
 # WI-194 — Protect `main` and the release tags
 
-- Status: Draft
+- Status: Done (approved by the owner on 2026-12-07, with WS-194; done on 2026-12-07)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item B (decision 11); audit
   finding D5 of 2026-11-30
 - Depends on: none
@@ -14,10 +14,12 @@ item records them and brings the docs in line.
 
 ## Acceptance criteria
 
-- [ ] The work-spec records the three rulesets as they are in GitHub (rules, targets,
+- [x] The work-spec records the three rulesets as they are in GitHub (rules, targets,
       bypass list), read back through the API.
-- [ ] `AGENTS.md` section 4: index commits are one-file pull requests, merged at once.
-- [ ] CONTRIBUTING and doc 0007 say how a change reaches `main` and who creates a `v*` tag.
+- [x] `AGENTS.md` section 4: index commits are pull requests holding only that index
+      commit, merged once `Quality gate` is green (the owner's wording of 2026-12-07,
+      WS-194 question 2; it replaces "one-file pull requests, merged at once").
+- [x] CONTRIBUTING and doc 0007 say how a change reaches `main` and who creates a `v*` tag.
 
 ## Notes
 

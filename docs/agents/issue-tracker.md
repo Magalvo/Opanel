@@ -1,12 +1,12 @@
 # Issue tracker: work-item docs
 
-Opanel tracks its work as markdown docs in this repository, following the spec-driven
+Symdeck tracks its work as markdown docs in this repository, following the spec-driven
 workflow in `AGENTS.md` section 4. It does not use GitHub Issues: do not run
 `gh issue create`, and do not open a parallel backlog anywhere else.
 
 ## What the skills' words mean here
 
-| Skill term       | In Opanel                                                        |
+| Skill term       | In Symdeck                                                       |
 | ---------------- | ---------------------------------------------------------------- |
 | Spec (a feature) | A work-track, `docs/work-tracks/WT-NN-slug.md`                   |
 | Ticket / issue   | A work-item, `docs/work-items/WI-NNN-slug.md`                    |
@@ -21,8 +21,8 @@ Each new doc starts from the `_TEMPLATE.md` in its directory.
 ## When a skill says "publish to the issue tracker"
 
 1. Reserve the number first, exactly as `AGENTS.md` section 4 describes ("Reserve a
-   number"): a docs-only commit on `main` that adds the doc from its template and its row
-   in `docs/README.md`. Ask the owner before pushing to `main`.
+   number"): a docs-only commit that adds the doc from its template and its row in
+   `docs/README.md`, in a pull request of its own that the owner merges.
 2. Fill in the doc on a branch that starts from that commit. A work-item branch never
    edits `docs/README.md`.
 3. `/to-spec` writes one work-track from `docs/work-tracks/_TEMPLATE.md`. `/to-tickets`

@@ -21,7 +21,7 @@ Those names are the project's text. The category of a column (`todo`, `in_progre
 
 ## 2. Summary of decisions
 
-1. **Interface language** is the language of the copy Opanel writes for a person to read.
+1. **Interface language** is the language of the copy Symdeck writes for a person to read.
 2. Text a person or agent wrote is stored and shown as written. Column names are that
    text, including a new project's "To do", "In progress", and "Done".
 3. The API stays one language. Problem codes are unchanged, and `title` and `detail`

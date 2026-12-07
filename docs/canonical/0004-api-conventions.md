@@ -12,7 +12,7 @@
 
 ## 1. Context
 
-`/api/v1` is the only interface to Opanel: the web UI and external AI agents call the same
+`/api/v1` is the only interface to Symdeck: the web UI and external AI agents call the same
 endpoints (`AGENTS.md` section 3). So far it has two public endpoints (health, OpenAPI
 document) and no shared rules. WT-02 adds the first authenticated endpoints, and every
 later work-track adds more. This doc fixes the rules they all follow, so that an agent
@@ -293,8 +293,8 @@ and version = $expected`; no row means `404` if the entity is gone, otherwise th
 - The OpenAPI document generated from the Zod schemas is the contract of record. It is
   never edited by hand (`AGENTS.md` hard rule 9).
 
-From Opanel `1.0.0` on, `/api/v1` changes only as this section allows, and a breaking change
-is a new major version of Opanel as well as `/api/v2`. Canonical doc
+From Symdeck `1.0.0` on, `/api/v1` changes only as this section allows, and a breaking change
+is a new major version of Symdeck as well as `/api/v2`. Canonical doc
 [0007](0007-releases-and-versioning.md), section 8, is the whole promise (WS-153). Before
 `1.0.0`, v1 is still being built and may change between commits.
 

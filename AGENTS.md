@@ -1,11 +1,11 @@
-# AGENTS.md — Opanel project constitution
+# AGENTS.md — Symdeck project constitution
 
 > Status: **Approved** by the owner on 2026-11-12. Changes require owner approval.
 > This file is the first thing every contributor (human or AI) reads. Keep it under 300 lines.
 
 ## 1. Purpose
 
-Opanel is an open-source (MIT) project management web app: a modern Jira alternative built
+Symdeck is an open-source (MIT) project management web app: a modern Jira alternative built
 from day one for **human engineering teams and autonomous AI agents working side by side**.
 
 Three pillars:
@@ -15,13 +15,13 @@ Three pillars:
 2. **Agents as first-class accounts** — an AI agent has its own identity, role, scopes and
    credentials, and every action it takes is attributable to it.
 3. **Automated triage** — external AI QA agents test a product's UI and API, submit
-   structured bug reports, and Opanel turns each report into a ticket routed to the
+   structured bug reports, and Symdeck turns each report into a ticket routed to the
    responsible team (Frontend, API or Backend).
 
 ### Scope boundaries (v1)
 
-- Opanel does **not** run, schedule or host AI agents. Agents are external clients of the
-  public API. Opanel contains no LLM calls.
+- Symdeck does **not** run, schedule or host AI agents. Agents are external clients of the
+  public API. Symdeck contains no LLM calls.
 - Self-hosted, **one organization per install**, many teams and projects.
 - Human sign-in is email + password. No OAuth/SSO in v1.
 - Boards sync live between members. No file attachments and no notifications in v1.
@@ -145,22 +145,23 @@ with `/improve-codebase-architecture`, whose findings enter at step 2.
 A new doc first gets its number reserved on `main` (below), and its branch starts from
 that commit. Canonical docs are updated when behavior or architecture changes.
 
-**Index commits.** Only small docs-only commits pushed straight to `main` change
-`docs/README.md`; a work-item branch never edits it, so parallel branches never conflict
-there. There are three kinds:
+**Index commits.** Only small docs-only commits change `docs/README.md`; a work-item branch
+never edits it, so parallel branches never conflict there. `main` is protected (canonical doc 0007 section 4), so
+each index commit reaches it by a pull request holding only that index commit, merged once
+`Quality gate` is green. There are three kinds:
 
 - **Reserve a number** (`docs: reserve WI-NNN (slug)`). `git fetch origin`; take one more
-  than the highest number on `origin/main` (index and file names); on a checkout of
-  `origin/main` add the doc from its template (title, `Status: Draft`) and its index row
-  (with the work-spec link, for a work-item); commit and push. If the push is refused
-  because `main` moved, fetch, rebase, take the number again and retry. A reserved number
-  is never reused or renamed; a dropped item becomes `Superseded`. A track and its
-  work-items may be reserved in one commit.
+  than the highest number on `origin/main` (index and file names); on a branch from
+  `origin/main` (`docs/reserve-wi-NNN`) add the doc from its template (title,
+  `Status: Draft`) and its index row (with the work-spec link, for a work-item); commit,
+  push and open the pull request. If `main` moves before it merges, take `main` in, and if
+  the number was taken meanwhile, take the number again. A reserved number is never
+  reused or renamed; a dropped item becomes `Superseded`. A track and its work-items may
+  be reserved in one commit.
 - **Record a follow-up** (`docs: follow-up from WI-NNN`), also written in the work-spec.
 - **Move "Where the project stands"** (`docs: next is ...`), when a work-track is approved
   or done, or what comes next changes.
 
-If `main` is ever protected, an index commit is a one-file pull request, merged at once.
 `scripts/docs-index.test.ts` checks the index against the docs.
 
 ## 5. TDD and guardrails

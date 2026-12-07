@@ -25,7 +25,7 @@ export function createAuth(env: AuthEnv, { logError = console.error }: CreateAut
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.APP_URL,
-    // Opanel contains no calls to outside services (AGENTS.md section 1).
+    // Symdeck contains no calls to outside services (AGENTS.md section 1).
     telemetry: { enabled: false },
     // Replaces Better Auth's own error logging, which prints a failed query's message and
     // parameters, a session token among them (WS-069). The response is unchanged.
@@ -45,7 +45,7 @@ export function createAuth(env: AuthEnv, { logError = console.error }: CreateAut
       useSecureCookies: new URL(env.APP_URL).protocol === "https:",
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
     },
-    // Better Auth's `user`, `session` and `account` models are Opanel's `accounts`,
+    // Better Auth's `user`, `session` and `account` models are Symdeck's `accounts`,
     // `sessions` and `credentials` (WT-02 decision 2). `fields` maps Better Auth's field
     // names to the property names of the Drizzle tables.
     user: {

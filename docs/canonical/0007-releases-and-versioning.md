@@ -5,14 +5,14 @@
   [0004](0004-api-conventions.md) (section 8), [0005](0005-mcp-server.md),
   [0006](0006-operations.md) (sections 3 and 6)
 
-Opanel has numbered releases. `main` is where development happens; a release is a tag on a
+Symdeck has numbered releases. `main` is where development happens; a release is a tag on a
 commit of `main` that passed every check, with release notes and a published image. This
 doc says what a number means and how a release is made. WI-153 wrote it; items D and E of
 WT-15 build the release workflow and the published image it describes.
 
 ## 1. Version numbers
 
-Semantic Versioning, `MAJOR.MINOR.PATCH`, for Opanel as a whole: the app, its API and the
+Semantic Versioning, `MAJOR.MINOR.PATCH`, for Symdeck as a whole: the app, its API and the
 MCP server. From `1.0.0` on:
 
 - **MAJOR**: a breaking change to `/api/v1` or to the MCP tools (which also needs
@@ -49,8 +49,16 @@ internal detail (`AGENTS.md` hard rule 6).
 
 ## 4. Branches and tags
 
-- `main` is development and is always green.
+- `main` is development and is always green. It takes changes only by pull request, as
+  merge commits, when the check `Quality gate` is green on a branch up to date with `main`;
+  it is never pushed to, force-pushed or deleted (a GitHub ruleset, WS-194).
 - A release is an annotated tag `vX.Y.Z` on a commit of `main`.
+- A tag `v*` is never moved or deleted, by anyone: a ruleset forbids it with no bypass. A
+  wrong release is fixed by releasing the next version.
+- Only a Repository admin can create a tag `v*` (a second ruleset). Until the release
+  workflow exists, the owner creates it by hand through that bypass; WT-15 item D replaces
+  the bypass with the release workflow (section 6), once it has tested how the workflow
+  creates the tag.
 - A branch `release/X.Y` is created from the tag `vX.Y.0` only when a patch must ship while
   `main` has changes that are not for it (section 10).
 - A fix lands on `main` first and is then cherry-picked onto the release branch, so no fix

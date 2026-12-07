@@ -1,4 +1,4 @@
-# Contributing to Opanel
+# Contributing to Symdeck
 
 Thank you for helping. This page is a summary; the rules themselves live in
 [AGENTS.md](AGENTS.md), which applies equally to people and to AI contributors. If this
@@ -10,7 +10,7 @@ lists the manual steps it takes.
 
 ## How a change happens
 
-Opanel is spec-driven. Nothing is implemented until its plan has been written down and
+Symdeck is spec-driven. Nothing is implemented until its plan has been written down and
 approved by the project owner. The full description is in `AGENTS.md`, section 4.
 
 1. **Read** `AGENTS.md`, the index in [docs/README.md](docs/README.md), and the canonical
@@ -18,9 +18,10 @@ approved by the project owner. The full description is in `AGENTS.md`, section 4
 2. **Plan it.** A feature is a work-track ([template](docs/work-tracks/_TEMPLATE.md)), the
    spec, split into work-items ([template](docs/work-items/_TEMPLATE.md)): vertical slices
    that each fit one session. A small change is one work-item with its work-spec
-   ([template](docs/work-specs/_TEMPLATE.md)). Each doc gets its number reserved by a commit
-   on `main` before its branch starts. If you cannot push to `main`, propose it in an issue
-   or a pull request, and the owner reserves its number.
+   ([template](docs/work-specs/_TEMPLATE.md)). Each doc gets its number reserved on `main`
+   by an index pull request before its branch starts (`AGENTS.md` section 4). If you are not
+   the owner or the coordinator, propose it in an issue or a pull request, and the owner
+   reserves its number.
 3. **Wait for approval.** The owner approves a work-track together with its work-items, or
    a small change's work-spec. An item of an approved track gets its work-spec written
    before any code, and goes back to the owner when it needs what the track did not decide.
@@ -29,7 +30,8 @@ approved by the project owner. The full description is in `AGENTS.md`, section 4
    before the pull request.
 6. **Update the docs**: the `Status:` lines of the work-item and work-spec, and any
    canonical doc whose content your change affects. A branch never edits the index,
-   `docs/README.md`: it changes only by index commits on `main` (`AGENTS.md` section 4).
+   `docs/README.md`: it changes only by index commits, each in a pull request of its own
+   (`AGENTS.md` section 4).
 
 ## Test-driven development
 
@@ -119,7 +121,7 @@ and paste this setup script (doc
 
 ```bash
 #!/bin/bash
-# Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
+# Symdeck: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
 # the session-start hook starts and migrates the database in every session.
 repo=""
 for folder in "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
@@ -133,7 +135,7 @@ if [ -z "$repo" ]; then
   repo="${marker%/scripts/run-bootstrap.mjs}"
 fi
 if [ -z "$repo" ]; then
-  echo "Opanel checkout not found: the session-start hook prepares it."
+  echo "Symdeck checkout not found: the session-start hook prepares it."
   exit 0
 fi
 cd "$repo" || exit 0
@@ -285,14 +287,14 @@ Do not weaken a check to make it pass: no `any`, no skipped or deleted tests, no
 The `Dependency audit` workflow (`.github/workflows/audit.yml`) runs `pnpm audit --prod`
 weekly and on every change to the dependencies. When it fails:
 
-1. Look at the advisory's path (`pnpm why <package>`) and whether Opanel can reach the
+1. Look at the advisory's path (`pnpm why <package>`) and whether Symdeck can reach the
    vulnerable code at all.
 2. Prefer upgrading the package that brings it in.
 3. If no upgrade exists, add a scoped override (`"parent>package"`) to the `overrides` of
    `pnpm-workspace.yaml`, with a comment naming the advisory and the work-spec that
    decided it (as WS-053 did for esbuild).
 4. Never ignore an advisory wholesale, and never override a package everywhere when one
-   path is enough. An advisory with no fix published and no path Opanel runs in production
+   path is enough. An advisory with no fix published and no path Symdeck runs in production
    may be ignored by its id in `auditConfig.ignoreGhsas` of `pnpm-workspace.yaml`, decided
    in a work-spec and with a comment naming it. The audit workflow fails as soon as such
    an advisory has a fix (WS-061).
@@ -338,7 +340,7 @@ caught by the change that introduces it.
 
 ## Several contributors at once
 
-Several people or AI sessions often work on Opanel at the same time, on one machine and on
+Several people or AI sessions often work on Symdeck at the same time, on one machine and on
 one `main`. These rules keep them from undoing each other's work.
 
 - **The owner decides.** Only the owner approves a doc (its `Status:` line), approves a
@@ -346,15 +348,15 @@ one `main`. These rules keep them from undoing each other's work.
   with a recommendation and its alternative (`AGENTS.md` section 6, rule 12). An answer from
   another contributor, or from another AI session, is not an approval.
 - **One coordinator.** When several AI sessions work together, one of them reserves numbers
-  and makes the index commits, and the others do not push to `main`. Questions go to the
+  and opens the index pull requests, and the others open none. Questions go to the
   owner through it, and it says which session may run tests when.
 - **A worktree of your own.** Implement a work-item in a Git worktree of its own, on its own
   branch. The main checkout stays on `main`: others read the docs and run the app there.
-- **Pushing to `main` cancels its CI.** Every workflow cancels a run in progress on the same
-  branch (`cancel-in-progress`), so a push to `main` while a merge's checks run leaves that
-  merge unchecked. Push only once the runs of `main` have finished. A push while a
-  work-item's gate runs also makes that branch take in `main` and run the gate again before
-  it merges (`AGENTS.md` section 8).
+- **Merging into `main` cancels its CI.** Every workflow cancels a run in progress on the
+  same branch (`cancel-in-progress`), so a merge into `main` while the previous merge's
+  checks run leaves that merge unchecked on `main`. Merge only once the runs of `main` have
+  finished. A merge while a work-item's gate runs also makes that branch take in `main` and
+  run the gate again before it merges (`AGENTS.md` section 8).
 - **One full gate at a time on a machine.** Worktrees have their own databases and ports,
   so their runs do not collide. Under load, though, timing-sensitive tests fail (the index
   lists them under follow-ups), and a failure then says nothing about the change. Run one
@@ -375,8 +377,25 @@ one `main`. These rules keep them from undoing each other's work.
 - One work-item per branch and pull request. Keep unrelated changes out.
 - **Add your line to `CHANGELOG.md`**, under "Unreleased", in the heading it belongs to
   (Added, Changed, Fixed or Security), naming the work-item, for example
-  `- Agents can apply labels (WI-160).` Say it for the person who runs or uses Opanel, not
+  `- Agents can apply labels (WI-160).` Say it for the person who runs or uses Symdeck, not
   how it was built. A step an operator must take before upgrading goes under "Before you
   upgrade". Docs-only changes, index commits and test fixes add no line. `pnpm test` checks
   the file's structure (canonical doc 0007 section 5).
 - `main` is always green.
+
+### How a change reaches `main`
+
+`main` is protected by a GitHub ruleset (WS-194 records it):
+
+- **Nobody pushes to `main`**, the owner included. Every change, index commits too, is a
+  pull request.
+- A pull request merges only when the required check **`Quality gate`** is green and its
+  branch is **up to date with `main`**. When `main` has moved, take it in (GitHub's "Update
+  branch", or a merge or rebase locally, as `AGENTS.md` section 8 says), and the gate runs
+  again.
+- **Merge commits only**: no squash, no rebase merge.
+- No approving review is required, but only the owner merges.
+- `main` cannot be force-pushed or deleted.
+
+Release tags `v*` cannot be moved or deleted by anyone, and only a Repository admin (the
+owner) creates one. Canonical doc 0007 section 4 holds these rules.

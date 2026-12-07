@@ -26,7 +26,7 @@ async function createHuman(email = "ada@example.com", role: "admin" | "member" =
   return account;
 }
 
-describe("Better Auth on Opanel's tables", () => {
+describe("Better Auth on Symdeck's tables", () => {
   it("has telemetry disabled", () => {
     expect(getAuth().options.telemetry.enabled).toBe(false);
   });
