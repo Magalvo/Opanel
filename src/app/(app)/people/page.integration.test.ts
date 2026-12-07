@@ -1,11 +1,14 @@
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestAccount, signInCookie } from "@/server/auth/testing";
+import { getDb } from "@/server/db/client";
+import { accounts } from "@/server/db/schema";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 
-const { default: PeoplePage } = await import("./page");
+const { default: PeoplePage, generateMetadata } = await import("./page");
 
 function withCookie(cookie: string): void {
   vi.mocked(headers).mockResolvedValue(new Headers({ cookie }));
@@ -43,5 +46,17 @@ describe("the /people page", () => {
     }
 
     expect(digest).toContain("NEXT_REDIRECT;replace;/sign-in;");
+  });
+
+  it("titles the page in the reader's interface language", async () => {
+    const account = await createTestAccount({ role: "admin" });
+    withCookie(await signInCookie());
+    expect((await generateMetadata()).title).toBe("People");
+
+    await getDb()
+      .update(accounts)
+      .set({ interfaceLanguage: "pt-PT" })
+      .where(eq(accounts.id, account.id));
+    expect((await generateMetadata()).title).toBe("Pessoas");
   });
 });

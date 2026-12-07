@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,21 +24,29 @@ import {
 } from "@/components/ui/select";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import type { SuccessOf } from "@/lib/contract-client/core";
+import type { MessageKey } from "@/lib/i18n";
 import { inviteAccountContract, inviteRequestSchema } from "@/lib/schemas/accounts";
 
-import { ROLE_LABELS, ROLE_OPTIONS } from "./roles";
+import { ROLE_KEY, ROLE_OPTIONS } from "./roles";
 
 type Invited = SuccessOf<typeof inviteAccountContract>;
 type Field = "name" | "email" | "role";
 
+const FIELD_ERROR: Record<Field, MessageKey> = {
+  name: "people.invite.nameTooLong",
+  email: "people.invite.emailInvalid",
+  role: "people.invite.roleInvalid",
+};
+
 /** The "Invite person" button and the dialog it opens. */
 export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invited) => void }>) {
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<Field, MessageKey>>>({});
+  const [formError, setFormError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
 
   function reset() {
@@ -55,9 +64,9 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
     const parsed = inviteRequestSchema.safeParse({ name, email, role });
     if (!parsed.success) {
       setErrors({
-        ...(name.trim() === "" ? { name: "Enter a name." } : {}),
+        ...(name.trim() === "" ? { name: "people.invite.nameRequired" as const } : {}),
         ...(parsed.error.issues.some((issue) => issue.path[0] === "email")
-          ? { email: "Enter a valid email address." }
+          ? { email: "people.invite.emailInvalid" as const }
           : {}),
       });
       return;
@@ -72,22 +81,22 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
       onInvited(invited);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 409) {
-        setFormError("An account with this email already exists.");
+        setFormError("people.invite.duplicate");
       } else if (error instanceof ApiFailure && error.status === 400) {
-        const next: Partial<Record<Field, string>> = {};
+        const next: Partial<Record<Field, MessageKey>> = {};
         for (const fieldError of error.errors) {
           if (
             fieldError.path === "name" ||
             fieldError.path === "email" ||
             fieldError.path === "role"
           ) {
-            next[fieldError.path] = fieldError.message;
+            next[fieldError.path] = FIELD_ERROR[fieldError.path];
           }
         }
         setErrors(next);
-        if (Object.keys(next).length === 0) setFormError("Please check the details and try again.");
+        if (Object.keys(next).length === 0) setFormError("people.invite.check");
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError("people.invite.failed");
       }
     } finally {
       setPending(false);
@@ -103,17 +112,17 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
       }}
     >
       <DialogTrigger asChild>
-        <Button>Invite person</Button>
+        <Button>{t("people.invite.open")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invite a person</DialogTitle>
-          <DialogDescription>You will get a link to send them.</DialogDescription>
+          <DialogTitle>{t("people.invite.title")}</DialogTitle>
+          <DialogDescription>{t("people.invite.description")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
             <label htmlFor="invite-name" className="text-sm font-medium">
-              Name
+              {t("people.invite.name")}
             </label>
             <Input
               id="invite-name"
@@ -124,11 +133,13 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
               aria-invalid={errors.name === undefined ? undefined : true}
               autoComplete="off"
             />
-            {errors.name !== undefined && <p className="text-sm text-destructive">{errors.name}</p>}
+            {errors.name !== undefined && (
+              <p className="text-sm text-destructive">{t(errors.name)}</p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <label htmlFor="invite-email" className="text-sm font-medium">
-              Email
+              {t("people.invite.email")}
             </label>
             <Input
               id="invite-email"
@@ -141,13 +152,13 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
               autoComplete="off"
             />
             {errors.email !== undefined && (
-              <p className="text-sm text-destructive">{errors.email}</p>
+              <p className="text-sm text-destructive">{t(errors.email)}</p>
             )}
           </div>
           <div className="grid gap-1.5">
             <div className="flex items-center gap-1">
               <span id="invite-role-label" className="text-sm font-medium">
-                Role
+                {t("people.invite.role")}
               </span>
               <FieldHelp field="personRole" />
             </div>
@@ -158,24 +169,24 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
               <SelectContent>
                 {ROLE_OPTIONS.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {ROLE_LABELS[option]}
+                    {t(ROLE_KEY[option])}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.role !== undefined && <p className="text-sm text-destructive">{errors.role}</p>}
+            {errors.role !== undefined && (
+              <p className="text-sm text-destructive">{t(errors.role)}</p>
+            )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Check the email. If it is wrong, revoke the invitation and invite again.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("people.invite.hint")}</p>
           {formError !== null && (
             <p role="alert" className="text-sm text-destructive">
-              {formError}
+              {t(formError)}
             </p>
           )}
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              {pending ? "Creating…" : "Create invitation"}
+              {pending ? t("people.invite.pending") : t("people.invite.submit")}
             </Button>
           </DialogFooter>
         </form>

@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { formatTimestamp } from "@/lib/i18n";
 import type { ManagedAccount } from "@/lib/schemas/accounts";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -132,7 +134,7 @@ describe("PeoplePage: the list", () => {
     expect(within(row("Ada")).getByText("ada@example.com")).toBeInTheDocument();
     expect(within(row("Ada")).getByText("Active")).toBeInTheDocument();
     expect(
-      within(row("Ada")).getByText(new Date(ada.lastSeenAt ?? "").toLocaleString()),
+      within(row("Ada")).getByText(formatTimestamp("en", ada.lastSeenAt ?? "")),
     ).toBeInTheDocument();
     expect(within(row("Grace")).getByText("Invited")).toBeInTheDocument();
     expect(within(row("Grace")).getByText("Never")).toBeInTheDocument();
@@ -629,5 +631,101 @@ describe("PeoplePage: field help (WS-151)", () => {
       email: "grace@example.com",
       role: "member",
     });
+  });
+});
+
+// WI-189 tests 1 to 3: the people page in the reader's interface language.
+describe("PeoplePage in European Portuguese (WI-189)", () => {
+  function renderPortuguese(items: ManagedAccount[] = [ada, grace, linus]) {
+    on("GET /api/v1/accounts?limit=50", page(items));
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <PeoplePage currentAccountId={SELF} />
+      </InterfaceLanguageProvider>,
+    );
+    return user;
+  }
+
+  it("shows the list in Portuguese, keeps names, and formats last seen", async () => {
+    renderPortuguese();
+
+    expect(screen.getByText("A carregar pessoas…")).toBeInTheDocument();
+    const table = await screen.findByRole("table");
+    expect(screen.getByRole("heading", { level: 1, name: "Pessoas" })).toBeInTheDocument();
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.getAttribute("aria-label") ?? header.textContent);
+    expect(headers).toEqual(["Pessoa", "Função", "Estado", "Visto pela última vez", "Ações"]);
+    expect(headers).not.toContain("Interface language");
+    expect(within(row("Ada")).getByText("ada@example.com")).toBeInTheDocument();
+    expect(within(row("Ada")).getByText("Ativo")).toBeInTheDocument();
+    expect(within(row("Ada")).getByText("Administrador")).toBeInTheDocument();
+    expect(
+      within(row("Ada")).getByText(formatTimestamp("pt-PT", ada.lastSeenAt ?? "")),
+    ).toBeInTheDocument();
+    expect(within(row("Grace")).getByText("Convidado")).toBeInTheDocument();
+    expect(within(row("Grace")).getByText("Nunca")).toBeInTheDocument();
+    expect(
+      within(row("Linus")).getByRole("combobox", { name: "Função de Linus" }),
+    ).toHaveTextContent("Gestor");
+  });
+
+  it("invites in Portuguese and does not show the problem detail", async () => {
+    const user = renderPortuguese([ada]);
+    await user.click(screen.getByRole("button", { name: "Convidar pessoa" }));
+    const dialog = await screen.findByRole("dialog", { name: "Convidar uma pessoa" });
+    expect(
+      within(dialog).getByText(
+        "Confirme o email. Se estiver errado, revogue o convite e convide de novo.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Criar convite" }));
+    expect(within(dialog).getByText("Introduza um nome.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Introduza um endereço de email válido.")).toBeInTheDocument();
+
+    on("POST /api/v1/accounts", () => problem(409, { code: "conflict", detail: "A problem." }));
+    await user.type(within(dialog).getByLabelText("Nome"), "Grace");
+    await user.type(within(dialog).getByLabelText("Email"), "grace@example.com");
+    await user.click(within(dialog).getByRole("button", { name: "Criar convite" }));
+    expect(
+      await within(dialog).findByText("Já existe uma conta com este email."),
+    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("A problem.");
+
+    on("POST /api/v1/accounts", () =>
+      Response.json({ account: grace, link: LINK }, { status: 201 }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Criar convite" }));
+    const linkDialog = await screen.findByRole("dialog", { name: "Ligação de convite" });
+    expect(
+      within(linkDialog).getByText(`Expira a ${formatTimestamp("pt-PT", LINK.expiresAt)}.`),
+    ).toBeInTheDocument();
+    await user.click(within(linkDialog).getByRole("button", { name: "Feito" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Grace foi convidado.");
+  });
+
+  it("confirms in Portuguese and changes a role without sending a language", async () => {
+    const user = renderPortuguese();
+    await screen.findByRole("table");
+    on(`PATCH /api/v1/accounts/${linus.id}`, () => Response.json({ ...linus, role: "viewer" }));
+
+    await user.click(screen.getByRole("combobox", { name: "Função de Linus" }));
+    await user.click(await screen.findByRole("option", { name: "Leitor" }));
+
+    await waitFor(() => {
+      expect(within(row("Linus")).getByRole("combobox")).toHaveTextContent("Leitor");
+    });
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ role: "viewer" });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "A função de Linus passou a Leitor. A sessão foi terminada.",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Ações de Grace" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Revogar convite" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Revogar o convite de Grace?" });
+    expect(confirm).toHaveTextContent("grace@example.com");
+    expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
   });
 });

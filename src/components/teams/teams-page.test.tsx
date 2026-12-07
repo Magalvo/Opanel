@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import type { TeamSummary } from "@/lib/schemas/teams";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -172,5 +173,39 @@ describe("TeamsPage: a new team", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(button).toHaveFocus();
+  });
+});
+
+describe("TeamsPage in European Portuguese (WI-189)", () => {
+  it("shows the list and the new-team dialog in Portuguese, and keeps the name", async () => {
+    on(FIRST, page([backend]));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TeamsPage canManageTeams />
+      </InterfaceLanguageProvider>,
+    );
+    expect(screen.getByText("A carregar equipas…")).toBeInTheDocument();
+
+    const table = await screen.findByRole("table");
+    expect(screen.getByRole("heading", { level: 1, name: "Equipas" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Equipa" })).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "Backend" })).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Nova equipa" }));
+    const dialog = screen.getByRole("dialog", { name: "Nova equipa" });
+    expect(
+      within(dialog).getByText("As pessoas podem ser adicionadas quando a equipa existir."),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Criar equipa" }));
+    expect(within(dialog).getByText("Introduza um nome.")).toBeInTheDocument();
+
+    on("POST /api/v1/teams", problem(409, "team_name_taken"));
+    await user.type(within(dialog).getByLabelText("Nome"), "Backend");
+    await user.click(within(dialog).getByRole("button", { name: "Criar equipa" }));
+    expect(
+      await within(dialog).findByText("Já existe uma equipa com este nome."),
+    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("A problem.");
   });
 });

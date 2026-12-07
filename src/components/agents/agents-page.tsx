@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,7 @@ import { PRODUCT_NAME } from "@/lib/product-name";
 import { type Agent, type AgentPage, listAgentsContract } from "@/lib/schemas/agents";
 
 import { AgentFormDialog } from "./agent-form";
-import { dateTime, ROLE_LABELS } from "./labels";
+import { AGENT_ROLE_KEY, dateTime } from "./labels";
 
 const PAGE_SIZE = 50;
 
@@ -34,6 +35,7 @@ type Phase = "loading" | "error" | "ready";
 /** The Admin "Agents" page (WS-077): a client of `/api/v1/agents`. */
 export function AgentsPage() {
   const router = useRouter();
+  const { language, t } = useInterfaceLanguage();
   const list = usePagedList<Agent>();
   const { items: agents, nextCursor, loadingMore, show } = list;
   const [phase, setPhase] = useState<Phase>("loading");
@@ -72,7 +74,7 @@ export function AgentsPage() {
     try {
       await list.loadMore((cursor) => listAgents(cursor));
     } catch {
-      setMessage("Could not load more agents. Try again.");
+      setMessage(t("agents.list.loadMoreFailed"));
     }
   }
 
@@ -84,7 +86,7 @@ export function AgentsPage() {
   return (
     <div className="grid max-w-5xl gap-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Agents</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("agents.title")}</h1>
         {phase === "ready" && agents.length > 0 && (
           <AgentFormDialog mode={{ kind: "create" }} onSaved={created} />
         )}
@@ -96,7 +98,7 @@ export function AgentsPage() {
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading agents…</p>
+          <p className="text-sm text-muted-foreground">{t("agents.list.loading")}</p>
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
@@ -105,10 +107,10 @@ export function AgentsPage() {
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load agents.
+            {t("agents.list.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("agents.retry")}
           </Button>
         </div>
       )}
@@ -116,7 +118,7 @@ export function AgentsPage() {
       {phase === "ready" && agents.length === 0 && (
         <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-6">
           <p className="text-sm text-muted-foreground">
-            No agents yet. Agents are programs that use {PRODUCT_NAME}&apos;s API with a token.
+            {t("agents.list.empty", { product: PRODUCT_NAME })}
           </p>
           <AgentFormDialog mode={{ kind: "create" }} onSaved={created} />
         </div>
@@ -127,10 +129,10 @@ export function AgentsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last seen</TableHead>
+                <TableHead>{t("agents.list.name")}</TableHead>
+                <TableHead>{t("agents.list.role")}</TableHead>
+                <TableHead>{t("agents.list.status")}</TableHead>
+                <TableHead>{t("agents.list.lastSeen")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,15 +146,15 @@ export function AgentsPage() {
                       {agent.name}
                     </Link>
                   </TableCell>
-                  <TableCell>{ROLE_LABELS[agent.role]}</TableCell>
+                  <TableCell>{t(AGENT_ROLE_KEY[agent.role])}</TableCell>
                   <TableCell>
                     {agent.status === "active" ? (
-                      "Active"
+                      t("agents.status.active")
                     ) : (
-                      <Badge variant="secondary">Disabled</Badge>
+                      <Badge variant="secondary">{t("agents.status.disabled")}</Badge>
                     )}
                   </TableCell>
-                  <TableCell>{dateTime(agent.lastSeenAt)}</TableCell>
+                  <TableCell>{dateTime(language, agent.lastSeenAt, t("agents.never"))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -160,7 +162,7 @@ export function AgentsPage() {
           {nextCursor !== null && (
             <div>
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                Load more
+                {t("agents.loadMore")}
               </Button>
             </div>
           )}

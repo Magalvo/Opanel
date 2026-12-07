@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,12 +13,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { formatTimestamp, type MessageKey } from "@/lib/i18n";
 import type { AccountLink } from "@/lib/schemas/accounts";
 
 export interface ShownLink {
-  title: string;
+  kind: "invitation" | "reset";
   link: AccountLink;
 }
+
+const TITLE: Record<ShownLink["kind"], MessageKey> = {
+  invitation: "people.link.invitation",
+  reset: "people.link.reset",
+};
 
 /**
  * Shows a one-time link exactly once (WS-020). It lives only in the state of whoever opened
@@ -27,17 +34,18 @@ export function LinkDialog({
   shown,
   onClose,
 }: Readonly<{ shown: ShownLink | null; onClose: () => void }>) {
-  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  const { language, t } = useInterfaceLanguage();
+  const [copyMessage, setCopyMessage] = useState<MessageKey | null>(null);
   const field = useRef<HTMLInputElement>(null);
 
   async function copy() {
     if (!shown) return;
     try {
       await navigator.clipboard.writeText(shown.link.url);
-      setCopyMessage("Link copied.");
+      setCopyMessage("people.link.copied");
     } catch {
       field.current?.select();
-      setCopyMessage("Could not copy automatically. Select the link and copy it.");
+      setCopyMessage("people.link.copyFailed");
     }
   }
 
@@ -54,12 +62,12 @@ export function LinkDialog({
       {shown !== null && (
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{shown.title}</DialogTitle>
-            <DialogDescription>Send this link to the person.</DialogDescription>
+            <DialogTitle>{t(TITLE[shown.kind])}</DialogTitle>
+            <DialogDescription>{t("people.link.description")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
             <label htmlFor="link-field" className="text-sm font-medium">
-              Link
+              {t("people.link.label")}
             </label>
             <Input
               id="link-field"
@@ -70,19 +78,19 @@ export function LinkDialog({
                 e.target.select();
               }}
             />
-            <p className="text-xs font-medium">This link is shown only now. It works once.</p>
+            <p className="text-xs font-medium">{t("people.link.once")}</p>
             <p className="text-xs text-muted-foreground">
-              Expires {new Date(shown.link.expiresAt).toLocaleString()}.
+              {t("people.link.expires", { when: formatTimestamp(language, shown.link.expiresAt) })}
             </p>
             <p role="status" className="min-h-4 text-xs text-muted-foreground">
-              {copyMessage}
+              {copyMessage === null ? null : t(copyMessage)}
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => void copy()}>
-              Copy link
+              {t("people.link.copy")}
             </Button>
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={onClose}>{t("people.link.done")}</Button>
           </DialogFooter>
         </DialogContent>
       )}

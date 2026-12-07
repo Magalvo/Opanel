@@ -1,6 +1,7 @@
 import type { Catalogs } from "../translator";
 import { accountName } from "./account-name";
 import { activity } from "./activity";
+import { agents } from "./agents";
 import { backlog } from "./backlog";
 import { board } from "./board";
 import { categories } from "./categories";
@@ -12,6 +13,7 @@ import { home } from "./home";
 import { labelChips } from "./label-chips";
 import { labelColours } from "./label-colours";
 import { markdownEditor } from "./markdown-editor";
+import { people } from "./people";
 import { profile } from "./profile";
 import { projects } from "./projects";
 import { roles } from "./roles";
@@ -22,12 +24,14 @@ import { sprints } from "./sprints";
 import { taskList } from "./task-list";
 import { taskMeta } from "./task-meta";
 import { taskPage } from "./task-page";
+import { teams } from "./teams";
 import { time } from "./time";
 
 // One area per screen (WS-179): a later item adds its area file and its line in each list.
 const en = {
   ...accountName.en,
   ...activity.en,
+  ...agents.en,
   ...backlog.en,
   ...board.en,
   ...categories.en,
@@ -39,6 +43,7 @@ const en = {
   ...labelChips.en,
   ...labelColours.en,
   ...markdownEditor.en,
+  ...people.en,
   ...profile.en,
   ...projects.en,
   ...roles.en,
@@ -49,6 +54,7 @@ const en = {
   ...taskList.en,
   ...taskMeta.en,
   ...taskPage.en,
+  ...teams.en,
   ...time.en,
 };
 
@@ -57,6 +63,7 @@ export type MessageKey = keyof typeof en;
 const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...accountName["pt-PT"],
   ...activity["pt-PT"],
+  ...agents["pt-PT"],
   ...backlog["pt-PT"],
   ...board["pt-PT"],
   ...categories["pt-PT"],
@@ -68,6 +75,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...labelChips["pt-PT"],
   ...labelColours["pt-PT"],
   ...markdownEditor["pt-PT"],
+  ...people["pt-PT"],
   ...profile["pt-PT"],
   ...projects["pt-PT"],
   ...roles["pt-PT"],
@@ -78,6 +86,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...taskList["pt-PT"],
   ...taskMeta["pt-PT"],
   ...taskPage["pt-PT"],
+  ...teams["pt-PT"],
   ...time["pt-PT"],
 };
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -36,6 +37,7 @@ type Phase = "loading" | "error" | "ready";
 /** The list of teams (WS-035). Managers and Admins also create teams here. */
 export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean }>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const list = usePagedList<TeamSummary>();
   const { items: teams, nextCursor, loadingMore, show } = list;
   const [phase, setPhase] = useState<Phase>("loading");
@@ -74,26 +76,26 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
     try {
       await list.loadMore((cursor) => listTeams(cursor));
     } catch {
-      setMessage("Could not load more teams. Try again.");
+      setMessage(t("teams.list.loadMoreFailed"));
     }
   }
 
   async function create(name: string) {
     const team = await callApi(createTeamContract, { body: { name } });
-    setMessage(`Created ${team.name}.`);
+    setMessage(t("teams.new.created", { name: team.name }));
     router.push(`/teams/${team.id}`);
   }
 
   return (
     <div className="grid max-w-3xl gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Teams</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("teams.title")}</h1>
         {canManageTeams && (
           <TeamNameDialog
-            trigger={<Button>New team</Button>}
-            title="New team"
-            description="People can be added once the team exists."
-            submitLabel="Create team"
+            trigger={<Button>{t("teams.new.open")}</Button>}
+            title={t("teams.new.title")}
+            description={t("teams.new.description")}
+            submitLabel={t("teams.new.submit")}
             onSubmit={create}
           />
         )}
@@ -105,7 +107,7 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading teams…</p>
+          <p className="text-sm text-muted-foreground">{t("teams.list.loading")}</p>
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
@@ -114,16 +116,16 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load teams.
+            {t("teams.list.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("teams.retry")}
           </Button>
         </div>
       )}
 
       {phase === "ready" && teams.length === 0 && (
-        <p className="text-sm text-muted-foreground">No teams yet.</p>
+        <p className="text-sm text-muted-foreground">{t("teams.list.empty")}</p>
       )}
 
       {phase === "ready" && teams.length > 0 && (
@@ -131,8 +133,8 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Team</TableHead>
-                <TableHead className="w-24 text-right">Members</TableHead>
+                <TableHead>{t("teams.list.team")}</TableHead>
+                <TableHead className="w-24 text-right">{t("teams.list.members")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -154,7 +156,7 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
           {nextCursor !== null && (
             <div>
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                Load more
+                {t("teams.loadMore")}
               </Button>
             </div>
           )}

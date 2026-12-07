@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,16 +16,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { createApiTokenContract } from "@/lib/schemas/agents";
 
-import { EXPIRY_OPTIONS } from "./labels";
+import { EXPIRY_KEY, EXPIRY_OPTIONS, tokenFailureKey } from "./labels";
 
 type Expiry = (typeof EXPIRY_OPTIONS)[number]["value"];
-
-const FAILURES: Readonly<Record<string, string>> = {
-  too_many_tokens: "This agent already has 10 usable tokens. Revoke one first.",
-  agent_disabled: "This agent is disabled. Re-enable it first.",
-};
 
 /**
  * "Create token" and its dialog (WS-077 section 6). The token is shown once, here: it lives
@@ -36,13 +33,14 @@ export function TokenDialog({
   disabled,
   onCreated,
 }: Readonly<{ agentId: string; disabled: boolean; onCreated: () => void }>) {
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [expiry, setExpiry] = useState<Expiry>("90");
   const [shown, setShown] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<MessageKey | null>(null);
+  const [formError, setFormError] = useState<MessageKey | null>(null);
+  const [copyMessage, setCopyMessage] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
   const field = useRef<HTMLInputElement>(null);
 
@@ -61,7 +59,7 @@ export function TokenDialog({
     event.preventDefault();
     setFormError(null);
     if (name.trim() === "") {
-      setNameError("Enter a name, for example where the token is used.");
+      setNameError("agents.token.nameRequired");
       return;
     }
     setNameError(null);
@@ -78,9 +76,7 @@ export function TokenDialog({
       onCreated();
     } catch (error) {
       const code = error instanceof ApiFailure ? error.code : null;
-      setFormError(
-        (code === null ? undefined : FAILURES[code]) ?? "Could not create the token. Try again.",
-      );
+      setFormError(tokenFailureKey(code));
     } finally {
       setPending(false);
     }
@@ -90,32 +86,33 @@ export function TokenDialog({
     if (shown === null) return;
     try {
       await navigator.clipboard.writeText(shown);
-      setCopyMessage("Token copied.");
+      setCopyMessage("agents.token.copied");
     } catch {
       field.current?.select();
-      setCopyMessage("Could not copy automatically. Select the token and copy it.");
+      setCopyMessage("agents.token.copyFailed");
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={openChanged}>
       <DialogTrigger asChild>
-        <Button disabled={disabled}>Create token</Button>
+        <Button disabled={disabled}>{t("agents.token.open")}</Button>
       </DialogTrigger>
       <DialogContent>
         {shown === null ? (
           <>
             <DialogHeader>
-              <DialogTitle>Create a token</DialogTitle>
+              <DialogTitle>{t("agents.token.title")}</DialogTitle>
               <DialogDescription>
-                The agent sends it as <code>Authorization: Bearer …</code> on every request.
+                {t("agents.token.descriptionBefore")} <code>Authorization: Bearer …</code>{" "}
+                {t("agents.token.descriptionAfter")}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
               <div className="grid gap-1.5">
                 <div className="flex items-center gap-1">
                   <label htmlFor="token-name" className="text-sm font-medium">
-                    Token name
+                    {t("agents.token.name")}
                   </label>
                   <FieldHelp field="tokenName" />
                 </div>
@@ -123,19 +120,19 @@ export function TokenDialog({
                   id="token-name"
                   value={name}
                   maxLength={80}
-                  placeholder="For example: CI runner"
+                  placeholder={t("agents.token.placeholder")}
                   onChange={(event) => {
                     setName(event.target.value);
                   }}
                   aria-invalid={nameError === null ? undefined : true}
                   autoComplete="off"
                 />
-                {nameError !== null && <p className="text-sm text-destructive">{nameError}</p>}
+                {nameError !== null && <p className="text-sm text-destructive">{t(nameError)}</p>}
               </div>
               {/* Named by the label's text alone, not the help button's (WS-151). */}
               <fieldset className="grid gap-2" aria-labelledby="token-expiry-legend">
                 <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
-                  <span id="token-expiry-legend">Expires after</span>
+                  <span id="token-expiry-legend">{t("agents.token.expiresAfter")}</span>
                   <FieldHelp field="tokenExpiry" />
                 </legend>
                 {EXPIRY_OPTIONS.map((option) => (
@@ -150,24 +147,22 @@ export function TokenDialog({
                       }}
                     />
                     <label htmlFor={`token-expiry-${option.value}`} className="text-sm">
-                      {option.label}
+                      {t(EXPIRY_KEY[option.value])}
                     </label>
                   </div>
                 ))}
                 {expiry === "never" && (
-                  <p className="text-sm text-muted-foreground">
-                    A token that never expires is valid until it is revoked.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t("agents.token.neverHint")}</p>
                 )}
               </fieldset>
               {formError !== null && (
                 <p role="alert" className="text-sm text-destructive">
-                  {formError}
+                  {t(formError)}
                 </p>
               )}
               <DialogFooter>
                 <Button type="submit" disabled={pending}>
-                  {pending ? "Creating…" : "Create token"}
+                  {pending ? t("agents.creating") : t("agents.token.submit")}
                 </Button>
               </DialogFooter>
             </form>
@@ -175,15 +170,12 @@ export function TokenDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Copy the token now</DialogTitle>
-              <DialogDescription>
-                This token will not be shown again. Store it where the agent reads its
-                configuration.
-              </DialogDescription>
+              <DialogTitle>{t("agents.token.shownTitle")}</DialogTitle>
+              <DialogDescription>{t("agents.token.shownDescription")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
               <label htmlFor="token-value" className="text-sm font-medium">
-                Token
+                {t("agents.token.value")}
               </label>
               <div className="flex gap-2">
                 <Input
@@ -197,11 +189,11 @@ export function TokenDialog({
                   }}
                 />
                 <Button type="button" variant="outline" onClick={() => void copy()}>
-                  Copy
+                  {t("agents.copy")}
                 </Button>
               </div>
               <p role="status" className="min-h-5 text-sm text-muted-foreground">
-                {copyMessage}
+                {copyMessage === null ? null : t(copyMessage)}
               </p>
             </div>
             <DialogFooter>
@@ -211,7 +203,7 @@ export function TokenDialog({
                   openChanged(false);
                 }}
               >
-                Done
+                {t("agents.done")}
               </Button>
             </DialogFooter>
           </>

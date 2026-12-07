@@ -1,9 +1,12 @@
 // The Agents page's components (WS-077 tests 3 to 6), against a fake `/api/v1`.
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { formatTimestamp } from "@/lib/i18n";
 import type { Agent, ApiToken } from "@/lib/schemas/agents";
 
 const router = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
@@ -486,5 +489,88 @@ describe("the token dialog (WS-077 test 6)", () => {
     expect(
       await within(dialog).findByText("This agent already has 10 usable tokens. Revoke one first."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Agents in European Portuguese (WI-189)", () => {
+  function inPortuguese(node: ReactNode) {
+    return <InterfaceLanguageProvider language="pt-PT">{node}</InterfaceLanguageProvider>;
+  }
+
+  it("lists agents in Portuguese and keeps the name", async () => {
+    on("GET /api/v1/agents?limit=50", () =>
+      Response.json({
+        items: [agent({ lastSeenAt: "2026-11-19T10:00:00.000Z" })],
+        nextCursor: null,
+      }),
+    );
+    render(inPortuguese(<AgentsPage />));
+
+    expect(screen.getByText("A carregar agentes…")).toBeInTheDocument();
+    const table = await screen.findByRole("table");
+    expect(screen.getByRole("heading", { level: 1, name: "Agentes" })).toBeInTheDocument();
+    expect(
+      within(table).getByRole("columnheader", { name: "Visto pela última vez" }),
+    ).toBeVisible();
+    expect(within(table).getByRole("link", { name: "QA Bot" })).toBeInTheDocument();
+    expect(within(table).getByText("Agente de QA")).toBeInTheDocument();
+    expect(
+      within(table).getAllByText(formatTimestamp("pt-PT", "2026-11-19T10:00:00.000Z")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("rejects a missing project in Portuguese and not with the wire detail", async () => {
+    on("GET /api/v1/agents?limit=50", () => Response.json({ items: [], nextCursor: null }));
+    on("POST /api/v1/agents", () =>
+      problem(400, "invalid_request", [
+        { path: "projectIds", message: "Names a project that does not exist." },
+      ]),
+    );
+    render(inPortuguese(<AgentsPage />));
+    await userEvent.click(await screen.findByRole("button", { name: "Novo agente" }));
+    const dialog = await screen.findByRole("dialog", { name: "Novo agente" });
+    expect(dialog).toHaveTextContent("projects:read");
+    expect(within(dialog).getByText("Ver projetos, equipas e pessoas")).toBeInTheDocument();
+
+    await userEvent.type(within(dialog).getByLabelText("Nome"), "QA Bot");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Criar agente" }));
+
+    expect(
+      await within(dialog).findByText("Indica um projeto que não existe."),
+    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("Names a project that does not exist.");
+    expect(dialog).not.toHaveTextContent("A problem.");
+    expect(within(dialog).getByLabelText("Nome")).toHaveValue("QA Bot");
+  });
+
+  it("shows one agent in Portuguese, with the stored name and a formatted time", async () => {
+    const createdAt = "2026-11-19T10:00:00.000Z";
+    on(`GET /api/v1/agents/${AGENT_ID}/tokens`, () =>
+      Response.json({
+        items: [token({ id: ONE, name: "CI" })],
+        nextCursor: null,
+      }),
+    );
+    on(`GET /api/v1/agents/${AGENT_ID}`, () => Response.json(agent({ createdAt })));
+    on(`POST /api/v1/agents/${AGENT_ID}/tokens`, () => problem(409, "too_many_tokens"));
+    render(inPortuguese(<AgentDetail agentId={AGENT_ID} />));
+
+    expect(await screen.findByRole("heading", { name: /QA Bot/ })).toBeInTheDocument();
+    expect(screen.getByText("Agente de QA")).toBeInTheDocument();
+    expect(screen.getAllByText(formatTimestamp("pt-PT", createdAt)).length).toBeGreaterThan(0);
+    expect(screen.getByText("Todos os projetos")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Tokens" })).toBeInTheDocument();
+    expect(screen.getByText("CI")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Criar token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Criar um token" });
+    await userEvent.type(within(dialog).getByLabelText("Nome do token"), "CI");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Criar token" }));
+    expect(
+      await within(dialog).findByText(
+        "Este agente já tem 10 tokens utilizáveis. Revogue um primeiro.",
+      ),
+    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("A problem.");
   });
 });

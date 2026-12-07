@@ -1,31 +1,34 @@
+import { formatTimestamp, type MessageKey } from "@/lib/i18n";
 import type { ApiToken } from "@/lib/schemas/agents";
 import type { AgentRole, AgentScope } from "@/lib/schemas/permissions";
 
-// What the Agents page calls things (WS-077). Admins read the sentence; agent authors find
-// the scope names, shown as a hint, in the OpenAPI document (question 3).
+// What the Agents page calls things (WS-077). The sentences live in the catalog (WI-189).
+// Admins read the sentence; the scope codes stay the codes, and agent authors find them in
+// the OpenAPI document. `EXPIRY_OPTIONS` keeps its English labels because the token-expiry
+// help (WI-184) lists them; the dialog reads `agents.expiry.*`.
 
-export const ROLE_LABELS: Readonly<Record<AgentRole, string>> = {
-  qa_agent: "QA agent",
-  worker_agent: "Worker agent",
+export const AGENT_ROLE_KEY: Readonly<Record<AgentRole, MessageKey>> = {
+  qa_agent: "agents.role.qa",
+  worker_agent: "agents.role.worker",
 };
 
-export const ROLE_DESCRIPTIONS: Readonly<Record<AgentRole, string>> = {
-  qa_agent: "Reads boards, files bug reports and comments on tasks.",
-  worker_agent: "Everything a QA agent does, and creates and edits tasks.",
+export const AGENT_ROLE_DESCRIPTION_KEY: Readonly<Record<AgentRole, MessageKey>> = {
+  qa_agent: "agents.role.qaDescription",
+  worker_agent: "agents.role.workerDescription",
 };
 
-export const SCOPE_LABELS: Readonly<Record<AgentScope, string>> = {
-  "projects:read": "See projects, teams and people",
-  "tasks:read": "Read tasks, epics and comments",
-  "reports:write": "Submit bug reports",
-  "comments:write": "Comment on tasks",
-  "tasks:write": "Create and edit tasks",
+export const SCOPE_KEY: Readonly<Record<AgentScope, MessageKey>> = {
+  "projects:read": "agents.scope.projectsRead",
+  "tasks:read": "agents.scope.tasksRead",
+  "reports:write": "agents.scope.reportsWrite",
+  "comments:write": "agents.scope.commentsWrite",
+  "tasks:write": "agents.scope.tasksWrite",
 };
 
-export const TOKEN_STATUS_LABELS: Readonly<Record<ApiToken["status"], string>> = {
-  active: "Active",
-  expired: "Expired",
-  revoked: "Revoked",
+export const TOKEN_STATUS_KEY: Readonly<Record<ApiToken["status"], MessageKey>> = {
+  active: "agents.tokenStatus.active",
+  expired: "agents.tokenStatus.expired",
+  revoked: "agents.tokenStatus.revoked",
 };
 
 export const EXPIRY_OPTIONS = [
@@ -35,6 +38,24 @@ export const EXPIRY_OPTIONS = [
   { value: "never", label: "No expiry" },
 ] as const;
 
-export function dateTime(value: string | null, never = "Never"): string {
-  return value === null ? never : new Date(value).toLocaleString();
+export const EXPIRY_KEY: Readonly<Record<(typeof EXPIRY_OPTIONS)[number]["value"], MessageKey>> = {
+  "30": "agents.expiry.days30",
+  "90": "agents.expiry.days90",
+  "365": "agents.expiry.year",
+  never: "agents.expiry.never",
+};
+
+const TOKEN_FAILURE: Readonly<Record<string, MessageKey>> = {
+  too_many_tokens: "agents.token.tooMany",
+  agent_disabled: "agents.token.disabled",
+};
+
+/** The catalog sentence for a token-creation failure, or the generic one. */
+export function tokenFailureKey(code: string | null): MessageKey {
+  return (code === null ? undefined : TOKEN_FAILURE[code]) ?? "agents.token.failed";
+}
+
+/** A moment in the interface language, or `never` when there is none. */
+export function dateTime(language: string, value: string | null, never: string): string {
+  return value === null ? never : formatTimestamp(language, value);
 }

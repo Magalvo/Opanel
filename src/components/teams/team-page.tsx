@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountAvatar } from "@/components/account-avatar";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,14 +42,13 @@ import { TeamNameDialog } from "./team-name-dialog";
 
 type Phase = "loading" | "missing" | "error" | "ready";
 
-const IN_USE = "Tasks are assigned to this team. Assign them elsewhere before deleting it.";
-
 /** One team and its members (WS-035). Managers and Admins also change it here. */
 export function TeamPage({
   teamId,
   canManageTeams,
 }: Readonly<{ teamId: string; canManageTeams: boolean }>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const [team, setTeam] = useState<Team | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [message, setMessage] = useState("");
@@ -87,7 +87,7 @@ export function TeamPage({
   async function rename(name: string) {
     const renamed = await callApi(updateTeamContract, { params: { teamId }, body: { name } });
     setTeam(renamed);
-    setMessage(`The team is now called ${renamed.name}.`);
+    setMessage(t("teams.page.renamed", { name: renamed.name }));
   }
 
   async function remove(current: Team, person: Person) {
@@ -100,9 +100,9 @@ export function TeamPage({
           ? shown
           : { ...shown, members: shown.members.filter((member) => member.id !== person.id) },
       );
-      setMessage(`${person.name} was removed from ${current.name}.`);
+      setMessage(t("teams.page.removed", { name: person.name, team: current.name }));
     } catch {
-      setMessage(`Could not remove ${person.name}. Try again.`);
+      setMessage(t("teams.page.removeFailed", { name: person.name }));
     }
   }
 
@@ -113,8 +113,8 @@ export function TeamPage({
     } catch (failure) {
       setMessage(
         failure instanceof ApiFailure && failure.code === "team_in_use"
-          ? IN_USE
-          : "Could not delete the team. Try again.",
+          ? t("teams.page.inUse")
+          : t("teams.page.deleteFailed"),
       );
     }
   }
@@ -126,24 +126,24 @@ export function TeamPage({
           href="/teams"
           className="text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:underline"
         >
-          All teams
+          {t("teams.page.all")}
         </Link>
       </div>
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading the team…</p>
+          <p className="text-sm text-muted-foreground">{t("teams.page.loading")}</p>
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-9 w-full" />
         </div>
       )}
 
-      {phase === "missing" && <p className="text-sm">This team does not exist.</p>}
+      {phase === "missing" && <p className="text-sm">{t("teams.page.missing")}</p>}
 
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the team.
+            {t("teams.page.loadFailed")}
           </p>
           <Button
             variant="outline"
@@ -153,7 +153,7 @@ export function TeamPage({
               void load();
             }}
           >
-            Retry
+            {t("teams.retry")}
           </Button>
         </div>
       )}
@@ -170,15 +170,15 @@ export function TeamPage({
                   team={team}
                   onAdded={(updated, person) => {
                     setTeam(updated);
-                    setMessage(`${person.name} was added to ${updated.name}.`);
+                    setMessage(t("teams.page.added", { name: person.name, team: updated.name }));
                   }}
                 />
                 <TeamNameDialog
                   key={team.name}
-                  trigger={<Button variant="outline">Rename</Button>}
-                  title="Rename team"
-                  description="Tasks assigned to the team keep it."
-                  submitLabel="Save"
+                  trigger={<Button variant="outline">{t("teams.page.rename")}</Button>}
+                  title={t("teams.page.renameTitle")}
+                  description={t("teams.page.renameDescription")}
+                  submitLabel={t("teams.save")}
                   initialName={team.name}
                   onSubmit={rename}
                 />
@@ -188,18 +188,20 @@ export function TeamPage({
                     setConfirmingDelete(true);
                   }}
                 >
-                  Delete team
+                  {t("teams.page.delete")}
                 </Button>
                 <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Delete {team.name}?</AlertDialogTitle>
+                      <AlertDialogTitle>
+                        {t("teams.page.deleteTitle", { name: team.name })}
+                      </AlertDialogTitle>
                       <AlertDialogDescription>
-                        Its members stay; only the team goes.
+                        {t("teams.page.deleteDescription")}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel>{t("teams.cancel")}</AlertDialogCancel>
                       <AlertDialogAction
                         variant="destructive"
                         onClick={() => {
@@ -207,7 +209,7 @@ export function TeamPage({
                           void destroy(team);
                         }}
                       >
-                        Delete
+                        {t("teams.delete")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -217,13 +219,15 @@ export function TeamPage({
           </div>
 
           {team.members.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No members yet.</p>
+            <p className="text-sm text-muted-foreground">{t("teams.page.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Member</TableHead>
-                  {canManageTeams && <TableHead className="w-24 text-right">Actions</TableHead>}
+                  <TableHead>{t("teams.page.member")}</TableHead>
+                  {canManageTeams && (
+                    <TableHead className="w-24 text-right">{t("teams.actions")}</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -233,7 +237,9 @@ export function TeamPage({
                       <div className="flex min-w-0 items-center gap-2">
                         <AccountAvatar accountId={member.id} name={member.name} />
                         <span className="truncate">{member.name}</span>
-                        {!member.active && <Badge variant="secondary">Deactivated</Badge>}
+                        {!member.active && (
+                          <Badge variant="secondary">{t("teams.page.deactivated")}</Badge>
+                        )}
                       </div>
                     </TableCell>
                     {canManageTeams && (
@@ -241,10 +247,13 @@ export function TeamPage({
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={`Remove ${member.name} from ${team.name}`}
+                          aria-label={t("teams.page.removeName", {
+                            name: member.name,
+                            team: team.name,
+                          })}
                           onClick={() => void remove(team, member)}
                         >
-                          Remove
+                          {t("teams.page.remove")}
                         </Button>
                       </TableCell>
                     )}

@@ -4,6 +4,7 @@ import { MoreHorizontalIcon } from "lucide-react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,18 +28,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatTimestamp, type MessageKey } from "@/lib/i18n";
 import type { ManagedAccount } from "@/lib/schemas/accounts";
 import { humanRoleSchema } from "@/lib/schemas/permissions";
 
-import { ROLE_LABELS, ROLE_OPTIONS } from "./roles";
+import { ROLE_KEY, ROLE_OPTIONS } from "./roles";
 
 const STATUS: Record<
   ManagedAccount["status"],
-  { label: string; variant: "default" | "secondary" | "outline" }
+  { label: MessageKey; variant: "default" | "secondary" | "outline" }
 > = {
-  active: { label: "Active", variant: "secondary" },
-  invited: { label: "Invited", variant: "outline" },
-  deactivated: { label: "Deactivated", variant: "default" },
+  active: { label: "people.status.active", variant: "secondary" },
+  invited: { label: "people.status.invited", variant: "outline" },
+  deactivated: { label: "people.status.deactivated", variant: "default" },
 };
 
 export interface PeopleTableProps {
@@ -59,22 +61,24 @@ export function PeopleTable({
   onCreateLink,
   onRevoke,
 }: Readonly<PeopleTableProps>) {
+  const { language, t } = useInterfaceLanguage();
+
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Person</TableHead>
-          {/* Named "Role", not by the help button's name too (WS-151). */}
-          <TableHead aria-label="Role">
+          <TableHead>{t("people.column.person")}</TableHead>
+          {/* Named by the word alone, not by the help button's name too (WS-151). */}
+          <TableHead aria-label={t("people.column.role")}>
             <span className="inline-flex items-center gap-1">
-              <span>Role</span>
+              <span>{t("people.column.role")}</span>
               <FieldHelp field="personRole" />
             </span>
           </TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Last seen</TableHead>
+          <TableHead>{t("people.column.status")}</TableHead>
+          <TableHead>{t("people.column.lastSeen")}</TableHead>
           <TableHead>
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">{t("people.column.actions")}</span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -99,28 +103,36 @@ export function PeopleTable({
                   if (role.success && role.data !== person.role) onRoleChange(person, role.data);
                 }}
               >
-                <SelectTrigger aria-label={`Role of ${person.name}`}>
+                <SelectTrigger aria-label={t("people.roleOf", { name: person.name })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {ROLE_OPTIONS.map((option) => (
                     <SelectItem key={option} value={option}>
-                      {ROLE_LABELS[option]}
+                      {t(ROLE_KEY[option])}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </TableCell>
             <TableCell>
-              <Badge variant={STATUS[person.status].variant}>{STATUS[person.status].label}</Badge>
+              <Badge variant={STATUS[person.status].variant}>
+                {t(STATUS[person.status].label)}
+              </Badge>
             </TableCell>
             <TableCell className="text-muted-foreground">
-              {person.lastSeenAt === null ? "Never" : new Date(person.lastSeenAt).toLocaleString()}
+              {person.lastSeenAt === null
+                ? t("people.never")
+                : formatTimestamp(language, person.lastSeenAt)}
             </TableCell>
             <TableCell className="text-right">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${person.name}`}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("people.actionsFor", { name: person.name })}
+                  >
                     <MoreHorizontalIcon />
                   </Button>
                 </DropdownMenuTrigger>
@@ -131,7 +143,7 @@ export function PeopleTable({
                         onReactivate(person);
                       }}
                     >
-                      Reactivate
+                      {t("people.action.reactivate")}
                     </DropdownMenuItem>
                   ) : (
                     <>
@@ -141,8 +153,8 @@ export function PeopleTable({
                         }}
                       >
                         {person.status === "invited"
-                          ? "Create a new invitation link"
-                          : "Create reset link"}
+                          ? t("people.action.newInvitation")
+                          : t("people.action.resetLink")}
                       </DropdownMenuItem>
                       {person.status === "invited" && (
                         <DropdownMenuItem
@@ -151,7 +163,7 @@ export function PeopleTable({
                             onRevoke(person);
                           }}
                         >
-                          Revoke invitation
+                          {t("people.action.revoke")}
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem
@@ -160,7 +172,7 @@ export function PeopleTable({
                           onDeactivate(person);
                         }}
                       >
-                        Deactivate
+                        {t("people.action.deactivate")}
                       </DropdownMenuItem>
                     </>
                   )}

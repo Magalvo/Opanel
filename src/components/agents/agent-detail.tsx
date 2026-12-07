@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { T } from "@/lib/i18n";
 import {
   type Agent,
   type ApiToken,
@@ -37,33 +39,33 @@ import {
 
 import { AgentFormDialog } from "./agent-form";
 import { listAllProjects, type ProjectChoice } from "./api";
-import { dateTime, ROLE_LABELS, SCOPE_LABELS, TOKEN_STATUS_LABELS } from "./labels";
+import { AGENT_ROLE_KEY, dateTime, SCOPE_KEY, TOKEN_STATUS_KEY } from "./labels";
 import { TokenDialog } from "./token-dialog";
 
 type Confirmation =
   { kind: "disable" } | { kind: "reenable" } | { kind: "revoke"; token: ApiToken };
 
-function confirmationText(asking: Confirmation, agent: Agent) {
+function confirmationText(t: T, asking: Confirmation, agent: Agent) {
   switch (asking.kind) {
     case "disable":
       return {
-        title: `Disable ${agent.name}?`,
-        description: "Its tokens stop working at once. Nothing is deleted; you can re-enable it.",
-        action: "Disable",
+        title: t("agents.detail.disableTitle", { name: agent.name }),
+        description: t("agents.detail.disableDescription"),
+        action: t("agents.detail.disableAction"),
         destructive: true,
       };
     case "reenable":
       return {
-        title: `Re-enable ${agent.name}?`,
-        description: "Its tokens that are neither revoked nor expired work again at once.",
-        action: "Re-enable",
+        title: t("agents.detail.reenableTitle", { name: agent.name }),
+        description: t("agents.detail.reenableDescription"),
+        action: t("agents.detail.reenableAction"),
         destructive: false,
       };
     case "revoke":
       return {
-        title: `Revoke the token "${asking.token.name}"?`,
-        description: "It stops working at once. This cannot be undone.",
-        action: "Revoke",
+        title: t("agents.tokens.revokeTitle", { name: asking.token.name }),
+        description: t("agents.tokens.revokeDescription"),
+        action: t("agents.tokens.revoke"),
         destructive: true,
       };
   }
@@ -71,6 +73,7 @@ function confirmationText(asking: Confirmation, agent: Agent) {
 
 /** One agent and its tokens (WS-077 section 5). */
 export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
+  const { language, t } = useInterfaceLanguage();
   const [agent, setAgent] = useState<Agent | null>(null);
   const [tokens, setTokens] = useState<ApiToken[] | null>(null);
   const [projects, setProjects] = useState<ProjectChoice[] | null>(null);
@@ -84,10 +87,10 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
         setTokens(list.items);
       },
       () => {
-        setMessage("Could not load the tokens. Reload the page.");
+        setMessage(t("agents.detail.tokensFailed"));
       },
     );
-  }, [agentId]);
+  }, [agentId, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,22 +121,26 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
       setAgent(
         await callApi(updateAgentContract, { params: { agentId: agent.id }, body: { active } }),
       );
-      setMessage(active ? `${agent.name} was re-enabled.` : `${agent.name} was disabled.`);
+      setMessage(
+        active
+          ? t("agents.detail.reenabled", { name: agent.name })
+          : t("agents.detail.disabled", { name: agent.name }),
+      );
     } catch {
-      setMessage(active ? "Could not re-enable. Try again." : "Could not disable. Try again.");
+      setMessage(active ? t("agents.detail.reenableFailed") : t("agents.detail.disableFailed"));
     }
   }
 
   async function revoke(token: ApiToken) {
     try {
       await callApi(revokeApiTokenContract, { params: { agentId, tokenId: token.id } });
-      setMessage(`The token "${token.name}" was revoked.`);
+      setMessage(t("agents.tokens.revoked", { name: token.name }));
       reloadTokens();
     } catch (error) {
       setMessage(
         error instanceof ApiFailure && error.status === 404
-          ? "That token no longer exists."
-          : "Could not revoke the token. Try again.",
+          ? t("agents.tokens.missing")
+          : t("agents.tokens.revokeFailed"),
       );
     }
   }
@@ -150,10 +157,10 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
     return (
       <div className="grid max-w-5xl gap-2">
         <p role="alert" className="text-sm text-destructive">
-          Could not load this agent.
+          {t("agents.detail.loadFailed")}
         </p>
         <Link href="/agents" className="text-sm underline underline-offset-4">
-          Back to agents
+          {t("agents.detail.backFailed")}
         </Link>
       </div>
     );
@@ -162,21 +169,25 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
   if (agent === null) {
     return (
       <div className="grid max-w-5xl gap-2">
-        <p className="text-sm text-muted-foreground">Loading the agent…</p>
+        <p className="text-sm text-muted-foreground">{t("agents.detail.loading")}</p>
         <Skeleton className="h-9 w-64" />
       </div>
     );
   }
 
   const active = agent.status === "active";
-  const text = confirmation === null ? null : confirmationText(confirmation, agent);
+  const text = confirmation === null ? null : confirmationText(t, confirmation, agent);
   const projectNames =
     agent.projectIds === null
-      ? "All projects"
+      ? t("agents.projects.all")
       : agent.projectIds.length === 0
-        ? "No project"
+        ? t("agents.projects.none")
         : agent.projectIds
-            .map((id) => projects?.find((project) => project.id === id)?.name ?? "…")
+            .map(
+              (id) =>
+                projects?.find((project) => project.id === id)?.name ??
+                t("agents.detail.unknownProject"),
+            )
             .join(", ");
 
   return (
@@ -186,19 +197,19 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
           href="/agents"
           className="text-sm text-muted-foreground underline-offset-4 hover:underline"
         >
-          Agents
+          {t("agents.detail.back")}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <AccountName account={{ name: agent.name, kind: "agent" }} />
-            {!active && <Badge variant="secondary">Disabled</Badge>}
+            {!active && <Badge variant="secondary">{t("agents.status.disabled")}</Badge>}
           </h1>
           <div className="flex gap-2">
             <AgentFormDialog
               mode={{ kind: "edit", agent }}
               onSaved={(saved) => {
                 setAgent(saved);
-                setMessage("Saved.");
+                setMessage(t("agents.detail.saved"));
               }}
             />
             <Button
@@ -207,7 +218,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
                 setConfirmation({ kind: active ? "disable" : "reenable" });
               }}
             >
-              {active ? "Disable agent" : "Re-enable agent"}
+              {active ? t("agents.detail.disable") : t("agents.detail.reenable")}
             </Button>
           </div>
         </div>
@@ -218,58 +229,58 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
       </div>
 
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
-        <dt className="font-medium">Role</dt>
-        <dd>{ROLE_LABELS[agent.role]}</dd>
-        <dt className="font-medium">Description</dt>
-        <dd>{agent.description ?? <span className="text-muted-foreground">None</span>}</dd>
-        <dt className="font-medium">Scopes</dt>
+        <dt className="font-medium">{t("agents.detail.role")}</dt>
+        <dd>{t(AGENT_ROLE_KEY[agent.role])}</dd>
+        <dt className="font-medium">{t("agents.detail.description")}</dt>
+        <dd>
+          {agent.description ?? <span className="text-muted-foreground">{t("agents.none")}</span>}
+        </dd>
+        <dt className="font-medium">{t("agents.detail.scopes")}</dt>
         <dd>
           {agent.scopes.length === 0 ? (
-            <span className="text-muted-foreground">None</span>
+            <span className="text-muted-foreground">{t("agents.scopesNone")}</span>
           ) : (
             <ul className="grid gap-0.5">
               {agent.scopes.map((scope) => (
                 <li key={scope}>
-                  {SCOPE_LABELS[scope]}{" "}
+                  {t(SCOPE_KEY[scope])}{" "}
                   <code className="text-xs text-muted-foreground">{scope}</code>
                 </li>
               ))}
             </ul>
           )}
         </dd>
-        <dt className="font-medium">Projects</dt>
+        <dt className="font-medium">{t("agents.detail.projects")}</dt>
         <dd>{projectNames}</dd>
-        <dt className="font-medium">Created</dt>
-        <dd>{dateTime(agent.createdAt)}</dd>
-        <dt className="font-medium">Last seen</dt>
-        <dd>{dateTime(agent.lastSeenAt)}</dd>
+        <dt className="font-medium">{t("agents.detail.created")}</dt>
+        <dd>{dateTime(language, agent.createdAt, t("agents.never"))}</dd>
+        <dt className="font-medium">{t("agents.detail.lastSeen")}</dt>
+        <dd>{dateTime(language, agent.lastSeenAt, t("agents.never"))}</dd>
       </dl>
 
       <section className="grid gap-3" aria-labelledby="tokens-heading">
         <div className="flex items-center justify-between gap-2">
           <h2 id="tokens-heading" className="text-lg font-semibold">
-            Tokens
+            {t("agents.tokens.heading")}
           </h2>
           <TokenDialog agentId={agent.id} disabled={!active} onCreated={reloadTokens} />
         </div>
-        {!active && (
-          <p className="text-sm text-muted-foreground">
-            A disabled agent gets no new token. Re-enable it first.
-          </p>
-        )}
+        {!active && <p className="text-sm text-muted-foreground">{t("agents.tokens.disabled")}</p>}
         {tokens === null && <Skeleton className="h-9 w-full" />}
-        {tokens?.length === 0 && <p className="text-sm text-muted-foreground">No tokens yet.</p>}
+        {tokens?.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t("agents.tokens.empty")}</p>
+        )}
         {tokens !== null && tokens.length > 0 && (
-          <Table aria-label="Tokens">
+          <Table aria-label={t("agents.tokens.table")}>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Expires</TableHead>
-                <TableHead>Last used</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("agents.tokens.name")}</TableHead>
+                <TableHead>{t("agents.tokens.created")}</TableHead>
+                <TableHead>{t("agents.tokens.expires")}</TableHead>
+                <TableHead>{t("agents.tokens.lastUsed")}</TableHead>
+                <TableHead>{t("agents.tokens.status")}</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("agents.actions")}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -277,14 +288,14 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
               {tokens.map((token) => (
                 <TableRow key={token.id}>
                   <TableCell className="font-medium">{token.name}</TableCell>
-                  <TableCell>{dateTime(token.createdAt)}</TableCell>
-                  <TableCell>{dateTime(token.expiresAt)}</TableCell>
-                  <TableCell>{dateTime(token.lastUsedAt)}</TableCell>
+                  <TableCell>{dateTime(language, token.createdAt, t("agents.never"))}</TableCell>
+                  <TableCell>{dateTime(language, token.expiresAt, t("agents.never"))}</TableCell>
+                  <TableCell>{dateTime(language, token.lastUsedAt, t("agents.never"))}</TableCell>
                   <TableCell>
                     {token.status === "active" ? (
-                      TOKEN_STATUS_LABELS.active
+                      t(TOKEN_STATUS_KEY.active)
                     ) : (
-                      <Badge variant="secondary">{TOKEN_STATUS_LABELS[token.status]}</Badge>
+                      <Badge variant="secondary">{t(TOKEN_STATUS_KEY[token.status])}</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
@@ -292,12 +303,12 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
                       <Button
                         variant="outline"
                         size="sm"
-                        aria-label={`Revoke ${token.name}`}
+                        aria-label={t("agents.tokens.revokeName", { name: token.name })}
                         onClick={() => {
                           setConfirmation({ kind: "revoke", token });
                         }}
                       >
-                        Revoke
+                        {t("agents.tokens.revoke")}
                       </Button>
                     )}
                   </TableCell>
@@ -321,7 +332,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
               <AlertDialogDescription>{text.description}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("agents.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant={text.destructive ? "destructive" : "default"}
                 onClick={confirmed}

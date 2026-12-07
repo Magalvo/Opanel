@@ -1,11 +1,14 @@
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestAccount, signInCookie } from "@/server/auth/testing";
+import { getDb } from "@/server/db/client";
+import { accounts } from "@/server/db/schema";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 
-const { default: AgentPage } = await import("./page");
+const { default: AgentPage, generateMetadata } = await import("./page");
 
 const props = { params: Promise.resolve({ agentId: "7c1f0e9e-2c39-4c1e-9b8e-2b6f4f1c5a01" }) };
 
@@ -47,5 +50,17 @@ describe("the /agents/{agentId} page (WS-077)", () => {
     }
 
     expect(digest).toContain("NEXT_REDIRECT;replace;/sign-in;");
+  });
+
+  it("titles the page in the reader's interface language", async () => {
+    const account = await createTestAccount({ role: "admin" });
+    withCookie(await signInCookie());
+    expect((await generateMetadata()).title).toBe("Agent");
+
+    await getDb()
+      .update(accounts)
+      .set({ interfaceLanguage: "pt-PT" })
+      .where(eq(accounts.id, account.id));
+    expect((await generateMetadata()).title).toBe("Agente");
   });
 });

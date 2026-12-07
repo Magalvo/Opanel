@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiFailure } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { createTeamRequestSchema } from "@/lib/schemas/teams";
 
 /**
@@ -35,11 +37,12 @@ export function TeamNameDialog({
   initialName?: string;
   onSubmit: (name: string) => Promise<void>;
 }>) {
+  const { t } = useInterfaceLanguage();
   const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(initialName);
-  const [error, setError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const [formError, setFormError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -47,7 +50,7 @@ export function TeamNameDialog({
     setFormError(null);
     const parsed = createTeamRequestSchema.safeParse({ name });
     if (!parsed.success) {
-      setError(name.trim() === "" ? "Enter a name." : "Use at most 100 characters.");
+      setError(name.trim() === "" ? "teams.field.nameRequired" : "teams.field.nameTooLong");
       return;
     }
     setError(null);
@@ -57,12 +60,12 @@ export function TeamNameDialog({
       setOpen(false);
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === "team_name_taken") {
-        setError("Another team has this name.");
+        setError("teams.field.nameTaken");
       } else if (failure instanceof ApiFailure && failure.status === 400) {
-        setError(failure.errors.find((fieldError) => fieldError.path === "name")?.message ?? null);
-        setFormError("Please check the name and try again.");
+        setError(name.trim() === "" ? "teams.field.nameRequired" : "teams.field.nameTooLong");
+        setFormError("teams.field.check");
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError("teams.field.failed");
       }
     } finally {
       setPending(false);
@@ -90,7 +93,7 @@ export function TeamNameDialog({
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <div className="grid gap-1.5">
             <label htmlFor={fieldId} className="text-sm font-medium">
-              Name
+              {t("teams.field.name")}
             </label>
             <Input
               id={fieldId}
@@ -104,13 +107,13 @@ export function TeamNameDialog({
             />
             {error !== null && (
               <p id={`${fieldId}-error`} className="text-sm text-destructive">
-                {error}
+                {t(error)}
               </p>
             )}
           </div>
           {formError !== null && (
             <p role="alert" className="text-sm text-destructive">
-              {formError}
+              {t(formError)}
             </p>
           )}
           <DialogFooter>

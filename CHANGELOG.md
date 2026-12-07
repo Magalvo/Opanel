@@ -16,6 +16,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- The people, teams and agents pages follow your interface language: their lists, dialogs,
+  empty states and timestamps; a person's name, a team's name and an agent's name stay as
+  written (WI-189).
 - The epics page follows your interface language: its list, dialogs, empty states, progress
   and dates; an epic's title and description stay as written (WI-187).
 - Sprints follow your interface language: the active sprint's header, the sprint backlog,
