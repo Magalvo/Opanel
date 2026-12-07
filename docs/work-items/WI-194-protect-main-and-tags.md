@@ -1,6 +1,6 @@
 # WI-194 — Protect `main` and the release tags
 
-- Status: Proposed (for the owner's approval, with WS-194)
+- Status: Approved (approved by the owner on 2026-12-07, with WS-194)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item B (decision 11); audit
   finding D5 of 2026-11-30
 - Depends on: none

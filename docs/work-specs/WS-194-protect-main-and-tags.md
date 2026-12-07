@@ -1,6 +1,7 @@
 # WS-194 — Protect `main` and the release tags
 
-- Status: Proposed (for the owner's approval, with WI-194 and questions 1 to 3)
+- Status: Approved (approved by the owner on 2026-12-07, with WI-194 and questions 1 to 3
+  as recommended)
 - Work-item: [WI-194](../work-items/WI-194-protect-main-and-tags.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (section 4);
   work-track [WT-15](../work-tracks/WT-15-releases.md) (decision 11, item B)
@@ -74,7 +75,7 @@ approvals, and then only for pull requests that GitHub Copilot opens on its own.
 sessions of this project push as the owner's account, so their pull requests are
 attributed to a person and are never affected.
 
-Question 1 asks whether to leave it.
+The owner left it on (question 1, 2026-12-07).
 
 ### 3. The doc changes
 
@@ -87,7 +88,7 @@ Question 1 asks whether to leave it.
    the next one. The closing sentence "If `main` is ever protected, ..." goes: it is now
    the rule above. The term "index commit" stays, so the other references (section 7,
    CONTRIBUTING, doc 0007 section 5, `docs/agents/issue-tracker.md`) still read right.
-   Question 2 is about the words "one-file".
+   The owner chose this wording over "one-file" (question 2, 2026-12-07).
 2. **`AGENTS.md` section 7**: "an index commit never changes them" stays true; no change
    unless the wording of point 1 needs one. Section 8 ("Before a branch merges, it takes in
    `main` ...") already matches the up-to-date rule; no change.
@@ -116,7 +117,7 @@ Question 1 asks whether to leave it.
      bypass). Only a Repository admin may create one (ruleset "who creates release tags"):
      until the release workflow exists, the owner creates it by hand; item D of WT-15
      replaces that bypass with the release workflow once it has tested how the workflow
-     creates the tag.
+     creates the tag. A wrong release is fixed by releasing the next version (question 3).
 6. **`scripts/docs-index.test.ts`**: read; it checks the index's rows against the docs and
    says nothing about how index commits reach `main`. No change.
 7. **`CHANGELOG.md`**: no line. Its rules (doc 0007 section 5, CONTRIBUTING) say
@@ -176,18 +177,22 @@ End-to-end tests are not run: nothing they exercise changes.
    default, so turning it off is one more setting that differs from the default; and if
    approvals are ever required, one more approval for a pull request that Copilot opened
    by itself is a sensible safeguard. Alternative: the owner turns it off so the ruleset
-   says only what was chosen; this work-spec then records `false`.
+   says only what was chosen; this work-spec then records `false`. **Owner, 2026-12-07:
+   leave it on.**
 2. **"One-file pull request"?** `AGENTS.md` and WT-15 decision 11 say an index commit
    becomes a "one-file pull request". A reservation changes two files (the new doc and
    `docs/README.md`; #210 did), and a track with its items more. Recommendation: say "a
    pull request holding only that index commit", which is what the rule means. Alternative:
-   keep the words "one-file" and accept that a reservation is the exception.
+   keep the words "one-file" and accept that a reservation is the exception. **Owner,
+   2026-12-07: a pull request holding only that index commit, merged once `Quality gate` is
+   green.**
 3. **Correcting a mistaken release tag.** "release tags are permanent" has no bypass, so a
    wrong `v*` tag cannot be moved or deleted by anyone, the owner included, without first
    disabling that ruleset in the settings. Recommendation: keep it, as decision 11 says
    ("never moved or deleted"); a wrong tag is fixed by releasing the next version, which
    `docs/releasing.md` (item E) can say. Alternative: add the Repository admin as a bypass
-   actor for deletion only. This is recorded, not changed, by this item.
+   actor for deletion only. This is recorded, not changed, by this item. **Owner,
+   2026-12-07: keep it strict; a wrong release is fixed by releasing the next version.**
 
 - **Risk**: an index pull request runs the full CI, end-to-end tests included, before it
   can merge, and a second one must take in `main` after the first merges. Accepted by WT-15
