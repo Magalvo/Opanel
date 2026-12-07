@@ -2,7 +2,7 @@
 // version may be released from a commit, the image's tags, where the upgrade rehearsal
 // starts from, and the release's notes. Pure functions: .github/workflows/release.yml reads
 // the facts from git, GitHub and the registry, and scripts/release-cli.ts hands them here.
-import { CHANGELOG_HEADINGS, changelogProblems, changelogSection, UNRELEASED } from "./changelog";
+import { changelogProblems, changelogSection } from "./changelog";
 import { compareVersions, isVersion } from "./versions";
 
 /** The published image (WS-195 question 1). */
