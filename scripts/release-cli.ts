@@ -1,0 +1,109 @@
+// The release workflow's one command (WS-195 section 3): it reads the facts the workflow
+// gathered into files, validates them, and prints what scripts/release.ts decides.
+//
+//   tsx scripts/release-cli.ts refusals <version> <ref> <facts directory> [--report-only]
+//   tsx scripts/release-cli.ts tags <version>
+//   tsx scripts/release-cli.ts sources <version> <tags file> <fallback commit>
+//   tsx scripts/release-cli.ts notes <version> <image reference>
+//   tsx scripts/release-cli.ts flags <draft|publish> <version> <tags file>
+//
+// The facts directory holds, one item per line: `tags` (every tag of the repository),
+// `releases` (every release's tag), `image-tags` (the published image's tags), `check-runs`
+// (JSON objects {name, status, conclusion}) and `statuses` (JSON objects {context, state}).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { z } from "zod";
+
+import { read } from "./doc-checks";
+import {
+  commitChecks,
+  imageTags,
+  releaseFlags,
+  releaseNotes,
+  releaseRefusals,
+  upgradeSources,
+} from "./release";
+
+const CheckRun = z.object({
+  name: z.string(),
+  status: z.string(),
+  conclusion: z.string().nullable(),
+});
+const Status = z.object({ context: z.string(), state: z.string() });
+const Package = z.object({ version: z.string() });
+const DIGEST_REFERENCE = /^[a-z0-9./:-]+:[\w.-]+@sha256:[0-9a-f]{64}$/;
+
+function lines(path: string): string[] {
+  return readFileSync(path, "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
+function jsonLines<T>(path: string, schema: z.ZodType<T>): T[] {
+  return lines(path).map((line) => schema.parse(JSON.parse(line)));
+}
+
+function packageVersion(path: string): string {
+  return Package.parse(JSON.parse(read(path))).version;
+}
+
+/** Runs one command; returns its output and whether it succeeded. */
+export function run(args: readonly string[]): { output: string; ok: boolean } {
+  const [command, ...rest] = args;
+  const version = z.string().min(1).parse(rest[0]);
+  switch (command) {
+    case "refusals": {
+      const ref = z.string().min(1).parse(rest[1]);
+      const directory = z.string().min(1).parse(rest[2]);
+      const reportOnly = rest.includes("--report-only");
+      const refusals = releaseRefusals({
+        version,
+        ref,
+        packageVersion: packageVersion("package.json"),
+        mcpVersion: packageVersion("mcp/package.json"),
+        changelog: read("CHANGELOG.md"),
+        tags: lines(join(directory, "tags")),
+        releases: lines(join(directory, "releases")),
+        imageTags: lines(join(directory, "image-tags")),
+        checks: commitChecks(
+          { check_runs: jsonLines(join(directory, "check-runs"), CheckRun) },
+          { statuses: jsonLines(join(directory, "statuses"), Status) },
+        ),
+      });
+      if (refusals.length === 0) return { output: `${version} may be released.`, ok: true };
+      const text = [
+        `${version} may not be released from ${ref}:`,
+        ...refusals.map((refusal) => `- ${refusal}`),
+      ].join("\n");
+      return { output: reportOnly ? `Dry run, would refuse.\n${text}` : text, ok: reportOnly };
+    }
+    case "tags":
+      return { output: imageTags(version).join("\n"), ok: true };
+    case "sources": {
+      const tags = lines(z.string().min(1).parse(rest[1]));
+      const fallback = z.string().min(1).parse(rest[2]);
+      return { output: upgradeSources(version, tags, fallback).join("\n"), ok: true };
+    }
+    case "flags": {
+      const when = z.enum(["draft", "publish"]).parse(rest[0]);
+      const of = z.string().min(1).parse(rest[1]);
+      const tags = lines(z.string().min(1).parse(rest[2]));
+      return { output: releaseFlags(of, tags)[when].join("\n"), ok: true };
+    }
+    case "notes": {
+      const reference = z.string().regex(DIGEST_REFERENCE).parse(rest[1]);
+      return { output: releaseNotes(read("CHANGELOG.md"), version, reference), ok: true };
+    }
+    default:
+      throw new Error(`unknown command: ${command ?? "(none)"}`);
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const { output, ok } = run(process.argv.slice(2));
+  (ok ? process.stdout : process.stderr).write(`${output}\n`);
+  process.exitCode = ok ? 0 : 1;
+}

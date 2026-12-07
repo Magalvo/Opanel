@@ -148,17 +148,49 @@ describe("reading the guide's blocks (WS-146)", () => {
   });
 });
 
+describe("installing a release (WS-195)", () => {
+  const guide = read("docs/operations.md");
+
+  it("installs from a published release first, and from a checkout second", () => {
+    const install = sectionText(guide, "Install");
+    const release = install.indexOf("From a release");
+    const checkout = install.indexOf("From a checkout");
+    expect(release).toBeGreaterThan(-1);
+    expect(checkout).toBeGreaterThan(release);
+    expect(install).toContain("OPANEL_IMAGE=ghcr.io/magalvo/symdeck:");
+  });
+
+  // A reference with a digest is never built by Compose; one without it would be built from
+  // the checkout under the published name (WS-195, deviation 1).
+  it("names the published image only by tag and digest", () => {
+    for (const text of [guide, read(".env.production.example")]) {
+      for (const match of text.matchAll(/ghcr\.io\/magalvo\/symdeck:[^\s`'"]*/g)) {
+        expect(match[0]).toMatch(/:[\w.<>-]+@sha256:/);
+      }
+    }
+  });
+
+  it("takes the example install's image from OPANEL_IMAGE", () => {
+    expect(read("docker/production/services.yaml")).toContain(
+      "image: ${OPANEL_IMAGE:-opanel-app:local}",
+    );
+    expect(read(".env.production.example")).toMatch(/^# OPANEL_IMAGE=/m);
+    expect(read(".env.example")).toMatch(/OPANEL_IMAGE/);
+  });
+});
+
 describe("the upgrade in docs/operations.md (WS-146)", () => {
   const guide = read("docs/operations.md");
 
-  it("keeps the image, builds, stops, backs up, migrates and starts, in that order", () => {
+  it("pulls or builds, stops, backs up, names the image, migrates and starts, in that order", () => {
     const upgrade = sectionText(guide, "Upgrade").split("\n### ")[0] ?? "";
     const compose = "docker compose -f compose.production.yaml";
     const order = [
-      "docker tag opanel-app:local",
-      `${compose} build`,
+      "<!-- rehearsed: upgrade-pull -->",
+      "<!-- rehearsed: upgrade-build -->",
       `${compose} stop app`,
       "](#backing-up)", // the backup's own block is in "Backing up"
+      "<!-- rehearsed: upgrade-name -->",
       `${compose} run --rm migrate`,
       `${compose} up -d`,
     ].map((step) => upgrade.indexOf(step));
@@ -174,7 +206,7 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
     const order = [
       "Pause scheduled maintenance",
       "<!-- rehearsed: upgrade-runs -->",
-      "docker tag opanel-app:local",
+      "<!-- rehearsed: upgrade-pull -->",
       "<!-- rehearsed: upgrade-check -->",
       "resume scheduled maintenance",
     ].map((step) => upgrade.indexOf(step));
@@ -196,13 +228,44 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
     expect(order).toEqual(order.toSorted((a, b) => a - b));
   });
 
-  it("abandons an upgrade by giving back the checkout and the image, then starting", () => {
-    const abandon = guideBlocks(guide).find((block) => block.name === "upgrade-abandon")?.body;
+  const block = (name: string) =>
+    guideBlocks(guide)
+      .find((found) => found.name === name)
+      ?.body.trim()
+      .split("\n");
 
-    expect(abandon?.trim().split("\n")).toEqual([
+  // Until the env file names the new image, everything runs the old one (WS-195).
+  it("abandons an upgrade by giving back the checkout, then starting", () => {
+    expect(block("upgrade-abandon")).toEqual([
       "git checkout <old revision>",
-      "docker tag opanel-app:<old revision> opanel-app:local",
       "docker compose -f compose.production.yaml start app",
+    ]);
+  });
+
+  it("gets the new image under its own name, renaming none (WS-195)", () => {
+    expect(block("upgrade-pull")).toEqual([
+      "git fetch --tags",
+      "git checkout <version>",
+      "docker pull <new image>",
+    ]);
+    expect(block("upgrade-build")).toEqual([
+      "git fetch --tags",
+      "git checkout <version>",
+      'OPANEL_IMAGE="opanel-app:$(git rev-parse --short HEAD)" docker compose -f compose.production.yaml build',
+    ]);
+    expect(guide).not.toContain("docker tag");
+  });
+
+  it("names the new image in the env file after the backup, and the old one to go back", () => {
+    const naming = (image: string) => [
+      "sed -i '/^OPANEL_IMAGE=/d' .env.production",
+      `echo 'OPANEL_IMAGE=${image}' >>.env.production`,
+    ];
+    expect(block("upgrade-name")).toEqual(naming("<new image>"));
+    expect(block("old-version")).toEqual([
+      "git checkout <old revision>",
+      ...naming("<old image>"),
+      "docker compose -f compose.production.yaml up -d",
     ]);
   });
 

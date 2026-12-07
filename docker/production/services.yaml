@@ -20,7 +20,10 @@ x-app: &app
     # The image's version label (WS-153): set OPANEL_VERSION to package.json's version.
     args:
       OPANEL_VERSION: ${OPANEL_VERSION:-}
-  image: opanel-app:local
+  # The image (WS-195): a published release by tag and digest, which Compose pulls and
+  # refuses to build, or, unset, the one built from this checkout. A published name without
+  # its digest would be built from the checkout under that name: always give the digest.
+  image: ${OPANEL_IMAGE:-opanel-app:local}
   logging: *logging
 
 services:

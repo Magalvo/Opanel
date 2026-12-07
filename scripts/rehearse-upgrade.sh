@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Rehearses the upgrade, and going back, of docs/operations.md on the example install
 # (WS-146): from an earlier revision of this repository to HEAD and back, with the guide's
-# own commands. Runs in CI (.github/workflows/image.yml) and locally with Docker, Git and
-# Node.js, from a clone with its full history:
+# own commands. Runs in CI (.github/workflows/image.yml, .github/workflows/release.yml) and
+# locally with Docker, Git and Node.js, from a clone with its full history and its tags:
 #   bash scripts/rehearse-upgrade.sh
+#
+# The old revision is OPANEL_UPGRADE_FROM (a tag or a commit), else the newest release, else
+# the commit below (WS-195). The new version's image is pulled when OPANEL_IMAGE names it (a
+# reference by tag and digest, as a release's notes give it; the release workflow's own
+# registry), and built from HEAD otherwise; the failures rehearsed on the way build theirs.
 #
 # The commands are the Bash blocks of the guide that follow a `<!-- rehearsed: name -->` line;
 # OPANEL_REHEARSAL_GUIDE names another guide to read them from. They carry no project name,
@@ -17,10 +22,16 @@ exec 3>&1 4>&2
 cd "$(dirname "$0")/.."
 REPOSITORY="$PWD"
 
-# The commit an install is upgraded from: the end of WT-09 (2026-11-27), four migrations
-# behind the first upgrade rehearsed. To become the first tagged release once there is one.
-OLD_COMMIT=4da0784
+# The commit an install is upgraded from while there is no release: the end of WT-09
+# (2026-11-27), four migrations behind the first upgrade rehearsed. A release replaces it.
+FALLBACK_COMMIT=4da0784
+NEWEST_RELEASE="$(git tag --list 'v[0-9]*' | grep -v -- '-rc\.' | sort -V | tail -1 || true)"
+OLD_COMMIT="${OPANEL_UPGRADE_FROM:-${NEWEST_RELEASE:-$FALLBACK_COMMIT}}"
 NEW_COMMIT="$(git rev-parse HEAD)"
+# The image to pull for the new version; the guide's commands read OPANEL_IMAGE from the
+# env file only, as an install's do.
+PULL_IMAGE="${OPANEL_IMAGE:-}"
+unset OPANEL_IMAGE
 GUIDE="$(realpath "${OPANEL_REHEARSAL_GUIDE:-docs/operations.md}")"
 
 PROJECT=opanel-upgrade-rehearsal
@@ -41,7 +52,10 @@ for tool in node git docker curl; do
   command -v "$tool" >/dev/null || refuse "this script needs ${tool} on the PATH"
 done
 git cat-file -e "${OLD_COMMIT}^{commit}" 2>/dev/null ||
-  refuse "this clone does not have the commit ${OLD_COMMIT}: it needs the full history"
+  refuse "this clone does not have ${OLD_COMMIT}: it needs the full history and the tags"
+if [[ -n "$PULL_IMAGE" && ! "$PULL_IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]; then
+  refuse "OPANEL_IMAGE must name the image by tag and digest: ${PULL_IMAGE}"
+fi
 
 image_id() { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null; }
 leftovers() {
@@ -61,7 +75,9 @@ fi
 WORK="$(mktemp -d)"
 CLONE="${WORK}/opanel"
 COOKIES="${WORK}/cookies"
-OLD="" # the old revision's short name, and the tag the guide gives its image
+OLD=""                    # the old revision's short name
+OLD_REF=opanel-app:local  # the old image, as the guide names it: the old install built it
+NEW_REF=""                # the new image, as the guide names it
 TAGS=("$NEW_IMAGE")
 IMAGES_BEFORE="$(docker image ls -aq --no-trunc | sort -u)"
 LOCAL_BEFORE="$(image_id opanel-app:local || true)"
@@ -143,14 +159,17 @@ assert_project() {
 }
 
 # Runs one block of the guide as an operator would, in the clone, with the placeholders
-# filled in: VERSION, OLD and BACKUP. SHIM is Bash put before it, AFTER what follows it on
-# the same line. Leaves the output in ${WORK}/out and answers the block's exit code.
+# filled in: VERSION, OLD, OLD_REF, NEW_REF and BACKUP. SHIM is Bash put before it, AFTER
+# what follows it on the same line. Leaves the output in ${WORK}/out and answers the block's
+# exit code.
 VERSION="" BACKUP="" SHIM="" AFTER=""
 guide_block() {
   local text status=0
   text="$(block_text "$1")" || fail "no block to run"
   text="${text//<version>/$VERSION}"
   text="${text//<old revision>/$OLD}"
+  text="${text//<old image>/$OLD_REF}"
+  text="${text//<new image>/$NEW_REF}"
   text="${text//<backup>/$BACKUP}"
   text="${text//127.0.0.1:3000/127.0.0.1:$PORT}"
   [[ "$text" =~ \<[a-z\ ]+\> ]] && fail "the block '$1' has an unknown placeholder"
@@ -160,7 +179,7 @@ guide_block() {
   (cd "$CLONE" && MSYS_NO_PATHCONV=1 "$BASH" -e -c "${SHIM}
 ${text}${AFTER}") >"${WORK}/out" 2>&1 || status=$?
   grep -vE '^ *(Container|Network|Volume|Image) |^#[0-9]|^ *$' "${WORK}/out" | tail -8 | sed 's/^/      /' || true
-  if [[ "$1" == *build* ]]; then image_id opanel-app:local >>"${WORK}/built" || true; fi
+  if [[ "$1" == *build* ]]; then image_id "$NEW_REF" >>"${WORK}/built" || true; fi
   return "$status"
 }
 run() { guide_block "$1" || fail "the guide's block '$1' failed"; }
@@ -267,10 +286,16 @@ back_up() {
   BACKUP="$(sed -n 's/^Backup: //p' "${WORK}/out")"
   [[ -s "${CLONE}/${BACKUP:-none}" ]] || fail "no backup file named '${BACKUP}'"
 }
-# The upgrade up to the app being stopped, for the revision $1; $2 is edited in at the last
-# moment before the stop.
-build_and_stop() {
+# The new image's name, as the guide's build gives it, for the revision $1.
+name_built_image() {
   VERSION="$1"
+  NEW_REF="opanel-app:$(git -C "$CLONE" rev-parse --short "$1")"
+  TAGS+=("$NEW_REF")
+}
+# The upgrade up to the app being stopped, for the revision $1 built; $2 is edited in at the
+# last moment before the stop.
+build_and_stop() {
+  name_built_image "$1"
   pause
   run upgrade-build
   old_schema "after the build"
@@ -283,6 +308,8 @@ on_old_version() {
   [[ "$(app_image)" == "$OLD_IMAGE_ID" ]] || fail "$1: the app does not run the old image"
   [[ "$(image_id opanel-app:local)" == "$OLD_IMAGE_ID" ]] ||
     fail "$1: opanel-app:local is not the old image"
+  named="$(sed -n 's/^OPANEL_IMAGE=//p' "${CLONE}/.env.production")"
+  [[ -z "$named" || "$named" == "$OLD_REF" ]] || fail "$1: the env file names ${named}"
   [[ "$(git -C "$CLONE" rev-parse --short HEAD)" == "$OLD" ]] ||
     fail "$1: the checkout is not the old revision"
 }
@@ -292,8 +319,7 @@ git clone -q -c advice.detachedHead=false "$REPOSITORY" "$CLONE"
 git -C "$CLONE" checkout -q --detach "$OLD_COMMIT"
 OLD="$(git -C "$CLONE" rev-parse --short HEAD)"
 git -C "$CLONE" cat-file -e "${NEW_COMMIT}^{commit}" || fail "the clone does not have ${NEW_COMMIT}"
-TAGS+=("opanel-app:${OLD}")
-for tag in "${TAGS[@]}"; do
+for tag in "${TAGS[@]}" "opanel-app:$(git -C "$CLONE" rev-parse --short "$NEW_COMMIT")"; do
   if image_id "$tag" >/dev/null; then refuse "this host already has an image ${tag}"; fi
 done
 DB_PASSWORD="$(secret)"
@@ -386,13 +412,14 @@ done
 SHIM="" AFTER=""
 
 echo "== a build that fails: nothing that runs changes, and the upgrade is abandoned"
+NEW_REF=""
 git -C "$CLONE" checkout -q --detach "$NEW_COMMIT"
 printf 'FROM scratch\nCOPY no-such-file /\n' >"${CLONE}/Dockerfile"
 git -C "$CLONE" -c user.name=rehearsal -c user.email=rehearsal@example.com \
   commit -qam "a build that fails"
 unbuildable="$(git -C "$CLONE" rev-parse HEAD)"
 git -C "$CLONE" checkout -q --detach "$OLD"
-VERSION="$unbuildable"
+name_built_image "$unbuildable"
 pause
 if guide_block upgrade-build; then fail "the build did not fail"; fi
 [[ "$(app_state)" == running ]] || fail "a failed build stopped the app"
@@ -403,7 +430,7 @@ old_schema "after a failed build"
 
 echo "== a truncated backup is refused, and the upgrade stops (the new image is built here)"
 build_and_stop "$NEW_COMMIT" "Edited before the truncated backup"
-docker tag opanel-app:local "$NEW_IMAGE"
+docker tag "$NEW_REF" "$NEW_IMAGE"
 before="$(backups)"
 for cut in 'head -c -1' 'head -c 20000'; do
   SHIM='docker() { case " $* " in *" pg_dump "*)
@@ -442,6 +469,7 @@ git -C "$CLONE" checkout -q --detach "$OLD"
 build_and_stop "$broken" "Edited before the failed migrate"
 back_up
 old_schema "after the backup"
+run upgrade-name
 if guide_block upgrade-migrate; then fail "the throwaway migration did not fail"; fi
 grep -q "Migrations failed: .*code=22012" "${WORK}/out" ||
   fail "migrate failed for another reason: $(tail -3 "${WORK}/out")"
@@ -456,11 +484,21 @@ resume
 old_schema "after going back from the failed migrate"
 [[ "$(title)" == "Edited before the failed migrate" ]] || fail "the edit is lost: $(title)"
 
-echo "== upgrade"
-pause
 VERSION="$NEW_COMMIT"
-run upgrade-build
-old_schema "after the build"
+if [[ -n "$PULL_IMAGE" ]]; then
+  echo "== upgrade, pulling ${PULL_IMAGE}"
+  NEW_REF="$PULL_IMAGE"
+  TAGS+=("$NEW_REF")
+  pause
+  run upgrade-pull
+  old_schema "after the pull"
+else
+  echo "== upgrade, building"
+  name_built_image "$NEW_COMMIT"
+  pause
+  run upgrade-build
+  old_schema "after the build"
+fi
 edit "Edited just before the stop"
 api_view >"${WORK}/api.before"
 grep -q "Edited just before the stop" "${WORK}/api.before" || fail "the edit is not in the API"
@@ -473,13 +511,14 @@ row_counts >"${WORK}/counts.before"
 back_up
 upgrade_backup="$BACKUP"
 old_schema "after the backup"
+run upgrade-name
 run upgrade-migrate
 run upgrade-start
 wait_healthy
 upgrade_outage=$((SECONDS - started))
 run upgrade-check
-[[ "$(app_image)" == "$(image_id opanel-app:local)" && "$(app_image)" != "$OLD_IMAGE_ID" ]] ||
-  fail "the app does not run the new image"
+[[ "$(app_image)" == "$(image_id "$NEW_REF")" && "$(app_image)" != "$OLD_IMAGE_ID" ]] ||
+  fail "the app does not run the new image ${NEW_REF}"
 NEW_MIGRATIONS="$(migrations)"
 [[ "$NEW_MIGRATIONS" -gt "$OLD_MIGRATIONS" ]] || fail "no migration was applied"
 row_counts >"${WORK}/counts.after"
@@ -559,10 +598,15 @@ run back-drop
 [[ "$(databases)" == opanel ]] || fail "the kept database is still there: $(databases)"
 
 # Last, because it leaves the old app on a migrated database: why the guide pauses
-# maintenance before the build. If Compose ever stops doing this, the pause can go.
-echo "== without the pause, one maintenance run after the build migrates under the old app"
+# maintenance until the check. Fetching the new image changes nothing that runs (WS-195);
+# from the moment the env file names it, a run of the app migrates.
+echo "== a maintenance run after the new image is fetched migrates nothing"
 git -C "$CLONE" checkout -q --detach "$NEW_COMMIT"
-docker tag "$NEW_IMAGE" opanel-app:local
+maintenance_due
+[[ "$(migrations)" == "$OLD_MIGRATIONS" && "$(app_image)" == "$OLD_IMAGE_ID" ]] ||
+  fail "a run before the image was named migrated: $(migrations) migrations"
+echo "== without the pause, one maintenance run after the image is named migrates under the old app"
+run upgrade-name
 maintenance_due
 [[ "$(migrations)" == "$NEW_MIGRATIONS" && "$(app_image)" == "$OLD_IMAGE_ID" ]] ||
   fail "expected an early migration, found $(migrations) migrations"

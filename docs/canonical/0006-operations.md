@@ -26,7 +26,7 @@ implements it.
 
 | Topic              | Decision                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------- |
-| Packaging          | One container image built from the repository, plus an example production Compose file      |
+| Packaging          | One container image, published with each release (WS-195), plus an example Compose file     |
 | Process model      | Exactly one app process per install (doc 0002), behind the operator's reverse proxy         |
 | HTTPS              | Terminated by the reverse proxy; Symdeck documents the requirements and one example         |
 | Migrations         | A one-shot `migrate` command, run before the new version starts; never at app start-up      |
@@ -34,7 +34,7 @@ implements it.
 | Admin recovery     | An operator command on the server that issues a reset link for a named Admin, audited       |
 | Retention          | Expired sessions and old used or expired links are deleted; the audit log is kept           |
 | Backup and restore | `pg_dump`/`pg_restore` procedure, rehearsed automatically in CI                             |
-| Upgrades           | Build, stop, back up, migrate, start; forward-only; no zero-downtime upgrade in v1 (WS-146) |
+| Upgrades           | Pull or build, stop, back up, name, migrate, start; forward-only; no zero-downtime (WS-195) |
 | Health             | `GET /api/v1/health` (`503` without the database) drives the container health check         |
 
 ## 3. Packaging and process model
@@ -42,6 +42,10 @@ implements it.
 - A `Dockerfile` at the repository root builds a production image: Node.js of `.nvmrc`, the
   pinned pnpm, `next build`, and a non-root user. The same image runs the app (`next start`)
   and the operator commands (`migrate`, Admin recovery, maintenance).
+- Each release publishes that image, `ghcr.io/magalvo/symdeck:X.Y.Z` (doc 0007 section 7,
+  WS-195). The example install runs the image `OPANEL_IMAGE` names, a release's by tag and
+  digest, which Compose pulls and never builds; unset, the image built from the checkout,
+  `opanel-app:local`.
 - `compose.production.yaml` is an **example**, not the only supported setup: the app, a
   one-shot `migrate` service, and PostgreSQL with a named volume. `compose.yaml` stays the
   development and CI file. The two are separate Compose projects, `opanel-dev` and `opanel`,
@@ -98,18 +102,22 @@ WI-041).
 - `migrate` applies pending migrations with the owner role and exits; the app never
   migrates at start-up. Migrations are forward-only (`AGENTS.md` hard rule 5); there are
   no down migrations.
-- Upgrade procedure (amended by WS-146, 2026-11-30): pause scheduled maintenance; keep the
-  running image under its revision and build the new one while the app runs; stop the app;
-  back up (section 8), so the backup holds every accepted write; run the new image's
-  `migrate`; start the new app; check `GET /api/v1/health`; resume maintenance. The pause
-  comes before the build because any `run --rm app` (maintenance, Admin recovery) first runs
-  `migrate` from the image that has the name. An upgrade abandoned after the build gives the
-  checkout and the image's name back to the old revision before it starts the old app.
+- Upgrade procedure (amended by WS-146, 2026-11-30, and WS-195, 2026-12-07): pause
+  scheduled maintenance; while the app runs, get the new image under a name of its own,
+  pulled from a release or built from a checkout; stop the app; back up (section 8), so the
+  backup holds every accepted write; name the new image in `OPANEL_IMAGE`; run its
+  `migrate`; start the new app; check `GET /api/v1/health`; resume maintenance. Until
+  `OPANEL_IMAGE` names the new image, everything runs the old one, so an upgrade abandoned
+  before then gives back only the checkout. The pause covers the time after the naming:
+  any `run --rm app` (maintenance, Admin recovery) first runs `migrate` from the image the
+  env file names.
 - All pending migrations run in one transaction, so a failed `migrate` leaves the old schema
   in place and needs no restore: the old image starts on it.
 - Going back from a version that has started restores the backup into a second database and
   swaps the names, with maintenance paused; the database it replaces is kept until the
-  operator drops it. What was written after the stop is then only there.
+  operator drops it. What was written after the stop is then only there. The old version
+  starts by naming its image in `OPANEL_IMAGE` again; a release's image stays in the
+  registry.
 - PostgreSQL: a patch update within one major version is a new image on the same volume;
   a new major version is a backup restored into a new volume, never a tag change on an
   existing one (WS-126, `docs/operations.md`).

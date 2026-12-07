@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the production image and checks the example install of compose.production.yaml
+# Builds the production image (or pulls OPANEL_IMAGE, WS-195) and checks the example install of compose.production.yaml
 # (WS-062 section 6). Runs in CI (.github/workflows/image.yml) and locally with Docker:
 #   bash scripts/smoke-production.sh
 # It uses its own Compose project, a throwaway env file (.env.smoke, ignored by git) and
@@ -43,12 +43,38 @@ EOF
 # The image's version label is package.json's version (WS-153).
 export OPANEL_VERSION="$(node -p 'require("./package.json").version')"
 
-echo "== build and start"
-compose up -d --build
+# A published image is named by tag and digest; Compose pulls such a name and never builds
+# it, so a wrong reference fails instead of building the checkout under it (WS-195).
+echo "== a published reference that does not exist fails, and builds nothing"
+WRONG="localhost:1/symdeck-smoke-missing:0.0.0@sha256:$(printf '0%.0s' $(seq 64))"
+if OPANEL_IMAGE="$WRONG" docker compose -p "${PROJECT}-wrong" -f compose.production.yaml   up --no-start migrate >/dev/null 2>&1; then
+  docker compose -p "${PROJECT}-wrong" -f compose.production.yaml down >/dev/null 2>&1 || true
+  fail "Compose accepted ${WRONG}"
+fi
+docker compose -p "${PROJECT}-wrong" -f compose.production.yaml down >/dev/null 2>&1 || true
+[[ -z "$(docker image ls -q localhost:1/symdeck-smoke-missing)" ]] ||
+  fail "Compose built an image under the published name"
+
+# The image under test (WS-195): OPANEL_IMAGE, pulled by tag and digest and never built, as
+# the release workflow does; unset, the image is built from this checkout.
+if [[ -n "${OPANEL_IMAGE:-}" ]]; then UP=(up -d); else UP=(up -d --build); fi
+IMAGE="${OPANEL_IMAGE:-opanel-app:local}"
+
+echo "== build or pull, and start"
+compose "${UP[@]}"
 
 echo "== the image carries version ${OPANEL_VERSION}"
-label="$(docker image inspect opanel-app:local --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"
+label="$(docker image inspect "$IMAGE" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"
 [[ "$label" == "$OPANEL_VERSION" ]] || fail "the image's org.opencontainers.image.version is '${label}', not '${OPANEL_VERSION}'"
+
+if [[ -n "${OPANEL_IMAGE:-}" ]]; then
+  echo "== the install runs the image it pulled, and built nothing"
+  for service in migrate app; do
+    running="$(docker inspect --format '{{.Image}}' "$(compose ps -aq "$service")")"
+    [[ "$running" == "$(docker image inspect --format '{{.Id}}' "$OPANEL_IMAGE")" ]] ||
+      fail "${service} does not run ${OPANEL_IMAGE}"
+  done
+fi
 
 echo "== migrate ran once and succeeded"
 for _ in $(seq 1 60); do
