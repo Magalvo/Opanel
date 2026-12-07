@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { formatCalendarDate, type MessageKey } from "@/lib/i18n";
 import { type Epic, type EpicPage, listEpicsContract } from "@/lib/schemas/epics";
 import { getProjectContract } from "@/lib/schemas/projects";
 
@@ -42,13 +44,22 @@ type Phase = "loading" | "error" | "ready";
 /** The least time between two live reloads of the list (WS-049 section 4). */
 const RELOAD_GAP_MS = 500;
 
-const SHOW_LABELS: Record<EpicsShow, string> = { open: "Open", closed: "Closed", all: "All" };
+const SHOW_KEYS = {
+  open: "epics.show.open",
+  closed: "epics.show.closed",
+  all: "epics.show.all",
+} as const satisfies Record<EpicsShow, MessageKey>;
 
-const EMPTY: Record<EpicsShow, string> = {
-  open: "No open epics.",
-  closed: "No closed epics.",
-  all: "No epics yet.",
-};
+const EMPTY_KEYS = {
+  open: "epics.empty.open",
+  closed: "epics.empty.closed",
+  all: "epics.empty.all",
+} as const satisfies Record<EpicsShow, MessageKey>;
+
+/** A calendar date in the interface language; an empty date stays a dash. */
+function shownDate(language: string, date: string | null): string {
+  return date === null ? "—" : formatCalendarDate(language, date);
+}
 
 /**
  * A project's epics (WS-039): a table with status, dates and progress, a Show choice kept in
@@ -61,6 +72,7 @@ export function EpicsPage({
 }: Readonly<{ show: EpicsShow; canManageEpics: boolean }>) {
   const id = useId();
   const router = useRouter();
+  const { language, t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
   const projectKey = project.key;
   const archived = project.archivedAt !== null;
@@ -108,7 +120,7 @@ export function EpicsPage({
     try {
       await list.loadMore((cursor) => listEpics(projectKey, show, cursor));
     } catch {
-      setMessage("Could not load more epics. Try again.");
+      setMessage(t("epics.loadMoreFailed"));
     }
   }
 
@@ -170,7 +182,7 @@ export function EpicsPage({
 
   function failed(failure: unknown, fallback: string) {
     if (failure instanceof ApiFailure && failure.code === "project_archived") {
-      setMessage("The project is archived.");
+      setMessage(t("epics.problem.projectArchived"));
       callApi(getProjectContract, { params: { projectId: projectKey } }).then(
         setProject,
         () => undefined,
@@ -196,7 +208,7 @@ export function EpicsPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1.5">
           <label htmlFor={`${id}-show`} className="text-sm font-medium">
-            Show
+            {t("epics.show")}
           </label>
           <select
             id={`${id}-show`}
@@ -211,9 +223,9 @@ export function EpicsPage({
             }}
             className="h-8 rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
           >
-            {(Object.keys(SHOW_LABELS) as EpicsShow[]).map((option) => (
+            {(Object.keys(SHOW_KEYS) as EpicsShow[]).map((option) => (
               <option key={option} value={option}>
-                {SHOW_LABELS[option]}
+                {t(SHOW_KEYS[option])}
               </option>
             ))}
           </select>
@@ -223,25 +235,21 @@ export function EpicsPage({
             projectKey={projectKey}
             onCreated={(epic) => {
               if (show !== "closed") list.add(epic);
-              setMessage(`${epic.title} was created.`);
+              setMessage(t("epics.created", { title: epic.title }));
             }}
             onFailure={failed}
           />
         )}
       </div>
 
-      {archived && (
-        <p className="text-sm text-muted-foreground">
-          This project is archived. Its epics are read-only.
-        </p>
-      )}
-      <p role="status" aria-label="Epic messages" className="min-h-5 text-sm">
+      {archived && <p className="text-sm text-muted-foreground">{t("epics.archived")}</p>}
+      <p role="status" aria-label={t("epics.messages")} className="min-h-5 text-sm">
         {message}
       </p>
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading epics…</p>
+          <p className="text-sm text-muted-foreground">{t("epics.loading")}</p>
           <Skeleton className="h-24 w-full" />
         </div>
       )}
@@ -249,27 +257,27 @@ export function EpicsPage({
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load the epics.
+            {t("epics.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("epics.retry")}
           </Button>
         </div>
       )}
 
       {phase === "ready" && shown.length === 0 && (
-        <p className="text-sm text-muted-foreground">{EMPTY[show]}</p>
+        <p className="text-sm text-muted-foreground">{t(EMPTY_KEYS[show])}</p>
       )}
 
       {phase === "ready" && shown.length > 0 && (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Start</TableHead>
-              <TableHead>Target</TableHead>
-              <TableHead>Progress</TableHead>
+              <TableHead>{t("epics.column.title")}</TableHead>
+              <TableHead>{t("epics.column.status")}</TableHead>
+              <TableHead>{t("epics.column.start")}</TableHead>
+              <TableHead>{t("epics.column.target")}</TableHead>
+              <TableHead>{t("epics.column.progress")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -288,11 +296,11 @@ export function EpicsPage({
                 </TableCell>
                 <TableCell>
                   <Badge variant={epic.status === "open" ? "secondary" : "outline"}>
-                    {epic.status === "open" ? "Open" : "Closed"}
+                    {t(epic.status === "open" ? "epics.status.open" : "epics.status.closed")}
                   </Badge>
                 </TableCell>
-                <TableCell>{epic.startDate ?? "—"}</TableCell>
-                <TableCell>{epic.targetDate ?? "—"}</TableCell>
+                <TableCell>{shownDate(language, epic.startDate)}</TableCell>
+                <TableCell>{shownDate(language, epic.targetDate)}</TableCell>
                 <TableCell>
                   <EpicProgress progress={epic.progress} />
                 </TableCell>
@@ -305,7 +313,7 @@ export function EpicsPage({
       {phase === "ready" && nextCursor !== null && (
         <div>
           <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-            Load more
+            {t("epics.loadMore")}
           </Button>
         </div>
       )}

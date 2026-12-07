@@ -1,9 +1,9 @@
 # WI-187 — Epics follow the interface language
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: In progress (with WT-22, approved by the owner on 2026-12-05)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-187 (once written)
+- Work-spec: [WS-187](../work-specs/WS-187-epics-language.md)
 
 ## What to build
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +36,7 @@ export function NewEpicDialog({
   onCreated: (epic: Epic) => void;
   onFailure: (failure: unknown, fallback: string) => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<EpicDraft>(EMPTY);
   const [errors, setErrors] = useState<EpicErrors>({});
@@ -63,7 +65,7 @@ export function NewEpicDialog({
         return;
       }
       if (failure instanceof ApiFailure && failure.code === "project_archived") setOpen(false);
-      onFailure(failure, "Could not create the epic. Try again.");
+      onFailure(failure, t("epics.createFailed"));
     } finally {
       setPending(false);
     }
@@ -81,18 +83,18 @@ export function NewEpicDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button>New epic</Button>
+        <Button>{t("epics.new.open")}</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>New epic</DialogTitle>
-          <DialogDescription>A large piece of work that groups tasks.</DialogDescription>
+          <DialogTitle>{t("epics.new.open")}</DialogTitle>
+          <DialogDescription>{t("epics.new.description")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           <EpicFields draft={draft} errors={errors} onChange={setDraft} />
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              Create epic
+              {t("epics.new.submit")}
             </Button>
           </DialogFooter>
         </form>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Markdown } from "@/components/markdown";
 import {
   AlertDialog,
@@ -17,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { formatCalendarDate } from "@/lib/i18n";
 import { type Epic, updateEpicContract, type UpdateEpicRequest } from "@/lib/schemas/epics";
 
 import {
@@ -27,8 +29,6 @@ import {
   EpicFields,
 } from "./epic-fields";
 import { EpicProgress } from "./epic-progress";
-
-const CONFLICT = "Someone else changed this epic. Their version is shown; make your change again.";
 
 function draftOf(epic: Epic): EpicDraft {
   return {
@@ -53,8 +53,8 @@ function changesOf(epic: Epic, draft: EpicDraft): Omit<UpdateEpicRequest, "versi
   return changes;
 }
 
-function dateText(date: string | null): string {
-  return date ?? "—";
+function dateText(language: string, date: string | null): string {
+  return date === null ? "—" : formatCalendarDate(language, date);
 }
 
 /**
@@ -80,6 +80,7 @@ export function EpicDialog({
   onChanged: (epic: Epic, message: string) => void;
   onFailure: (failure: unknown, fallback: string) => void;
 }>) {
+  const { language, t } = useInterfaceLanguage();
   const [draft, setDraft] = useState<EpicDraft>(() => draftOf(epic));
   const [errors, setErrors] = useState<EpicErrors>({});
   const [busy, setBusy] = useState(false);
@@ -116,13 +117,13 @@ export function EpicDialog({
       const current = conflictCurrent(updateEpicContract, failure);
       if (current !== null) {
         setConflicts((count) => count + 1);
-        onChanged(current, CONFLICT);
+        onChanged(current, t("epics.conflict"));
         return;
       }
       if (failure instanceof ApiFailure && failure.errors.length > 0) {
         setErrors(epicErrorsFrom(failure.errors));
       }
-      onFailure(failure, "Could not save the epic. Try again.");
+      onFailure(failure, t("epics.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -133,12 +134,12 @@ export function EpicDialog({
     const found = checkEpic(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    void write({ ...changes, version: epic.version }, () => "Saved.");
+    void write({ ...changes, version: epic.version }, () => t("epics.saved"));
   }
 
   function setStatus(status: Epic["status"]) {
     void write({ status, version: epic.version }, (updated) =>
-      status === "closed" ? `${updated.title} was closed.` : `${updated.title} was reopened.`,
+      t(status === "closed" ? "epics.wasClosed" : "epics.wasReopened", { title: updated.title }),
     );
   }
 
@@ -158,28 +159,28 @@ export function EpicDialog({
       >
         <div className="grid min-w-0 gap-1 pr-8">
           <DialogTitle className="break-words">{epic.title}</DialogTitle>
-          <DialogDescription className="sr-only">An epic and its progress.</DialogDescription>
+          <DialogDescription className="sr-only">{t("epics.dialog.summary")}</DialogDescription>
         </div>
-        <p role="status" aria-label="Epic messages" className="min-h-5 text-sm">
+        <p role="status" aria-label={t("epics.messages")} className="min-h-5 text-sm">
           {message}
         </p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-          <dt className="text-muted-foreground">Status</dt>
+          <dt className="text-muted-foreground">{t("epics.column.status")}</dt>
           <dd>
             <Badge variant={epic.status === "open" ? "secondary" : "outline"}>
-              {epic.status === "open" ? "Open" : "Closed"}
+              {t(epic.status === "open" ? "epics.status.open" : "epics.status.closed")}
             </Badge>
           </dd>
-          <dt className="text-muted-foreground">Progress</dt>
+          <dt className="text-muted-foreground">{t("epics.column.progress")}</dt>
           <dd>
             <EpicProgress progress={epic.progress} />
           </dd>
           {!writable && (
             <>
-              <dt className="text-muted-foreground">Start</dt>
-              <dd>{dateText(epic.startDate)}</dd>
-              <dt className="text-muted-foreground">Target</dt>
-              <dd>{dateText(epic.targetDate)}</dd>
+              <dt className="text-muted-foreground">{t("epics.column.start")}</dt>
+              <dd>{dateText(language, epic.startDate)}</dd>
+              <dt className="text-muted-foreground">{t("epics.column.target")}</dt>
+              <dd>{dateText(language, epic.targetDate)}</dd>
             </>
           )}
         </dl>
@@ -189,7 +190,7 @@ export function EpicDialog({
             <EpicFields draft={draft} errors={errors} onChange={setDraft} />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={!changed || busy}>
-                Save changes
+                {t("epics.save")}
               </Button>
               <Button
                 ref={statusButton}
@@ -202,12 +203,12 @@ export function EpicDialog({
                   else setStatus("closed");
                 }}
               >
-                {epic.status === "closed" ? "Reopen epic" : "Close epic"}
+                {t(epic.status === "closed" ? "epics.reopen" : "epics.close")}
               </Button>
             </div>
           </form>
         ) : epic.description.trim() === "" ? (
-          <p className="text-sm text-muted-foreground">No description.</p>
+          <p className="text-sm text-muted-foreground">{t("epics.noDescription")}</p>
         ) : (
           <Markdown>{epic.description}</Markdown>
         )}
@@ -220,19 +221,22 @@ export function EpicDialog({
             }}
           >
             <AlertDialogHeader>
-              <AlertDialogTitle>Close {epic.title}?</AlertDialogTitle>
+              <AlertDialogTitle>{t("epics.closeConfirm", { title: epic.title })}</AlertDialogTitle>
               <AlertDialogDescription>
-                {notDone} of its tasks are not done yet.
+                {t("epics.notDone", {
+                  count: notDone,
+                  shown: new Intl.NumberFormat(language).format(notDone),
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("epics.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   setStatus("closed");
                 }}
               >
-                Close epic
+                {t("epics.close")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
