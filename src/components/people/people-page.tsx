@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { T } from "@/lib/i18n";
 import {
   type AccountPage,
   listAccountsContract,
@@ -29,7 +31,7 @@ import {
 import { type Invited, InviteDialog } from "./invite-dialog";
 import { LinkDialog, type ShownLink } from "./link-dialog";
 import { PeopleTable } from "./people-table";
-import { ROLE_LABELS } from "./roles";
+import { ROLE_KEY } from "./roles";
 
 const PAGE_SIZE = 50;
 
@@ -44,11 +46,9 @@ type Confirmation =
   | { kind: "revoke"; person: ManagedAccount }
   | { kind: "role"; person: ManagedAccount; role: ManagedAccount["role"] };
 
-const LAST_ADMIN =
-  "This is the only active administrator, so they cannot be demoted or deactivated.";
-
 /** What the confirmation dialog says for each change that is asked about first. */
 function confirmationText(
+  t: T,
   asking: Confirmation,
   isSelf: boolean,
 ): { title: string; description: string; action: string } {
@@ -56,28 +56,27 @@ function confirmationText(
   switch (asking.kind) {
     case "revoke":
       return {
-        title: `Revoke the invitation of ${person.name}?`,
-        description: `Their link stops working and the account is removed. ${person.email} can be invited again.`,
-        action: "Revoke",
+        title: t("people.confirm.revoke.title", { name: person.name }),
+        description: t("people.confirm.revoke.description", { email: person.email }),
+        action: t("people.confirm.revoke.action"),
       };
     case "role":
       return {
-        title: "Change your own role?",
-        description: "This ends your session immediately. You will be signed out.",
-        action: "Change role",
+        title: t("people.confirm.role.title"),
+        description: t("people.confirm.role.description"),
+        action: t("people.confirm.role.action"),
       };
     case "deactivate":
       return isSelf
         ? {
-            title: "Deactivate your own account?",
-            description: "This ends your session immediately. You will be signed out.",
-            action: "Deactivate",
+            title: t("people.confirm.deactivateSelf.title"),
+            description: t("people.confirm.deactivateSelf.description"),
+            action: t("people.confirm.deactivate.action"),
           }
         : {
-            title: `Deactivate ${person.name}?`,
-            description:
-              "This ends their sessions immediately and removes their unused links. You can reactivate them later.",
-            action: "Deactivate",
+            title: t("people.confirm.deactivate.title", { name: person.name }),
+            description: t("people.confirm.deactivate.description"),
+            action: t("people.confirm.deactivate.action"),
           };
   }
 }
@@ -85,6 +84,7 @@ function confirmationText(
 /** The Admin "People" page (WS-020): a client of the account management API. */
 export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: string }>) {
   const router = useRouter();
+  const { t } = useInterfaceLanguage();
   const list = usePagedList<ManagedAccount>();
   const { items: people, nextCursor, loadingMore } = list;
   const [phase, setPhase] = useState<Phase>("loading");
@@ -126,7 +126,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
     try {
       await list.loadMore((cursor) => listAccounts(cursor));
     } catch {
-      setMessage("Could not load more people. Try again.");
+      setMessage(t("people.loadMoreFailed"));
     }
   }
 
@@ -145,7 +145,9 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
   }
 
   function failure(error: unknown, fallback: string) {
-    setMessage(error instanceof ApiFailure && error.code === "last_admin" ? LAST_ADMIN : fallback);
+    setMessage(
+      error instanceof ApiFailure && error.code === "last_admin" ? t("people.lastAdmin") : fallback,
+    );
   }
 
   async function changeRole(person: ManagedAccount, role: ManagedAccount["role"]) {
@@ -155,10 +157,10 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
         body: { role },
       });
       replace(updated);
-      setMessage(`${person.name}'s role is now ${ROLE_LABELS[role]}. They were signed out.`);
+      setMessage(t("people.roleChanged", { name: person.name, role: t(ROLE_KEY[role]) }));
       leaveIfSelf(person);
     } catch (error) {
-      failure(error, "Could not change the role. Try again.");
+      failure(error, t("people.roleChangeFailed"));
     }
   }
 
@@ -172,25 +174,25 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
       );
       setMessage(
         active
-          ? `${person.name} was reactivated.`
-          : `${person.name} was deactivated and signed out.`,
+          ? t("people.reactivated", { name: person.name })
+          : t("people.deactivated", { name: person.name }),
       );
       if (!active) leaveIfSelf(person);
     } catch (error) {
-      failure(
-        error,
-        active ? "Could not reactivate. Try again." : "Could not deactivate. Try again.",
-      );
+      failure(error, active ? t("people.reactivateFailed") : t("people.deactivateFailed"));
     }
   }
 
   async function newLink(person: ManagedAccount) {
     try {
       const { link } = await callApi(resetLinkContract, { params: { accountId: person.id } });
-      setShownLink({ title: person.status === "invited" ? "Invitation link" : "Reset link", link });
-      setMessage(`A new link was created for ${person.name}.`);
+      setShownLink({
+        kind: person.status === "invited" ? "invitation" : "reset",
+        link,
+      });
+      setMessage(t("people.linkCreated", { name: person.name }));
     } catch {
-      setMessage("Could not create the link. Try again.");
+      setMessage(t("people.linkFailed"));
     }
   }
 
@@ -198,14 +200,14 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
     try {
       await callApi(revokeInvitationContract, { params: { accountId: person.id } });
       list.update((current) => current.filter((other) => other.id !== person.id));
-      setMessage(`The invitation of ${person.name} was revoked.`);
+      setMessage(t("people.revoked", { name: person.name }));
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 409) {
         // They accepted in the meantime: show the list as it is now.
-        setMessage(`${person.name} has already accepted the invitation.`);
+        setMessage(t("people.alreadyAccepted", { name: person.name }));
         listAccounts().then(showFirstPage, () => undefined);
       } else {
-        setMessage("Could not revoke. Try again.");
+        setMessage(t("people.revokeFailed"));
       }
     }
   }
@@ -215,11 +217,11 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
     // it was submitted (WS-080).
     if (list.isFullyLoaded()) {
       list.add(account);
-      setMessage(`Invited ${account.name}.`);
+      setMessage(t("people.invited", { name: account.name }));
     } else {
-      setMessage(`Invited ${account.name}. They appear at the end of the list.`);
+      setMessage(t("people.invitedLater", { name: account.name }));
     }
-    setShownLink({ title: "Invitation link", link });
+    setShownLink({ kind: "invitation", link });
   }
 
   function confirmed() {
@@ -232,12 +234,12 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
 
   const self = (person: ManagedAccount) => person.id === currentAccountId;
   const asking = confirmation;
-  const text = asking === null ? null : confirmationText(asking, self(asking.person));
+  const text = asking === null ? null : confirmationText(t, asking, self(asking.person));
 
   return (
     <div className="grid max-w-5xl gap-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">People</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("people.title")}</h1>
         <InviteDialog onInvited={invited} />
       </div>
 
@@ -247,7 +249,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
 
       {phase === "loading" && (
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Loading people…</p>
+          <p className="text-sm text-muted-foreground">{t("people.loading")}</p>
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
@@ -256,10 +258,10 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            Could not load people.
+            {t("people.loadFailed")}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
-            Retry
+            {t("people.retry")}
           </Button>
         </div>
       )}
@@ -284,7 +286,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
           {nextCursor !== null && (
             <div>
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                Load more
+                {t("people.loadMore")}
               </Button>
             </div>
           )}
@@ -304,7 +306,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
               <AlertDialogDescription>{text.description}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("people.confirm.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant={confirmation?.kind === "role" ? "default" : "destructive"}
                 onClick={confirmed}

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import type { Person } from "@/lib/schemas/people";
 import type { Team } from "@/lib/schemas/teams";
 
@@ -277,5 +278,56 @@ describe("TeamPage: delete the team", () => {
     });
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { level: 1, name: "Frontend" })).toBeVisible();
+  });
+});
+
+describe("TeamPage in European Portuguese (WI-189)", () => {
+  it("keeps the stored name and says a team in use cannot be deleted", async () => {
+    on(`GET ${TEAM_URL}`, json(team([ada, bob])));
+    on(`DELETE ${TEAM_URL}`, problem(409, "team_in_use"));
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TeamPage teamId={TEAM_ID} canManageTeams />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Frontend" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Todas as equipas" })).toBeInTheDocument();
+    expect(within(screen.getByRole("row", { name: /Bob/ })).getByText("Desativado")).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Membro" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Eliminar equipa" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Eliminar Frontend?" });
+    expect(confirm).toHaveTextContent("Os membros ficam; só a equipa é que sai.");
+    await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+    await vi.waitFor(() => {
+      expect(status()).toHaveTextContent(
+        "Há tarefas atribuídas a esta equipa. Atribua-as a outra antes de a eliminar.",
+      );
+    });
+    expect(status()).not.toHaveTextContent("A problem.");
+    expect(screen.getByRole("heading", { level: 1, name: "Frontend" })).toBeVisible();
+  });
+
+  it("searches for a member in Portuguese and keeps the person's name", async () => {
+    on(`GET ${TEAM_URL}`, json(team([ada])));
+    on("GET /api/v1/people?q=Zed&limit=20", json({ items: [], nextCursor: null }));
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <TeamPage teamId={TEAM_ID} canManageTeams />
+      </InterfaceLanguageProvider>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Frontend" });
+
+    await user.click(screen.getByRole("button", { name: "Adicionar membro" }));
+    const dialog = screen.getByRole("dialog", { name: "Adicionar um membro" });
+    await user.type(within(dialog).getByLabelText("Procurar pessoas"), "Zed");
+
+    expect(
+      await within(dialog).findByText("Ninguém para adicionar corresponde a «Zed»."),
+    ).toBeVisible();
   });
 });

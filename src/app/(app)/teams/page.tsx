@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
+
 import { TeamsPage } from "@/components/teams/teams-page";
 import { can } from "@/server/auth/actor";
+import { getTranslator } from "@/server/auth/interface-language";
 import { requireAccount } from "@/server/auth/session";
 
-export const metadata = { title: "Teams" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return { title: t("teams.title") };
+}
 
 /**
  * The teams list (WS-035). Every signed-in person reads it; only Managers and Admins get the

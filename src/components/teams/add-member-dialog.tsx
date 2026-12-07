@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import type { Person } from "@/lib/schemas/people";
 import { addTeamMemberContract, type Team } from "@/lib/schemas/teams";
 
@@ -29,11 +31,12 @@ export function AddMemberDialog({
   team,
   onAdded,
 }: Readonly<{ team: Team; onAdded: (team: Team, person: Person) => void }>) {
+  const { t } = useInterfaceLanguage();
   const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Person[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ key: MessageKey; name?: string } | null>(null);
   const [pending, setPending] = useState(false);
   // Only the answer to the latest search is shown.
   const latest = useRef(0);
@@ -48,7 +51,7 @@ export function AddMemberDialog({
           if (search === latest.current) setResults(page.items);
         },
         () => {
-          if (search === latest.current) setError("Could not search people. Try again.");
+          if (search === latest.current) setError({ key: "teams.add.searchFailed" });
         },
       );
     }, SEARCH_DELAY_MS);
@@ -75,8 +78,8 @@ export function AddMemberDialog({
     } catch (failure) {
       setError(
         failure instanceof ApiFailure && failure.code === "account_inactive"
-          ? `${person.name} is deactivated and cannot be added.`
-          : `Could not add ${person.name}. Try again.`,
+          ? { key: "teams.add.inactive", name: person.name }
+          : { key: "teams.add.failed", name: person.name },
       );
     } finally {
       setPending(false);
@@ -96,16 +99,16 @@ export function AddMemberDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">Add member</Button>
+        <Button variant="outline">{t("teams.add.open")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add a member</DialogTitle>
-          <DialogDescription>Find an active person by the start of their name.</DialogDescription>
+          <DialogTitle>{t("teams.add.title")}</DialogTitle>
+          <DialogDescription>{t("teams.add.description")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
           <label htmlFor={fieldId} className="text-sm font-medium">
-            Search people
+            {t("teams.add.search")}
           </label>
           <Input
             id={fieldId}
@@ -119,21 +122,23 @@ export function AddMemberDialog({
         </div>
         {error !== null && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error.key, error.name === undefined ? undefined : { name: error.name })}
           </p>
         )}
         {shown !== null && offered.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nobody to add matches “{query.trim()}”.</p>
+          <p className="text-sm text-muted-foreground">
+            {t("teams.add.nobody", { query: query.trim() })}
+          </p>
         )}
         {offered.length > 0 && (
-          <ul aria-label="People to add" className="grid max-h-64 gap-1 overflow-y-auto">
+          <ul aria-label={t("teams.add.list")} className="grid max-h-64 gap-1 overflow-y-auto">
             {offered.map((person) => (
               <li key={person.id}>
                 <Button
                   variant="ghost"
                   className="w-full justify-start"
                   disabled={pending}
-                  aria-label={`Add ${person.name}`}
+                  aria-label={t("teams.add.person", { name: person.name })}
                   onClick={() => void add(person)}
                 >
                   <span className="truncate">{person.name}</span>

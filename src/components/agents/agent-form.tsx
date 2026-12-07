@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -17,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import {
   type Agent,
@@ -29,10 +31,17 @@ import {
 import { AGENT_ROLES, type AgentRole, type AgentScope } from "@/lib/schemas/permissions";
 
 import { listAllProjects, type ProjectChoice } from "./api";
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, SCOPE_LABELS } from "./labels";
+import { AGENT_ROLE_DESCRIPTION_KEY, AGENT_ROLE_KEY, SCOPE_KEY } from "./labels";
 
 type Field = "name" | "description" | "role" | "scopes" | "projectIds";
-const FIELDS: readonly string[] = ["name", "description", "role", "scopes", "projectIds"];
+
+const FIELD_ERROR: Record<Field, MessageKey> = {
+  name: "agents.field.nameTooLong",
+  description: "agents.field.descriptionTooLong",
+  role: "agents.field.roleInvalid",
+  scopes: "agents.field.scopesInvalid",
+  projectIds: "agents.field.projectMissing",
+};
 
 type Mode = { kind: "create" } | { kind: "edit"; agent: Agent };
 
@@ -108,11 +117,12 @@ export function AgentFormDialog({
   mode,
   onSaved,
 }: Readonly<{ mode: Mode; onSaved: (agent: Agent) => void }>) {
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => draftOf(mode));
   const [projects, setProjects] = useState<ProjectChoice[] | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<Field, MessageKey>>>({});
+  const [formError, setFormError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
   const creating = mode.kind === "create";
   const prefix = creating ? "new-agent" : "edit-agent";
@@ -125,7 +135,7 @@ export function AgentFormDialog({
       setFormError(null);
       if (projects === null) {
         listAllProjects().then(setProjects, () => {
-          setFormError("Could not load the projects. Close and try again.");
+          setFormError("agents.field.projectsFailed");
         });
       }
     }
@@ -150,7 +160,7 @@ export function AgentFormDialog({
     event.preventDefault();
     setFormError(null);
     if (draft.name.trim() === "") {
-      setErrors({ name: "Enter a name." });
+      setErrors({ name: "agents.field.nameRequired" });
       return;
     }
     setErrors({});
@@ -173,16 +183,17 @@ export function AgentFormDialog({
       onSaved(saved);
     } catch (error) {
       if (error instanceof ApiFailure && error.code === "agent_name_taken") {
-        setErrors({ name: "Another agent already has this name." });
+        setErrors({ name: "agents.field.nameTaken" });
       } else if (error instanceof ApiFailure && error.status === 400) {
-        const next: Partial<Record<Field, string>> = {};
+        const next: Partial<Record<Field, MessageKey>> = {};
         for (const fieldError of error.errors) {
-          if (FIELDS.includes(fieldError.path)) next[fieldError.path as Field] = fieldError.message;
+          if (fieldError.path in FIELD_ERROR)
+            next[fieldError.path as Field] = FIELD_ERROR[fieldError.path as Field];
         }
         setErrors(next);
-        if (Object.keys(next).length === 0) setFormError("Please check the details and try again.");
+        if (Object.keys(next).length === 0) setFormError("agents.field.check");
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError("agents.field.failed");
       }
     } finally {
       setPending(false);
@@ -195,21 +206,20 @@ export function AgentFormDialog({
     <Dialog open={open} onOpenChange={openChanged}>
       <DialogTrigger asChild>
         <Button variant={creating ? "default" : "outline"}>
-          {creating ? "New agent" : "Edit"}
+          {creating ? t("agents.form.new") : t("agents.form.edit")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{creating ? "New agent" : "Edit agent"}</DialogTitle>
+          <DialogTitle>{creating ? t("agents.form.new") : t("agents.form.editTitle")}</DialogTitle>
           <DialogDescription>
-            An agent is a program that uses {PRODUCT_NAME}&apos;s API with a token. It can do only
-            what its scopes and projects allow.
+            {t("agents.form.description", { product: PRODUCT_NAME })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-5" noValidate>
           <div className="grid gap-1.5">
             <label htmlFor={`${prefix}-name`} className="text-sm font-medium">
-              Name
+              {t("agents.field.name")}
             </label>
             <Input
               id={`${prefix}-name`}
@@ -221,12 +231,17 @@ export function AgentFormDialog({
               aria-invalid={errors.name === undefined ? undefined : true}
               autoComplete="off"
             />
-            {errors.name !== undefined && <p className="text-sm text-destructive">{errors.name}</p>}
+            {errors.name !== undefined && (
+              <p className="text-sm text-destructive">{t(errors.name)}</p>
+            )}
           </div>
 
           <div className="grid gap-1.5">
             <label htmlFor={`${prefix}-description`} className="text-sm font-medium">
-              Description <span className="font-normal text-muted-foreground">(optional)</span>
+              {t("agents.field.description")}{" "}
+              <span className="font-normal text-muted-foreground">
+                {t("agents.field.optional")}
+              </span>
             </label>
             <Textarea
               id={`${prefix}-description`}
@@ -237,14 +252,14 @@ export function AgentFormDialog({
               }}
             />
             {errors.description !== undefined && (
-              <p className="text-sm text-destructive">{errors.description}</p>
+              <p className="text-sm text-destructive">{t(errors.description)}</p>
             )}
           </div>
 
           {/* Named by the label's text alone, not the help button's (WS-151). */}
           <fieldset className="grid gap-2" aria-labelledby={`${prefix}-role-legend`}>
             <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
-              <span id={`${prefix}-role-legend`}>Role</span>
+              <span id={`${prefix}-role-legend`}>{t("agents.field.role")}</span>
               <FieldHelp field="agentRole" />
             </legend>
             {AGENT_ROLES.map((role) => (
@@ -262,13 +277,13 @@ export function AgentFormDialog({
                 />
                 <div className="grid">
                   <label htmlFor={`${prefix}-role-${role}`} className="text-sm">
-                    {ROLE_LABELS[role]}
+                    {t(AGENT_ROLE_KEY[role])}
                   </label>
                   <span
                     id={`${prefix}-role-${role}-hint`}
                     className="text-sm text-muted-foreground"
                   >
-                    {ROLE_DESCRIPTIONS[role]}
+                    {t(AGENT_ROLE_DESCRIPTION_KEY[role])}
                   </span>
                 </div>
               </div>
@@ -277,7 +292,7 @@ export function AgentFormDialog({
 
           <fieldset className="grid gap-2" aria-labelledby={`${prefix}-scopes-legend`}>
             <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
-              <span id={`${prefix}-scopes-legend`}>Scopes</span>
+              <span id={`${prefix}-scopes-legend`}>{t("agents.field.scopes")}</span>
               <FieldHelp field="agentScopes" />
             </legend>
             {offered.map((scope) => {
@@ -295,7 +310,7 @@ export function AgentFormDialog({
                   />
                   <div className="grid">
                     <label htmlFor={id} className="text-sm">
-                      {SCOPE_LABELS[scope]}
+                      {t(SCOPE_KEY[scope])}
                     </label>
                     <code id={`${id}-hint`} className="text-xs text-muted-foreground">
                       {scope}
@@ -305,22 +320,22 @@ export function AgentFormDialog({
               );
             })}
             {errors.scopes !== undefined && (
-              <p className="text-sm text-destructive">{errors.scopes}</p>
+              <p className="text-sm text-destructive">{t(errors.scopes)}</p>
             )}
           </fieldset>
 
           <fieldset className="grid gap-2" aria-labelledby={`${prefix}-projects-legend`}>
             <legend className="mb-1 flex items-center gap-1 text-sm font-medium">
-              <span id={`${prefix}-projects-legend`}>Projects</span>
+              <span id={`${prefix}-projects-legend`}>{t("agents.field.projects")}</span>
               <FieldHelp field="agentProjects" />
             </legend>
             {(
               [
-                [true, "All projects"],
-                [false, "Only these projects"],
+                [true, "agents.projects.all"],
+                [false, "agents.projects.only"],
               ] as const
             ).map(([all, label]) => (
-              <div key={label} className="flex items-center gap-2">
+              <div key={all ? "all" : "listed"} className="flex items-center gap-2">
                 <input
                   type="radio"
                   id={`${prefix}-projects-${all ? "all" : "listed"}`}
@@ -331,17 +346,17 @@ export function AgentFormDialog({
                   }}
                 />
                 <label htmlFor={`${prefix}-projects-${all ? "all" : "listed"}`} className="text-sm">
-                  {label}
+                  {t(label)}
                 </label>
               </div>
             ))}
             {!draft.allProjects && (
               <div className="ml-6 grid max-h-48 gap-2 overflow-y-auto">
                 {projects === null && (
-                  <p className="text-sm text-muted-foreground">Loading projects…</p>
+                  <p className="text-sm text-muted-foreground">{t("agents.projects.loading")}</p>
                 )}
                 {projects?.length === 0 && (
-                  <p className="text-sm text-muted-foreground">There are no projects yet.</p>
+                  <p className="text-sm text-muted-foreground">{t("agents.projects.empty")}</p>
                 )}
                 {projects?.map((project) => {
                   const id = `${prefix}-project-${project.id}`;
@@ -357,7 +372,9 @@ export function AgentFormDialog({
                         }}
                       />
                       <label htmlFor={id} className="text-sm">
-                        {project.archived ? `${project.name} (archived)` : project.name}
+                        {project.archived
+                          ? t("agents.projects.archived", { name: project.name })
+                          : project.name}
                       </label>
                     </div>
                   );
@@ -365,18 +382,24 @@ export function AgentFormDialog({
               </div>
             )}
             {errors.projectIds !== undefined && (
-              <p className="text-sm text-destructive">{errors.projectIds}</p>
+              <p className="text-sm text-destructive">{t(errors.projectIds)}</p>
             )}
           </fieldset>
 
           {formError !== null && (
             <p role="alert" className="text-sm text-destructive">
-              {formError}
+              {t(formError)}
             </p>
           )}
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              {creating ? (pending ? "Creating…" : "Create agent") : pending ? "Saving…" : "Save"}
+              {creating
+                ? pending
+                  ? t("agents.creating")
+                  : t("agents.form.create")
+                : pending
+                  ? t("agents.saving")
+                  : t("agents.save")}
             </Button>
           </DialogFooter>
         </form>
