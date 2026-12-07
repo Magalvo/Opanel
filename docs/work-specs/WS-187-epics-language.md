@@ -1,6 +1,6 @@
 # WS-187 — Epics follow the interface language
 
-- Status: Approved (within WT-22)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-07; done on 2026-12-07)
 - Work-item: [WI-187](../work-items/WI-187-epics-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
 
@@ -148,10 +148,14 @@ Spec: no findings.
 ## Implementation record
 
 - **Red:** the component tests were written first. The list still showed ISO dates (`2026-11-01` against `formatCalendarDate`). Progress still said "No tasks" and "2 of 5 tasks done". The dialog and the new-epic dialog still used English, and a wire field error still showed "Too long.". The route title test failed with `generateMetadata is not a function`. The e2e journey was not run red.
-- **Existing tests changed:** the English list and the read-only dialog expect `formatCalendarDate("en", …)`. The English field-error test expects "Use at most 200 characters." The list's loading test holds the request until it has seen "Loading epics…", the same as the Portuguese list test: `findByText` then `toBeInTheDocument` races once the fetch resolves.
+- **Existing tests changed:** the English list and the read-only dialog expect `formatCalendarDate("en", …)`. The English field-error test expects "Use at most 200 characters." The list's loading test holds the request until it has seen "Loading epics…", the same as the Portuguese list test: `findByText` then `toBeInTheDocument` races once the fetch resolves. The epics journey expects the target as `formatCalendarDate("en", "2026-12-24")` and the singular "1 of its tasks is not done yet." The language journey looks up `Mostrar` with `exact: true`, because the sidebar's Portuguese name also contains that word.
 - **Green:** `epics-page.test.tsx` 44 passed, `epic-progress.test.tsx` 7 passed, the route integration test 7 passed (title "Epics", then "Épicos"). `docs-index.test.ts` passed alone (13).
 - **Load, not this change:** with the integration file in the same run, the English loading test timed out at 5 s and passed alone in 1.7 s. `docs-index.test.ts` timed out at 5 s in that run and passed alone in 0.7 s. The full `pnpm test`, while WI-185 ran end-to-end and WI-188 ran its suite: 72 failed, 3348 passed. The failures were 5 s timeouts, deadlocks deleting rows, workers that never started (including `epics-page.test.tsx`), and setup-form input scrambled by the load. `pnpm check` passed (format 354 s, typecheck 518 s, lint 1103 s).
-- **Quality gate:** recorded below once the quiet run finishes.
+- **Took in `main`:** rebased onto `b3db98c` (WI-185). `messages/index.ts` keeps `activity` and `epics`, one spread each, in alphabetical order. The changelog keeps both Unreleased lines, this item's first.
+- **Quality gate**, 2026-12-07, databases on port 5433:
+  - `pnpm check` passed (format 169 s, typecheck 184 s, lint 276 s).
+  - `pnpm test`: 4027 passed, 2 failed, both 5 s timeouts (`docs-index.test.ts`, `agent-skills.test.ts`). The two files again: 27 passed in 3.5 s. Load.
+  - `pnpm test:e2e`: 176 passed, 4 failed, none of them this item's screens (links-flow's 30 s budget, three sprint specs). Those files again: the sprint specs passed; links-flow failed once more on that budget and passed alone in 7.4 s. Load. This item's journey and the existing epics journey passed in that full run, after the assertion fixes above.
 
 ## Follow-ups
 
