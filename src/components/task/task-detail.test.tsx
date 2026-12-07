@@ -179,8 +179,8 @@ async function renderTask(options: Options = {}) {
     </InterfaceLanguageProvider>,
   );
   await screen.findByRole("heading", { level: 2, name: current.title });
-  // The activity is WI-185's: in English it is the last part to appear.
-  if (language === "en") await screen.findByRole("region", { name: "Activity" });
+  // The activity is the last part to appear.
+  await screen.findByRole("region", { name: language === "en" ? "Activity" : "Atividade" });
   return user;
 }
 
@@ -1040,7 +1040,7 @@ describe("TaskDetail: the timeline (WS-119)", () => {
     ]);
     const time = lines[2]?.querySelector("time");
     expect(time).toHaveAttribute("datetime", "2026-11-14T10:30:00.000Z");
-    expect(time).toHaveAttribute("title", new Date("2026-11-14T10:30:00.000Z").toLocaleString());
+    expect(time).toHaveAttribute("title", formatTimestamp("en", "2026-11-14T10:30:00.000Z"));
   });
 
   it("hides the changes with Comments only, and shows them again", async () => {
@@ -3024,5 +3024,87 @@ describe("TaskDetail: interface language (WS-184)", () => {
     expect(confirm).toHaveTextContent("Um Gestor pode restaurá-la nas definições do projeto.");
     expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeVisible();
     expect(within(confirm).getByRole("button", { name: "Eliminar" })).toBeVisible();
+  });
+});
+
+// WS-185 test 5: the activity section in the reader's interface language.
+describe("TaskDetail: the activity in Portuguese (WS-185)", () => {
+  const pt: InterfaceLanguage = "pt-PT";
+
+  function atividade() {
+    return screen.getByRole("region", { name: "Atividade" });
+  }
+
+  it("speaks Portuguese around the stored comments and the stored column name", async () => {
+    on(
+      ACTIVITY,
+      activity([
+        change(1, { type: "created", newValue: { column: { id: todo.id, name: "To do" } } }),
+        comment(2, "Stored *comment*"),
+        { ...comment(3, "Moved to In progress by a rule"), kind: "system", author: null },
+      ]),
+    );
+    await renderTask({ language: pt });
+    const section = atividade();
+
+    expect(within(section).getByRole("heading", { name: "Atividade" })).toBeVisible();
+    expect(within(section).getByRole("switch", { name: "Só comentários" })).toBeVisible();
+    const lines = within(section).getAllByRole("listitem");
+    expect(lines[0]).toHaveTextContent(/^Ada Lovelace criou a tarefa em To do ·/);
+    expect(within(section).getByText("comment", { selector: "em" })).toBeVisible();
+    expect(within(section).getByText("Moved to In progress by a rule")).toBeVisible();
+    const articles = within(section).getAllByRole("article");
+    expect(articles[0]).toHaveTextContent(formatTimestamp(pt, "2026-11-14T10:00:00.000Z"));
+    expect(articles[1]).toHaveTextContent(/^Symdeck ·/);
+    expect(within(section).getByLabelText("Novo comentário")).toBeVisible();
+    expect(within(section).getByRole("button", { name: "Adicionar comentário" })).toBeVisible();
+  });
+
+  it("says there is nothing yet, in Portuguese", async () => {
+    on(ACTIVITY, activity([]));
+    const user = await renderTask({ language: pt });
+    const section = atividade();
+
+    expect(within(section).getByText("Ainda não há atividade.")).toBeVisible();
+    await user.click(within(section).getByRole("switch", { name: "Só comentários" }));
+    expect(within(section).getByText("Ainda não há comentários.")).toBeVisible();
+  });
+
+  it("explains an empty or too long comment in Portuguese", async () => {
+    const user = await renderTask({ language: pt });
+    const section = atividade();
+
+    await user.click(within(section).getByRole("button", { name: "Adicionar comentário" }));
+    expect(within(section).getByLabelText("Novo comentário")).toHaveAccessibleDescription(
+      "Escreva alguma coisa.",
+    );
+    fireEvent.change(within(section).getByLabelText("Novo comentário"), {
+      target: { value: "x".repeat(10_001) },
+    });
+    await user.click(within(section).getByRole("button", { name: "Adicionar comentário" }));
+    expect(within(section).getByLabelText("Novo comentário")).toHaveAccessibleDescription(
+      "Use no máximo 10 000 caracteres.",
+    );
+    expect(calls("POST")).toEqual([]);
+  });
+
+  it("says a comment that failed, and more activity that did not load, in Portuguese", async () => {
+    on(ACTIVITY, activity([comment(1, "First")], "c1"));
+    on(`${ACTIVITY}&cursor=c1`, problem(500, "internal_error"));
+    on("POST /api/v1/tasks/OPA-1/comments", problem(500, "internal_error"));
+    const user = await renderTask({ language: pt });
+    const section = atividade();
+
+    await user.click(within(section).getByRole("button", { name: "Carregar mais" }));
+    expect(await within(section).findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar mais atividade.",
+    );
+    await user.type(within(section).getByLabelText("Novo comentário"), "Hello");
+    await user.click(within(section).getByRole("button", { name: "Adicionar comentário" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Mensagens da tarefa" })).toHaveTextContent(
+        "Não foi possível adicionar o comentário. Tente novamente.",
+      );
+    });
   });
 });
