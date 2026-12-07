@@ -1029,5 +1029,6 @@ coordinator on 2026-12-07):
   product name.
 - A track approved while another is in progress names the shared files and which track
   adapts.
-- Owner decision: a pull request sets its item's status lines to `Done` before merging, or
-  an index commit may close a merged item's status lines (done for WI-191 and WI-192).
+- Decided by the owner on 2026-12-07: a pull request sets its item's status lines to
+  `Done` before it merges; an index commit never changes them (AGENTS.md section 7).
+  WI-191 and WI-192 were closed on `main` before this decision.

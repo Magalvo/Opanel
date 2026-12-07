@@ -223,8 +223,9 @@ doc 0009 section 4); elsewhere, run `node --run bootstrap` by hand.
 - `/code-review` has run, and each finding is fixed or answered in the work-spec.
 - The pull request body follows `/pr`.
 - `/retro` has run, and its proposals are recorded as follow-ups.
-- The work-item and work-spec `Status:` lines are updated (not `docs/README.md`: see the
-  index commits in section 4).
+- The work-item and work-spec `Status:` lines say `Done` in the pull request, before it
+  merges; an index commit never changes them (and the branch never changes
+  `docs/README.md`: see the index commits in section 4).
 - Canonical docs reflect any new decision.
 
 ## 8. Git conventions
