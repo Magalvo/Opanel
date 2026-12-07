@@ -1,6 +1,7 @@
 # WS-193 — The living record names Symdeck
 
-- Status: Approved (within WT-23, by the implementing session on 2026-12-07)
+- Status: Done (approved within WT-23 by the implementing session on 2026-12-07; done on
+  2026-12-07)
 - Work-item: [WI-193](../work-items/WI-193-living-record.md)
 - Canonical docs: [0011](../canonical/0011-product-name.md)
 
