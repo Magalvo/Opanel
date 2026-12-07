@@ -98,6 +98,7 @@ beforeEach(() => {
 
 describe("EpicsPage: the list", () => {
   it("says it is loading, then shows a table with title, status, dates and progress", async () => {
+    const release = hold(OPEN);
     on(PROJECT, json(opa));
     render(
       <ProjectFrame projectKey="OPA" canManageProjects={false}>
@@ -105,6 +106,7 @@ describe("EpicsPage: the list", () => {
       </ProjectFrame>,
     );
     expect(await screen.findByText("Loading epics…")).toBeInTheDocument();
+    await act(() => release(page([launch, polish])));
     await screen.findByRole("button", { name: "Launch" });
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
