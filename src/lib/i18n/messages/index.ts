@@ -5,6 +5,7 @@ import { backlog } from "./backlog";
 import { board } from "./board";
 import { categories } from "./categories";
 import { dueDate } from "./due-date";
+import { epics } from "./epics";
 import { fieldHelp } from "./field-help";
 import { filters } from "./filters";
 import { home } from "./home";
@@ -31,6 +32,7 @@ const en = {
   ...board.en,
   ...categories.en,
   ...dueDate.en,
+  ...epics.en,
   ...fieldHelp.en,
   ...filters.en,
   ...home.en,
@@ -59,6 +61,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...board["pt-PT"],
   ...categories["pt-PT"],
   ...dueDate["pt-PT"],
+  ...epics["pt-PT"],
   ...fieldHelp["pt-PT"],
   ...filters["pt-PT"],
   ...home["pt-PT"],

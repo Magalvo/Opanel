@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
+
 import { EpicsPage, type EpicsShow } from "@/components/epics/epics-page";
 import { can } from "@/server/auth/actor";
+import { getTranslator } from "@/server/auth/interface-language";
 import { requireAccount } from "@/server/auth/session";
 
-export const metadata = { title: "Epics" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return { title: t("epics.title") };
+}
 
 /**
  * A project's epics (WS-039). Everyone signed in reads them; Managers and Admins create,
