@@ -1,7 +1,7 @@
 # WI-196 — Releasing a release
 
-- Status: Approved (approved by the owner on 2026-12-07, with WS-196 and its questions 1 to 4
-  as recommended)
+- Status: Done (approved by the owner on 2026-12-07, with WS-196 and its questions 1 to 4
+  as recommended; done on 2026-12-07)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item E (decisions 4, 5 and 9)
 - Depends on: [WI-152](WI-152-compose-projects.md), [WI-195](WI-195-release-workflow.md)
 - Work-spec: [WS-196](../work-specs/WS-196-releasing.md)
@@ -17,7 +17,7 @@ section 4).
 
 ## Acceptance criteria
 
-- [ ] `docs/releasing.md` is the owner's checklist: choose the commit; open a release pull
+- [x] `docs/releasing.md` is the owner's checklist: choose the commit; open a release pull
       request that changes only `package.json`, `mcp/package.json`, `docs/api/openapi.json`
       (regenerated) and `CHANGELOG.md`; merge it and wait for every check of its commit;
       run `release.yml` as a dry run, then for real; check the tag, the GitHub release, the
@@ -27,15 +27,15 @@ section 4).
       fails, when publishing fails before the tag and after it, and that a wrong release is
       fixed by the next version, never by moving its tag. A test checks it names the
       workflow's inputs, the release pull request's files, the image and the environment.
-- [ ] It says when a `release/X.Y` branch is cut (from `vX.Y.0`, for a security or
+- [x] It says when a `release/X.Y` branch is cut (from `vX.Y.0`, for a security or
       data-loss fix only), how a fix lands on `main` first and is cherry-picked onto it,
       how the workflow releases a patch from it, and how its changelog section returns to
       `main`. `ci.yml` runs on a push to `release/**`, so such a commit gets its
       `Quality gate`, and a test checks it.
-- [ ] `tsx scripts/release-cli.ts prepare <version>` makes a release pull request's edits:
+- [x] `tsx scripts/release-cli.ts prepare <version>` makes a release pull request's edits:
       both versions, and the changelog, where a release moves "Unreleased" under its
       version and a release candidate copies it; unit tests cover both and its refusals.
-- [ ] Doc 0007 sections 4 and 5 and `CONTRIBUTING.md` say what WS-196 decided.
+- [x] Doc 0007 sections 4 and 5 and `CONTRIBUTING.md` say what WS-196 decided.
 
 ## Notes
 

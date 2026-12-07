@@ -1,7 +1,8 @@
 # WS-196 — Releasing a release
 
-- Status: Approved (approved by the owner on 2026-12-07, with WI-196 and questions 1 to 4
-  as recommended)
+- Status: Done (approved by the owner on 2026-12-07, with WI-196 and questions 1 to 4 as
+  recommended; done on 2026-12-07. The releases `1.0.0-rc.1` and `1.0.0` follow the
+  checklist later, in release pull requests of their own: section 4)
 - Work-item: [WI-196](../work-items/WI-196-releasing.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 4, 5, 6
   and 9), [0006](../canonical/0006-operations.md) (section 6); work-track
@@ -289,12 +290,78 @@ it; `release/*` joins the ruleset when the first one is cut; `prepare` is built 
 
 ## Deviations
 
-Empty until implementing.
+None changes behaviour, scope or an existing promise; each is where the text above left a
+choice open, or a review finding.
+
+1. **`prepareChangelog` is in `scripts/changelog.ts`**, not `scripts/release.ts` (section
+   5): it handles only the changelog's structure, which that file owns (review).
+   `RELEASE_PR_FILES` stays in `scripts/release.ts`.
+2. **The checklist's numbering.** Section 2 numbers twelve points; `docs/releasing.md` has
+   "Before you start", eight numbered steps (choose the commit to install it), then "When a
+   release fails partway", "A wrong release" and "Patch an older release". The content is the
+   same; "prepares steps 2 and 3" in section 2 is the checklist's steps 1 and 2.
+3. **A release candidate's fix line goes in both places** (section 2, point 10). With
+   question 2, a candidate's section is a copy, and "Unreleased" stays until the release moves
+   it; a fix found while a candidate is pending goes under the candidate's section and under
+   "Unreleased", or the release that follows would miss it (review).
+4. **`release.yml`'s finishing hint prints the Latest flag** that `releaseFlags` decides
+   (`release-cli.ts flags publish`), in place of "with --latest for a release", which left a
+   patch of an older line or a candidate to GitHub's default, the Latest badge (review). The
+   checklist says the same. The Files table did not list `release.yml`.
+5. **`run` takes its command from `COMMANDS`** through Zod, and its `switch` ends in a
+   `never` check, so the list the checklist's test reads and the cases cannot drift (review).
+
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Spec: every criterion has its change and tests 1 to 10 exist. Standards: no hard
+violation. Fixed, each with a test written red first (19f2230), then green (b7620b1):
+
+- **The Latest flag after a failure past the tag** (deviation 4): `release-workflow.test.ts`
+  and `releasing-doc.test.ts`.
+- **A candidate's fix line** (deviation 3): `releasing-doc.test.ts`.
+- **The image workflow's check names**: step 3 named the workflow, `Production image`; it
+  now names its checks, `Production image smoke test` and `Upgrade rehearsal`, read from
+  `image.yml` by the test.
+- **Step 1 read check runs only**; the refusals read commit statuses too. It now reads both.
+- **Step 2's branch** for a patch starts from `origin/release/X.Y`; it now says so.
+- **CRLF**: a CRLF changelog gave mixed line endings. `prepareChangelog` now writes LF
+  (`.gitattributes` keeps LF in a checkout anyway); a test compares both inputs.
+- **Duplicated parsing, Feature Envy** (deviation 1), **a repeated literal** ("Before you
+  upgrade" is `CHANGELOG_HEADINGS[0]`), **a name** (`block` is `kept`), **COMMANDS kept by
+  hand** (deviation 5), **a test restating a constant** (replaced by one that `prepare`
+  writes only `RELEASE_PR_FILES`), **doc 0007's long line** (rewrapped).
+
+Answered, not changed:
+
+- **No `CHANGELOG.md` line** (section 6): doc 0007 section 5 asks for a line for what the
+  person who runs or uses Symdeck sees. The checklist and `prepare` serve whoever releases,
+  and the `ci.yml` trigger changes no install; the owner approved section 6 with this spec.
+- **A write that fails halfway in `prepareRelease`** leaves earlier files written: every
+  edit is computed first, so only a disk error can do it, and `git checkout` undoes it.
+- **`docs/README.md` in the diff** comes from the reservation commit (pull request #218);
+  the branch makes no change of its own to it.
 
 ## Implementation record
 
-Empty until implementing.
+- **Reproduced first:** not applicable; nothing was broken. The two gaps of section 1 (no
+  `Quality gate` on a release branch, the fourth file) were found by reading, and their
+  tests failed first.
+- **Red:** eabaebd, 8 tests failing and `releasing-doc.test.ts` failing to load (no
+  `docs/releasing.md`): `prepareChangelog` (4), `prepare` (3), `ci.yml`'s trigger (1). The
+  review's: 19f2230, 5 failing.
+- **Existing tests changed:** none. New tests were added to `release.test.ts`,
+  `release-cli.test.ts` and `release-workflow.test.ts`; none was skipped or deleted.
+- **Gate, local, 2026-12-07:** on 508c83f, `pnpm check` passed (typecheck, lint,
+  format:check). `pnpm test` 4143 of 4143 (300 files). After the review fixes (b7620b1), `scripts/` 356 of 356 and `tsc --noEmit` clean; the final run is recorded below.
+- The `ci.yml` change keeps the job `Quality gate` and its name, which the `main` ruleset
+  requires; only the `push` branches change.
 
 ## Follow-ups
 
-Empty until implementing.
+1. **The first release branch** is untested until one is needed: the cherry-pick, the
+   ruleset on `refs/heads/release/*`, and a run from `release/X.Y` (section 3's risk).
+   Nothing to do now; the checklist's "Patch an older release" is the procedure.
+2. **WT-15's closing pull request** after `1.0.0` (section 4): tick the exit criteria with
+   their evidence, set WT-15 to `Done`, and update doc 0007 section 4 and `CONTRIBUTING.md`
+   once the owner has removed the admin bypass.
+3. `/retro` is pending; only the owner starts it.
