@@ -41,6 +41,11 @@ concurrency:
 permissions:
   contents: read
 
+# `bash -eo pipefail`: a command that fails on the left of a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 env:
   # The published image (WS-195 question 1), and this run's own registry, where the image is
   # built once and pulled from, by tag and digest, by every check.
@@ -64,6 +69,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       dry_run: ${{ steps.version.outputs.dry_run }}
       sources: ${{ steps.decide.outputs.sources }}
+      tags: ${{ steps.decide.outputs.tags }}
     steps:
       - name: Check out, with every tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,11 +120,13 @@ jobs:
           mkdir -p "$facts"
           git tag --list >"${facts}/tags"
           gh release list --limit 1000 --json tagName --jq '.[].tagName' >"${facts}/releases"
-          if skopeo list-tags --creds "${ACTOR}:${GH_TOKEN}" "docker://${IMAGE}" \
+          skopeo login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          if skopeo list-tags "docker://${IMAGE}" \
             >"${RUNNER_TEMP}/image-tags.json" 2>"${RUNNER_TEMP}/image-tags.err"; then
             jq -r '.Tags[]' "${RUNNER_TEMP}/image-tags.json" >"${facts}/image-tags"
           else
-            # Before the first release there is no image; the tags and releases still decide.
+            # Before the first release there is no image; the tags and releases still decide,
+            # and the publish job checks the image's tag again before it pushes.
             echo "::warning::No image tags could be read: $(head -c 300 "${RUNNER_TEMP}/image-tags.err")"
             : >"${facts}/image-tags"
           fi
@@ -138,7 +146,9 @@ jobs:
           report=()
           if [[ "$EVENT" == pull_request ]]; then report=(--report-only); fi
           pnpm exec tsx scripts/release-cli.ts refusals "$VERSION" "$REF" "${RUNNER_TEMP}/facts" "${report[@]}"
-          echo "Image tags: $(pnpm exec tsx scripts/release-cli.ts tags "$VERSION" | paste -sd ' ')"
+          tags="$(pnpm exec tsx scripts/release-cli.ts tags "$VERSION" | paste -sd ' ')"
+          echo "Image tags: ${tags}"
+          echo "tags=${tags}" >>"$GITHUB_OUTPUT"
           # The upgrade is rehearsed from each (doc 0007 section 8); the commit is
           # scripts/rehearse-upgrade.sh's, while nothing is released.
           sources="$(pnpm exec tsx scripts/release-cli.ts sources "$VERSION" "${RUNNER_TEMP}/facts/tags" 4da0784 |
@@ -177,6 +187,19 @@ jobs:
           echo "OPANEL_IMAGE=${LOCAL}:${VERSION}@${digest}" >>"$GITHUB_ENV"
           echo "DIGEST=${digest}" >>"$GITHUB_ENV"
           echo "Built ${LOCAL}:${VERSION}@${digest}"
+
+      - name: What a release would publish
+        env:
+          SHA: ${{ github.sha }}
+          TAGS: ${{ needs.refuse.outputs.tags }}
+        run: |
+          {
+            echo "### What a release would publish"
+            echo ""
+            echo "- the tag \`v${VERSION}\` on \`${SHA}\`, and its GitHub release, with the"
+            echo "  changelog's section ${VERSION} as its notes"
+            echo "- \`${IMAGE}:${VERSION}@${DIGEST}\`, tagged ${TAGS}, with its provenance attestation"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Check the example install
         run: bash scripts/smoke-production.sh
@@ -295,15 +318,28 @@ jobs:
             echo "::error::The tag v${VERSION} exists already"
             exit 1
           fi
+          skopeo login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          if skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}:${VERSION}" 2>"${RUNNER_TEMP}/inspect.err"; then
+            echo "::error::The image ${IMAGE}:${VERSION} exists already"
+            exit 1
+          fi
+          # Only "it is not there" lets the release go on, never an error that hides it.
+          grep -qiE 'manifest unknown|name unknown|not found' "${RUNNER_TEMP}/inspect.err" || {
+            echo "::error::Could not tell whether ${IMAGE}:${VERSION} exists: $(head -c 300 "${RUNNER_TEMP}/inspect.err")"
+            exit 1
+          }
           pnpm exec tsx scripts/release-cli.ts notes "$VERSION" "${IMAGE}:${VERSION}@${DIGEST}" \
             >"${RUNNER_TEMP}/notes.md"
 
       - name: Draft the GitHub release
         id: draft
         run: |
-          prerelease=()
-          if [[ "$VERSION" == *-rc.* ]]; then prerelease=(--prerelease); fi
-          gh release create "v${VERSION}" --draft --target "$SHA" --title "Symdeck ${VERSION}" --notes-file "${RUNNER_TEMP}/notes.md" "${prerelease[@]}"
+          git tag --list >"${RUNNER_TEMP}/tags"
+          flags="$(pnpm exec tsx scripts/release-cli.ts flags draft "$VERSION" "${RUNNER_TEMP}/tags")"
+          echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$GITHUB_OUTPUT"
+          # shellcheck disable=SC2086 # the flags are words, one per line
+          gh release create "v${VERSION}" --draft --target "$SHA" --title "Symdeck ${VERSION}" \
+            --notes-file "${RUNNER_TEMP}/notes.md" $flags
           echo "created=true" >>"$GITHUB_OUTPUT"
 
       - name: Push the image, with the digest that was checked
@@ -336,49 +372,56 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v${VERSION}" "$SHA" -m "Symdeck ${VERSION}"
           key="${RUNNER_TEMP}/release_tag_key"
+          trap 'rm -f "$key"' EXIT
           ( umask 077; printf '%s\n' "$DEPLOY_KEY" >"$key" )
           # GitHub's published SSH host key (gh api meta, 2026-12-07).
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" \
             >"${RUNNER_TEMP}/known_hosts"
           GIT_SSH_COMMAND="ssh -i ${key} -o IdentitiesOnly=yes -o UserKnownHostsFile=${RUNNER_TEMP}/known_hosts" \
             git push "git@github.com:${REPOSITORY}.git" "refs/tags/v${VERSION}"
-          rm -f "$key"
 
       - name: Publish the GitHub release
         run: |
-          latest=(--latest)
-          if [[ "$VERSION" == *-rc.* ]]; then latest=(--latest=false); fi
-          gh release edit "v${VERSION}" --draft=false "${latest[@]}"
+          flags="$(pnpm exec tsx scripts/release-cli.ts flags publish "$VERSION" "${RUNNER_TEMP}/tags")"
+          # shellcheck disable=SC2086 # the flags are words, one per line
+          gh release edit "v${VERSION}" --draft=false $flags
 
       - name: Move X.Y
         run: |
-          for tag in $(pnpm exec tsx scripts/release-cli.ts tags "$VERSION"); do
+          tags="$(pnpm exec tsx scripts/release-cli.ts tags "$VERSION")"
+          for tag in $tags; do
             if [[ "$tag" == "$VERSION" ]]; then continue; fi
             skopeo copy --preserve-digests "docker://${IMAGE}:${VERSION}" "docker://${IMAGE}:${tag}"
           done
 
       - name: Remove what this run published, before the tag
-        if: failure() && steps.tag.outcome != 'success'
+        if: (failure() || cancelled()) && !contains(fromJSON('["success", "cancelled"]'), steps.tag.outcome)
         env:
           CREATED: ${{ steps.draft.outputs.created }}
           PUSHED: ${{ steps.image.outputs.pushed }}
+          SINCE: ${{ steps.draft.outputs.since }}
         run: |
           if [[ "$CREATED" == true ]]; then
             gh release delete "v${VERSION}" --yes && echo "Deleted the draft release v${VERSION}."
           fi
           if [[ "$PUSHED" == true ]]; then
-            versions="users/${OWNER}/packages/container/symdeck/versions"
-            id="$(gh api --paginate "$versions" --jq ".[] | select(.name == \"${DIGEST}\") | .id" || true)"
-            if [[ -n "$id" ]] && gh api -X DELETE "${versions}/${id}"; then
-              echo "Deleted the image ${IMAGE}@${DIGEST}."
+            # The image, and the untagged versions this run pushed beside it (the attestation):
+            # releases run one at a time, so nothing else was pushed since the draft.
+            versions="users/${OWNER}/packages/container/${IMAGE##*/}/versions"
+            ids="$(gh api --paginate "$versions" --jq ".[] | select(.name == \"${DIGEST}\"
+              or ((.metadata.container.tags | length) == 0 and .created_at >= \"${SINCE}\")) | .id" || true)"
+            left=""
+            for id in $ids; do gh api -X DELETE "${versions}/${id}" >/dev/null || left+=" ${id}"; done
+            if [[ -n "$ids" && -z "$left" ]]; then
+              echo "Deleted the image ${IMAGE}@${DIGEST} and what was pushed with it."
             else
-              echo "::error::Delete the image ${IMAGE}@${DIGEST} by hand, in the package's settings."
+              echo "::error::Delete the image ${IMAGE}@${DIGEST}${left:+ (versions${left})} by hand, in the package's settings."
             fi
           fi
 
       - name: Say how to finish the release
-        if: failure() && steps.tag.outcome == 'success'
+        if: (failure() || cancelled()) && contains(fromJSON('["success", "cancelled"]'), steps.tag.outcome)
         run: |
-          echo "::error::The tag v${VERSION} exists and cannot be removed. Finish the release by hand (docs/releasing.md):"
+          echo "::error::The tag v${VERSION} may exist and cannot be removed: check it, then finish the release by hand (docs/releasing.md):"
           echo "  gh release edit v${VERSION} --draft=false   (with --latest for a release)"
           echo "  skopeo copy --preserve-digests docker://${IMAGE}:${VERSION} docker://${IMAGE}:X.Y   (a release only)"

@@ -157,6 +157,22 @@ export function upgradeSources(
   return sources.size > 0 ? [...sources] : [fallback];
 }
 
+/**
+ * The flags of the GitHub release: a release candidate is drafted as a pre-release; a
+ * release becomes the latest only when it is newer than every release, so a patch of an
+ * older line leaves the latest where it is.
+ */
+export function releaseFlags(
+  version: string,
+  tags: readonly string[],
+): { draft: string[]; publish: string[] } {
+  if (isCandidate(version)) return { draft: ["--prerelease"], publish: ["--latest=false"] };
+  const newest = releasedVersions(tags)
+    .filter((released) => !isCandidate(released))
+    .every((released) => compareVersions(released, version) < 0);
+  return { draft: [], publish: [newest ? "--latest" : "--latest=false"] };
+}
+
 /** The GitHub release's text: the changelog's section, then the image by tag and digest. */
 export function releaseNotes(changelog: string, version: string, reference: string): string {
   const section = changelogSection(changelog, version);

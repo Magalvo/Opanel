@@ -5,6 +5,7 @@
 //   tsx scripts/release-cli.ts tags <version>
 //   tsx scripts/release-cli.ts sources <version> <tags file> <fallback commit>
 //   tsx scripts/release-cli.ts notes <version> <image reference>
+//   tsx scripts/release-cli.ts flags <draft|publish> <version> <tags file>
 //
 // The facts directory holds, one item per line: `tags` (every tag of the repository),
 // `releases` (every release's tag), `image-tags` (the published image's tags), `check-runs`
@@ -16,7 +17,14 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 import { read } from "./doc-checks";
-import { commitChecks, imageTags, releaseNotes, releaseRefusals, upgradeSources } from "./release";
+import {
+  commitChecks,
+  imageTags,
+  releaseFlags,
+  releaseNotes,
+  releaseRefusals,
+  upgradeSources,
+} from "./release";
 
 const CheckRun = z.object({
   name: z.string(),
@@ -78,6 +86,12 @@ export function run(args: readonly string[]): { output: string; ok: boolean } {
       const tags = lines(z.string().min(1).parse(rest[1]));
       const fallback = z.string().min(1).parse(rest[2]);
       return { output: upgradeSources(version, tags, fallback).join("\n"), ok: true };
+    }
+    case "flags": {
+      const when = z.enum(["draft", "publish"]).parse(rest[0]);
+      const of = z.string().min(1).parse(rest[1]);
+      const tags = lines(z.string().min(1).parse(rest[2]));
+      return { output: releaseFlags(of, tags)[when].join("\n"), ok: true };
     }
     case "notes": {
       const reference = z.string().regex(DIGEST_REFERENCE).parse(rest[1]);

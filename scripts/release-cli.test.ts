@@ -69,3 +69,15 @@ describe("release-cli (WS-195 section 3)", () => {
     expect(() => run(["notes", "1.0.0", `${IMAGE}:1.0.0`])).toThrow();
   });
 });
+
+describe("release-cli flags (WS-195 review)", () => {
+  it("prints the flags for the draft and for publishing, one per line", () => {
+    const directory = facts({ tags: "v1.0.4\nv1.1.0\n" });
+    expect(run(["flags", "publish", "1.0.5", join(directory, "tags")]).output).toBe(
+      "--latest=false",
+    );
+    expect(run(["flags", "draft", "1.2.0-rc.1", join(directory, "tags")]).output).toBe(
+      "--prerelease",
+    );
+  });
+});

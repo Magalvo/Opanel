@@ -100,9 +100,47 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     expect(yaml.match(/secrets\./g)).toHaveLength(1);
   });
 
+  // Cancelled too; and a tag step that was cancelled may have pushed the tag (WS-195 review).
+  const AFTER_TAG = `contains(fromJSON('["success", "cancelled"]'), steps.tag.outcome)`;
   it("cleans up before the tag, and says how to finish after it", () => {
-    expect(publish).toMatch(/if: failure\(\) && steps\.tag\.outcome != 'success'/);
-    expect(publish).toMatch(/if: failure\(\) && steps\.tag\.outcome == 'success'/);
+    expect(publish).toContain(`if: (failure() || cancelled()) && !${AFTER_TAG}`);
+    expect(publish).toContain(`if: (failure() || cancelled()) && ${AFTER_TAG}`);
+  });
+
+  it("removes the image's versions, the attestation's included, by the image's name", () => {
+    const cleanup = publish.slice(publish.indexOf("Remove what this run published"));
+    expect(cleanup).toContain("${IMAGE##*/}");
+    expect(cleanup).not.toContain("container/symdeck");
+    expect(cleanup).toMatch(/created_at >= /);
+  });
+
+  it("runs every script with pipefail", () => {
+    expect(yaml).toMatch(/^defaults:\n {2}run:\n {4}shell: bash\n/m);
+  });
+
+  it("checks again, with the publish job's token, that no image has the version", () => {
+    const check = publish.slice(publish.indexOf("Check that nothing is released"));
+    expect(check.slice(0, check.indexOf("Draft the GitHub release"))).toContain("skopeo inspect");
+  });
+
+  it("takes the release's flags from scripts/release.ts, and the -rc. rule nowhere else", () => {
+    expect(publish).toContain("release-cli.ts flags draft");
+    expect(publish).toContain("release-cli.ts flags publish");
+    expect(yaml).not.toContain("-rc.*");
+  });
+
+  it("never passes a token on a command line", () => {
+    expect(yaml).not.toMatch(/--creds/);
+  });
+
+  it("says in a dry run what it would publish", () => {
+    expect(byId.get("image")).toContain("What a release would publish");
+  });
+
+  it("rehearses from the same fallback commit as scripts/rehearse-upgrade.sh", () => {
+    const fallback = /^FALLBACK_COMMIT=(\w+)$/m.exec(read("scripts/rehearse-upgrade.sh"))?.[1];
+    expect(fallback).toBeDefined();
+    expect(yaml).toContain(`"\${RUNNER_TEMP}/facts/tags" ${fallback ?? ""} `);
   });
 
   it("publishes the image scripts/release.ts names", () => {

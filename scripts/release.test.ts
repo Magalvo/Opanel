@@ -5,6 +5,7 @@ import {
   IMAGE,
   imageTags,
   type ReleaseFacts,
+  releaseFlags,
   releaseNotes,
   releaseRefusals,
   upgradeSources,
@@ -290,5 +291,28 @@ describe("releaseNotes", () => {
 
   it("refuses a version with no section", () => {
     expect(() => releaseNotes(log, "2.0.0", reference)).toThrow(/no section 2\.0\.0/);
+  });
+});
+
+describe("releaseFlags (WS-195 review)", () => {
+  it("drafts a release candidate as a pre-release, never the latest", () => {
+    expect(releaseFlags("1.0.0-rc.1", [])).toEqual({
+      draft: ["--prerelease"],
+      publish: ["--latest=false"],
+    });
+  });
+
+  it("makes a release the latest when it is newer than every release", () => {
+    expect(releaseFlags("1.1.0", ["v1.0.0", "v1.1.0-rc.1"])).toEqual({
+      draft: [],
+      publish: ["--latest"],
+    });
+  });
+
+  it("leaves the latest alone for a patch of an older line", () => {
+    expect(releaseFlags("1.0.5", ["v1.0.4", "v1.1.0"])).toEqual({
+      draft: [],
+      publish: ["--latest=false"],
+    });
   });
 });
