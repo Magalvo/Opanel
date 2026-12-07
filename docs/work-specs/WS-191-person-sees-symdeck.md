@@ -99,3 +99,37 @@ tests that read those headings now expect Symdeck.
 
 None. Comments that still say the old name, and the living documents, are WI-193.
 Machine identifiers and the packages are WI-192.
+
+### From `/retro` (2026-12-07, written by the coordinator session)
+
+The implementing session (Cursor) ran no `/retro`, so the coordinator wrote this one from
+the record: the branch's commits, this work-spec, pull request #202, and the merge of
+`main` on 2026-12-06. In order of severity. Each is a proposal, not done here.
+
+1. **Automated checks: a work-spec can reach `Done` with no review record and no retro.**
+   This work-spec mentions a "review pass" but records no `/code-review` findings or
+   answers, and it had no `/retro` until this one. AGENTS.md section 7 asks for both. A
+   check in `scripts/docs-index.test.ts` could require, in a work-spec marked `Done` from a
+   chosen date on, a review record and a "From `/retro`" heading (or "None" with a reason).
+2. **Information access: an item built where the project's skills and database are not.**
+   `docs/agents/skills.md` publishes the skills for Codex, Claude Code and Grok Build; it
+   does not name Cursor, which built this item. The Cursor environment also had no Docker,
+   so the integration and end-to-end runs first happened in CI and then on the
+   coordinator's merge. Either name Cursor in `docs/agents/skills.md` with how it finds the
+   skills and a database (as doc 0009 does for a Claude cloud session), or say there that
+   items go to the listed tools only.
+3. **Automated checks: the product name written into catalogue sentences.** WT-22 moved
+   the sign-in and setup headings into the catalogue with the literal name, while this
+   item moved the same headings to `PRODUCT_NAME`. The clash did not show as a text
+   conflict; it was found by reading the merge. A unit test that no file in
+   `src/lib/i18n/messages/` contains the literal product name (old or new) would have
+   caught it, and keeps doc 0011 decision 1 true for every later catalogue.
+4. **Navigation: two approved tracks changing the same sentences.** WT-23 was approved on
+   2026-12-06 while WT-22 was translating the same screens; neither track names the other.
+   When a track is approved while another is in progress, its work-items' Notes (or the
+   index's "Where the project stands") could name the shared files and which track adapts.
+5. **Process: status lines changed on `main` after the merge.** The pull request merged
+   with WI-191 and WS-191 still `Approved`; their `Done` lines came in the index commit
+   `982d89e`, which AGENTS.md section 4 limits to `docs/README.md`. WI-192 merged the same
+   way. Either the pull request sets `Done` before it merges (the `pr` skill could check),
+   or section 4 allows an index commit to close a merged item's status lines.

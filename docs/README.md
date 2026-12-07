@@ -27,10 +27,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 to WI-184 and WI-186 are done; WI-185 and WI-188 are in progress (Claude Code
-  sessions), WI-187 and WI-189 are in progress (Grok Build): no other session takes them.
-  WS-184 "Shared components this item owns" lists the pieces later items reuse. WI-190
-  closes the catalog.
+  WI-179 to WI-186 and WI-188 are done; WI-187 and WI-189 are in progress (Grok Build):
+  no other session takes them. WS-184 "Shared components this item owns" lists the pieces
+  later items reuse. WI-190 closes the catalog once WI-187 and WI-189 are done.
 - **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
   request #198): WI-191 (a person sees Symdeck, pull request #202) and WI-192 (an agent
   sees Symdeck tools, and the packages take the name, pull request #206) are done; WI-193
@@ -42,7 +41,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
@@ -976,3 +975,59 @@ From WI-184 and WI-186 (2026-12-06; WS-184 and WS-186 "Follow-ups"):
   pass; and a track that splits screens across parallel items names the owner of each
   shared component from the start.
 - Retro: a check for unused exports in `src/` would find the `*_LABELS` maps for WI-190.
+
+From WI-176 (a cloud session is ready on its own, merged 2026-12-06; WS-176
+"Follow-ups"):
+
+- Prove the cloud session (WS-176 test 9): the owner configures the environment as doc
+  0009 section 5 says, runs the full gate in a cloud session with no manual step, and
+  records it in WS-176 with where the setup script started, whether the hook ran as root
+  and the cloud's Node.js version. WI-176 is `Done` only then.
+- The hook's report puts the command's stderr after its summary.
+- The migrations step reported `done` when drizzle found nothing to apply, so its count
+  disagreed with the journal on the shared database; worth a look in WS-174's check.
+- Retro: shell heredocs that carry backslashes or exact text lost calls again (WS-175 too).
+  One line in `docs/agents/`: such edits go through the Edit or Write tools.
+- Retro: `docs-index.test.ts` times out under a parallel run and passes alone; a longer
+  timeout for that test, or reading the docs once per file.
+
+From WI-185 and WI-188 (WT-22, 2026-12-07; WS-185 and WS-188 "Follow-ups"):
+
+- `historyFieldLabel` and `TASK_HISTORY_LABELS` (`src/lib/schemas/task-fields.ts`) and
+  `formatDueDate` (`task/due-date.ts`) have no production caller left (WI-190).
+- One number formatter, `formatNumber(language, n)` in `src/lib/i18n`, for story points
+  everywhere; `formatPoints` is still `String(points)` on the task list.
+- English sentences for a deleted team, epic or sprint read "the team a deleted team"; the
+  catalogue has a sentence of their own now, so English can be fixed without code.
+- The sprint name and goal limits could be named constants, so their field errors take
+  `{max}`; likewise one exported English fallback translator in `@/lib/i18n` would replace
+  each module's `translatorFor("en")`.
+- The language journeys (`board-language`, `task-page-language`, `activity-language`) each
+  seed an account, sign in and set the language; one fixture would do.
+- `sprint-board.test.tsx`'s "is not left on by a drag whose board went away" should end its
+  drag, so tests after it are not swallowed.
+- Retro: the session-start hook ran `bootstrap` (an install) during an e2e run in the same
+  worktree, and every page stuck on "Loading…". A lock that bootstrap respects, or the
+  hook skipping while a gate runs.
+- Retro: `test:e2e`'s prepare step could name a stopped Docker daemon, not only an
+  unreachable database.
+- Retro: a test that leaves a drag open breaks the tests after it silently; a shared
+  `afterEach` that ends any drag in the drag tests' helpers.
+- Retro: WI-185's local `sayer` puts elements (a person, a link, a `<time>`) in a
+  sentence's places; if a second screen needs it, it moves to `src/lib/i18n` and WS-179's
+  "What later items reuse" names it. A short index of generic keys (retry, cancel, "the
+  project is archived", task counts) in `messages/index.ts` would make reuse quicker.
+- Retro: briefs that say "write the gate output to a file" name the scratchpad folder.
+
+From WI-191 (a person sees Symdeck, 2026-12-06; WS-191 "From `/retro`", written by the
+coordinator on 2026-12-07):
+
+- A `docs-index` check that a work-spec marked `Done` has a review record and a retro.
+- `docs/agents/skills.md` names Cursor (how it finds the skills and a database), or says
+  items go to the listed tools only.
+- A unit test that no catalogue file in `src/lib/i18n/messages/` contains the literal
+  product name.
+- A track approved while another is in progress names the shared files and which track
+  adapts.
+- Owner decision: a pull request sets its item's status lines to `Done` before merging, or
+  an index commit may close a merged item's status lines (done for WI-191 and WI-192).
