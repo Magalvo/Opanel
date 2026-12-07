@@ -1,7 +1,7 @@
 # WS-194 — Protect `main` and the release tags
 
-- Status: Approved (approved by the owner on 2026-12-07, with WI-194 and questions 1 to 3
-  as recommended)
+- Status: Done (approved by the owner on 2026-12-07, with WI-194 and questions 1 to 3 as
+  recommended; done on 2026-12-07)
 - Work-item: [WI-194](../work-items/WI-194-protect-main-and-tags.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (section 4);
   work-track [WT-15](../work-tracks/WT-15-releases.md) (decision 11, item B)
@@ -244,7 +244,19 @@ Answered, not changed:
 - **Existing tests changed:** none.
 - **Rulesets read back:** on 2026-12-07 when writing section 1, and again by the spec
   reviewer before the pull request; both matched section 1.
-- **Quality gate:** GATE_RUNS
+- **Quality gate:**
+  - `b2504cb` (the doc changes): `pnpm check` passed (format 201 s, typecheck 251 s, lint
+    951 s, under load from other worktrees). `pnpm test`: 4019 passed, 11 failed in 7
+    files, every one `Test timed out in 5000ms` (`accept-form`, `people-page`,
+    `team-page`, `sprint-backlog`, `sprint-board`, `task-detail`, `docs-index`). Other
+    worktrees were running suites at the same time.
+  - `2479196`: those 7 files run again alone, `vitest run <files>`: 351 passed, 0 failed.
+    So the timeouts were load, not this change, which touches no code.
+  - The final commit (statuses `Done`; `main` had not moved since `f8402fb`, so nothing to
+    take in): `pnpm format:check` and `scripts/docs-index.test.ts`, the checks the
+    Markdown edits since `b2504cb` can affect, both pass. CI's `Quality gate` runs the
+    full gate on the pull request.
+  - End-to-end tests were not run: no application code changed (test plan).
 
 ## Follow-ups
 
