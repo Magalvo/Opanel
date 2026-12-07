@@ -101,8 +101,12 @@ api_view() {
   api "${URL}/api/v1/tasks/${TASK}/comments" | reduce id,body,author
 }
 
+# The image under test (WS-195): OPANEL_IMAGE, pulled by tag and digest and never built, as
+# the release workflow does; unset, the image is built from this checkout.
+if [[ -n "${OPANEL_IMAGE:-}" ]]; then UP=(up -d); else UP=(up -d --build); fi
+
 echo "== install and seed through the API"
-compose up -d --build
+compose "${UP[@]}"
 wait_healthy
 body="{\"name\":\"Backup Admin\",\"email\":\"backup.admin@example.com\","
 body+="\"password\":\"a backup admin password, long enough\",\"setupToken\":\"${SETUP_TOKEN}\"}"

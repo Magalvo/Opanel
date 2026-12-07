@@ -1,0 +1,368 @@
+name: Release
+
+# Releases a version of Symdeck (WS-195, canonical doc 0007 sections 6 and 7). Only the owner
+# runs it, from main or from release/X.Y, with the version package.json and CHANGELOG.md
+# already say (docs/releasing.md). It refuses unless every rule holds, builds the image once,
+# checks that image as the image workflow checks a build, and only then publishes: a draft
+# release, the image, its provenance attestation, the tag vX.Y.Z, the release, and the tag
+# X.Y. A failure before the tag removes what it published; the tag can never be removed, so
+# a failure after it says how to finish by hand.
+#
+# A dry run, the default, publishes nothing. A pull request that changes the release's files
+# runs one, with package.json's version, and only reports the refusals.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, X.Y.Z or X.Y.Z-rc.N, as package.json says
+        required: true
+        type: string
+      dry_run:
+        description: Check and rehearse only; publish nothing
+        required: true
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release.ts
+      - scripts/release-cli.ts
+      - scripts/smoke-production.sh
+      - scripts/smoke-proxy.sh
+      - scripts/rehearse-backup.sh
+      - scripts/rehearse-upgrade.sh
+      - docker/production/services.yaml
+      - docs/operations.md
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # The published image (WS-195 question 1), and this run's own registry, where the image is
+  # built once and pulled from, by tag and digest, by every check.
+  IMAGE: ghcr.io/magalvo/symdeck
+  LOCAL: localhost:5000/symdeck
+  # Pinned by digest on 2026-12-07; scripts/check-image-pins.ts watches it.
+  REGISTRY_IMAGE: registry:3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+
+jobs:
+  # Every reason the version may not be released from this commit (scripts/release.ts).
+  refuse:
+    name: "Release: refusals"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      packages: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      dry_run: ${{ steps.version.outputs.dry_run }}
+      sources: ${{ steps.decide.outputs.sources }}
+    steps:
+      - name: Check out, with every tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Version comes from `packageManager` in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Choose the version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [[ "$EVENT" == pull_request ]]; then
+            version="$(node -p 'require("./package.json").version')"
+            dry_run=true
+          else
+            version="$INPUT_VERSION"
+            dry_run="$INPUT_DRY_RUN"
+          fi
+          # The refusals check the format; this only keeps the text safe to pass on.
+          [[ "$version" =~ ^[0-9A-Za-z.-]+$ ]] || { echo "::error::Not a version: ${version}"; exit 1; }
+          echo "version=${version}" >>"$GITHUB_OUTPUT"
+          echo "dry_run=${dry_run}" >>"$GITHUB_OUTPUT"
+          echo "Version ${version}, dry run: ${dry_run}"
+
+      - name: Read the facts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          facts="${RUNNER_TEMP}/facts"
+          mkdir -p "$facts"
+          git tag --list >"${facts}/tags"
+          gh release list --limit 1000 --json tagName --jq '.[].tagName' >"${facts}/releases"
+          if skopeo list-tags --creds "${ACTOR}:${GH_TOKEN}" "docker://${IMAGE}" \
+            >"${RUNNER_TEMP}/image-tags.json" 2>"${RUNNER_TEMP}/image-tags.err"; then
+            jq -r '.Tags[]' "${RUNNER_TEMP}/image-tags.json" >"${facts}/image-tags"
+          else
+            # Before the first release there is no image; the tags and releases still decide.
+            echo "::warning::No image tags could be read: $(head -c 300 "${RUNNER_TEMP}/image-tags.err")"
+            : >"${facts}/image-tags"
+          fi
+          gh api --paginate "repos/${REPOSITORY}/commits/${SHA}/check-runs" \
+            --jq '.check_runs[] | {name, status, conclusion}' | jq -c . >"${facts}/check-runs"
+          gh api "repos/${REPOSITORY}/commits/${SHA}/status" \
+            --jq '.statuses[] | {context, state}' | jq -c . >"${facts}/statuses"
+          wc -l "$facts"/*
+
+      - name: Refuse, or say what would be released
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          REF: ${{ github.ref_name }}
+        run: |
+          report=()
+          if [[ "$EVENT" == pull_request ]]; then report=(--report-only); fi
+          pnpm exec tsx scripts/release-cli.ts refusals "$VERSION" "$REF" "${RUNNER_TEMP}/facts" "${report[@]}"
+          echo "Image tags: $(pnpm exec tsx scripts/release-cli.ts tags "$VERSION" | paste -sd ' ')"
+          # The upgrade is rehearsed from each (doc 0007 section 8); the commit is
+          # scripts/rehearse-upgrade.sh's, while nothing is released.
+          sources="$(pnpm exec tsx scripts/release-cli.ts sources "$VERSION" "${RUNNER_TEMP}/facts/tags" 4da0784 |
+            jq -R . | jq -sc .)"
+          echo "Upgrades rehearsed from: ${sources}"
+          echo "sources=${sources}" >>"$GITHUB_OUTPUT"
+
+  # The image, built once, and the image workflow's checks on it, pulled by tag and digest.
+  image:
+    name: "Release: image checks"
+    needs: refuse
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    env:
+      VERSION: ${{ needs.refuse.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start this run's registry
+        run: docker run -d --name registry -p 127.0.0.1:5000:5000 "$REGISTRY_IMAGE"
+
+      - name: Build the image once, and push it to this run's registry
+        id: build
+        run: |
+          docker build --platform linux/amd64 --provenance=false --sbom=false \
+            --build-arg "OPANEL_VERSION=$VERSION" --tag "${LOCAL}:${VERSION}" .
+          docker push "${LOCAL}:${VERSION}"
+          digest="$(skopeo inspect --tls-verify=false --format '{{.Digest}}' "docker://${LOCAL}:${VERSION}")"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No digest: ${digest}"; exit 1; }
+          # Every check pulls it, as an install does.
+          docker image rm "${LOCAL}:${VERSION}"
+          echo "digest=${digest}" >>"$GITHUB_OUTPUT"
+          echo "OPANEL_IMAGE=${LOCAL}:${VERSION}@${digest}" >>"$GITHUB_ENV"
+          echo "Built ${LOCAL}:${VERSION}@${digest}"
+
+      - name: Check the example install
+        run: bash scripts/smoke-production.sh
+
+      - name: Check the example install behind the example proxy
+        run: bash scripts/smoke-proxy.sh
+
+      - name: Rehearse a backup and a restore
+        run: bash scripts/rehearse-backup.sh
+
+      - name: Keep the image exactly as it was checked
+        run: |
+          skopeo copy --preserve-digests --src-tls-verify=false "docker://${OPANEL_IMAGE}" "dir:${RUNNER_TEMP}/image"
+          tar -C "$RUNNER_TEMP" -cf "${RUNNER_TEMP}/image.tar" image
+
+      - name: Hand the image to the next jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 7
+          if-no-files-found: error
+
+  # The guide's upgrade, and going back, from the previous release and from X.0.0, to the
+  # image that was checked, pulled by tag and digest (doc 0007 section 8).
+  upgrade:
+    name: "Release: upgrade rehearsal from ${{ matrix.from }}"
+    needs: [refuse, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ${{ fromJSON(needs.refuse.outputs.sources) }}
+    env:
+      VERSION: ${{ needs.refuse.outputs.version }}
+    steps:
+      - name: Check out, with the history and tags the old revision is in
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Take the checked image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+
+      - name: Serve it from this job's registry
+        run: |
+          docker run -d --name registry -p 127.0.0.1:5000:5000 "$REGISTRY_IMAGE"
+          tar -C "$RUNNER_TEMP" -xf "${RUNNER_TEMP}/image.tar"
+          skopeo copy --preserve-digests --dest-tls-verify=false "dir:${RUNNER_TEMP}/image" "docker://${LOCAL}:${VERSION}"
+
+      - name: Rehearse the upgrade and going back
+        env:
+          OPANEL_UPGRADE_FROM: ${{ matrix.from }}
+          OPANEL_IMAGE: ${{ format('{0}:{1}@{2}', env.LOCAL, needs.refuse.outputs.version, needs.image.outputs.digest) }}
+        run: bash scripts/rehearse-upgrade.sh
+
+  # Skipped in a dry run. In this order; only the tag cannot be undone.
+  publish:
+    name: "Release: publish"
+    needs: [refuse, image, upgrade]
+    if: needs.refuse.outputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.refuse.outputs.version }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+      SHA: ${{ github.sha }}
+      OWNER: ${{ github.repository_owner }}
+      ACTOR: ${{ github.actor }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out, with every tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Take the checked image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+
+      # Again, with this job's token, which also sees draft releases.
+      - name: Check that nothing is released as this version
+        run: |
+          tar -C "$RUNNER_TEMP" -xf "${RUNNER_TEMP}/image.tar"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::A release v${VERSION} exists already, perhaps a draft: delete a draft by hand"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null; then
+            echo "::error::The tag v${VERSION} exists already"
+            exit 1
+          fi
+          pnpm exec tsx scripts/release-cli.ts notes "$VERSION" "${IMAGE}:${VERSION}@${DIGEST}" \
+            >"${RUNNER_TEMP}/notes.md"
+
+      - name: Draft the GitHub release
+        id: draft
+        run: |
+          prerelease=()
+          if [[ "$VERSION" == *-rc.* ]]; then prerelease=(--prerelease); fi
+          gh release create "v${VERSION}" --draft --target "$SHA" --title "Symdeck ${VERSION}" --notes-file "${RUNNER_TEMP}/notes.md" "${prerelease[@]}"
+          echo "created=true" >>"$GITHUB_OUTPUT"
+
+      - name: Push the image, with the digest that was checked
+        id: image
+        run: |
+          skopeo login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          echo "pushed=true" >>"$GITHUB_OUTPUT"
+          skopeo copy --preserve-digests "dir:${RUNNER_TEMP}/image" "docker://${IMAGE}:${VERSION}"
+          pushed="$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}:${VERSION}")"
+          [[ "$pushed" == "$DIGEST" ]] || { echo "::error::Pushed ${pushed}, checked ${DIGEST}"; exit 1; }
+
+      - name: Attest the image's build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ needs.image.outputs.digest }}
+          push-to-registry: true
+
+      # The ruleset "who creates release tags" lets this job's token create it (WS-195
+      # section 2). It is permanent from here on.
+      - name: Create the tag
+        id: tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v${VERSION}" "$SHA" -m "Symdeck ${VERSION}"
+          git push origin "refs/tags/v${VERSION}"
+
+      - name: Publish the GitHub release
+        run: |
+          latest=(--latest)
+          if [[ "$VERSION" == *-rc.* ]]; then latest=(--latest=false); fi
+          gh release edit "v${VERSION}" --draft=false "${latest[@]}"
+
+      - name: Move X.Y
+        run: |
+          for tag in $(pnpm exec tsx scripts/release-cli.ts tags "$VERSION"); do
+            if [[ "$tag" == "$VERSION" ]]; then continue; fi
+            skopeo copy --preserve-digests "docker://${IMAGE}:${VERSION}" "docker://${IMAGE}:${tag}"
+          done
+
+      - name: Remove what this run published, before the tag
+        if: failure() && steps.tag.outcome != 'success'
+        env:
+          CREATED: ${{ steps.draft.outputs.created }}
+          PUSHED: ${{ steps.image.outputs.pushed }}
+        run: |
+          if [[ "$CREATED" == true ]]; then
+            gh release delete "v${VERSION}" --yes && echo "Deleted the draft release v${VERSION}."
+          fi
+          if [[ "$PUSHED" == true ]]; then
+            versions="users/${OWNER}/packages/container/symdeck/versions"
+            id="$(gh api --paginate "$versions" --jq ".[] | select(.name == \"${DIGEST}\") | .id" || true)"
+            if [[ -n "$id" ]] && gh api -X DELETE "${versions}/${id}"; then
+              echo "Deleted the image ${IMAGE}@${DIGEST}."
+            else
+              echo "::error::Delete the image ${IMAGE}@${DIGEST} by hand, in the package's settings."
+            fi
+          fi
+
+      - name: Say how to finish the release
+        if: failure() && steps.tag.outcome == 'success'
+        run: |
+          echo "::error::The tag v${VERSION} exists and cannot be removed. Finish the release by hand (docs/releasing.md):"
+          echo "  gh release edit v${VERSION} --draft=false   (with --latest for a release)"
+          echo "  skopeo copy --preserve-digests docker://${IMAGE}:${VERSION} docker://${IMAGE}:X.Y   (a release only)"

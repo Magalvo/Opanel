@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { read } from "./doc-checks";
+import { IMAGE } from "./release";
 
 const WORKFLOW = ".github/workflows/release.yml";
 
@@ -93,9 +94,15 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     expect(publish).toMatch(/if: failure\(\) && steps\.tag\.outcome == 'success'/);
   });
 
+  it("publishes the image scripts/release.ts names", () => {
+    expect(yaml).toContain(`
+  IMAGE: ${IMAGE}
+`);
+  });
+
   it("never tags latest, and pins every action by commit", () => {
     expect(yaml).not.toMatch(/:latest\b/);
-    for (const match of yaml.matchAll(/uses: (\S+)/g)) {
+    for (const match of yaml.matchAll(/^\s+(?:- )?uses: (\S+)/gm)) {
       expect(match[1]).toMatch(/@[0-9a-f]{40}$/);
     }
   });

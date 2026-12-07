@@ -48,8 +48,12 @@ SETUP_TOKEN=${SETUP_TOKEN}
 CLIENT_IP_HEADER=x-forwarded-for
 EOF
 
-echo "== build and start, behind the proxy"
-compose up -d --build
+# The image under test (WS-195): OPANEL_IMAGE, pulled by tag and digest and never built, as
+# the release workflow does; unset, the image is built from this checkout.
+if [[ -n "${OPANEL_IMAGE:-}" ]]; then UP=(up -d); else UP=(up -d --build); fi
+
+echo "== build or pull, and start, behind the proxy"
+compose "${UP[@]}"
 for _ in $(seq 1 60); do
   code="$(https -o /dev/null -w '%{http_code}' "${SITE}/api/v1/health" || true)"
   [[ "$code" == "200" ]] && break

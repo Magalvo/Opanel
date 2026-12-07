@@ -1,5 +1,5 @@
-// Reads the images the example install pulls, and the Dockerfile's base, each pinned by
-// digest (WS-062, WS-067, WS-126). Run weekly by the Dependency audit workflow:
+// Reads the images the example install pulls, the Dockerfile's base, and the registry the
+// release workflow runs (WS-195), each pinned by digest (WS-062, WS-067, WS-126). Run weekly by the Dependency audit workflow:
 // `pnpm exec tsx scripts/check-image-pins.ts` fails once a pinned tag resolves to another
 // digest, so a pin cannot hold back security updates unnoticed (see CONTRIBUTING.md,
 // "Image pins"). It needs Docker with buildx, and reads only manifests from the registry.
@@ -12,6 +12,7 @@ import { read } from "./doc-checks";
 
 const SERVICES_FILE = "docker/production/services.yaml";
 const DOCKERFILE = "Dockerfile";
+const RELEASE_WORKFLOW = ".github/workflows/release.yml";
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 /** An image reference split into its parts; `digest` is null for a floating tag. */
@@ -109,8 +110,15 @@ export function composeServices(yaml: string): ComposeService[] {
   });
 }
 
-/** The pulled images of the services file and the `ARG …_IMAGE=` defaults of the Dockerfile. */
-export function imagePins(files: { services: string; dockerfile: string }): ImagePin[] {
+/**
+ * The pulled images of the services file, the `ARG …_IMAGE=` defaults of the Dockerfile, and
+ * the `…_IMAGE:` variables of the release workflow that name an image to run.
+ */
+export function imagePins(files: {
+  services: string;
+  dockerfile: string;
+  release: string;
+}): ImagePin[] {
   const services = composeServices(files.services)
     .filter((service) => !service.built)
     .map((service) => ({
@@ -120,11 +128,21 @@ export function imagePins(files: { services: string; dockerfile: string }): Imag
   const bases = [...files.dockerfile.matchAll(/^ARG ([A-Z0-9_]+_IMAGE)=(\S+)\s*$/gm)].map(
     (match) => ({ source: `${DOCKERFILE}, ${match[1] ?? ""}`, ...parseImage(match[2] ?? "") }),
   );
-  return [...services, ...bases];
+  const workflow = [...files.release.matchAll(/^ +([A-Z0-9_]+_IMAGE): (\S+)\s*$/gm)].map(
+    (match) => ({
+      source: `${RELEASE_WORKFLOW}, ${match[1] ?? ""}`,
+      ...parseImage(match[2] ?? ""),
+    }),
+  );
+  return [...services, ...bases, ...workflow];
 }
 
 export function repositoryPins(): ImagePin[] {
-  return imagePins({ services: read(SERVICES_FILE), dockerfile: read(DOCKERFILE) });
+  return imagePins({
+    services: read(SERVICES_FILE),
+    dockerfile: read(DOCKERFILE),
+    release: read(RELEASE_WORKFLOW),
+  });
 }
 
 export interface StalePin {
