@@ -523,8 +523,7 @@ export function SprintBacklog({
 
   function list(sectionId: string, empty: string): ReactNode {
     const rows = shown[sectionId] ?? [];
-    const text =
-      filtered && (full[sectionId]?.length ?? 0) > 0 ? t("board.column.noMatch") : empty;
+    const text = filtered && (full[sectionId]?.length ?? 0) > 0 ? t("board.column.noMatch") : empty;
     if (writable) {
       return (
         <DroppableRows sectionId={sectionId} tasks={rows} empty={text}>
@@ -581,10 +580,7 @@ export function SprintBacklog({
           </>
         }
       >
-        {list(
-          sprint.id,
-          writable ? t("sprints.empty.writable") : t("sprints.empty"),
-        )}
+        {list(sprint.id, writable ? t("sprints.empty.writable") : t("sprints.empty"))}
       </Section>
     );
   });

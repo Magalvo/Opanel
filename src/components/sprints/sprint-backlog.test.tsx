@@ -1028,7 +1028,9 @@ describe("Backlog with sprints: in Português (WS-188)", () => {
       "Ainda sem tarefas. Arraste tarefas para aqui ou use Mover para.",
     );
     expect(region("Sprint 6")).toHaveTextContent("0 tarefas");
-    expect(within(region("Backlog")).getByRole("button", { name: "Adicionar tarefa" })).toBeVisible();
+    expect(
+      within(region("Backlog")).getByRole("button", { name: "Adicionar tarefa" }),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Criar sprint" })).toBeVisible();
   });
 

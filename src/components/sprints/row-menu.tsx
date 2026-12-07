@@ -3,6 +3,7 @@
 import { EllipsisIcon } from "lucide-react";
 import { useRef } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useInterfaceLanguage } from "@/components/interface-language";
 
 import type { RowMove } from "./sections";
 

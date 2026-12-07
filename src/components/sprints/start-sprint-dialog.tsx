@@ -119,7 +119,9 @@ export function DeleteSprintDialog({
     <Confirm
       title={t("sprints.delete.title", { name: sprint.name })}
       description={
-        taskCount === 0 ? t("sprints.delete.empty") : t("sprints.delete.tasks", { count: taskCount })
+        taskCount === 0
+          ? t("sprints.delete.empty")
+          : t("sprints.delete.tasks", { count: taskCount })
       }
       action={t("sprints.delete")}
       destructive

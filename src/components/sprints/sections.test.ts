@@ -9,8 +9,8 @@ import {
   plannedSprintsOf,
   positionText,
   rowMoves,
-  sectionName,
   sectionMove,
+  sectionName,
   sectionOf,
   unknownSprintsOf,
   UNSCHEDULED,
@@ -230,15 +230,11 @@ describe("sections in the interface language (WS-188)", () => {
       "Backlog",
       "Sprint ativo",
     ]);
-    expect(portuguese.map((move) => move.sectionId)).toEqual(
-      english.map((move) => move.sectionId),
-    );
+    expect(portuguese.map((move) => move.sectionId)).toEqual(english.map((move) => move.sectionId));
   });
 
   it("says where a task is in Portuguese, and English without a translator", () => {
-    expect(positionText(sections, planned, b3.id, undefined, t)).toBe(
-      "Sprint 5, posição 2 de 2",
-    );
+    expect(positionText(sections, planned, b3.id, undefined, t)).toBe("Sprint 5, posição 2 de 2");
     expect(positionText(sections, planned, b5.id, undefined, t)).toBe("Backlog, posição 2 de 2");
     expect(positionText(sections, planned, b3.id)).toBe("Sprint 5, position 2 of 2");
     expect(sectionName("unknown-id", planned, t)).toBe("um sprint");

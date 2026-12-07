@@ -96,8 +96,7 @@ export const sprints = {
     "sprints.complete.backlog": "Backlog (unscheduled)",
     "sprints.complete.newSprint": "New sprint…",
     "sprints.complete.unavailable": "{name} can no longer take the work. Choose another place.",
-    "sprints.complete.targetGone":
-      "That sprint can no longer take the work. Choose another place.",
+    "sprints.complete.targetGone": "That sprint can no longer take the work. Choose another place.",
     "sprints.complete.conflict": "Someone else changed {name}. Try again.",
     "sprints.complete.failed": "Could not complete {name}. Try again.",
     "sprints.summary": "{name} completed: {done} done.",
@@ -216,11 +215,13 @@ export const sprints = {
     "sprints.complete.backlog": "Backlog (sem sprint)",
     "sprints.complete.newSprint": "Novo sprint…",
     "sprints.complete.unavailable": "{name} já não pode receber o trabalho. Escolha outro lugar.",
-    "sprints.complete.targetGone": "Esse sprint já não pode receber o trabalho. Escolha outro lugar.",
+    "sprints.complete.targetGone":
+      "Esse sprint já não pode receber o trabalho. Escolha outro lugar.",
     "sprints.complete.conflict": "Outra pessoa alterou {name}. Tente novamente.",
     "sprints.complete.failed": "Não foi possível concluir {name}. Tente novamente.",
     "sprints.summary": "{name} concluído. Concluídas: {done}.",
-    "sprints.summary.moved": "{name} concluído. Concluídas: {done}; movidas para {target}: {moved}.",
+    "sprints.summary.moved":
+      "{name} concluído. Concluídas: {done}; movidas para {target}: {moved}.",
     "sprints.summary.toBacklog": "o backlog",
     "sprints.summary.kept": {
       one: "{count} subtarefa por terminar fica com a tarefa-mãe concluída.",

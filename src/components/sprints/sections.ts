@@ -85,11 +85,7 @@ export function groupSections(tasks: readonly TaskSummary[], planned: readonly S
 }
 
 /** A section's name, as a menu and an announcement say it. */
-export function sectionName(
-  sectionId: string,
-  planned: readonly Sprint[],
-  t: T = english,
-): string {
+export function sectionName(sectionId: string, planned: readonly Sprint[], t: T = english): string {
   if (sectionId === UNSCHEDULED) return t("backlog.heading");
   return planned.find((item) => item.id === sectionId)?.name ?? t("sprints.aSprint");
 }

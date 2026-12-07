@@ -29,12 +29,12 @@ speaks English without one, so the pure tests keep their English.
   `SPRINT_NOT_ACTIVE`, `sprintManagementUnavailable` and `SUBTASK_STAYS`.
   `sprintRuleSentence` is WI-184's and does not change.
 
-**`messages.ts` holds keys.** The four constants become catalog keys (`MessageKey`), and
-`sprintManagementUnavailable(archived)` returns a key. Their callers resolve them with their
-own `t`: the backlog, the board (`board.tsx`, two lines) and the project settings
-(`projects/sprints-section.tsx`, two lines), where "Complete the active sprint first." and
-"You can no longer manage sprints." still show in English today. `dropRefusal` returns the
-key too.
+**`messages.ts` holds keys.** The four constants become catalog keys (`MessageKey`), which
+their callers resolve with their own `t`: the backlog, the board (`board.tsx`, two lines)
+and the project settings (`projects/sprints-section.tsx`, two lines), where "Complete the
+active sprint first." and "You can no longer manage sprints." still show in English today.
+`sprintManagementUnavailable(archived, t?)` and `dropRefusal(…, t?)` return the sentence in
+`t`'s language, English without one, so their pure tests keep their English.
 
 **What the sprint screens borrow.** Sentences that already exist with the same meaning are
 reused, not copied: `board.projectArchived`, `board.retry`, `board.column.tasks` ("{count}
@@ -91,23 +91,23 @@ their errors, so an error already shown follows a switch.
 
 ## Files
 
-| Path                                                                       | Change                           |
-| -------------------------------------------------------------------------- | -------------------------------- |
-| `src/lib/i18n/messages/sprints.ts`, `messages/index.ts`                    | create; the area                 |
-| `src/components/sprints/messages.ts`                                       | keys in place of sentences       |
-| `src/components/sprints/dates.ts`, `dates.test.ts`                         | language and `t`; tests 1        |
-| `src/components/sprints/sections.ts`, `sections.test.ts`                   | optional `t`; test 2             |
-| `src/components/sprints/sprint-header.tsx`, `sprint-progress.tsx`          | the catalog                      |
-| `src/components/sprints/sprint-backlog.tsx`, `row-menu.tsx`                | the catalog                      |
-| `src/components/sprints/start-sprint-dialog.tsx`, `completed-sprints.tsx`  | the catalog                      |
-| `src/components/sprints/sprint-dialog.tsx`                                 | the catalog; field errors        |
-| `src/components/sprints/complete-sprint-dialog.tsx`                        | the catalog; `completedText`'s t |
-| `src/components/sprints/sprint-backlog.test.tsx`, `sprint-board.test.tsx`  | tests 3 to 6                     |
-| `src/components/board/board.tsx`, `src/components/projects/sprints-section.tsx` | resolve the keys with `t`   |
-| `src/components/projects/sprints-section.test.tsx`                         | test 7                           |
-| `src/components/task/due-date.ts`                                          | over `formatCalendarDate`        |
-| `tests/e2e/sprints-language.spec.ts`                                       | create (test 8)                  |
-| `CHANGELOG.md`                                                             | one line                         |
+| Path                                                                            | Change                           |
+| ------------------------------------------------------------------------------- | -------------------------------- |
+| `src/lib/i18n/messages/sprints.ts`, `messages/index.ts`                         | create; the area                 |
+| `src/components/sprints/messages.ts`                                            | keys in place of sentences       |
+| `src/components/sprints/dates.ts`, `dates.test.ts`                              | language and `t`; tests 1        |
+| `src/components/sprints/sections.ts`, `sections.test.ts`                        | optional `t`; test 2             |
+| `src/components/sprints/sprint-header.tsx`, `sprint-progress.tsx`               | the catalog                      |
+| `src/components/sprints/sprint-backlog.tsx`, `row-menu.tsx`                     | the catalog                      |
+| `src/components/sprints/start-sprint-dialog.tsx`, `completed-sprints.tsx`       | the catalog                      |
+| `src/components/sprints/sprint-dialog.tsx`                                      | the catalog; field errors        |
+| `src/components/sprints/complete-sprint-dialog.tsx`                             | the catalog; `completedText`'s t |
+| `src/components/sprints/sprint-backlog.test.tsx`, `sprint-board.test.tsx`       | tests 3 to 6                     |
+| `src/components/board/board.tsx`, `src/components/projects/sprints-section.tsx` | resolve the keys with `t`        |
+| `src/components/projects/sprints-section.test.tsx`                              | test 7                           |
+| `src/components/task/due-date.ts`                                               | over `formatCalendarDate`        |
+| `tests/e2e/sprints-language.spec.ts`                                            | create (test 8)                  |
+| `CHANGELOG.md`                                                                  | one line                         |
 
 ## Data model changes
 
@@ -134,14 +134,14 @@ WT-22's three seams, plus the component seam WS-179, WS-182 and WS-184 used.
 
 ## Test plan (written first, in this order)
 
-| #   | Level     | Test                                                                                                                                                                                                                           | Covers criterion |
-| --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| 1   | unit      | `sprintDatesText` in `pt-PT` equals `formatCalendarDate("pt-PT", …)` twice, the same day; `daysLeftText` with a Portuguese `t`: "Faltam 9 dias", "Falta 1 dia", "Termina hoje", "Terminou há 5 dias"; English without one | 3                |
-| 2   | unit      | `rowMoves`, `positionText` and `sectionName` with a Portuguese `t`: "Mover para o topo", "Backlog", "Sprint ativo", "Sprint 5, posição 2 de 3"; English without one; the order of the moves the same in both               | 1, 2, 4          |
+| #   | Level     | Test                                                                                                                                                                                                                         | Covers criterion |
+| --- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit      | `sprintDatesText` in `pt-PT` equals `formatCalendarDate("pt-PT", …)` twice, the same day; `daysLeftText` with a Portuguese `t`: "Faltam 9 dias", "Falta 1 dia", "Termina hoje", "Terminou há 5 dias"; English without one    | 3                |
+| 2   | unit      | `rowMoves`, `positionText` and `sectionName` with a Portuguese `t`: "Mover para o topo", "Backlog", "Sprint ativo", "Sprint 5, posição 2 de 3"; English without one; the order of the moves the same in both                 | 1, 2, 4          |
 | 3   | component | The sprint backlog in `pt-PT`: the active sprint's header ("Sprint ativo: Sprint 4", dates, progress, points), each planned section's counts, points and empty state, "Criar sprint", the stored names and the section order | 1, 2, 3, 4       |
 | 4   | component | In `pt-PT`: the create dialog (labels, a `400` at each field shows the catalog sentence, never the wire's message), the start and delete confirmations, a start refused with `sprint_active`, the completed sprints          | 1                |
-| 5   | component | The board in `pt-PT` with an active sprint: the header with days left; with none, "Nenhum sprint está ativo." and its link                                                                                                    | 1, 3             |
-| 6   | component | The completion dialog in `pt-PT`: the counts, the destinations with the stored sprint names, and the summary once completed                                                                                                   | 1, 2             |
+| 5   | component | The board in `pt-PT` with an active sprint: the header with days left; with none, "Nenhum sprint está ativo." and its link                                                                                                   | 1, 3             |
+| 6   | component | The completion dialog in `pt-PT`: the counts, the destinations with the stored sprint names, and the summary once completed                                                                                                  | 1, 2             |
 | 7   | component | The project settings in `pt-PT`: turning sprints off while one is active says "Conclua primeiro o sprint ativo."                                                                                                             | 1                |
 | 8   | e2e       | A Manager in Português opens the backlog and the board of a project with an active sprint: the Portuguese chrome, the stored sprint and column names, `<html lang="pt-PT">`                                                  | 1, 2             |
 
