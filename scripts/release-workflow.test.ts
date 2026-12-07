@@ -162,3 +162,12 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     }
   });
 });
+
+describe(".github/workflows/ci.yml on a release branch (WS-196 section 3)", () => {
+  it("runs on a push to main and to release/**, so a release branch's commit gets its gate", () => {
+    const yaml = read(".github/workflows/ci.yml");
+    const on = yaml.slice(yaml.indexOf("\non:\n"), yaml.indexOf("\nconcurrency:"));
+    expect(on).toMatch(/push:\n\s+branches: \[main, "release\/\*\*"\]/);
+    expect(yaml).toMatch(/\n {4}name: Quality gate\n/);
+  });
+});

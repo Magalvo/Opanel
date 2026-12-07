@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { changelogProblems, changelogSection } from "./changelog";
 import {
   commitChecks,
   IMAGE,
   imageTags,
+  prepareChangelog,
   type ReleaseFacts,
   releaseFlags,
   releaseNotes,
@@ -314,5 +316,46 @@ describe("releaseFlags (WS-195 review)", () => {
       draft: [],
       publish: ["--latest=false"],
     });
+  });
+});
+
+describe("prepareChangelog (WS-196 section 5)", () => {
+  const unreleased = section("Unreleased", "- Releases (WI-195).");
+  const before = changelog(unreleased, section("0.9.0", "- Older (WI-100)."));
+
+  it("moves Unreleased under a release, with a new empty Unreleased above it", () => {
+    const after = prepareChangelog(before, "1.0.0");
+    expect(changelogProblems(after)).toEqual([]);
+    expect(changelogSection(after, "1.0.0")).toContain("- Releases (WI-195).");
+    expect(changelogSection(after, "Unreleased")).not.toContain("WI-195");
+    expect(changelogSection(after, "Unreleased")).toMatch(
+      /### Before you upgrade\n\nNothing\.\n\n### Added\n\n### Changed\n\n### Fixed\n\n### Security$/,
+    );
+    expect(after.indexOf("## Unreleased")).toBeLessThan(after.indexOf("## 1.0.0"));
+    expect(after.indexOf("## 1.0.0")).toBeLessThan(after.indexOf("## 0.9.0"));
+    expect(after.startsWith("# Changelog\n")).toBe(true);
+  });
+
+  it("copies Unreleased under a release candidate and keeps it", () => {
+    const after = prepareChangelog(before, "1.0.0-rc.1");
+    expect(changelogProblems(after)).toEqual([]);
+    expect(changelogSection(after, "1.0.0-rc.1")).toBe(changelogSection(before, "Unreleased"));
+    expect(changelogSection(after, "Unreleased")).toBe(changelogSection(before, "Unreleased"));
+  });
+
+  it("puts a release above its candidates and keeps them", () => {
+    const candidate = prepareChangelog(before, "1.0.0-rc.1");
+    const after = prepareChangelog(candidate, "1.0.0");
+    expect(changelogProblems(after)).toEqual([]);
+    expect(changelogSection(after, "1.0.0")).toContain("- Releases (WI-195).");
+    expect(changelogSection(after, "1.0.0-rc.1")).toContain("- Releases (WI-195).");
+    expect(after.indexOf("## 1.0.0\n")).toBeLessThan(after.indexOf("## 1.0.0-rc.1"));
+  });
+
+  it("refuses what is not a version, a version it has, and an Unreleased with no line", () => {
+    expect(() => prepareChangelog(before, "1.0")).toThrow(/not a version/);
+    expect(() => prepareChangelog(before, "0.9.0")).toThrow(/already has a section/);
+    const empty = changelog(section("Unreleased"), section("0.9.0", "- Older (WI-100)."));
+    expect(() => prepareChangelog(empty, "1.0.0")).toThrow(/nothing to release/);
   });
 });

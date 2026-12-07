@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { IMAGE } from "./release";
-import { run } from "./release-cli";
+import { IMAGE, RELEASE_PR_FILES } from "./release";
+import { prepareRelease, run } from "./release-cli";
 
 const directories: string[] = [];
 
@@ -79,5 +79,73 @@ describe("release-cli flags (WS-195 review)", () => {
     expect(run(["flags", "draft", "1.2.0-rc.1", join(directory, "tags")]).output).toBe(
       "--prerelease",
     );
+  });
+});
+
+describe("release-cli prepare (WS-196 section 5)", () => {
+  function checkout(): string {
+    const directory = mkdtempSync(join(tmpdir(), "release-prepare-"));
+    directories.push(directory);
+    mkdirSync(join(directory, "mcp"));
+    writeFileSync(
+      join(directory, "package.json"),
+      '{\n  "name": "symdeck",\n  "version": "0.0.0",\n  "private": true\n}\n',
+    );
+    writeFileSync(
+      join(directory, "mcp/package.json"),
+      '{\n  "name": "@symdeck/mcp",\n  "version": "0.0.0",\n  "type": "module"\n}\n',
+    );
+    writeFileSync(
+      join(directory, "CHANGELOG.md"),
+      [
+        "# Changelog",
+        "",
+        "## Unreleased",
+        "",
+        "### Before you upgrade",
+        "",
+        "Nothing.",
+        "",
+        "### Added",
+        "",
+        "- Releases (WI-195).",
+        "",
+        "### Changed",
+        "",
+        "### Fixed",
+        "",
+        "### Security",
+        "",
+      ].join("\n"),
+    );
+    return directory;
+  }
+
+  it("writes the version into both package.json files, and nothing else in them", () => {
+    const directory = checkout();
+    const output = prepareRelease(directory, "1.0.0-rc.1");
+    expect(readFileSync(join(directory, "package.json"), "utf8")).toBe(
+      '{\n  "name": "symdeck",\n  "version": "1.0.0-rc.1",\n  "private": true\n}\n',
+    );
+    expect(readFileSync(join(directory, "mcp/package.json"), "utf8")).toBe(
+      '{\n  "name": "@symdeck/mcp",\n  "version": "1.0.0-rc.1",\n  "type": "module"\n}\n',
+    );
+    expect(readFileSync(join(directory, "CHANGELOG.md"), "utf8")).toMatch(/\n## 1\.0\.0-rc\.1\n/);
+    expect(output).toContain("pnpm openapi:generate");
+  });
+
+  it("changes nothing when the changelog refuses the version", () => {
+    const directory = checkout();
+    expect(() => prepareRelease(directory, "1.0")).toThrow(/not a version/);
+    expect(readFileSync(join(directory, "package.json"), "utf8")).toMatch(/"version": "0\.0\.0"/);
+  });
+
+  it("lists the files a release pull request changes", () => {
+    expect(RELEASE_PR_FILES).toEqual([
+      "package.json",
+      "mcp/package.json",
+      "docs/api/openapi.json",
+      "CHANGELOG.md",
+    ]);
   });
 });
