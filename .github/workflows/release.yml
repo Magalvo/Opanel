@@ -243,6 +243,8 @@ jobs:
     if: needs.refuse.outputs.dry_run == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Its secret RELEASE_TAG_KEY is read only by jobs on main or release/* (WS-195 section 2a).
+    environment: release
     permissions:
       contents: write
       packages: write
@@ -318,15 +320,27 @@ jobs:
           subject-digest: ${{ needs.image.outputs.digest }}
           push-to-registry: true
 
-      # The ruleset "who creates release tags" lets this job's token create it (WS-195
-      # section 2). It is permanent from here on.
+      # The ruleset "who creates release tags" lets only its bypass create it: the deploy
+      # key, as GitHub Actions cannot bypass a ruleset of this repository (WS-195 section 2).
+      # The tag is permanent from here on.
       - name: Create the tag
         id: tag
+        env:
+          REPOSITORY: ${{ github.repository }}
+          DEPLOY_KEY: ${{ secrets.RELEASE_TAG_KEY }}
         run: |
+          [[ -n "$DEPLOY_KEY" ]] || { echo "::error::The environment release has no RELEASE_TAG_KEY"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v${VERSION}" "$SHA" -m "Symdeck ${VERSION}"
-          git push origin "refs/tags/v${VERSION}"
+          key="${RUNNER_TEMP}/release_tag_key"
+          ( umask 077; printf '%s\n' "$DEPLOY_KEY" >"$key" )
+          # GitHub's published SSH host key (gh api meta, 2026-12-07).
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" \
+            >"${RUNNER_TEMP}/known_hosts"
+          GIT_SSH_COMMAND="ssh -i ${key} -o IdentitiesOnly=yes -o UserKnownHostsFile=${RUNNER_TEMP}/known_hosts" \
+            git push "git@github.com:${REPOSITORY}.git" "refs/tags/v${VERSION}"
+          rm -f "$key"
 
       - name: Publish the GitHub release
         run: |

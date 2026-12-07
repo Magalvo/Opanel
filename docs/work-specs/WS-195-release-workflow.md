@@ -167,8 +167,9 @@ Jobs, each needing the one before:
    2. `skopeo copy --preserve-digests` from the artifact to `<image>:X.Y.Z`, then
       `skopeo inspect` checks the registry's digest is the tested one;
    3. `actions/attest-build-provenance` on that digest, pushed to the registry;
-   4. the annotated tag: `git tag -a vX.Y.Z <sha> -m "Symdeck X.Y.Z"`, pushed with the
-      job's token (section 2);
+   4. the annotated tag: `git tag -a vX.Y.Z <sha> -m "Symdeck X.Y.Z"`, pushed over SSH
+      with the deploy key of the environment `release`, the job's one secret (sections 2
+      and 2a);
    5. the release made public (`gh release edit --draft=false --latest` for a release,
       `--prerelease` for a release candidate);
    6. `<image>:X.Y` moved to the digest, for a release only.

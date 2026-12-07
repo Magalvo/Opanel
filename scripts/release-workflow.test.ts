@@ -79,7 +79,7 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
       "gh release create",
       'skopeo copy --preserve-digests "dir:',
       "actions/attest-build-provenance@",
-      "git push origin",
+      'git push "git@github.com:',
       "gh release edit",
       "Move X.Y",
     ].map((step) => publish.indexOf(step));
@@ -87,6 +87,17 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     expect(steps).toEqual(steps.toSorted((a, b) => a - b));
     expect(publish).toMatch(/gh release create .*--draft/);
     expect(publish).toMatch(/git tag -a /);
+  });
+
+  // GitHub Actions cannot bypass a ruleset here; the deploy key can (WS-195 section 2a).
+  it("pushes only the tag with the deploy key of the environment release", () => {
+    expect(publish).toMatch(/\n {4}environment: release\n/);
+    expect(publish.match(/secrets\.RELEASE_TAG_KEY/g)).toHaveLength(1);
+    const tag = publish.slice(publish.indexOf("id: tag"), publish.indexOf("gh release edit"));
+    expect(tag).toContain("RELEASE_TAG_KEY");
+    expect(tag).toMatch(/git push "git@github\.com:/);
+    expect(tag).toContain("github.com ssh-ed25519 ");
+    expect(yaml.match(/secrets\./g)).toHaveLength(1);
   });
 
   it("cleans up before the tag, and says how to finish after it", () => {
