@@ -1,7 +1,7 @@
 # WS-195 — The release workflow and the published image
 
-- Status: Approved (approved by the owner on 2026-12-07, with WI-195 and questions 1 to 4
-  as recommended)
+- Status: Done (approved by the owner on 2026-12-07, with WI-195 and questions 1 to 4 as
+  recommended)
 - Work-item: [WI-195](../work-items/WI-195-release-workflow.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 4, 6 and
   7), [0006](../canonical/0006-operations.md) (sections 3 and 6),
@@ -122,6 +122,13 @@ printed (a flaw of the temporary job). The first test had shown the token refuse
 the same kind of ruleset. The owner deleted the test ruleset and `release-tag-test`; the
 deploy key "release tags (WI-195)" (id `172409545`, write access) stays, and the owner
 sets up the environment `release` with its secret (section 2a). The temporary job is removed.
+
+**The real setup, 2026-12-07** (done by the owner, read back through the API by the
+coordinating session): the environment `release` exists, its deployment branches `main` and
+`release/*` (both of type branch), with GitHub's default `can_admins_bypass: true`; its
+secret `RELEASE_TAG_KEY` is set; the local key files are deleted; `release-tag-test` is
+gone. `DeployKey` on "who creates release tags" (`28936890`), beside the admin bypass, is
+the owner's last step, taken once this pull request is otherwise ready to merge.
 
 ### 3. The refusals: `scripts/release.ts`
 
@@ -444,6 +451,31 @@ Answered, not changed:
   to it.
 
 ## Implementation record
+
+- **Reproduced first:** not applicable; nothing was broken. The tag test (section 2) and the
+  deploy-key test (section 2a) were run first, on the temporary job, before the workflow
+  pushed a tag in any way.
+- **Red:** `scripts/release.test.ts` failed for a missing module before `scripts/release.ts`
+  existed (2f350e4); `scripts/operations-guide.test.ts`, 7 tests red for the guide's
+  install and upgrade by `OPANEL_IMAGE` (f9e3cee); `scripts/release-workflow.test.ts`
+  missing and 2 `check-image-pins` tests red for the registry pin (f9b4909). The review's
+  fixes: 3 `releaseFlags` tests and 7 workflow tests red before c2b6444.
+- **Existing tests changed:** `scripts/living-record.ts` looks for
+  `${OPANEL_IMAGE:-opanel-app:local}` (deviation 10); `scripts/check-image-pins.test.ts`
+  reads the release workflow's pin too. No test was skipped or deleted.
+- **Rehearsed in CI on this branch:** the build route by `image.yml` (smoke test, upgrade
+  rehearsal), and the release workflow's dry run on its pull request: the refusals, the
+  image built once and checked by pull (smoke test, proxy, backup and restore), and the
+  upgrade rehearsal from `4da0784` by pull. A local run of the pull route stopped on the
+  workstation's own `.env`, which Compose reads for `services.yaml`'s `${DATABASE_URL}`
+  (the same on `main`; CI has no `.env`), so CI is the record.
+- **Gate, local, 2026-12-07:** `pnpm check` passed (typecheck, lint, format:check);
+  `pnpm test` 4124 of 4126, the 2 failures the 5 s timeout of
+  `task-move.integration.test.ts`'s concurrency tests under load, which passed when run
+  alone (7 of 7); `pnpm test:e2e` 171 of 181, the 10 failures
+  visibility timeouts of a loaded workstation, which passed when rerun alone
+  (`--last-failed`, 12 of 12). CI on eb2ca4d: every check green, `Release: publish`
+  skipped (a dry run).
 
 ## Follow-ups
 
