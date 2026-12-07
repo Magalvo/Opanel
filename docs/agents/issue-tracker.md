@@ -21,8 +21,8 @@ Each new doc starts from the `_TEMPLATE.md` in its directory.
 ## When a skill says "publish to the issue tracker"
 
 1. Reserve the number first, exactly as `AGENTS.md` section 4 describes ("Reserve a
-   number"): a docs-only commit on `main` that adds the doc from its template and its row
-   in `docs/README.md`. Ask the owner before pushing to `main`.
+   number"): a docs-only commit that adds the doc from its template and its row in
+   `docs/README.md`, in a pull request of its own that the owner merges.
 2. Fill in the doc on a branch that starts from that commit. A work-item branch never
    edits `docs/README.md`.
 3. `/to-spec` writes one work-track from `docs/work-tracks/_TEMPLATE.md`. `/to-tickets`
