@@ -57,7 +57,7 @@ test("a Manager in Português reads the epics chrome over the stored title", asy
       "aria-current",
       "page",
     );
-    await expect(page.getByLabel("Mostrar")).toBeVisible();
+    await expect(page.getByLabel("Mostrar", { exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Título" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Alvo" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Novo épico" })).toBeVisible();
