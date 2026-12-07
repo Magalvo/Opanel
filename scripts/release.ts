@@ -2,7 +2,7 @@
 // version may be released from a commit, the image's tags, where the upgrade rehearsal
 // starts from, and the release's notes. Pure functions: .github/workflows/release.yml reads
 // the facts from git, GitHub and the registry, and scripts/release-cli.ts hands them here.
-import { changelogProblems, changelogSection } from "./changelog";
+import { CHANGELOG_HEADINGS, changelogProblems, changelogSection, UNRELEASED } from "./changelog";
 import { compareVersions, isVersion } from "./versions";
 
 /** The published image (WS-195 question 1). */
@@ -190,4 +190,57 @@ export function releaseNotes(changelog: string, version: string, reference: stri
     "```",
     "",
   ].join("\n");
+}
+
+/**
+ * What a release pull request changes, and nothing else (WS-196 section 1): the version in
+ * both package files, the OpenAPI document generated from it, and the changelog.
+ */
+export const RELEASE_PR_FILES = [
+  "package.json",
+  "mcp/package.json",
+  "docs/api/openapi.json",
+  "CHANGELOG.md",
+] as const;
+
+/** An "Unreleased" section with nothing in it, as a release leaves it. */
+const EMPTY_UNRELEASED = [
+  `## ${UNRELEASED}`,
+  "",
+  ...CHANGELOG_HEADINGS.flatMap((heading) =>
+    heading === "Before you upgrade"
+      ? [`### ${heading}`, "", "Nothing.", ""]
+      : [`### ${heading}`, ""],
+  ),
+].join("\n");
+
+/**
+ * The changelog of a release pull request (WS-196 section 5, doc 0007 section 5): a release
+ * moves "Unreleased" under its version, below a new empty "Unreleased"; a release candidate
+ * copies it there and leaves it, so the release's own section still holds everything.
+ */
+export function prepareChangelog(markdown: string, version: string): string {
+  if (!isVersion(version)) throw new Error(`${version} is not a version (doc 0007 section 1)`);
+  if (changelogSection(markdown, version) !== null) {
+    throw new Error(`CHANGELOG.md already has a section ${version}`);
+  }
+  const titles = [...markdown.matchAll(/^## (.*)$/gm)];
+  const at = titles.findIndex((match) => match[1]?.trim() === UNRELEASED);
+  const start = titles[at]?.index;
+  if (start === undefined) throw new Error(`CHANGELOG.md has no section ${UNRELEASED}`);
+  const end = titles[at + 1]?.index ?? markdown.length;
+  const heading = `## ${UNRELEASED}`;
+  const body = markdown.slice(start + markdown.slice(start).indexOf("\n") + 1, end);
+  if (!/^- /m.test(body)) {
+    throw new Error(`CHANGELOG.md: "${UNRELEASED}" has nothing to release`);
+  }
+  const block = `${heading}\n${body}`.replace(/\n*$/, "\n\n");
+  const section = `## ${version}\n${body}`.replace(/\n*$/, "\n\n");
+  const replaced = isCandidate(version) ? block + section : `${EMPTY_UNRELEASED}\n${section}`;
+  const result = (markdown.slice(0, start) + replaced + markdown.slice(end)).replace(/\n+$/, "\n");
+  const problems = changelogProblems(result);
+  if (problems.length > 0) {
+    throw new Error(`CHANGELOG.md after ${version}: ${problems.join("; ")}`);
+  }
+  return result;
 }

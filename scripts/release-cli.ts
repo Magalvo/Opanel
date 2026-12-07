@@ -10,16 +10,21 @@
 // The facts directory holds, one item per line: `tags` (every tag of the repository),
 // `releases` (every release's tag), `image-tags` (the published image's tags), `check-runs`
 // (JSON objects {name, status, conclusion}) and `statuses` (JSON objects {context, state}).
-import { readFileSync } from "node:fs";
+//
+// And, for whoever prepares a release pull request (WS-196 section 5, docs/releasing.md):
+//
+//   tsx scripts/release-cli.ts prepare <version>
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { z } from "zod";
 
-import { read } from "./doc-checks";
+import { read, ROOT } from "./doc-checks";
 import {
   commitChecks,
   imageTags,
+  prepareChangelog,
   releaseFlags,
   releaseNotes,
   releaseRefusals,
@@ -48,6 +53,38 @@ function jsonLines<T>(path: string, schema: z.ZodType<T>): T[] {
 
 function packageVersion(path: string): string {
   return Package.parse(JSON.parse(read(path))).version;
+}
+
+/** The commands `run` knows. */
+export const COMMANDS = ["refusals", "tags", "sources", "flags", "notes", "prepare"] as const;
+
+const TOP_LEVEL_VERSION = /^( {2}"version": )"[^"]*"/m;
+
+/** A package file's text with its top-level version replaced, and nothing else changed. */
+function withVersion(path: string, text: string, version: string): string {
+  Package.parse(JSON.parse(text));
+  if (!TOP_LEVEL_VERSION.test(text)) throw new Error(`${path} has no top-level "version"`);
+  return text.replace(TOP_LEVEL_VERSION, `$1"${version}"`);
+}
+
+/**
+ * A release pull request's edits in a checkout (WS-196 section 5): the version in both
+ * package files, and the changelog moved or copied under it. Everything is decided before
+ * anything is written, so a refusal changes nothing. It never commits or calls GitHub.
+ */
+export function prepareRelease(root: string, version: string): string {
+  const text = (file: string) => readFileSync(join(root, file), "utf8");
+  const edits: [string, string][] = [
+    ["CHANGELOG.md", prepareChangelog(text("CHANGELOG.md"), version)],
+    ["package.json", withVersion("package.json", text("package.json"), version)],
+    ["mcp/package.json", withVersion("mcp/package.json", text("mcp/package.json"), version)],
+  ];
+  for (const [file, edited] of edits) writeFileSync(join(root, file), edited);
+  return [
+    `Prepared ${version}: ${edits.map(([file]) => file).join(", ")}.`,
+    "Next: pnpm openapi:generate, then git diff --stat must list only the files of a release",
+    "pull request (docs/releasing.md, step 2).",
+  ].join("\n");
 }
 
 /** Runs one command; returns its output and whether it succeeded. */
@@ -97,8 +134,10 @@ export function run(args: readonly string[]): { output: string; ok: boolean } {
       const reference = z.string().regex(DIGEST_REFERENCE).parse(rest[1]);
       return { output: releaseNotes(read("CHANGELOG.md"), version, reference), ok: true };
     }
+    case "prepare":
+      return { output: prepareRelease(ROOT, version), ok: true };
     default:
-      throw new Error(`unknown command: ${command ?? "(none)"}`);
+      throw new Error(`unknown command: ${command ?? "(none)"} (${COMMANDS.join(", ")})`);
   }
 }
 

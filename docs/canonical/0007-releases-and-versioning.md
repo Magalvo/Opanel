@@ -65,7 +65,9 @@ internal detail (`AGENTS.md` hard rule 6).
   tagged `1.0.0-rc.1`, so the owner can finish a first release by hand; then it goes
   (WT-15 item E).
 - A branch `release/X.Y` is created from the tag `vX.Y.0` only when a patch must ship while
-  `main` has changes that are not for it (section 10).
+  `main` has changes that are not for it (section 10). When the first one is cut, the owner
+  adds `refs/heads/release/*` to the targets of the ruleset of `main`, and `ci.yml` runs on
+  a push to `release/**`, so its commits get their `Quality gate` (WS-196).
 - A fix lands on `main` first and is then cherry-picked onto the release branch, so no fix
   exists only in an old version.
 
@@ -80,7 +82,9 @@ an "Unreleased" section at the top. Each section has five headings, in this orde
 Each line names its work-item or work-track. A work-item's pull request adds its line to
 "Unreleased", so the notes are written with the change, not reconstructed at release time;
 docs-only changes, index commits and test fixes add none. A release moves "Unreleased" under
-its version, and the GitHub release's text is that section. `scripts/changelog.ts` checks
+its version, and the GitHub release's text is that section. A release candidate copies
+"Unreleased" under its version and leaves it, so the release that follows still lists
+everything it brings (WS-196); `scripts/release-cli.ts prepare` makes either edit. `scripts/changelog.ts` checks
 these rules and finds a version's section.
 
 ## 6. The release workflow
