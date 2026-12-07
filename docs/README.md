@@ -15,8 +15,8 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item D (the release workflow and the published image),
-  which can start: A, B and C are done (WI-152, WI-194, WI-153); then E. `main` and the
+- **Next:** WT-15 (releases), item D (the release workflow and the published image,
+  WI-195), in progress: A, B and C are done (WI-152, WI-194, WI-153); then E. `main` and the
   `v*` tags are protected since 2026-12-07, so index commits are pull requests (AGENTS.md
   section 4). Open for the owner: does WT-22 finish before `1.0.0-rc.1`? WI-179 already
   offers Português, so a release before WI-190 shows a partly translated interface.
@@ -311,6 +311,7 @@ operations (doc 0006), are done.
 | [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name       | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
 | [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                   | [WS-193](work-specs/WS-193-living-record.md)                    |
 | [WI-194](work-items/WI-194-protect-main-and-tags.md)            | Protect `main` and the release tags                               | [WS-194](work-specs/WS-194-protect-main-and-tags.md)            |
+| [WI-195](work-items/WI-195-release-workflow.md)                 | The release workflow and the published image                      | [WS-195](work-specs/WS-195-release-workflow.md)                 |
 
 ## Follow-ups
 
