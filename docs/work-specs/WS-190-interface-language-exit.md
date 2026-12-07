@@ -122,6 +122,8 @@ None.
   `historyFieldLabel`; kept the entry-label requirement).
 - **Quality gate:** `pnpm check` green; `pnpm test` 4163 passed; `pnpm test:e2e` 183
   passed (including the exit journey).
+- **Code-review:** Standards 0 hard / 1 smell (duplicated `reveal` helper, left as prior
+  art); Spec 0 findings.
 
 ## Follow-ups
 
