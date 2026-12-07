@@ -16,6 +16,7 @@ import {
   STAYED_IDENTIFIERS,
 } from "./living-record";
 
+// The old prose name, built so that this file's own text does not name it.
 const OLD = "Opa" + "nel";
 
 function trackedFiles(): string[] {
@@ -83,7 +84,7 @@ describe("readingOf (WS-193)", () => {
     expect(readingOf("src/server/auth/auth.ts")).toBe("comments");
     expect(readingOf("Dockerfile")).toBe("comments");
     expect(readingOf("docker/production/Caddyfile")).toBe("comments");
-    expect(readingOf(".env.production.example")).toBe("comments");
+    expect(readingOf(".env.production.example")).toBe("document");
   });
 
   it("leaves out the index, the work docs, doc 0011, migrations and vendored text", () => {
@@ -131,7 +132,7 @@ describe("the living record (WS-193)", () => {
 
   it("spells no stayed identifier the Symdeck way", () => {
     const renamed = files.flatMap((path) => {
-      if (mayNameRenamedIdentifier(path) || path === "scripts/living-record.ts") {
+      if (mayNameRenamedIdentifier(path)) {
         return [];
       }
       const content = text(path);

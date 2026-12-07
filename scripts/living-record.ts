@@ -11,9 +11,9 @@ const OLD_NAME = /\bOpanel\b|\bopanel\.(?:example|your-company)\.com\b/;
 /** The repository keeps its name in every URL (doc 0011 decision 8). */
 const REPOSITORY = /Magalvo\/Opanel/g;
 
-/** Read in full when tracked: the license and the living Markdown documents. */
+/** Read in full when tracked: the license, the example env files and the living documents. */
 function isLivingDocument(path: string): boolean {
-  if (path === "LICENSE") {
+  if (path === "LICENSE" || path.endsWith(".example")) {
     return true;
   }
   if (!path.endsWith(".md")) {
@@ -22,16 +22,21 @@ function isLivingDocument(path: string): boolean {
   return !(
     path === "docs/README.md" ||
     path === "docs/canonical/0011-product-name.md" ||
-    /^docs\/work-(tracks|items|specs)\//.test(path) ||
+    isWorkDoc(path) ||
     isVendored(path)
   );
+}
+
+/** Work-tracks, work-items and work-specs keep their approved wording (decision 10). */
+function isWorkDoc(path: string): boolean {
+  return /^docs\/work-(tracks|items|specs)\//.test(path);
 }
 
 function isVendored(path: string): boolean {
   return /^(vendor|\.agents\/skills|\.claude\/skills)\//.test(path);
 }
 
-const SOURCE = /\.(ts|tsx|mts|mjs|js|sh|ya?ml|sql|css)$|(^|\/)(Dockerfile|Caddyfile)$|\.example$/;
+const SOURCE = /\.(ts|tsx|mts|mjs|js|sh|ya?ml|sql|css)$|(^|\/)(Dockerfile|Caddyfile)$/;
 
 /** Files whose comments are read: our source and configuration. */
 function isOwnSource(path: string): boolean {
@@ -97,8 +102,9 @@ export function fileProblems(path: string, text: string): string[] {
 }
 
 /**
- * The identifiers doc 0011 decision 6 keeps, each with a file that defines it and the
- * spelling a rename would give it.
+ * The identifiers doc 0011 decision 6 keeps. `identifier` is text that `file`, which
+ * defines it, must still hold; `renamed` is text that would appear in some tracked file
+ * if it were renamed the Symdeck way.
  */
 export const STAYED_IDENTIFIERS = [
   {
@@ -130,10 +136,19 @@ export const STAYED_IDENTIFIERS = [
     file: "docker/production/services.yaml",
     renamed: "symdeck-app",
   },
+  {
+    identifier: "`opanel_w2_test`",
+    file: "src/server/db/testing.ts",
+    renamed: "symdeck_w2_test",
+  },
   { identifier: "env.OPANEL_URL", file: "mcp/src/config.ts", renamed: "SYMDECK_" },
+  { identifier: "export const OPANEL_VERSION", file: "src/lib/version.ts", renamed: "SYMDECK_" },
 ] as const;
 
-/** Files a renamed identifier may be named in: the work docs, which record decisions. */
+/**
+ * Files a renamed spelling may appear in: the work docs, which record decisions, vendored
+ * text, and this file, which lists the spellings.
+ */
 export function mayNameRenamedIdentifier(path: string): boolean {
-  return /^docs\/work-(tracks|items|specs)\//.test(path) || isVendored(path);
+  return isWorkDoc(path) || isVendored(path) || path === "scripts/living-record.ts";
 }
