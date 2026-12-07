@@ -3,6 +3,7 @@
 import { EllipsisIcon } from "lucide-react";
 import { useRef } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +33,7 @@ export function RowMenu({
   disabled: boolean;
   onMove: (move: RowMove) => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   // Set when a move is chosen: the page then puts the focus on the moved row's menu.
   const chosen = useRef(false);
   const within = moves.slice(0, 2);
@@ -39,7 +41,7 @@ export function RowMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Actions for ${taskKey}`}
+        aria-label={t("board.menu.actions", { key: taskKey })}
         data-row-menu={taskId}
         // Disabled while a move is saved, as the drag handle is.
         aria-disabled={disabled}
@@ -75,7 +77,7 @@ export function RowMenu({
         {others.length > 0 && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>Move to</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("board.menu.moveTo")}</DropdownMenuLabel>
             {others.map((move) => (
               <DropdownMenuItem
                 key={move.sectionId ?? "active"}

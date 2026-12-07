@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import { translatorFor } from "@/lib/i18n";
+
 import {
   activeSprintOf,
   dropRefusal,
   groupSections,
   plannedSprintsOf,
+  positionText,
   rowMoves,
   sectionMove,
+  sectionName,
   sectionOf,
   unknownSprintsOf,
   UNSCHEDULED,
@@ -206,5 +210,39 @@ describe("sprints the page does not know (WS-148 section 4, test 7)", () => {
       "Sprint 6",
       "Active sprint",
     ]);
+  });
+});
+
+// WS-188 test 2: the menu, the section names and the positions in the reader's language.
+// The stored sprint names stay; the order of the moves does not change.
+describe("sections in the interface language (WS-188)", () => {
+  const t = translatorFor("pt-PT");
+  const sections = groupSections(ranking, planned);
+
+  it("names a row's moves in Portuguese, in the same order, with the stored names", () => {
+    const english = rowMoves(sections, planned, b1.id, true);
+    const portuguese = rowMoves(sections, planned, b1.id, true, t);
+
+    expect(portuguese.map((move) => move.label)).toEqual([
+      "Mover para o topo",
+      "Mover para o fim",
+      "Sprint 6",
+      "Backlog",
+      "Sprint ativo",
+    ]);
+    expect(portuguese.map((move) => move.sectionId)).toEqual(english.map((move) => move.sectionId));
+  });
+
+  it("says where a task is in Portuguese, and English without a translator", () => {
+    expect(positionText(sections, planned, b3.id, undefined, t)).toBe("Sprint 5, posição 2 de 2");
+    expect(positionText(sections, planned, b5.id, undefined, t)).toBe("Backlog, posição 2 de 2");
+    expect(positionText(sections, planned, b3.id)).toBe("Sprint 5, position 2 of 2");
+    expect(sectionName("unknown-id", planned, t)).toBe("um sprint");
+  });
+
+  it("refuses a sub-task's move in Portuguese", () => {
+    expect(dropRefusal(sub, s5.id, UNSCHEDULED, t)).toBe(
+      "Uma subtarefa fica no sprint da tarefa-mãe.",
+    );
   });
 });

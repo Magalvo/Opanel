@@ -11,10 +11,15 @@ import {
   placeOf,
   targetOf,
 } from "@/components/board/moves";
+import { type T, translatorFor } from "@/lib/i18n";
 import type { Sprint } from "@/lib/schemas/sprints";
 import type { MoveTaskRequest, TaskSummary } from "@/lib/schemas/tasks";
 
 import { SUBTASK_STAYS } from "./messages";
+
+// The sentences below are in `t`'s language, English without it (WI-188), as the board's
+// menu moves are (WS-182).
+const english = translatorFor("en");
 
 /** The section of the unscheduled tasks; never a sprint's uuid. */
 export const UNSCHEDULED = "unscheduled";
@@ -80,9 +85,9 @@ export function groupSections(tasks: readonly TaskSummary[], planned: readonly S
 }
 
 /** A section's name, as a menu and an announcement say it. */
-export function sectionName(sectionId: string, planned: readonly Sprint[]): string {
-  if (sectionId === UNSCHEDULED) return "Backlog";
-  return planned.find((item) => item.id === sectionId)?.name ?? "a sprint";
+export function sectionName(sectionId: string, planned: readonly Sprint[], t: T = english): string {
+  if (sectionId === UNSCHEDULED) return t("backlog.heading");
+  return planned.find((item) => item.id === sectionId)?.name ?? t("sprints.aSprint");
 }
 
 /** The place a drop target stands for: a row's own place, or the end of a section. */
@@ -122,6 +127,7 @@ export function positionText(
   planned: readonly Sprint[],
   taskId: string,
   to?: Place | null,
+  t: T = english,
 ): string {
   const shown =
     to === undefined || to === null
@@ -130,7 +136,11 @@ export function positionText(
   const place = placeOf(shown, taskId);
   if (place === null) return "";
   const total = shown[place.columnId]?.length ?? 0;
-  return `${sectionName(place.columnId, planned)}, position ${String(place.index + 1)} of ${String(total)}`;
+  return t("sprints.drag.place", {
+    section: sectionName(place.columnId, planned, t),
+    index: place.index + 1,
+    total,
+  });
 }
 
 /**
@@ -180,8 +190,13 @@ export function sectionMove(
  * Why a drop is refused before any request (section 5): a sub-task's sprint is its
  * parent's, so it moves only within its section. `null` when the drop may be sent.
  */
-export function dropRefusal(task: TaskSummary, from: string, to: string): string | null {
-  return task.parent !== null && from !== to ? SUBTASK_STAYS : null;
+export function dropRefusal(
+  task: TaskSummary,
+  from: string,
+  to: string,
+  t: T = english,
+): string | null {
+  return task.parent !== null && from !== to ? t(SUBTASK_STAYS) : null;
 }
 
 /** One item of a row's "Move to" menu: a place in a section, or the active sprint (`null`). */
@@ -202,6 +217,7 @@ export function rowMoves(
   planned: readonly Sprint[],
   taskId: string,
   hasActive: boolean,
+  t: T = english,
 ): RowMove[] {
   const from = placeOf(sections, taskId);
   if (from === null) return [];
@@ -209,21 +225,21 @@ export function rowMoves(
   if (!isKnown(sectionId, planned)) return [];
   const last = (sections[sectionId]?.length ?? 1) - 1;
   const within: RowMove[] = [
-    { label: "Move to top", sectionId, index: 0, disabled: index === 0 },
-    { label: "Move to bottom", sectionId, index: last, disabled: index === last },
+    { label: t("board.menu.top"), sectionId, index: 0, disabled: index === 0 },
+    { label: t("board.menu.bottom"), sectionId, index: last, disabled: index === last },
   ];
   const task = sections[sectionId]?.[index];
   if (task?.parent !== null) return within;
   const others: RowMove[] = Object.keys(sections)
     .filter((id) => id !== sectionId && isKnown(id, planned))
     .map((id) => ({
-      label: sectionName(id, planned),
+      label: sectionName(id, planned, t),
       sectionId: id,
       index: sections[id]?.length ?? 0,
       disabled: false,
     }));
   const active: RowMove[] = hasActive
-    ? [{ label: "Active sprint", sectionId: null, index: 0, disabled: false }]
+    ? [{ label: t("sprints.activeMove"), sectionId: null, index: 0, disabled: false }]
     : [];
   return [...within, ...others, ...active];
 }

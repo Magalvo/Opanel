@@ -17,6 +17,7 @@ import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
 import { sprintRules } from "./sprint-rules";
+import { sprints } from "./sprints";
 import { taskList } from "./task-list";
 import { taskMeta } from "./task-meta";
 import { taskPage } from "./task-page";
@@ -42,6 +43,7 @@ const en = {
   ...shell.en,
   ...signedOut.en,
   ...sprintRules.en,
+  ...sprints.en,
   ...taskList.en,
   ...taskMeta.en,
   ...taskPage.en,
@@ -69,6 +71,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],
   ...sprintRules["pt-PT"],
+  ...sprints["pt-PT"],
   ...taskList["pt-PT"],
   ...taskMeta["pt-PT"],
   ...taskPage["pt-PT"],

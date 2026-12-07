@@ -216,7 +216,7 @@ export function Board({
       setCompleting(null);
       setMessage(
         archived || !canManageSprints
-          ? sprintManagementUnavailable(archived)
+          ? sprintManagementUnavailable(archived, t)
           : t("board.sprint.noLongerActive", { sprint: completing.sprint.name }),
       );
     } else if (sameSprint && sprint !== completing.sprint) {
@@ -566,7 +566,7 @@ export function Board({
           }}
           onCreated={sprints.put}
           onNoLongerActive={() => {
-            setMessage(SPRINT_NOT_ACTIVE);
+            setMessage(t(SPRINT_NOT_ACTIVE));
             void sprints.reload();
             void reload();
           }}

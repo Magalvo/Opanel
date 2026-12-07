@@ -1,7 +1,7 @@
 // A sprint's dates in words, and a new sprint's defaults (WS-144 sections 4, 6 and 7).
 // Calendar dates are `YYYY-MM-DD`, compared as strings and counted in UTC days, so the
 // viewer's time zone never moves them.
-import { formatDueDate } from "@/components/task/due-date";
+import { formatCalendarDate, type T, translatorFor } from "@/lib/i18n";
 import type { Sprint } from "@/lib/schemas/sprints";
 
 const DAY_MS = 86_400_000;
@@ -15,21 +15,22 @@ function dateOf(days: number): string {
   return new Date(days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** "Dec 1, 2026 – Dec 14, 2026". */
-export function sprintDatesText(startDate: string, endDate: string): string {
-  return `${formatDueDate(startDate)} – ${formatDueDate(endDate)}`;
+/** "Dec 1, 2026 – Dec 14, 2026", in `language` (WI-188), the same days in every zone. */
+export function sprintDatesText(startDate: string, endDate: string, language = "en"): string {
+  return `${formatCalendarDate(language, startDate)} – ${formatCalendarDate(language, endDate)}`;
 }
 
-function days(count: number): string {
-  return count === 1 ? "1 day" : `${String(count)} days`;
-}
+const english = translatorFor("en");
 
-/** "9 days left", "Ends today", or "Ended 2 days ago", from `today` (`YYYY-MM-DD`). */
-export function daysLeftText(endDate: string, today: string): string {
+/**
+ * "9 days left", "Ends today", or "Ended 2 days ago", from `today` (`YYYY-MM-DD`): counts
+ * of calendar days, in `t`'s language, English without it (WI-188).
+ */
+export function daysLeftText(endDate: string, today: string, t: T = english): string {
   const left = dayNumber(endDate) - dayNumber(today);
-  if (left > 0) return `${days(left)} left`;
-  if (left === 0) return "Ends today";
-  return `Ended ${days(-left)} ago`;
+  if (left > 0) return t("sprints.daysLeft", { count: left });
+  if (left === 0) return t("sprints.endsToday");
+  return t("sprints.ended", { count: -left });
 }
 
 /** How long a new sprint lasts by default, as "Sprint 1" does (WS-142 section 6). */

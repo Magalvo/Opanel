@@ -51,7 +51,7 @@ export function SprintsSection({
     setConfirmation(null);
     setDismissed(
       readOnly
-        ? sprintManagementUnavailable(project.archivedAt !== null)
+        ? sprintManagementUnavailable(project.archivedAt !== null, t)
         : on
           ? t("projects.settings.sprints.alreadyOn")
           : t("projects.settings.sprints.alreadyOff"),
@@ -139,7 +139,7 @@ export function SprintsSection({
       </div>
       {blocked && (
         <p role="alert" className="text-sm text-destructive">
-          {`${SPRINT_ACTIVE} `}
+          {`${t(SPRINT_ACTIVE)} `}
           <Link href={`/projects/${project.key}`} className="underline underline-offset-4">
             {t("projects.settings.sprints.openBoard")}
           </Link>

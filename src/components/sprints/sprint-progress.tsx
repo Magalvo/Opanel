@@ -1,19 +1,18 @@
 "use client";
 
-import { formatPoints } from "@/components/task/task-meta";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import type { SprintProgress as Progress } from "@/lib/schemas/sprints";
-
-function tasksDone({ doneTasks, totalTasks }: Progress): string {
-  return `${String(doneTasks)} of ${String(totalTasks)} ${totalTasks === 1 ? "task" : "tasks"} done`;
-}
 
 /**
  * A sprint's progress (WS-144 sections 4 and 10): a bar of done over total tasks, named in
  * words, then the points as "12 / 30 points" and how many tasks have no estimate.
  */
 export function SprintProgress({ progress }: Readonly<{ progress: Progress }>) {
+  const { language, t } = useInterfaceLanguage();
   const { doneTasks, totalTasks, donePoints, totalPoints, unestimated } = progress;
-  const name = tasksDone(progress);
+  // Points in the reader's number format, as the task page writes them (WS-184).
+  const number = new Intl.NumberFormat(language);
+  const name = t("sprints.progress.tasksDone", { done: doneTasks, count: totalTasks });
   const percent = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
   return (
     <div className="grid gap-1.5">
@@ -29,8 +28,16 @@ export function SprintProgress({ progress }: Readonly<{ progress: Progress }>) {
       </div>
       <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
         <span>{name}</span>
-        <span>{`${formatPoints(donePoints)} / ${formatPoints(totalPoints)} points`}</span>
-        {unestimated > 0 && <span>{`${String(unestimated)} not estimated`}</span>}
+        <span>
+          {t("sprints.progress.points", {
+            count: totalPoints,
+            done: number.format(donePoints),
+            total: number.format(totalPoints),
+          })}
+        </span>
+        {unestimated > 0 && (
+          <span>{t("sprints.progress.unestimated", { count: unestimated })}</span>
+        )}
       </p>
     </div>
   );

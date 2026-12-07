@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,10 +12,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Sprint } from "@/lib/schemas/sprints";
-
-function tasks(count: number): string {
-  return count === 1 ? "Its 1 task" : `Its ${String(count)} tasks`;
-}
 
 /** A confirmation without a trigger: the focus goes back to `returnFocusTo` on close. */
 function Confirm({
@@ -34,6 +31,7 @@ function Confirm({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   return (
     <AlertDialog open onOpenChange={onOpenChange}>
       <AlertDialogContent
@@ -47,7 +45,7 @@ function Confirm({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("sprints.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             onClick={() => {
@@ -82,15 +80,16 @@ export function StartSprintDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   return (
     <Confirm
-      title={`Start ${sprint.name}?`}
+      title={t("sprints.start.title", { name: sprint.name })}
       description={
         taskCount === 0
-          ? `It has no tasks yet. It becomes the board's sprint.`
-          : `${tasks(taskCount)} go to the first column, ${firstColumn}.`
+          ? t("sprints.start.empty")
+          : t("sprints.start.tasks", { count: taskCount, column: firstColumn })
       }
-      action="Start sprint"
+      action={t("sprints.start")}
       returnFocusTo={returnFocusTo}
       onOpenChange={onOpenChange}
       onConfirm={onConfirm}
@@ -115,15 +114,16 @@ export function DeleteSprintDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   return (
     <Confirm
-      title={`Delete ${sprint.name}?`}
+      title={t("sprints.delete.title", { name: sprint.name })}
       description={
         taskCount === 0
-          ? "It has no tasks."
-          : `${tasks(taskCount)} go back to the backlog, unscheduled.`
+          ? t("sprints.delete.empty")
+          : t("sprints.delete.tasks", { count: taskCount })
       }
-      action="Delete"
+      action={t("sprints.delete")}
       destructive
       returnFocusTo={returnFocusTo}
       onOpenChange={onOpenChange}

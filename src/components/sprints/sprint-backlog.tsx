@@ -33,7 +33,7 @@ import { boardCollision } from "@/components/board/collision";
 import { measureDroppable } from "@/components/board/measure";
 import { placeOf } from "@/components/board/moves";
 import { fullIndex } from "@/components/filters/task-filter";
-import { formatPoints } from "@/components/task/task-meta";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey, T } from "@/lib/i18n";
 import { deleteSprintContract, type Sprint, startSprintContract } from "@/lib/schemas/sprints";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
@@ -68,43 +69,35 @@ import { SprintDates, SprintGoal, SprintHeader, SprintsStale } from "./sprint-he
 import { DeleteSprintDialog, StartSprintDialog } from "./start-sprint-dialog";
 import type { useOpenSprints } from "./use-open-sprints";
 
-const INSTRUCTIONS =
-  "To pick up a task, press Space or Enter. Use the up and down arrow keys to move it, " +
-  "within its section and into the sections above and below. Press Space or Enter again " +
-  "to drop it, or Escape to cancel.";
-
 /** Drop targets measured as on the board, rounded to whole layout units (WS-098). */
 const MEASURING = {
   droppable: { strategy: MeasuringStrategy.Always, measure: measureDroppable },
 };
 
-function count(tasks: number): string {
-  return tasks === 1 ? "1 task" : `${String(tasks)} tasks`;
-}
-
-function points(tasks: readonly TaskSummary[]): string {
+/** "3 tasks · 5 points": a section's tasks and their points in the reader's language. */
+function points(t: T, language: string, tasks: readonly TaskSummary[]): string {
   const sum = tasks.reduce((total, task) => total + (task.storyPoints ?? 0), 0);
-  return sum === 1 ? "1 point" : `${formatPoints(sum)} points`;
+  // In the reader's number format, as the task page writes story points (WS-184).
+  return t("sprints.points", { count: sum, points: new Intl.NumberFormat(language).format(sum) });
 }
 
-function startFailure(failure: unknown, name: string): string {
+function startFailure(failure: unknown): MessageKey {
   const code = failure instanceof ApiFailure ? failure.code : null;
   if (code === "sprint_active") return SPRINT_ACTIVE;
   if (code === "sprint_not_planned") return SPRINT_NOT_PLANNED;
-  if (code === "version_conflict")
-    return `Someone else changed ${name}. The backlog was refreshed.`;
-  if (code === "project_archived") return "The project is archived.";
-  if (code === "sprints_disabled") return "This project does not use sprints.";
-  if (failure instanceof ApiFailure && failure.status === 404) return `${name} was deleted.`;
-  return `Could not start ${name}. Try again.`;
+  if (code === "version_conflict") return "sprints.failed.startConflict";
+  if (code === "project_archived") return "board.projectArchived";
+  if (code === "sprints_disabled") return "sprintRules.sprints_disabled";
+  if (failure instanceof ApiFailure && failure.status === 404) return "sprints.deleted";
+  return "sprints.failed.start";
 }
 
-function deleteFailure(failure: unknown, name: string): string {
+function deleteFailure(failure: unknown): MessageKey {
   const code = failure instanceof ApiFailure ? failure.code : null;
   if (code === "sprint_not_planned") return SPRINT_NOT_PLANNED;
-  if (code === "project_archived") return "The project is archived.";
-  if (failure instanceof ApiFailure && failure.status === 404) return `${name} was deleted.`;
-  return `Could not delete ${name}. Try again.`;
+  if (code === "project_archived") return "board.projectArchived";
+  if (failure instanceof ApiFailure && failure.status === 404) return "sprints.deleted";
+  return "sprints.failed.delete";
 }
 
 /** An open dialog, with the element that gets the focus back when it closes. */
@@ -122,12 +115,13 @@ function SprintMenu({
   onEdit: (opener: HTMLElement | null) => void;
   onDelete: (opener: HTMLElement | null) => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={trigger}
-        aria-label={`Actions for ${sprint.name}`}
+        aria-label={t("board.menu.actions", { key: sprint.name })}
         className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <EllipsisIcon aria-hidden="true" className="size-4" />
@@ -138,7 +132,7 @@ function SprintMenu({
             onEdit(trigger.current);
           }}
         >
-          Edit
+          {t("sprints.edit")}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
@@ -146,7 +140,7 @@ function SprintMenu({
             onDelete(trigger.current);
           }}
         >
-          Delete
+          {t("sprints.delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -247,6 +241,7 @@ export function SprintBacklog({
   addButton: RefObject<HTMLButtonElement | null>;
   onAdd: (opener: HTMLButtonElement) => void;
 }>) {
+  const { language, t } = useInterfaceLanguage();
   const dndId = useId();
   const { tasks: allTasks, columns, moving, sending, place, moveToBoard, reload } = backlog;
   const { hold: holdBacklog } = backlog;
@@ -310,7 +305,7 @@ export function SprintBacklog({
   }
 
   function keyOf(id: UniqueIdentifier): string {
-    return taskOf(id)?.key ?? "The task";
+    return taskOf(id)?.key ?? t("backlog.drag.theTask");
   }
 
   /** Saves a move to `index` of a section, as shown; the filter's hidden rows stay put. */
@@ -343,7 +338,7 @@ export function SprintBacklog({
     const from = placeOf(visible, id);
     const to = sectionTarget(current, overId);
     if (task === undefined || from === null || to === null) return null;
-    return dropRefusal(task, from.columnId, to.columnId);
+    return dropRefusal(task, from.columnId, to.columnId, t);
   }
 
   function onDragStart(event: DragStartEvent) {
@@ -386,11 +381,14 @@ export function SprintBacklog({
       at === null ||
       (was !== null && was.columnId === at.columnId && was.index === at.index)
     ) {
-      lastDrop.current = `${keyOf(id)} was dropped in its place.`;
+      lastDrop.current = t("board.drag.inPlace", { key: keyOf(id) });
       hold(false);
       return;
     }
-    lastDrop.current = `${keyOf(id)} was moved to ${sectionPositionText(result, planned, id)}.`;
+    lastDrop.current = t("board.drag.moved", {
+      key: keyOf(id),
+      place: sectionPositionText(result, planned, id, undefined, t),
+    });
     // The move holds the events itself until it is saved, so it starts before the drag's
     // hold ends and no held event lands between the drop and the move.
     void moveTo(id, at.columnId, at.index);
@@ -406,22 +404,23 @@ export function SprintBacklog({
 
   const announcements: Announcements = {
     onDragStart: ({ active: dragged }) => {
-      lastPlace.current = sectionPositionText(visible, planned, String(dragged.id));
-      return `Picked up ${keyOf(dragged.id)}.`;
+      lastPlace.current = sectionPositionText(visible, planned, String(dragged.id), undefined, t);
+      return t("board.drag.pickedUp", { key: keyOf(dragged.id) });
     },
     onDragOver: ({ active: dragged, over }) => {
       const current = previewRef.current ?? visible;
       const id = String(dragged.id);
-      if (over === null) return `${keyOf(id)} is not over a section.`;
+      if (over === null) return t("sprints.drag.notOver", { key: keyOf(id) });
       const refused = refusal(current, id, String(over.id));
       const to = sectionTarget(current, String(over.id));
-      const place = refused ?? (to === null ? "" : sectionPositionText(current, planned, id, to));
+      const place =
+        refused ?? (to === null ? "" : sectionPositionText(current, planned, id, to, t));
       if (place === "" || place === lastPlace.current) return undefined;
       lastPlace.current = place;
-      return refused ?? `${keyOf(id)} is in ${place}.`;
+      return refused ?? t("board.drag.over", { key: keyOf(id), place });
     },
     onDragEnd: () => lastDrop.current,
-    onDragCancel: ({ active: dragged }) => `Moving ${keyOf(dragged.id)} was cancelled.`,
+    onDragCancel: ({ active: dragged }) => t("board.drag.cancelled", { key: keyOf(dragged.id) }),
   };
 
   /**
@@ -436,7 +435,12 @@ export function SprintBacklog({
       return;
     }
     const to = { columnId: move.sectionId, index: move.index };
-    announce(`${task.key} was moved to ${sectionPositionText(visible, planned, task.id, to)}.`);
+    announce(
+      t("board.drag.moved", {
+        key: task.key,
+        place: sectionPositionText(visible, planned, task.id, to, t),
+      }),
+    );
     void moveTo(task.id, move.sectionId, move.index);
     requestAnimationFrame(() => {
       document.querySelector<HTMLElement>(`[data-row-menu="${task.id}"]`)?.focus();
@@ -449,10 +453,10 @@ export function SprintBacklog({
         params: { sprintId: sprint.id },
         body: { version: sprint.version },
       });
-      announce(`${sprint.name} started.`);
+      announce(t("sprints.started", { name: sprint.name }));
       setStarted(true);
     } catch (failure) {
-      announce(startFailure(failure, sprint.name));
+      announce(t(startFailure(failure), { name: sprint.name }));
     }
     // Its tasks went to the board: the sprints and the backlog are read again either way.
     void sprints.reload();
@@ -463,9 +467,9 @@ export function SprintBacklog({
     try {
       await callApi(deleteSprintContract, { params: { sprintId: sprint.id } });
       sprints.remove(sprint.id);
-      announce(`${sprint.name} was deleted.`);
+      announce(t("sprints.deleted", { name: sprint.name }));
     } catch (failure) {
-      announce(deleteFailure(failure, sprint.name));
+      announce(t(deleteFailure(failure), { name: sprint.name }));
       void sprints.reload();
     }
     // Its tasks went back to the backlog, unscheduled.
@@ -475,7 +479,7 @@ export function SprintBacklog({
   if (sprints.phase === "loading") {
     return (
       <div className="grid gap-2">
-        <p className="text-sm text-muted-foreground">Loading the sprints…</p>
+        <p className="text-sm text-muted-foreground">{t("sprints.loading")}</p>
         <Skeleton className="h-16 w-full max-w-3xl" />
       </div>
     );
@@ -484,10 +488,10 @@ export function SprintBacklog({
     return (
       <div className="flex items-center gap-2">
         <p role="alert" className="text-sm text-destructive">
-          Could not load the sprints.
+          {t("sprints.loadFailed")}
         </p>
         <Button variant="outline" size="sm" onClick={() => void sprints.reload()}>
-          Retry
+          {t("board.retry")}
         </Button>
       </div>
     );
@@ -506,7 +510,7 @@ export function SprintBacklog({
           <RowMenu
             taskId={task.id}
             taskKey={task.key}
-            moves={rowMoves(shown, planned, task.id, active !== null)}
+            moves={rowMoves(shown, planned, task.id, active !== null, t)}
             disabled={moving || sending === task.id}
             onMove={(move) => {
               onMenuMove(task, move);
@@ -519,7 +523,7 @@ export function SprintBacklog({
 
   function list(sectionId: string, empty: string): ReactNode {
     const rows = shown[sectionId] ?? [];
-    const text = filtered && (full[sectionId]?.length ?? 0) > 0 ? "No matching tasks" : empty;
+    const text = filtered && (full[sectionId]?.length ?? 0) > 0 ? t("board.column.noMatch") : empty;
     if (writable) {
       return (
         <DroppableRows sectionId={sectionId} tasks={rows} empty={text}>
@@ -543,7 +547,7 @@ export function SprintBacklog({
         header={
           <>
             <span className="text-xs text-muted-foreground">
-              {`${count(sprintTasks.length)} · ${points(sprintTasks)}`}
+              {`${t("board.column.tasks", { count: sprintTasks.length })} · ${points(t, language, sprintTasks)}`}
             </span>
             {manageable && (
               <span className="ml-auto flex items-center gap-1">
@@ -555,7 +559,7 @@ export function SprintBacklog({
                   }}
                 >
                   <PlayIcon aria-hidden="true" />
-                  {"Start sprint "}
+                  {`${t("sprints.start")} `}
                   <span className="sr-only">{sprint.name}</span>
                 </Button>
                 <SprintMenu
@@ -576,10 +580,7 @@ export function SprintBacklog({
           </>
         }
       >
-        {list(
-          sprint.id,
-          writable ? "No tasks yet. Drag tasks here or use Move to." : "No tasks yet.",
-        )}
+        {list(sprint.id, writable ? t("sprints.empty.writable") : t("sprints.empty"))}
       </Section>
     );
   });
@@ -592,11 +593,13 @@ export function SprintBacklog({
         key={id}
         heading={name}
         header={
-          <span className="text-xs text-muted-foreground">{count((full[id] ?? []).length)}</span>
+          <span className="text-xs text-muted-foreground">
+            {t("board.column.tasks", { count: (full[id] ?? []).length })}
+          </span>
         }
       >
         {rows.length === 0 ? (
-          <p className="px-1 py-2 text-sm text-muted-foreground">No matching tasks</p>
+          <p className="px-1 py-2 text-sm text-muted-foreground">{t("board.column.noMatch")}</p>
         ) : (
           <ol className="grid gap-2">
             {rows.map((task) => (
@@ -610,10 +613,10 @@ export function SprintBacklog({
 
   const unscheduled = (
     <Section
-      heading="Backlog"
+      heading={t("backlog.heading")}
       header={
         <span className="ml-auto text-xs text-muted-foreground">
-          {count((shown[UNSCHEDULED] ?? []).length)}
+          {t("board.column.tasks", { count: (shown[UNSCHEDULED] ?? []).length })}
         </span>
       }
       footer={
@@ -628,17 +631,17 @@ export function SprintBacklog({
             }}
           >
             <PlusIcon aria-hidden="true" />
-            Add task
+            {t("board.column.add")}
           </Button>
         )
       }
     >
-      {list(UNSCHEDULED, "No unscheduled tasks.")}
+      {list(UNSCHEDULED, t("sprints.noUnscheduled"))}
     </Section>
   );
 
   const activeTask = activeId === null ? undefined : taskOf(activeId);
-  const firstColumn = columns[0]?.name ?? "the first column";
+  const firstColumn = columns[0]?.name ?? t("sprints.firstColumn");
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -646,12 +649,12 @@ export function SprintBacklog({
       {started && (
         <p className="text-sm">
           <Link href={`/projects/${projectKey}`} className="underline underline-offset-4">
-            Go to the board
+            {t("sprints.goToBoard")}
           </Link>
         </p>
       )}
       {active === null ? (
-        <p className="text-sm text-muted-foreground">No sprint is active.</p>
+        <p className="text-sm text-muted-foreground">{t("sprints.noActive")}</p>
       ) : (
         <SprintHeader
           sprint={active}
@@ -666,12 +669,12 @@ export function SprintBacklog({
                     setDialog({ kind: "edit", sprint: active, opener: event.currentTarget });
                   }}
                 >
-                  {"Edit "}
+                  {`${t("sprints.edit")} `}
                   <span className="sr-only">{active.name}</span>
                 </Button>
               )}
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/projects/${projectKey}`}>Open the board</Link>
+                <Link href={`/projects/${projectKey}`}>{t("sprints.openBoard")}</Link>
               </Button>
             </>
           }
@@ -687,7 +690,7 @@ export function SprintBacklog({
             }}
           >
             <PlusIcon aria-hidden="true" />
-            Create sprint
+            {t("sprints.create")}
           </Button>
         </div>
       )}
@@ -700,7 +703,7 @@ export function SprintBacklog({
           measuring={MEASURING}
           accessibility={{
             announcements,
-            screenReaderInstructions: { draggable: INSTRUCTIONS },
+            screenReaderInstructions: { draggable: t("sprints.drag.instructions") },
           }}
           onDragStart={onDragStart}
           onDragOver={onDragOver}
@@ -734,7 +737,7 @@ export function SprintBacklog({
           }}
           onSaved={(saved) => {
             sprints.put(saved);
-            announce(`${saved.name} was created.`);
+            announce(t("sprints.created", { name: saved.name }));
           }}
         />
       )}
@@ -748,7 +751,7 @@ export function SprintBacklog({
           }}
           onSaved={(saved) => {
             sprints.put(saved);
-            announce(`${saved.name} was saved.`);
+            announce(t("sprints.saved", { name: saved.name }));
           }}
         />
       )}

@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
 import type { HelpField } from "@/components/field-help/texts";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { localDate } from "@/components/task/due-date";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import {
   createSprintContract,
   listSprintsContract,
@@ -27,18 +29,15 @@ import {
 
 import { newSprintDefaults } from "./dates";
 
-const CONFLICT =
-  "Someone else changed this sprint. Their version is shown; make your change again.";
-
 type Field = "name" | "goal" | "startDate" | "endDate";
 
 const FIELDS: readonly Field[] = ["name", "goal", "startDate", "endDate"];
 
-const LABELS: Record<Field, string> = {
-  name: "Name",
-  goal: "Goal",
-  startDate: "Start date",
-  endDate: "End date",
+const LABELS: Record<Field, MessageKey> = {
+  name: "sprints.field.name",
+  goal: "sprints.field.goal",
+  startDate: "sprints.field.startDate",
+  endDate: "sprints.field.endDate",
 };
 
 /** The help next to each field but the name (WS-151). */
@@ -59,13 +58,30 @@ function valuesOf(sprint: Sprint): Values {
   };
 }
 
-function failureText(failure: unknown): string {
+function failureKey(failure: unknown): MessageKey {
   const code = failure instanceof ApiFailure ? failure.code : null;
-  if (code === "project_archived") return "The project is archived.";
-  if (code === "sprint_completed") return "This sprint is completed and can no longer change.";
-  if (code === "sprints_disabled") return "This project does not use sprints.";
-  if (failure instanceof ApiFailure && failure.status === 404) return "This sprint was deleted.";
-  return "Could not save the sprint. Try again.";
+  if (code === "project_archived") return "board.projectArchived";
+  if (code === "sprint_completed") return "sprints.failed.completed";
+  if (code === "sprints_disabled") return "sprintRules.sprints_disabled";
+  if (failure instanceof ApiFailure && failure.status === 404) return "sprints.failed.thisDeleted";
+  return "sprints.failed.save";
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The page's sentence for a `400` at a field (WT-22 decision 7), never the wire's
+ * `message`. An end date is refused either for not being a date or for being before the
+ * start date: the values in the form tell which.
+ */
+function fieldErrorKey(field: Field, values: Values): MessageKey {
+  if (field === "name") return "sprints.fieldError.nameTooLong";
+  if (field === "goal") return "sprints.fieldError.goalTooLong";
+  const { startDate, endDate } = values;
+  if (field === "endDate" && DATE.test(startDate) && DATE.test(endDate) && endDate < startDate) {
+    return "sprints.fieldError.endBeforeStart";
+  }
+  return "sprints.fieldError.date";
 }
 
 /**
@@ -89,14 +105,16 @@ export function SprintDialog({
   onOpenChange: (open: boolean) => void;
   onSaved: (sprint: Sprint) => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   const id = useId();
   const [basedOn, setBasedOn] = useState<Sprint | null>(sprint);
   const [values, setValues] = useState<Values>(
     sprint === null ? { name: "", goal: "", startDate: "", endDate: "" } : valuesOf(sprint),
   );
   const [ready, setReady] = useState(sprint !== null);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [error, setError] = useState<string | null>(null);
+  // Keys, not sentences, so an error already shown follows a switch of language.
+  const [errors, setErrors] = useState<Partial<Record<Field, MessageKey>>>({});
+  const [error, setError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
 
   // A new sprint's defaults, from every sprint of the project.
@@ -148,7 +166,7 @@ export function SprintDialog({
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (values.name.trim() === "") {
-      setErrors({ name: "Enter a name." });
+      setErrors({ name: "sprints.fieldError.nameRequired" });
       return;
     }
     setErrors({});
@@ -164,20 +182,20 @@ export function SprintDialog({
       if (current !== null) {
         setBasedOn(current);
         setValues(valuesOf(current));
-        setError(CONFLICT);
+        setError("sprints.dialog.conflict");
         return;
       }
-      const atFields: Partial<Record<Field, string>> = {};
+      const atFields: Partial<Record<Field, MessageKey>> = {};
       if (failure instanceof ApiFailure) {
         for (const item of failure.errors) {
           const field = FIELDS.find((name) => name === item.path);
-          if (field !== undefined) atFields[field] ??= item.message;
+          if (field !== undefined) atFields[field] ??= fieldErrorKey(field, values);
         }
       }
       if (Object.keys(atFields).length > 0) {
         setErrors(atFields);
       } else {
-        setError(failureText(failure));
+        setError(failureKey(failure));
       }
     } finally {
       setPending(false);
@@ -200,7 +218,7 @@ export function SprintDialog({
       <div className="grid gap-1.5">
         <div className="flex items-center gap-1">
           <label htmlFor={`${id}-${name}`} className="text-sm font-medium">
-            {LABELS[name]}
+            {t(LABELS[name])}
           </label>
           {name !== "name" && <FieldHelp field={HELP[name]} />}
         </div>
@@ -216,14 +234,17 @@ export function SprintDialog({
         )}
         {fieldError !== undefined && (
           <p id={errorId} className="text-sm text-destructive">
-            {fieldError}
+            {t(fieldError)}
           </p>
         )}
       </div>
     );
   }
 
-  const title = sprint === null ? "Create a sprint" : `Edit ${sprint.name}`;
+  const title =
+    sprint === null
+      ? t("sprints.dialog.createTitle")
+      : t("sprints.dialog.editTitle", { name: sprint.name });
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent
@@ -235,9 +256,7 @@ export function SprintDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {sprint === null
-              ? "It starts planned. Drag tasks into it, then start it from the backlog."
-              : "Its tasks stay where they are."}
+            {sprint === null ? t("sprints.dialog.createHint") : t("sprints.dialog.editHint")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
@@ -249,12 +268,12 @@ export function SprintDialog({
           </div>
           {error !== null && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           <DialogFooter>
             <Button type="submit" disabled={pending || !ready}>
-              {sprint === null ? "Create sprint" : "Save"}
+              {sprint === null ? t("sprints.create") : t("sprints.dialog.save")}
             </Button>
           </DialogFooter>
         </form>

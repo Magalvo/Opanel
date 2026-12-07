@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 
 import type { Board } from "@/components/board/moves";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { type MessageKey, type T, translatorFor } from "@/lib/i18n";
 import type { Column } from "@/lib/schemas/columns";
 import { type CompletedSprint, completeSprintContract, type Sprint } from "@/lib/schemas/sprints";
 
@@ -56,26 +58,35 @@ export function completionCounts(board: Board, columns: readonly Column[]): Comp
   return counts;
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
-}
+const english = translatorFor("en");
 
-function keptText(kept: number): string {
-  return kept === 1
-    ? "1 unfinished sub-task stays with its done parent"
-    : `${String(kept)} unfinished sub-tasks stay with their done parent`;
-}
-
-/** "Sprint 4 completed: 8 done, 3 moved to Sprint 5." with the sub-tasks the record kept. */
+/**
+ * "Sprint 4 completed: 8 done, 3 moved to Sprint 5." with the sub-tasks the record kept, in
+ * `t`'s language, English without it (WI-188). `target` is `null` for the backlog.
+ */
 export function completedText(
   sprint: CompletedSprint,
   counts: CompletionCounts,
-  target: string,
+  target: string | null,
+  t: T = english,
 ): string {
-  const moved = counts.leaving > 0 ? `, ${String(counts.leaving)} moved to ${target}` : "";
-  const kept =
-    sprint.unfinishedSubtasksKept > 0 ? ` ${keptText(sprint.unfinishedSubtasksKept)}.` : "";
-  return `${sprint.name} completed: ${String(counts.done)} done${moved}.${kept}`;
+  const summary =
+    counts.leaving > 0
+      ? t("sprints.summary.moved", {
+          name: sprint.name,
+          done: counts.done,
+          moved: counts.leaving,
+          target: target ?? t("sprints.summary.toBacklog"),
+        })
+      : t("sprints.summary", { name: sprint.name, done: counts.done });
+  const kept = sprint.unfinishedSubtasksKept;
+  return kept > 0 ? `${summary} ${t("sprints.summary.kept", { count: kept })}` : summary;
+}
+
+/** An error of the dialog: a key, so it follows a switch of language, and its values. */
+interface Failure {
+  key: MessageKey;
+  name?: string;
 }
 
 const BACKLOG = "backlog";
@@ -120,13 +131,14 @@ export function CompleteSprintDialog({
   /** The sprint or the target changed meanwhile: the sprints are to be read again. */
   onStale: () => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   const id = useId();
   const counts = useMemo(() => completionCounts(board, columns), [board, columns]);
   const [destination, setDestination] = useState<Pick<Sprint, "id" | "name"> | null>(
     planned[0] ?? null,
   );
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const plannedDestination = planned.find((item) => item.id === destination?.id);
   if (plannedDestination !== undefined && plannedDestination.name !== destination?.name) {
     setDestination(plannedDestination);
@@ -135,8 +147,10 @@ export function CompleteSprintDialog({
   const canSubmit = boardReady && !pending && !creating && unavailable === null;
   const alert =
     unavailable === null
-      ? error
-      : `${unavailable.name} can no longer take the work. Choose another place.`;
+      ? error === null
+        ? null
+        : t(error.key, error.name === undefined ? undefined : { name: error.name })
+      : t("sprints.complete.unavailable", { name: unavailable.name });
 
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,7 +165,7 @@ export function CompleteSprintDialog({
           version: sprint.version,
         },
       });
-      onCompleted(completedText(answer, counts, plannedDestination?.name ?? "the backlog"));
+      onCompleted(completedText(answer, counts, plannedDestination?.name ?? null, t));
       onClose();
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : null;
@@ -161,15 +175,15 @@ export function CompleteSprintDialog({
         return;
       }
       if (code === "version_conflict") {
-        setError(`Someone else changed ${sprint.name}. Try again.`);
+        setError({ key: "sprints.complete.conflict", name: sprint.name });
         onStale();
       } else if (failure instanceof ApiFailure && failure.status === 400) {
-        setError("That sprint can no longer take the work. Choose another place.");
+        setError({ key: "sprints.complete.targetGone" });
         onStale();
       } else if (code === "project_archived") {
-        setError("The project is archived.");
+        setError({ key: "board.projectArchived" });
       } else {
-        setError(`Could not complete ${sprint.name}. Try again.`);
+        setError({ key: "sprints.complete.failed", name: sprint.name });
       }
     } finally {
       setPending(false);
@@ -191,25 +205,19 @@ export function CompleteSprintDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{`Complete ${sprint.name}?`}</DialogTitle>
-            <DialogDescription>
-              Its progress is kept as it is now, as the sprint&apos;s record.
-            </DialogDescription>
+            <DialogTitle>{t("sprints.complete.title", { name: sprint.name })}</DialogTitle>
+            <DialogDescription>{t("sprints.complete.hint")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
             <ul className="grid list-disc gap-1 pl-5 text-sm">
-              <li>
-                {`${plural(counts.done, "done task stays", "done tasks stay")} as the sprint's record.`}
-              </li>
-              <li>
-                {`${plural(counts.leaving, "unfinished task leaves", "unfinished tasks leave")} the board.`}
-              </li>
-              {counts.kept > 0 && <li>{`${keptText(counts.kept)}, as part of the record.`}</li>}
+              <li>{t("sprints.complete.done", { count: counts.done })}</li>
+              <li>{t("sprints.complete.leaving", { count: counts.leaving })}</li>
+              {counts.kept > 0 && <li>{t("sprints.complete.kept", { count: counts.kept })}</li>}
             </ul>
             <div className="grid gap-1.5">
               <div className="flex items-center gap-1">
                 <label htmlFor={`${id}-target`} className="text-sm font-medium">
-                  Move the unfinished work to
+                  {t("sprints.complete.moveTo")}
                 </label>
                 <FieldHelp field="unfinishedWork" />
               </div>
@@ -231,7 +239,7 @@ export function CompleteSprintDialog({
               >
                 {unavailable !== null && (
                   <option value={unavailable.id} disabled>
-                    {`${unavailable.name} (no longer available)`}
+                    {t("sprints.complete.unavailableOption", { name: unavailable.name })}
                   </option>
                 )}
                 {planned.map((item) => (
@@ -239,8 +247,8 @@ export function CompleteSprintDialog({
                     {item.name}
                   </option>
                 ))}
-                <option value={BACKLOG}>Backlog (unscheduled)</option>
-                <option value={NEW}>New sprint…</option>
+                <option value={BACKLOG}>{t("sprints.complete.backlog")}</option>
+                <option value={NEW}>{t("sprints.complete.newSprint")}</option>
               </select>
             </div>
             {alert !== null && (
@@ -250,7 +258,7 @@ export function CompleteSprintDialog({
             )}
             <DialogFooter>
               <Button type="submit" disabled={!canSubmit}>
-                Complete sprint
+                {t("board.sprint.complete")}
               </Button>
             </DialogFooter>
           </form>

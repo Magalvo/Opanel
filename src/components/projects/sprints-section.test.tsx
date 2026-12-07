@@ -350,3 +350,23 @@ describe("SprintsSection in Portuguese", () => {
     });
   });
 });
+
+// WS-188 test 7: the sprint sentence the setting borrows, in the reader's language.
+describe("SprintsSection in Portuguese: an active sprint (WS-188)", () => {
+  it("explains sprint_active in Portuguese, with the way to the board", async () => {
+    on(PATCH, problem(409, "sprint_active"));
+    const user = await renderSection({
+      project: { ...opa, sprintsEnabled: true, version: 4 },
+      language: "pt-PT",
+    });
+    const region = screen.getByRole("region", { name: "Sprints" });
+
+    await user.click(within(region).getByRole("switch", { name: "Usar sprints" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Deixar de usar sprints?" });
+    await user.click(within(dialog).getByRole("button", { name: "Deixar de usar sprints" }));
+
+    await waitFor(() => {
+      expect(region).toHaveTextContent("Conclua primeiro o sprint ativo.");
+    });
+  });
+});
