@@ -1,9 +1,9 @@
 # WI-187 — Epics follow the interface language
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-07)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-187 (once written)
+- Work-spec: [WS-187](../work-specs/WS-187-epics-language.md)
 
 ## What to build
 
@@ -12,14 +12,14 @@ was written. Its dates change words with the language and stay the same calendar
 
 ## Acceptance criteria
 
-- [ ] The epics page's fixed copy, including empty states and dialogs, follows the
+- [x] The epics page's fixed copy, including empty states and dialogs, follows the
       interface language.
-- [ ] An epic title and any other stored text stay stored.
-- [ ] Epic dates follow the interface language and stay the same calendar days. "Today"
+- [x] An epic title and any other stored text stay stored.
+- [x] Epic dates follow the interface language and stay the same calendar days. "Today"
       stays on the browser's time zone.
-- [ ] A failure on the page shows the catalog sentence for the **problem code**, not the
+- [x] A failure on the page shows the catalog sentence for the **problem code**, not the
       API `detail`.
-- [ ] A missing Portuguese sentence shows the English sentence, never a key.
+- [x] A missing Portuguese sentence shows the English sentence, never a key.
 
 ## Notes
 

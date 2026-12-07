@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, opa, page, PROJECT } from "@/components/board/test-data";
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
+import { formatCalendarDate } from "@/lib/i18n";
 import type { Epic } from "@/lib/schemas/epics";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Project } from "@/lib/schemas/projects";
@@ -96,6 +98,7 @@ beforeEach(() => {
 
 describe("EpicsPage: the list", () => {
   it("says it is loading, then shows a table with title, status, dates and progress", async () => {
+    const release = hold(OPEN);
     on(PROJECT, json(opa));
     render(
       <ProjectFrame projectKey="OPA" canManageProjects={false}>
@@ -103,6 +106,7 @@ describe("EpicsPage: the list", () => {
       </ProjectFrame>,
     );
     expect(await screen.findByText("Loading epics…")).toBeInTheDocument();
+    await act(() => release(page([launch, polish])));
     await screen.findByRole("button", { name: "Launch" });
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
@@ -114,8 +118,8 @@ describe("EpicsPage: the list", () => {
     ]);
     const row = rowOf("Launch");
     expect(row).toHaveTextContent("Open");
-    expect(row).toHaveTextContent("2026-11-01");
-    expect(row).toHaveTextContent("2026-12-01");
+    expect(row).toHaveTextContent(formatCalendarDate("en", "2026-11-01"));
+    expect(row).toHaveTextContent(formatCalendarDate("en", "2026-12-01"));
     expect(rowOf("Polish")).toHaveTextContent("—");
   });
 
@@ -246,6 +250,242 @@ describe("EpicsPage: the list", () => {
   });
 });
 
+describe("EpicsPage: the interface language (WS-187)", () => {
+  function renderInPortuguese(show: "open" | "closed" | "all" = "open") {
+    on(PROJECT, json(opa));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={false}>
+          <EpicsPage show={show} canManageEpics />
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+  }
+
+  it("writes the list in Português and keeps the stored title and the calendar day", async () => {
+    const release = hold(OPEN);
+    renderInPortuguese();
+
+    expect(await screen.findByText("A carregar épicos…")).toBeInTheDocument();
+    await act(() => release(page([launch, polish])));
+    await screen.findByRole("button", { name: "Launch" });
+
+    expect(screen.getByLabelText("Mostrar")).toHaveValue("open");
+    expect(screen.getByRole("option", { name: "Abertos" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Fechados" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Todos" })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Título",
+      "Estado",
+      "Início",
+      "Alvo",
+      "Progresso",
+    ]);
+    const row = rowOf("Launch");
+    expect(row).toHaveTextContent("Aberto");
+    expect(row).not.toHaveTextContent("Open");
+    expect(row).toHaveTextContent(formatCalendarDate("pt-PT", "2026-11-01"));
+    expect(row).toHaveTextContent(formatCalendarDate("pt-PT", "2026-12-01"));
+    expect(row).not.toHaveTextContent("2026-11-01");
+    expect(rowOf("Polish")).toHaveTextContent("—");
+    expect(screen.getByRole("button", { name: "Novo épico" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["open", "Não há épicos abertos."],
+    ["closed", "Não há épicos fechados."],
+    ["all", "Ainda não há épicos."],
+  ] as const)("says %s is empty in Português", async (show, empty) => {
+    const url = show === "open" ? OPEN : show === "closed" ? CLOSED : ALL;
+    on(url, page([]));
+    renderInPortuguese(show);
+
+    expect(await screen.findByText(empty)).toBeInTheDocument();
+  });
+
+  it("explains a failed load in Português, and not with the API detail", async () => {
+    on(OPEN, problem(500, "internal_error"));
+    renderInPortuguese();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os épicos.",
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent("A problem.");
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+  });
+
+  it("says the project is archived in Português", async () => {
+    on(PROJECT, json({ ...opa, archivedAt: "2026-11-16T10:00:00.000Z" }));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={false}>
+          <EpicsPage show="open" canManageEpics />
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(
+      await screen.findByText("Este projeto está arquivado. Os seus épicos são só de leitura."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Novo épico" })).toBeNull();
+  });
+
+  it("explains a failed load more in Português, and not with the API detail", async () => {
+    on(OPEN, page([launch], "c1"));
+    on(`${OPEN}&cursor=c1`, problem(500, "internal_error"));
+    renderInPortuguese();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    const messages = await screen.findByRole("status", { name: "Mensagens dos épicos" });
+    expect(messages).toHaveTextContent("Não foi possível carregar mais épicos. Tente novamente.");
+    expect(messages).not.toHaveTextContent("A problem.");
+  });
+
+  it("writes the new-epic dialog in Português, including a field error from the wire", async () => {
+    const user = userEvent.setup();
+    renderInPortuguese();
+    await user.click(await screen.findByRole("button", { name: "Novo épico" }));
+    const dialog = screen.getByRole("dialog", { name: "Novo épico" });
+
+    expect(dialog).toHaveTextContent("Um grande conjunto de trabalho que agrupa tarefas.");
+    expect(within(dialog).getByLabelText("Título")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Descrição")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Data de início")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Data-alvo")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Escrever" })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Criar épico" }));
+    expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription(
+      "Introduza um título.",
+    );
+
+    await user.type(within(dialog).getByLabelText("Título"), "Beta");
+    await user.type(within(dialog).getByLabelText("Data de início"), "2026-12-10");
+    await user.type(within(dialog).getByLabelText("Data-alvo"), "2026-12-01");
+    await user.click(within(dialog).getByRole("button", { name: "Criar épico" }));
+    expect(within(dialog).getByLabelText("Data-alvo")).toHaveAccessibleDescription(
+      "A data-alvo não pode ser anterior à data de início.",
+    );
+    expect(calls("POST")).toEqual([]);
+  });
+
+  it("shows the catalog sentence for a refused title, and announces the stored title", async () => {
+    on(
+      "POST /api/v1/projects/OPA/epics",
+      problem(400, "invalid_request", [{ path: "title", message: "Too long." }]),
+    );
+    const user = userEvent.setup();
+    renderInPortuguese();
+    await user.click(await screen.findByRole("button", { name: "Novo épico" }));
+    const dialog = screen.getByRole("dialog", { name: "Novo épico" });
+    await user.type(within(dialog).getByLabelText("Título"), "Beta");
+    await user.click(within(dialog).getByRole("button", { name: "Criar épico" }));
+
+    expect(await within(dialog).findByText("Use no máximo 200 carateres.")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Too long.")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("A problem.")).not.toBeInTheDocument();
+
+    on("POST /api/v1/projects/OPA/epics", json(epic(3, "Beta"), 201));
+    await user.click(within(dialog).getByRole("button", { name: "Criar épico" }));
+    expect(await screen.findByRole("status", { name: "Mensagens dos épicos" })).toHaveTextContent(
+      "Beta foi criado.",
+    );
+  });
+
+  it("writes the epic dialog in Português and keeps the stored title and description", async () => {
+    const user = userEvent.setup();
+    renderInPortuguese();
+    await user.click(await screen.findByRole("button", { name: "Launch" }));
+    const dialog = screen.getByRole("dialog", { name: "Launch" });
+
+    expect(within(dialog).getByText("Aberto")).toBeInTheDocument();
+    expect(within(dialog).getByText("Progresso")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Título")).toHaveValue("Launch");
+    expect(within(dialog).getByLabelText("Descrição")).toHaveValue(launch.description);
+    expect(within(dialog).getByRole("button", { name: "Escrever" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Guardar alterações" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Fechar épico" })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("progressbar", { name: "2 de 5 tarefas concluídas" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Fechar épico" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Fechar Launch?" });
+    expect(confirm).toHaveTextContent("3 das suas tarefas ainda não estão concluídas.");
+    expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
+    expect(within(confirm).getByRole("button", { name: "Fechar épico" })).toBeInTheDocument();
+  });
+
+  it("reads an epic in Português, with its dates in that language and its text stored", async () => {
+    on(PROJECT, json(opa));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProjectFrame projectKey="OPA" canManageProjects={false}>
+          <EpicsPage show="open" canManageEpics={false} />
+        </ProjectFrame>
+      </InterfaceLanguageProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Launch" }));
+    const dialog = screen.getByRole("dialog", { name: "Launch" });
+
+    expect(within(dialog).getByText("first", { selector: "strong" })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(formatCalendarDate("pt-PT", "2026-11-01"));
+    expect(dialog).toHaveTextContent(formatCalendarDate("pt-PT", "2026-12-01"));
+    expect(dialog).not.toHaveTextContent("2026-11-01");
+    expect(within(dialog).getByText("Início")).toBeInTheDocument();
+    expect(within(dialog).getByText("Alvo")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Data de início")).toBeNull();
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Polish" }));
+    expect(screen.getByRole("dialog", { name: "Polish" })).toHaveTextContent("Sem descrição.");
+  });
+
+  it("says a version conflict and an archived project in Português, not the API detail", async () => {
+    on("PATCH /api/v1/epics/" + launch.id, () =>
+      Response.json(
+        {
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          code: "version_conflict",
+          detail: "Changed.",
+          requestId: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+          current: { ...launch, title: "Their launch", version: 9 },
+        },
+        { status: 409 },
+      ),
+    );
+    const user = userEvent.setup();
+    renderInPortuguese();
+    await user.click(await screen.findByRole("button", { name: "Launch" }));
+    const dialog = screen.getByRole("dialog", { name: "Launch" });
+    await user.type(within(dialog).getByLabelText("Título"), " mine");
+    await user.click(within(dialog).getByRole("button", { name: "Guardar alterações" }));
+
+    const messages = await screen.findByRole("status", { name: "Mensagens dos épicos" });
+    expect(messages).toHaveTextContent(
+      "Outra pessoa alterou este épico. É mostrada a versão dela; faça a sua alteração de novo.",
+    );
+    expect(messages).not.toHaveTextContent("Changed.");
+
+    on("PATCH /api/v1/epics/" + launch.id, problem(409, "project_archived"));
+    on(PROJECT, json({ ...opa, archivedAt: "2026-11-16T10:00:00.000Z", version: 4 }));
+    const again = screen.getByRole("dialog");
+    await user.type(within(again).getByLabelText("Título"), "!");
+    await user.click(within(again).getByRole("button", { name: "Guardar alterações" }));
+
+    expect(screen.getByRole("status", { name: "Mensagens dos épicos" })).toHaveTextContent(
+      "O projeto está arquivado.",
+    );
+    expect(screen.getByRole("status", { name: "Mensagens dos épicos" })).not.toHaveTextContent(
+      "A problem.",
+    );
+  });
+});
+
 describe("EpicsPage: reading an epic", () => {
   it("shows title, status, dates, progress and the description as Markdown, with no controls", async () => {
     const user = await renderEpics({ canManageEpics: false });
@@ -255,7 +495,8 @@ describe("EpicsPage: reading an epic", () => {
     expect(within(dialog).getByText("first", { selector: "strong" })).toBeInTheDocument();
     expect(dialog.querySelector("script")).toBeNull();
     expect(dialog).toHaveTextContent("Open");
-    expect(dialog).toHaveTextContent("2026-11-01");
+    expect(dialog).toHaveTextContent(formatCalendarDate("en", "2026-11-01"));
+    expect(dialog).toHaveTextContent(formatCalendarDate("en", "2026-12-01"));
     expect(within(dialog).getByRole("progressbar", { name: "2 of 5 tasks done" })).toBeVisible();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(within(dialog).queryByLabelText("Start date")).toBeNull();
@@ -329,8 +570,12 @@ describe("EpicsPage: creating", () => {
     await user.type(within(dialog).getByLabelText("Title"), "Beta");
     await user.click(within(dialog).getByRole("button", { name: "Create epic" }));
 
-    expect(await within(dialog).findByText("Too long.")).toBeInTheDocument();
-    expect(within(dialog).getByLabelText("Title")).toHaveAccessibleDescription("Too long.");
+    expect(await within(dialog).findByText("Use at most 200 characters.")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Title")).toHaveAccessibleDescription(
+      "Use at most 200 characters.",
+    );
+    expect(within(dialog).queryByText("Too long.")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("A problem.")).not.toBeInTheDocument();
   });
 });
 

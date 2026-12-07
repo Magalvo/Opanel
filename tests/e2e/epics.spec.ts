@@ -1,5 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 
+import { formatCalendarDate } from "@/lib/i18n";
+
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount } from "./seed";
@@ -79,7 +81,9 @@ test("a Manager creates, edits, follows, closes and reopens an epic", async ({ p
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(messages(page)).toContainText("Saved.");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("row", { name: /Launch/ })).toContainText("2026-12-24");
+  await expect(page.getByRole("row", { name: /Launch/ })).toContainText(
+    formatCalendarDate("en", "2026-12-24"),
+  );
 
   // Two tasks in the epic, one of them done.
   const epics = (await (
@@ -116,7 +120,7 @@ test("a Manager creates, edits, follows, closes and reopens an epic", async ({ p
     .getByRole("button", { name: "Close epic" })
     .click();
   const confirm = page.getByRole("alertdialog", { name: "Close Launch?" });
-  await expect(confirm).toContainText("1 of its tasks are not done yet.");
+  await expect(confirm).toContainText("1 of its tasks is not done yet.");
   await confirm.getByRole("button", { name: "Close epic" }).click();
   await expect(messages(page)).toContainText("Launch was closed.");
   await page.keyboard.press("Escape");

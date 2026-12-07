@@ -16,6 +16,8 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- The epics page follows your interface language: its list, dialogs, empty states, progress
+  and dates; an epic's title and description stay as written (WI-187).
 - Sprints follow your interface language: the active sprint's header, the sprint backlog,
   the sprint dialogs, the completed sprints, their dates and counts, and the refusals and
   field errors; a sprint's name and goal and the column names stay as written (WI-188).
