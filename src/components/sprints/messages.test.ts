@@ -53,3 +53,12 @@ describe("the sentences of the sprint rules in the interface language (WS-184)",
     ).toBeNull();
   });
 });
+
+// WS-188: the rest of the sprint sentences in the reader's language, English without one.
+describe("why a sprint confirmation can no longer be used, in the interface language (WS-188)", () => {
+  it("says it in Portuguese with a Portuguese translator", () => {
+    const t = translatorFor("pt-PT");
+    expect(sprintManagementUnavailable(true, t)).toBe("O projeto está arquivado.");
+    expect(sprintManagementUnavailable(false, t)).toBe("Já não pode gerir sprints.");
+  });
+});

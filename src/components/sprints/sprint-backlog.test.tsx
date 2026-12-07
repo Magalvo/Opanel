@@ -15,7 +15,9 @@ import {
 } from "@/components/board/test-data";
 import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
+import { formatCalendarDate, type InterfaceLanguage } from "@/lib/i18n";
 import type { Project } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
 
@@ -71,19 +73,23 @@ async function renderBacklog({
   canWriteTasks = true,
   canManageSprints = true,
   open = [s4, s5, s6],
+  language = "en",
 }: {
   project?: Project;
   canWriteTasks?: boolean;
   canManageSprints?: boolean;
   open?: Sprint[];
+  language?: InterfaceLanguage;
 } = {}) {
   on(PROJECT, json(project));
   on(OPEN_SPRINTS, page(open));
   const user = userEvent.setup();
   render(
-    <ProjectFrame projectKey="OPA" canManageProjects={false}>
-      <Backlog canWriteTasks={canWriteTasks} canManageSprints={canManageSprints} />
-    </ProjectFrame>,
+    <InterfaceLanguageProvider language={language}>
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        <Backlog canWriteTasks={canWriteTasks} canManageSprints={canManageSprints} />
+      </ProjectFrame>
+    </InterfaceLanguageProvider>,
   );
   await screen.findByRole("region", { name: "Backlog" });
   return user;
@@ -983,5 +989,140 @@ describe("Backlog with sprints: during a drag (WS-148 section 6, test 11)", () =
     expect(keysOf("Sprint 5")).toEqual(["OPA-1", "OPA-3"]);
     expect(keysOf("Backlog")).toEqual(["OPA-2", "OPA-5"]);
     expect(screen.queryByRole("region", { name: "Sprint 6" })).not.toBeInTheDocument();
+  });
+});
+
+// WS-188 tests 3 and 4: the sprint backlog and its dialogs in the reader's language. The
+// sprint names, goals, task keys and column names stay stored, in the same order.
+describe("Backlog with sprints: in Português (WS-188)", () => {
+  it("writes its sections in Portuguese over the stored names, in the same order", async () => {
+    await renderBacklog({ open: [s4, s6, s5], language: "pt-PT" });
+
+    const names = screen
+      .getAllByRole("region")
+      .map((item) => item.getAttribute("aria-label") ?? item.querySelector("h2")?.textContent ?? "")
+      .filter((name) => /sprint|backlog/i.test(name));
+    expect(names).toEqual([
+      "Sprint ativo: Sprint 4",
+      "Sprint 5",
+      "Sprint 6",
+      "Backlog",
+      "Sprints concluídos",
+    ]);
+    const active = region("Sprint ativo: Sprint 4");
+    expect(active).toHaveTextContent("Faltam 9 dias");
+    expect(within(active).getByRole("link", { name: "Abrir o quadro" })).toBeVisible();
+    expect(within(active).getByRole("button", { name: "Editar Sprint 4" })).toBeVisible();
+    const planned = region("Sprint 5");
+    expect(planned).toHaveTextContent(
+      `${formatCalendarDate("pt-PT", "2026-12-15")} – ${formatCalendarDate("pt-PT", "2026-12-28")}`,
+    );
+    expect(planned).toHaveTextContent("Polish");
+    expect(planned).toHaveTextContent("2 tarefas · 5 pontos");
+    expect(within(planned).getByRole("button", { name: "Iniciar sprint Sprint 5" })).toBeVisible();
+    expect(keysOf("Sprint 5")).toEqual(["OPA-1", "OPA-3"]);
+    expect(region("Sprint 6")).toHaveTextContent(
+      "Ainda sem tarefas. Arraste tarefas para aqui ou use Mover para.",
+    );
+    expect(region("Sprint 6")).toHaveTextContent("0 tarefas");
+    expect(within(region("Backlog")).getByRole("button", { name: "Adicionar tarefa" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Criar sprint" })).toBeVisible();
+  });
+
+  it("names a row's moves in Portuguese, with the stored sprint names", async () => {
+    const user = await renderBacklog({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Ações de OPA-1" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Mover para o topo",
+      "Mover para o fim",
+      "Sprint 6",
+      "Backlog",
+      "Sprint ativo",
+    ]);
+  });
+
+  it("creates a sprint in Portuguese, with the catalog's sentence for each field's 400", async () => {
+    on(ALL_SPRINTS, page([s4, s5, s6]));
+    on(
+      "POST /api/v1/projects/OPA/sprints",
+      problem(400, "invalid_request", [
+        { path: "endDate", message: "The end date may not be before the start date." },
+        { path: "name", message: "Too long." },
+        { path: "goal", message: "Too long." },
+      ]),
+    );
+    const user = await renderBacklog({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Criar sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Criar um sprint" });
+    expect(dialog).toHaveTextContent(
+      "Começa planeado. Arraste tarefas para ele e depois inicie-o a partir do backlog.",
+    );
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText("Nome")).toHaveValue("Sprint 4");
+    });
+    fireEvent.change(within(dialog).getByLabelText("Data de fim"), {
+      target: { value: "2027-01-01" },
+    });
+    expect(within(dialog).getByLabelText("Objetivo")).toBeVisible();
+    expect(within(dialog).getByLabelText("Data de início")).toHaveValue("2027-01-12");
+    await user.click(within(dialog).getByRole("button", { name: "Criar sprint" }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText("Data de fim")).toHaveAccessibleDescription(
+        "A data de fim não pode ser anterior à data de início.",
+      );
+    });
+    expect(within(dialog).getByLabelText("Nome")).toHaveAccessibleDescription(
+      "Use no máximo 100 carateres.",
+    );
+    expect(within(dialog).getByLabelText("Objetivo")).toHaveAccessibleDescription(
+      "Use no máximo 2000 carateres.",
+    );
+  });
+
+  it("asks before starting and deleting, in Portuguese, and explains sprint_active", async () => {
+    on(`POST /api/v1/sprints/${s5.id}/start`, problem(409, "sprint_active"));
+    const user = await renderBacklog({ language: "pt-PT" });
+
+    await user.click(screen.getByRole("button", { name: "Ações de Sprint 5" }));
+    await user.click(screen.getByRole("menuitem", { name: "Eliminar" }));
+    const remove = screen.getByRole("alertdialog", { name: "Eliminar Sprint 5?" });
+    expect(remove).toHaveTextContent("As suas 2 tarefas voltam ao backlog, sem sprint.");
+    await user.click(within(remove).getByRole("button", { name: "Cancelar" }));
+
+    await user.click(within(region("Sprint 5")).getByRole("button", { name: /^Iniciar sprint/ }));
+    const start = screen.getByRole("alertdialog", { name: "Iniciar Sprint 5?" });
+    expect(start).toHaveTextContent("As suas 2 tarefas vão para a primeira coluna, To do.");
+    await user.click(within(start).getByRole("button", { name: "Iniciar sprint" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Mensagens do backlog" })).toHaveTextContent(
+        "Conclua primeiro o sprint ativo.",
+      );
+    });
+  });
+
+  it("opens the completed sprints in Portuguese", async () => {
+    on(COMPLETED_SPRINTS, page([s3]));
+    const user = await renderBacklog({ language: "pt-PT" });
+
+    const completed = region("Sprints concluídos");
+    await user.click(within(completed).getByRole("button", { name: "Sprints concluídos" }));
+
+    expect(await within(completed).findByRole("link", { name: "Sprint 3" })).toBeVisible();
+    expect(completed).toHaveTextContent(
+      `${formatCalendarDate("pt-PT", "2026-11-17")} – ${formatCalendarDate("pt-PT", "2026-11-30")}`,
+    );
+    expect(
+      within(completed).getByRole("progressbar", { name: "5 de 6 tarefas concluídas" }),
+    ).toBeVisible();
+  });
+
+  it("says when no sprint is active, in Portuguese", async () => {
+    await renderBacklog({ open: [s5, s6], language: "pt-PT" });
+
+    expect(screen.getByText("Nenhum sprint está ativo.")).toBeVisible();
   });
 });
