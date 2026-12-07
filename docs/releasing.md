@@ -20,11 +20,13 @@ candidate.
 
 ## 1. Choose the commit
 
-The newest commit of `main`, normally, with every check green:
+The newest commit of `main`, normally, with every check green. The workflow reads both the
+commit's check runs and its commit statuses, so read both:
 
 ```bash
 git fetch origin --tags
 gh api repos/Magalvo/Symdeck/commits/main/check-runs --jq '.check_runs[] | "\(.conclusion) \(.name)"'
+gh api repos/Magalvo/Symdeck/commits/main/status --jq '.statuses[] | "\(.state) \(.context)"'
 ```
 
 Merge nothing else into `main` between the release pull request and the run: the run
@@ -32,7 +34,8 @@ releases the commit at the tip of the branch it runs from.
 
 ## 2. Open the release pull request
 
-From a branch `release-pr/X.Y.Z` off that commit:
+From a branch `release-pr/X.Y.Z` off that commit (off `origin/release/X.Y` for a patch of an
+older release, "Patch an older release"):
 
 ```bash
 git switch -c release-pr/X.Y.Z origin/main
@@ -60,9 +63,9 @@ pull request has no work-item and adds no changelog line of its own.
 ## 3. Merge it
 
 The owner merges it once `Quality gate` is green. Then wait until every check of the merge
-commit on `main` has finished green, `Production image` included (the release pull request
-changes `package.json`, so it runs): the workflow refuses a commit with a check still
-running.
+commit on `main` has finished green, the image workflow's `Production image smoke test` and
+`Upgrade rehearsal` included (the release pull request changes `package.json`, so they run):
+the workflow refuses a commit with a check still running.
 
 ## 4. Dry run
 
@@ -143,16 +146,19 @@ Where it stopped decides what to do:
   request, or waiting for a check), and run again. Nothing was built or published.
 - **A check failed** (the image, the example install, the proxy, backup and restore, an
   upgrade rehearsal): nothing was published. The fix is a work-item on `main`; its changelog
-  line goes under the pending version's section, not "Unreleased", because that version is
-  not released yet. Then run again for the same version, from the new commit, from step 4.
+  line goes under the pending version's section, because that version is not released yet.
+  For a release candidate it goes in both, that section and "Unreleased", which the release
+  that follows moves. Then run again for the same version, from the new commit, from step 4.
 - **Publishing failed before the tag**: the workflow deleted the draft release and the image
   it pushed. Check that both are gone (`gh release list`, and the package's versions in its
   settings); delete by hand what its error names. Then run again for the same version.
 - **Publishing failed after the tag**: the tag exists and stays. Never run again for this
   version (it refuses: the tag exists), and never touch the tag. Finish by hand with the
-  commands the run printed: make the release public (`gh release edit vX.Y.Z --draft=false`,
-  with `--latest` for a release that is the newest), and, for a release, copy the image to
-  `X.Y`. Then check as in step 6.
+  commands the run printed: make the release public (`gh release edit vX.Y.Z --draft=false`
+  with the Latest flag the run printed: `--latest` for a release newer than every release,
+  `--latest=false` for a candidate or a patch of an older line, never left out, as GitHub
+  would then make it the latest), and, for a release, copy the image to `X.Y`. Then check as
+  in step 6.
 
 ## A wrong release
 

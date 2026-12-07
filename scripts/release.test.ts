@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { changelogProblems, changelogSection } from "./changelog";
+import { changelogProblems, changelogSection, prepareChangelog } from "./changelog";
 import {
   commitChecks,
   IMAGE,
   imageTags,
-  prepareChangelog,
   type ReleaseFacts,
   releaseFlags,
   releaseNotes,

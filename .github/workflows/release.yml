@@ -423,5 +423,7 @@ jobs:
         if: (failure() || cancelled()) && contains(fromJSON('["success", "cancelled"]'), steps.tag.outcome)
         run: |
           echo "::error::The tag v${VERSION} may exist and cannot be removed: check it, then finish the release by hand (docs/releasing.md):"
-          echo "  gh release edit v${VERSION} --draft=false   (with --latest for a release)"
+          # The Latest flag as the publish step would have given it (releaseFlags).
+          flags="$(pnpm exec tsx scripts/release-cli.ts flags publish "$VERSION" "${RUNNER_TEMP}/tags" | paste -sd ' ')"
+          echo "  gh release edit v${VERSION} --draft=false ${flags}"
           echo "  skopeo copy --preserve-digests docker://${IMAGE}:${VERSION} docker://${IMAGE}:X.Y   (a release only)"

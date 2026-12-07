@@ -84,8 +84,9 @@ Each line names its work-item or work-track. A work-item's pull request adds its
 docs-only changes, index commits and test fixes add none. A release moves "Unreleased" under
 its version, and the GitHub release's text is that section. A release candidate copies
 "Unreleased" under its version and leaves it, so the release that follows still lists
-everything it brings (WS-196); `scripts/release-cli.ts prepare` makes either edit. `scripts/changelog.ts` checks
-these rules and finds a version's section.
+everything it brings (WS-196); `scripts/release-cli.ts prepare` makes either edit.
+`scripts/changelog.ts` checks these rules, finds a version's section and prepares a
+release's changelog.
 
 ## 6. The release workflow
 

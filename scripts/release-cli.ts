@@ -20,11 +20,11 @@ import { pathToFileURL } from "node:url";
 
 import { z } from "zod";
 
+import { prepareChangelog } from "./changelog";
 import { read, ROOT } from "./doc-checks";
 import {
   commitChecks,
   imageTags,
-  prepareChangelog,
   releaseFlags,
   releaseNotes,
   releaseRefusals,
@@ -89,7 +89,10 @@ export function prepareRelease(root: string, version: string): string {
 
 /** Runs one command; returns its output and whether it succeeded. */
 export function run(args: readonly string[]): { output: string; ok: boolean } {
-  const [command, ...rest] = args;
+  const [name, ...rest] = args;
+  // The list and the cases below stay one: TypeScript fails on a case the list lacks, and
+  // the default branch on an entry the cases lack.
+  const command = z.enum(COMMANDS, { error: `unknown command: ${name ?? "(none)"}` }).parse(name);
   const version = z.string().min(1).parse(rest[0]);
   switch (command) {
     case "refusals": {
@@ -136,8 +139,10 @@ export function run(args: readonly string[]): { output: string; ok: boolean } {
     }
     case "prepare":
       return { output: prepareRelease(ROOT, version), ok: true };
-    default:
-      throw new Error(`unknown command: ${command ?? "(none)"} (${COMMANDS.join(", ")})`);
+    default: {
+      const missing: never = command;
+      throw new Error(`no case for the command ${String(missing)}`);
+    }
   }
 }
 
