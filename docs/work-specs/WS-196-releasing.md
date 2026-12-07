@@ -1,7 +1,7 @@
 # WS-196 — Releasing a release
 
-- Status: Proposed (WT-15's items are approved one at a time by the owner, with their
-  work-spec; questions 1 to 4 below need the owner)
+- Status: Approved (approved by the owner on 2026-12-07, with WI-196 and questions 1 to 4
+  as recommended)
 - Work-item: [WI-196](../work-items/WI-196-releasing.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 4, 5, 6
   and 9), [0006](../canonical/0006-operations.md) (section 6); work-track
@@ -282,6 +282,10 @@ None. `docs/api/openapi.json` changes only in a release pull request, by its gen
   the cherry-pick and the ruleset are not.
 - **Not covered by tests**: whether the checklist's commands are right against GitHub; the
   owner's `1.0.0-rc.1` is that test, and the closing pull request records what it found.
+
+**Owner, 2026-12-07** (through the coordinator): questions 1 to 4 as recommended: the
+checklist now and the releases later; a candidate copies "Unreleased" and a release moves
+it; `release/*` joins the ruleset when the first one is cut; `prepare` is built here.
 
 ## Deviations
 

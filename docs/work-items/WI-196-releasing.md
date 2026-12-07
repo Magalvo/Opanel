@@ -1,6 +1,7 @@
 # WI-196 — Releasing a release
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-07, with WS-196 and its questions 1 to 4
+  as recommended)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item E (decisions 4, 5 and 9)
 - Depends on: [WI-152](WI-152-compose-projects.md), [WI-195](WI-195-release-workflow.md)
 - Work-spec: [WS-196](../work-specs/WS-196-releasing.md)
