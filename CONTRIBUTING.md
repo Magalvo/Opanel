@@ -400,4 +400,5 @@ one `main`. These rules keep them from undoing each other's work.
 Release tags `v*` cannot be moved or deleted by anyone, and only the release workflow creates
 one, with the deploy key of the environment `release`; until `1.0.0-rc.1`, a Repository
 admin (the owner) can too. Never add another deploy key with write access: the ruleset's
-bypass names deploy keys, not one key. Canonical doc 0007 section 4 holds these rules.
+bypass names deploy keys, not one key. Canonical doc 0007 section 4 holds these rules, and
+[`docs/releasing.md`](docs/releasing.md) is the checklist for a release.

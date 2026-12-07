@@ -107,6 +107,12 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     expect(publish).toContain(`if: (failure() || cancelled()) && ${AFTER_TAG}`);
   });
 
+  it("prints the finishing command with the Latest flag releaseFlags decides (WS-196 review)", () => {
+    const finish = publish.slice(publish.indexOf("Say how to finish the release"));
+    expect(finish).toContain("release-cli.ts flags publish");
+    expect(finish).not.toContain("with --latest for a release");
+  });
+
   it("removes the image's versions, the attestation's included, by the image's name", () => {
     const cleanup = publish.slice(publish.indexOf("Remove what this run published"));
     expect(cleanup).toContain("${IMAGE##*/}");
@@ -160,5 +166,14 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     for (const match of yaml.matchAll(/run: [|>]?([\s\S]*?)(?=\n {6}- |\n {2}\w|$)/g)) {
       expect(match[1]).not.toMatch(/\$\{\{\s*(?:inputs|github\.event)\./);
     }
+  });
+});
+
+describe(".github/workflows/ci.yml on a release branch (WS-196 section 3)", () => {
+  it("runs on a push to main and to release/**, so a release branch's commit gets its gate", () => {
+    const yaml = read(".github/workflows/ci.yml");
+    const on = yaml.slice(yaml.indexOf("\non:\n"), yaml.indexOf("\nconcurrency:"));
+    expect(on).toMatch(/push:\n\s+branches: \[main, "release\/\*\*"\]/);
+    expect(yaml).toMatch(/\n {4}name: Quality gate\n/);
   });
 });

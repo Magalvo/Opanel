@@ -15,11 +15,12 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item D (the release workflow and the published image,
-  WI-195), in progress: A, B and C are done (WI-152, WI-194, WI-153); then E. `main` and the
-  `v*` tags are protected since 2026-12-07, so index commits are pull requests (AGENTS.md
-  section 4). Open for the owner: does WT-22 finish before `1.0.0-rc.1`? WI-179 already
-  offers Português, so a release before WI-190 shows a partly translated interface.
+- **Next:** WT-15 (releases), item E: `docs/releasing.md` and release branches, then
+  `1.0.0-rc.1` published by the release workflow and installed with the guide (the owner
+  makes the image package public after the first publish), then `1.0.0`. A to D are done
+  (WI-152, WI-194, WI-153, WI-195). Decided by the owner on 2026-12-07: `1.0.0-rc.1`
+  waits for WT-22 (WI-189 and WI-190), so the first release is fully translated;
+  `docs/releasing.md` can be written before that.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -27,9 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 to WI-186 and WI-188 are done; WI-187 and WI-189 are in progress (Grok Build):
-  no other session takes them. WS-184 "Shared components this item owns" lists the pieces
-  later items reuse. WI-190 closes the catalog once WI-187 and WI-189 are done.
+  WI-179 to WI-188 are done; WI-189 and then WI-190 (which closes the catalog) are in
+  progress (Grok Build): no other session takes them. WS-184 "Shared components this item
+  owns" lists the pieces later items reuse.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -37,7 +38,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
+- **Done:** WI-195 (the release workflow and the published image, WT-15 item D,
+  2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
   (`main` and the release tags protected, WT-15 item B, 2026-12-07). WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
@@ -312,6 +314,7 @@ operations (doc 0006), are done.
 | [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                   | [WS-193](work-specs/WS-193-living-record.md)                    |
 | [WI-194](work-items/WI-194-protect-main-and-tags.md)            | Protect `main` and the release tags                               | [WS-194](work-specs/WS-194-protect-main-and-tags.md)            |
 | [WI-195](work-items/WI-195-release-workflow.md)                 | The release workflow and the published image                      | [WS-195](work-specs/WS-195-release-workflow.md)                 |
+| [WI-196](work-items/WI-196-releasing.md)                        | Releasing a release                                               | [WS-196](work-specs/WS-196-releasing.md)                        |
 
 ## Follow-ups
 
@@ -1058,3 +1061,27 @@ From WI-193 and WI-194 (2026-12-07; WS-193 and WS-194 "Follow-ups"):
   canonical doc, so every occurrence has a decision.
 - Retro (WI-193): one unit test failed under load and passed alone again; the proposals of
   WS-192 and WS-184 on parallel test load stand.
+
+From WI-187 and WI-195 (2026-12-07; WS-187 and WS-195 "Follow-ups"):
+
+- To `/triage` (WS-195, accepted by the owner): the Docker scripts (`smoke-production`,
+  `smoke-proxy`, `rehearse-backup`, `rehearse-upgrade`) read the worktree's `.env` through
+  Compose interpolation, so in a worktree the app gets the developer's database; pass
+  `--env-file "$ENV_FILE"` in each `compose()`, and give every `curl` there `--max-time`.
+  Look at the end-to-end server's "Health check failed: database unreachable" at start
+  with it.
+- To `/triage` (WS-195): a CI job for shellcheck and actionlint over `scripts/*.sh` and
+  `.github/workflows/*.yml`; the tech-stack table changes first.
+- To `/triage` (WS-195): `scripts/release-workflow.test.ts`'s text checks (bash shell, no
+  `--creds`, actions pinned by commit, no input in a script) over every workflow;
+  `ci.yml` runs bash without `pipefail`.
+- WS-195: a comment beside `services.yaml`'s `image:` line naming
+  `scripts/living-record.ts`, which matches that line.
+- Retro (WI-187): on Windows, `corepack.cmd` passes arguments through cmd.exe, so a path
+  with parentheses (`src/app/(app)/…`) breaks a one-file run; doc 0009 could say to run
+  `node ./node_modules/vitest/vitest.mjs` with the path in PowerShell single quotes.
+- Retro (WI-187): a test that finds a loading sentence and then asserts it races the
+  fetch; hold the request (`hold` in `src/components/fake-api.ts`). A sentence beside
+  WT-22's testing seams.
+- Retro (WI-187 and WI-195): one quality gate at a time on the machine, again (the
+  proposals of WS-184 and WS-186 stand).

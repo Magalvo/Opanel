@@ -191,3 +191,14 @@ export function releaseNotes(changelog: string, version: string, reference: stri
     "",
   ].join("\n");
 }
+
+/**
+ * What a release pull request changes, and nothing else (WS-196 section 1): the version in
+ * both package files, the OpenAPI document generated from it, and the changelog.
+ */
+export const RELEASE_PR_FILES = [
+  "package.json",
+  "mcp/package.json",
+  "docs/api/openapi.json",
+  "CHANGELOG.md",
+] as const;

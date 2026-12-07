@@ -113,3 +113,50 @@ export function changelogSection(markdown: string, version: string): string | nu
   const section = sections(markdown).find((candidate) => candidate.title === version);
   return section ? section.lines.join("\n").trim() : null;
 }
+
+const [BEFORE_YOU_UPGRADE] = CHANGELOG_HEADINGS;
+
+/** An "Unreleased" section with nothing in it, as a release leaves it. */
+const EMPTY_UNRELEASED = [
+  `## ${UNRELEASED}`,
+  "",
+  ...CHANGELOG_HEADINGS.flatMap((heading) =>
+    heading === BEFORE_YOU_UPGRADE
+      ? [`### ${heading}`, "", "Nothing.", ""]
+      : [`### ${heading}`, ""],
+  ),
+].join("\n");
+
+/**
+ * The changelog of a release pull request (WS-196 section 5, doc 0007 section 5): a release
+ * moves "Unreleased" under its version, below a new empty "Unreleased"; a release candidate
+ * copies it there and leaves it, so the release's own section still holds everything. It
+ * writes LF line endings, as the repository keeps them.
+ */
+export function prepareChangelog(changelog: string, version: string): string {
+  if (!isVersion(version)) throw new Error(`${version} is not a version (doc 0007 section 1)`);
+  const markdown = changelog.replace(/\r\n/g, "\n");
+  if (changelogSection(markdown, version) !== null) {
+    throw new Error(`CHANGELOG.md already has a section ${version}`);
+  }
+  const titles = [...markdown.matchAll(/^## (.*)$/gm)];
+  const at = titles.findIndex((match) => match[1]?.trim() === UNRELEASED);
+  const start = titles[at]?.index;
+  if (start === undefined) throw new Error(`CHANGELOG.md has no section ${UNRELEASED}`);
+  const end = titles[at + 1]?.index ?? markdown.length;
+  const lineEnd = markdown.indexOf("\n", start);
+  const body = lineEnd === -1 || lineEnd > end ? "" : markdown.slice(lineEnd + 1, end);
+  if (!/^- /m.test(body)) {
+    throw new Error(`CHANGELOG.md: "${UNRELEASED}" has nothing to release`);
+  }
+  const kept = `## ${UNRELEASED}\n${body}`.replace(/\n*$/, "\n\n");
+  const released = `## ${version}\n${body}`.replace(/\n*$/, "\n\n");
+  const candidate = version.includes("-rc.");
+  const replaced = candidate ? kept + released : `${EMPTY_UNRELEASED}\n${released}`;
+  const result = (markdown.slice(0, start) + replaced + markdown.slice(end)).replace(/\n+$/, "\n");
+  const problems = changelogProblems(result);
+  if (problems.length > 0) {
+    throw new Error(`CHANGELOG.md after ${version}: ${problems.join("; ")}`);
+  }
+  return result;
+}
