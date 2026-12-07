@@ -18,9 +18,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Next:** WT-15 (releases), item E: `docs/releasing.md` and release branches, then
   `1.0.0-rc.1` published by the release workflow and installed with the guide (the owner
   makes the image package public after the first publish), then `1.0.0`. A to D are done
-  (WI-152, WI-194, WI-153, WI-195). Open for the owner: does WT-22 finish before
-  `1.0.0-rc.1`? WI-179 already offers Português, so a release before WI-190 shows a
-  partly translated interface.
+  (WI-152, WI-194, WI-153, WI-195). Decided by the owner on 2026-12-07: `1.0.0-rc.1`
+  waits for WT-22 (WI-189 and WI-190), so the first release is fully translated;
+  `docs/releasing.md` can be written before that.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
