@@ -66,3 +66,16 @@ describe("a sprint's dates in the interface language (WS-188)", () => {
     expect(daysLeftText("2026-11-30", "2026-12-05", t)).toBe("Terminou há 5 dias");
   });
 });
+
+// WS-188 review: the progress's points are a plural on the total.
+describe("a sprint's points in words (WS-188)", () => {
+  it("says one point and several in both languages", () => {
+    const pt = translatorFor("pt-PT");
+    const en = translatorFor("en");
+    expect(en("sprints.progress.points", { count: 1, done: 0, total: 1 })).toBe("0 / 1 point");
+    expect(pt("sprints.progress.points", { count: 1, done: 0, total: 1 })).toBe("0 / 1 ponto");
+    expect(pt("sprints.progress.points", { count: 30, done: 12, total: 30 })).toBe(
+      "12 / 30 pontos",
+    );
+  });
+});

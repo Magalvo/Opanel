@@ -1,9 +1,9 @@
 # WI-188 — Sprints follow the interface language
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-07)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-179](WI-179-profile-interface-language.md)
-- Work-spec: WS-188 (once written)
+- Work-spec: [WS-188](../work-specs/WS-188-sprints-language.md)
 
 ## What to build
 
@@ -13,14 +13,14 @@ sprint board stay stored, as they do on the project board.
 
 ## Acceptance criteria
 
-- [ ] The sprint board, the sprint backlog, completed sprints, and the dialogs follow the
+- [x] The sprint board, the sprint backlog, completed sprints, and the dialogs follow the
       interface language in their fixed copy.
-- [ ] A sprint name, a task title, and a column name stay stored. Category words follow
+- [x] A sprint name, a task title, and a column name stay stored. Category words follow
       the interface language.
-- [ ] Dates and relative times follow the interface language. A calendar date does not
+- [x] Dates and relative times follow the interface language. A calendar date does not
       move, and the time zone stays the browser's.
-- [ ] Order does not change with the language.
-- [ ] A missing Portuguese sentence shows the English sentence, never a key.
+- [x] Order does not change with the language.
+- [x] A missing Portuguese sentence shows the English sentence, never a key.
 
 ## Notes
 

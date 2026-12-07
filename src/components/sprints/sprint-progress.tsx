@@ -30,6 +30,7 @@ export function SprintProgress({ progress }: Readonly<{ progress: Progress }>) {
         <span>{name}</span>
         <span>
           {t("sprints.progress.points", {
+            count: totalPoints,
             done: number.format(donePoints),
             total: number.format(totalPoints),
           })}

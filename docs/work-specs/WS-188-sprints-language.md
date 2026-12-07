@@ -1,6 +1,7 @@
 # WS-188 — Sprints follow the interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-07)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-07; done on
+  2026-12-07)
 - Work-item: [WI-188](../work-items/WI-188-sprints-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
 
@@ -163,10 +164,93 @@ field-error `message` now asserts the catalog's sentence, which is the same Engl
    one form for every count. As a catalog plural it gets a correct singular; the tests used
    only the plural.
 
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Standards: no breach of a documented rule. Spec: every criterion and every test-plan row is
+present. Fixed:
+
+- The progress's points are a plural on the total ("0 / 1 point"), as "Counts are plurals"
+  asks; a unit test in `dates.test.ts` covers both languages.
+- `CHANGELOG.md` has its line, and this record and the follow-ups are written.
+
+Answered, not changed:
+
+- **Doc 0010's opening paragraph** ("Due dates are fixed English") describes the app before
+  the decision, as its context. It is not drift, so it stays.
+- **`const english = translatorFor("en")` in four modules.** It is the pattern WS-182 and
+  WS-184 set for an optional `t` (`menuMoves`, `sprintRuleSentence`). One exported fallback
+  in `@/lib/i18n` would touch the shared catalogue module for all items (follow-up).
+- **The length limits are written in the sentences** ("100", "2,000" / "2000"). The schemas
+  write `.max(100)` and `.max(2_000)` inline, with no named constant, as WS-184 answered for
+  the description (follow-up).
+- **The failure cascades** (`startFailure`, `deleteFailure`, `failureKey`, the completion's)
+  were there before this item, each for its own operation; only their result became a key.
+  A shared map is a refactor outside it.
+- **`sectionPositionText(…, undefined, t)`** passes `undefined` for the optional target: the
+  optional `t` goes last, as in WS-182.
+- **`formatDueDate` is a middle man** now. It stays so that WI-185, which calls it from the
+  activity, merges in either order (follow-up).
+- **The Portuguese completion summary** ("Sprint 4 concluído. Concluídas: 2; movidas para
+  Sprint 5: 3.") holds two counts. A catalogue plural chooses on one count, so the sentence
+  uses the "label: number" form, which needs no agreement with either count.
+- **"A sua única tarefa…"** is the singular of the start and delete confirmations: "A sua 1
+  tarefa" does not read as Portuguese.
+- **The test-order comment** in `sprint-board.test.tsx` explains why the Portuguese block sits
+  before the drag tests (Implementation record).
+
 ## Implementation record
 
-(Filled in as the work proceeds.)
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `c7125b2`, 16 tests failing (sprint backlog 6, sprint board 3, `sections` 3,
+  `dates` 2, `messages` 1, project settings 1), each on English copy where Portuguese was
+  expected. The e2e journey (test 8) was written after the code and was not run red. The
+  points-plural test from the review was written with its fix.
+- **Existing tests changed:** "shows each field's 400 under it" became "shows the page's
+  sentence for each field's 400 under it (WS-188)": the wire's `name` message is now "Too
+  long.", and the end date is set before the start date in the form, so the catalogue's
+  sentence (the same English as before) is expected rather than the wire's.
+- **A leak in an existing test:** "is not left on by a drag whose board went away"
+  (`sprint-board.test.tsx`) ends with a pointer drag still running. dnd-kit's document
+  listeners then swallow the next clicks in the file, so a test after it that opens a dialog
+  by a click fails. The Portuguese block sits before the drag tests (follow-up).
+- **Quality gate**, 2026-12-07 (`main` at `7cd81bd`, nothing to take in):
+  - On `f16ec8a`: `pnpm check` passed. `pnpm test` 3941 passed, 1 failed on a 5 s timeout
+    under load (`setup-form.test.tsx`, not touched here), which passes alone (15 of 15).
+  - The first e2e run of `sprints-language` and `sprints-ui` failed 4 of 7, every page stuck
+    on "Loading…", while a bootstrap install ran in this worktree. Rerun with one worker on a
+    quiet machine: 7 of 7 passed.
+  - The full gate on the final commit is recorded below.
 
 ## Follow-ups
 
-(Filled in at the end.)
+- `formatDueDate` (`task/due-date.ts`) only passes the call to `formatCalendarDate`. Once
+  WI-185 moves the activity to `formatCalendarDate`, it has no caller and can go (WI-190).
+- The sprint name and goal limits (`sprintNameSchema`, `sprintGoalSchema`) could be named
+  constants, so `sprints.fieldError.*TooLong` take `{max}` as a value.
+- One exported English fallback translator in `@/lib/i18n` would replace the
+  `translatorFor("en")` each module with an optional `t` declares.
+- `sprint-board.test.tsx`'s "is not left on by a drag whose board went away" should end its
+  drag (a `mouseUp`), so tests placed after it are not swallowed.
+- `formatPoints` is still `String(points)` on the task list and the activity (WS-184's
+  follow-up); the sprints now write points in the reader's number format.
+
+### From `/retro` (2026-12-07)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated checks: a session-start hook ran `bootstrap` during an e2e run.** The hook
+   found "no dependencies" and installed them while Playwright's server was serving, and
+   every page of the run stuck on "Loading…". A bootstrap could refuse to install while
+   another process of the same worktree holds `node_modules` (a lock file), or the hook
+   could skip when a gate is running.
+2. **Automated checks: a test leaking a drag breaks tests placed after it, silently.** The
+   failure read as "dialog not found", and only bisecting the file with `-t` found the cause.
+   A shared `afterEach` that dispatches `mouseup` and `keydown Escape` on `document` in the
+   drag tests' helpers would end any drag a test left open.
+3. **Tool economy: a gate output written outside the scratchpad.** The first red run wrote
+   its output with a relative path that resolved to the user's Documents folder. The brief's
+   "write the whole gate output to a file" could name the scratchpad folder.
+4. **Navigation: shared sentences across areas** (WS-182 and WS-184 met it too). This item
+   reused about 20 keys from `board.*`, `backlog.*` and `sprintRules.*`, found by reading
+   those area files. A short index of the generic keys (retry, cancel, "the project is
+   archived", the task counts) in `messages/index.ts` would make reuse quicker.
