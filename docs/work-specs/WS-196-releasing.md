@@ -352,7 +352,7 @@ Answered, not changed:
 - **Existing tests changed:** none. New tests were added to `release.test.ts`,
   `release-cli.test.ts` and `release-workflow.test.ts`; none was skipped or deleted.
 - **Gate, local, 2026-12-07:** on 508c83f, `pnpm check` passed (typecheck, lint,
-  format:check). `pnpm test` 4143 of 4143 (300 files). After the review fixes (b7620b1), `scripts/` 356 of 356 and `tsc --noEmit` clean; the final run is recorded below.
+  format:check). `pnpm test` 4143 of 4143 (300 files). On 32d3f47, after the review fixes, `pnpm test` 4148 of 4148, and `pnpm check` failed on lint: two imports left in `scripts/release.ts` by the move of deviation 1. Fixed in 1e68b5c, where `pnpm check` passed. `main` is taken in again before the merge (`AGENTS.md` section 8), once pull request #218 is on it.
 - The `ci.yml` change keeps the job `Quality gate` and its name, which the `main` ruleset
   requires; only the `push` branches change.
 
