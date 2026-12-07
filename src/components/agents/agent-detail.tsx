@@ -39,7 +39,7 @@ import {
 
 import { AgentFormDialog } from "./agent-form";
 import { listAllProjects, type ProjectChoice } from "./api";
-import { AGENT_ROLE_KEY, dateTime, SCOPE_KEY, TOKEN_STATUS_KEY } from "./labels";
+import { AGENT_ROLE_KEY, formatTimestampOrNever, SCOPE_KEY, TOKEN_STATUS_KEY } from "./labels";
 import { TokenDialog } from "./token-dialog";
 
 type Confirmation =
@@ -253,9 +253,9 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
         <dt className="font-medium">{t("agents.detail.projects")}</dt>
         <dd>{projectNames}</dd>
         <dt className="font-medium">{t("agents.detail.created")}</dt>
-        <dd>{dateTime(language, agent.createdAt, t("agents.never"))}</dd>
+        <dd>{formatTimestampOrNever(language, agent.createdAt, t("agents.never"))}</dd>
         <dt className="font-medium">{t("agents.detail.lastSeen")}</dt>
-        <dd>{dateTime(language, agent.lastSeenAt, t("agents.never"))}</dd>
+        <dd>{formatTimestampOrNever(language, agent.lastSeenAt, t("agents.never"))}</dd>
       </dl>
 
       <section className="grid gap-3" aria-labelledby="tokens-heading">
@@ -288,9 +288,15 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
               {tokens.map((token) => (
                 <TableRow key={token.id}>
                   <TableCell className="font-medium">{token.name}</TableCell>
-                  <TableCell>{dateTime(language, token.createdAt, t("agents.never"))}</TableCell>
-                  <TableCell>{dateTime(language, token.expiresAt, t("agents.never"))}</TableCell>
-                  <TableCell>{dateTime(language, token.lastUsedAt, t("agents.never"))}</TableCell>
+                  <TableCell>
+                    {formatTimestampOrNever(language, token.createdAt, t("agents.never"))}
+                  </TableCell>
+                  <TableCell>
+                    {formatTimestampOrNever(language, token.expiresAt, t("agents.never"))}
+                  </TableCell>
+                  <TableCell>
+                    {formatTimestampOrNever(language, token.lastUsedAt, t("agents.never"))}
+                  </TableCell>
                   <TableCell>
                     {token.status === "active" ? (
                       t(TOKEN_STATUS_KEY.active)

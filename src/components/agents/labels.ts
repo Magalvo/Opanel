@@ -56,6 +56,10 @@ export function tokenFailureKey(code: string | null): MessageKey {
 }
 
 /** A moment in the interface language, or `never` when there is none. */
-export function dateTime(language: string, value: string | null, never: string): string {
+export function formatTimestampOrNever(
+  language: string,
+  value: string | null,
+  never: string,
+): string {
   return value === null ? never : formatTimestamp(language, value);
 }

@@ -706,6 +706,20 @@ describe("PeoplePage in European Portuguese (WI-189)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Grace foi convidado.");
   });
 
+  it("says a too-long name in Portuguese and does not send it", async () => {
+    const user = renderPortuguese([ada]);
+    await user.click(screen.getByRole("button", { name: "Convidar pessoa" }));
+    const dialog = await screen.findByRole("dialog", { name: "Convidar uma pessoa" });
+    fireEvent.change(within(dialog).getByLabelText("Nome"), {
+      target: { value: "n".repeat(101) },
+    });
+    await user.type(within(dialog).getByLabelText("Email"), "grace@example.com");
+    await user.click(within(dialog).getByRole("button", { name: "Criar convite" }));
+
+    expect(within(dialog).getByText("Use no máximo 100 carateres.")).toBeInTheDocument();
+    expect(calls("POST")).toHaveLength(0);
+  });
+
   it("confirms in Portuguese and changes a role without sending a language", async () => {
     const user = renderPortuguese();
     await screen.findByRole("table");

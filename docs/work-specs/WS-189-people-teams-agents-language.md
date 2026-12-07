@@ -170,6 +170,24 @@ sentence the same `{expiries}` value once the labels are translated) does not ap
 token dialog keeps `Authorization: Bearer …` in `<code>`, between `agents.token.descriptionBefore`
 and `agents.token.descriptionAfter`.
 
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Standards, answered:
+
+- Only the people-list test was seen failing first. The record says so. The other tests were written with the implementation. That does not match hard rule 2; it is recorded, not re-done.
+- The full `pnpm test:e2e` was 169 passed and 13 failed. Twelve were load (they passed on the rerun). This journey failed on paging, was fixed, and passed in that rerun of 17. There was no second full end-to-end run.
+- The invite dialog and the agent form each map a 400 body's known paths onto catalog keys. The paths differ. A shared mapper would be a new module for two call sites.
+- `dateTime` is now `formatTimestampOrNever`.
+
+Spec, fixed:
+
+- A person's name longer than 100 characters showed no sentence, because the client schema rejected it and the dialog only named an empty name. It now shows "Use at most 100 characters." and does not send. Covered by the Portuguese invite test.
+- "Link copied." and "Token copied." were catalog keys rendered on each paint, so a later language switch would rewrite an announcement. They are resolved when copied, and stay that sentence.
+
+Spec, answered, not changed:
+
+- The Portuguese tests cover each mechanism once: chrome, a stored name, a timestamp, a problem code instead of `detail`, a field error instead of the wire message. Load failures, empty states and `agent_name_taken` are the same `t()` the English tests already run. `team_name_taken` is asserted on the create dialog, which is the rename dialog.
+
 ## Implementation record
 
 - **Red:** the people list test was written first and failed because the page still said

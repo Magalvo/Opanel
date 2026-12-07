@@ -22,7 +22,7 @@ import { PRODUCT_NAME } from "@/lib/product-name";
 import { type Agent, type AgentPage, listAgentsContract } from "@/lib/schemas/agents";
 
 import { AgentFormDialog } from "./agent-form";
-import { AGENT_ROLE_KEY, dateTime } from "./labels";
+import { AGENT_ROLE_KEY, formatTimestampOrNever } from "./labels";
 
 const PAGE_SIZE = 50;
 
@@ -154,7 +154,9 @@ export function AgentsPage() {
                       <Badge variant="secondary">{t("agents.status.disabled")}</Badge>
                     )}
                   </TableCell>
-                  <TableCell>{dateTime(language, agent.lastSeenAt, t("agents.never"))}</TableCell>
+                  <TableCell>
+                    {formatTimestampOrNever(language, agent.lastSeenAt, t("agents.never"))}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

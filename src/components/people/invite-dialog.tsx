@@ -64,7 +64,11 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
     const parsed = inviteRequestSchema.safeParse({ name, email, role });
     if (!parsed.success) {
       setErrors({
-        ...(name.trim() === "" ? { name: "people.invite.nameRequired" as const } : {}),
+        ...(name.trim() === ""
+          ? { name: "people.invite.nameRequired" as const }
+          : parsed.error.issues.some((issue) => issue.path[0] === "name")
+            ? { name: "people.invite.nameTooLong" as const }
+            : {}),
         ...(parsed.error.issues.some((issue) => issue.path[0] === "email")
           ? { email: "people.invite.emailInvalid" as const }
           : {}),

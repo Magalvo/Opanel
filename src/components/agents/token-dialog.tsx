@@ -40,7 +40,7 @@ export function TokenDialog({
   const [shown, setShown] = useState<string | null>(null);
   const [nameError, setNameError] = useState<MessageKey | null>(null);
   const [formError, setFormError] = useState<MessageKey | null>(null);
-  const [copyMessage, setCopyMessage] = useState<MessageKey | null>(null);
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const field = useRef<HTMLInputElement>(null);
 
@@ -86,10 +86,10 @@ export function TokenDialog({
     if (shown === null) return;
     try {
       await navigator.clipboard.writeText(shown);
-      setCopyMessage("agents.token.copied");
+      setCopyMessage(t("agents.token.copied"));
     } catch {
       field.current?.select();
-      setCopyMessage("agents.token.copyFailed");
+      setCopyMessage(t("agents.token.copyFailed"));
     }
   }
 
@@ -193,7 +193,7 @@ export function TokenDialog({
                 </Button>
               </div>
               <p role="status" className="min-h-5 text-sm text-muted-foreground">
-                {copyMessage === null ? null : t(copyMessage)}
+                {copyMessage}
               </p>
             </div>
             <DialogFooter>

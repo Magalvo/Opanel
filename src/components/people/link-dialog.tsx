@@ -35,17 +35,17 @@ export function LinkDialog({
   onClose,
 }: Readonly<{ shown: ShownLink | null; onClose: () => void }>) {
   const { language, t } = useInterfaceLanguage();
-  const [copyMessage, setCopyMessage] = useState<MessageKey | null>(null);
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
 
   async function copy() {
     if (!shown) return;
     try {
       await navigator.clipboard.writeText(shown.link.url);
-      setCopyMessage("people.link.copied");
+      setCopyMessage(t("people.link.copied"));
     } catch {
       field.current?.select();
-      setCopyMessage("people.link.copyFailed");
+      setCopyMessage(t("people.link.copyFailed"));
     }
   }
 
@@ -83,7 +83,7 @@ export function LinkDialog({
               {t("people.link.expires", { when: formatTimestamp(language, shown.link.expiresAt) })}
             </p>
             <p role="status" className="min-h-4 text-xs text-muted-foreground">
-              {copyMessage === null ? null : t(copyMessage)}
+              {copyMessage}
             </p>
           </div>
           <DialogFooter>
