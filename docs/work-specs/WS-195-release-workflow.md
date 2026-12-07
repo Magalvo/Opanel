@@ -74,10 +74,47 @@ enforce.
   by the workflow, then the owner removes it, so a first release that fails for a reason of
   the workflow's can still be finished by hand. Doc 0007 section 4 says this.
 
+**Result of the test, 2026-12-07** (run by the owner; the job was
+[run 47858035447](https://github.com/Magalvo/Symdeck/actions/runs/47858035447)):
+
+1. With no ruleset, the token created the throwaway tag and deleted it (attempt 1).
+2. Under the test ruleset `28947122` (creation on `refs/tags/wi195-tag-test-*`, no
+   bypass), the same job printed `RESULT: REFUSED`: a workflow's token is subject to a tag
+   ruleset.
+3. Adding `Integration` `15368` to that ruleset's bypass list was refused by the API:
+   HTTP 422, "Actor GitHub Actions integration must be part of the ruleset source or owner
+   organization". GitHub Actions cannot bypass a ruleset of a repository that a personal
+   account owns. Step 4 was not run; the owner deleted the test ruleset.
+
+So the "works" route is closed, and the fallback, the deploy key, is tested the same way
+(section 2a).
+
+### 2a. The deploy key
+
+The second test, on the same temporary job, rewritten: under a test ruleset whose bypass
+is `DeployKey`, one run pushes a throwaway tag with the job's token (expected: refused,
+the ruleset applies) and one over SSH with a deploy key (expected: created, then deleted).
+The key is a secret of a throwaway environment `release-tag-test`, removed after the test.
+
+If it passes, the real setup, all of it the owner's:
+
+- an ed25519 key pair; its public key a deploy key of the repository with write access;
+- its private key the secret `RELEASE_TAG_KEY` of an environment `release` whose
+  deployment branches are `main` and `release/*` only, so only the publish job of a run
+  from those branches can read it;
+- `DeployKey` added to the bypass list of "who creates release tags".
+
+The publish job runs in the environment `release` and pushes only the tag over SSH with
+that key; everything else keeps the job's token. What it costs: one secret to keep, and
+rotate if it leaks; a key that can push any branch except `main` (whose ruleset has no
+bypass) and create `v*` tags, though never move or delete one ("release tags are
+permanent" has no bypass); and a `DeployKey` bypass that the docs do not narrow to one key,
+so the repository must hold no other deploy key with write access.
+
 ### 3. The refusals: `scripts/release.ts`
 
 Pure functions, unit-tested; the workflow calls them through one command
-(`pnpm exec tsx scripts/release.ts <step>`) and gives them what it read from git, GitHub
+(`pnpm exec tsx scripts/release-cli.ts <step>`, deviation 5) and gives them what it read from git, GitHub
 and the registry. Reading stays in the workflow; deciding is in the module.
 
 - `releaseRefusals(facts)`, every reason at once, each naming the rule:
@@ -294,6 +331,41 @@ private. The owner makes it public in the package's settings (Danger Zone, "Chan
 visibility") before the release is announced, so operators pull it without signing in.
 
 ## Deviations
+
+None changes behaviour, scope or an existing promise; each is where the text above left a
+choice open or met a fact.
+
+1. **Compose fails closed only for a reference with a digest** (section 5). Tried on
+   2026-12-07 with Compose 5.6: a name with `@sha256:` that no registry has makes `up`
+   fail ("build tag cannot contain a digest") whatever `pull_policy` says; a name with a tag
+   only is built from the checkout and given that name. The guide and the env example
+   therefore name a published image only by tag and digest, a test checks every
+   `ghcr.io/magalvo/symdeck:` they write has one, `services.yaml` says why in a comment, and
+   `smoke-production.sh` checks that a missing reference fails and builds nothing. The
+   build stays in the Compose file.
+2. **The pause of scheduled maintenance stays**, for another reason (section 6). Fetching
+   the new image no longer changes what runs (the rehearsal's last case now checks that a
+   maintenance run after the fetch migrates nothing), but from the moment `OPANEL_IMAGE`
+   names the new image a run migrates outside the step that reports a failure (its second
+   half checks that). The pause and its tests stay; the guide gives the new reason.
+3. **The guide's upgrade has a step more**, "name the new image" (step 5), so later steps
+   moved by one, and every reference to them; going back names the old image in the same
+   two lines. `docker tag` is gone from the guide.
+4. **The old side of the upgrade rehearsal is built from the old release's tag**, not pulled
+   from the registry: a release's image is built from that commit, and the rehearsal's
+   failure cases build images of their own anyway. Only the new side has the two routes;
+   `OPANEL_IMAGE` given to the script picks the pull.
+5. **One command file, `scripts/release-cli.ts`**, beside the pure `scripts/release.ts`
+   (section 3 named one file): it validates the facts files with Zod (hard rule 4) and is
+   tested on its own.
+6. **The refusals cannot see a draft release.** A token with `contents: read` lists only
+   published releases. The publish job checks again with its write token before it drafts
+   anything, and refuses when any release, draft included, has the tag.
+7. **The pull request's dry run also follows the scripts it runs**: its paths include the
+   four image scripts, `services.yaml` and the guide, so a change to the pull route is
+   checked there, as `image.yml` checks the build route.
+8. **`.env.example` names `OPANEL_IMAGE` too**, as the production example says every
+   variable is described there.
 
 ## Implementation record
 

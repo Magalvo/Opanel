@@ -1,10 +1,11 @@
 name: Tag creation test (WI-195, temporary)
 
-# TEMPORARY (WS-195 section 2): removed before WI-195's pull request is ready. Pushes a
-# throwaway tag `wi195-tag-test-<run id>-<attempt>` with the job's GITHUB_TOKEN and reports
-# whether GitHub accepted it, so the owner's test ruleset on `refs/tags/wi195-tag-test-*`
-# shows whether a ruleset can let GitHub Actions (Integration 15368) create a tag. It never
-# touches a `v*` tag, and deletes the tag it created.
+# TEMPORARY (WS-195 section 2): removed before WI-195's pull request is ready. Under the
+# owner's test ruleset on `refs/tags/wi195-tag-test-*` (creation restricted, bypass
+# DeployKey), it pushes two throwaway tags: one with the job's GITHUB_TOKEN, which the
+# ruleset should refuse, and one over SSH with the deploy key of the environment
+# `release-tag-test`, which its bypass should let through. It never touches a `v*` tag, and
+# deletes what it created.
 on:
   pull_request:
     paths:
@@ -15,37 +16,51 @@ permissions:
 
 jobs:
   tag:
-    name: Create a throwaway tag
+    name: Create throwaway tags
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: release-tag-test
     permissions:
       contents: write
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Push the throwaway tag, then delete it
+      - name: Push a tag with the token, then with the deploy key
         env:
-          TAG: wi195-tag-test-${{ github.run_id }}-${{ github.run_attempt }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          REPOSITORY: ${{ github.repository }}
+          DEPLOY_KEY: ${{ secrets.RELEASE_TAG_KEY }}
         run: |
           set -u
-          case "$TAG" in v*) echo "refusing a v* tag" >&2; exit 1 ;; esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "WI-195 tag creation test" HEAD
-          if git push origin "refs/tags/${TAG}" 2>push.log; then
-            result="CREATED"
-            git push origin --delete "refs/tags/${TAG}" && deleted=yes || deleted=no
+          # GitHub's published SSH host key (gh api meta, 2026-12-07).
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" \
+            >"${RUNNER_TEMP}/known_hosts"
+          key="${RUNNER_TEMP}/deploy_key"
+          ( umask 077; printf '%s\n' "$DEPLOY_KEY" >"$key" )
+          ssh_push() {
+            GIT_SSH_COMMAND="ssh -i ${key} -o IdentitiesOnly=yes -o UserKnownHostsFile=${RUNNER_TEMP}/known_hosts" \
+              git push "git@github.com:${REPOSITORY}.git" "$@"
+          }
+          try() { # $1: how, $2: tag
+            git tag -a "$2" -m "WI-195 tag creation test" HEAD
+            if [[ "$1" == token ]]; then git push origin "refs/tags/$2" 2>"${RUNNER_TEMP}/$1.log"
+            else ssh_push "refs/tags/$2" 2>"${RUNNER_TEMP}/$1.log"; fi
+            local pushed=$?
+            cat "${RUNNER_TEMP}/$1.log"
+            if [[ $pushed -eq 0 ]]; then
+              if [[ "$1" == token ]]; then git push origin --delete "refs/tags/$2"; else ssh_push --delete "refs/tags/$2"; fi &&
+                echo "RESULT $1: CREATED (deleted)" || echo "RESULT $1: CREATED (NOT deleted: $2)"
+            else
+              echo "RESULT $1: REFUSED"
+            fi
+          }
+          try token "wi195-tag-test-${RUN}-token" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$DEPLOY_KEY" ]]; then
+            try key "wi195-tag-test-${RUN}-key" | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            result="REFUSED"
-            deleted=n/a
+            echo "RESULT key: NO KEY in the environment release-tag-test" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-          cat push.log
-          {
-            echo "### Tag creation test"
-            echo ""
-            echo "- tag: \`${TAG}\`"
-            echo "- result: **${result}**"
-            echo "- deleted afterwards: ${deleted}"
-          } >>"$GITHUB_STEP_SUMMARY"
-          echo "RESULT: ${result} (deleted: ${deleted})"
+          rm -f "$key"
