@@ -37,9 +37,7 @@ import { cn } from "@/lib/utils";
 import { CardMenu } from "./card-menu";
 import type { MenuMove } from "./moves";
 
-export const TYPE_LABELS: Record<TaskType, string> = { task: "Task", bug: "Bug", story: "Story" };
-
-/** Each type in the catalog (WS-182); `TYPE_LABELS` stays for the screens not yet moved. */
+/** Each type in the catalog (WS-182). */
 export const TYPE_KEYS: Record<TaskType, MessageKey> = {
   task: "taskMeta.type.task",
   bug: "taskMeta.type.bug",

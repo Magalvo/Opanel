@@ -1,6 +1,6 @@
 # WI-190 — The interface-language catalog is complete
 
-- Status: Approved (with WT-22, approved by the owner on 2026-12-05)
+- Status: Done (with WT-22, approved by the owner on 2026-12-05; done on 2026-12-07)
 - Work-track: [WT-22](../work-tracks/WT-22-interface-language.md)
 - Depends on: [WI-180](WI-180-signed-out-interface-language.md),
   [WI-181](WI-181-shell-and-home-language.md),
@@ -10,7 +10,7 @@
   [WI-186](WI-186-projects-language.md), [WI-187](WI-187-epics-language.md),
   [WI-188](WI-188-sprints-language.md),
   [WI-189](WI-189-people-teams-agents-language.md)
-- Work-spec: WS-190 (once written)
+- Work-spec: [WS-190](../work-specs/WS-190-interface-language-exit.md)
 
 ## What to build
 
@@ -21,15 +21,15 @@ fails first.
 
 ## Acceptance criteria
 
-- [ ] Every English key in the catalog has a European Portuguese sentence. The comparison
+- [x] Every English key in the catalog has a European Portuguese sentence. The comparison
       of the keys fails when one is missing.
-- [ ] One browser journey, as a signed-in person and once signed out, shows a signed-out
+- [x] One browser journey, as a signed-in person and once signed out, shows a signed-out
       page already in the browser's language, the profile switch updating the open page,
       a stored column name unchanged while a category label changes, the people list
       without anyone's interface language, and the document language matching the page.
-- [ ] A sentence added with no Portuguese sentence does not show a key. The key comparison
+- [x] A sentence added with no Portuguese sentence does not show a key. The key comparison
       is what keeps that gap from shipping (WT-22 decision 8).
-- [ ] No new dependency, and no language in the URL.
+- [x] No new dependency, and no language in the URL.
 
 ## Notes
 

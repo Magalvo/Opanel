@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { InterfaceLanguageProvider } from "@/components/interface-language";
-import { formatCalendarDate } from "@/lib/i18n";
+import { formatCalendarDate, translate } from "@/lib/i18n";
 
-import { DueDateText, PRIORITY_LABELS, PriorityIcon } from "./task-meta";
+import { DueDateText, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
 
 // Priority and due date as cards and the task detail show them (WS-110 section 2,
 // tests 3 and 4).
@@ -14,7 +14,9 @@ describe("PriorityIcon", () => {
     const icons = new Set<string>();
     for (const priority of ["low", "medium", "high", "urgent"] as const) {
       const { unmount } = render(<PriorityIcon priority={priority} />);
-      const name = `Priority: ${PRIORITY_LABELS[priority]}`;
+      const name = translate("en", "taskMeta.priorityLabel", {
+        priority: translate("en", PRIORITY_KEYS[priority]),
+      });
       const image = screen.getByRole("img", { name });
       expect(image).toHaveAttribute("title", name);
       icons.add(image.querySelector("svg")?.getAttribute("class") ?? "");
@@ -30,14 +32,12 @@ describe("PriorityIcon", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("names the five levels", () => {
-    expect(PRIORITY_LABELS).toEqual({
-      none: "None",
-      low: "Low",
-      medium: "Medium",
-      high: "High",
-      urgent: "Urgent",
-    });
+  it("names the five levels in the catalog", () => {
+    expect(
+      (["none", "low", "medium", "high", "urgent"] as const).map((priority) =>
+        translate("en", PRIORITY_KEYS[priority]),
+      ),
+    ).toEqual(["None", "Low", "Medium", "High", "Urgent"]);
   });
 });
 

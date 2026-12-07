@@ -102,25 +102,6 @@ export type TaskHistoryField = RecordedTaskField | "labels";
 
 export const TASK_HISTORY_FIELDS: readonly TaskHistoryField[] = [...RECORDED_TASK_FIELDS, "labels"];
 
-const RECORDED_LABELS = Object.fromEntries(
-  RECORDED_TASK_FIELDS.map((name) => [name, TASK_FIELDS[name].label]),
-) as Record<RecordedTaskField, string>;
-
-/** Every history field's name in the timeline. */
-export const TASK_HISTORY_LABELS: Readonly<Record<TaskHistoryField, string>> = {
-  ...RECORDED_LABELS,
-  labels: "labels",
-};
-
-function isTaskHistoryField(field: string): field is TaskHistoryField {
-  return Object.hasOwn(TASK_HISTORY_LABELS, field);
-}
-
-/** The timeline's name of a history field read from the wire, if it is one. */
-export function historyFieldLabel(field: string): string | undefined {
-  return isTaskHistoryField(field) ? TASK_HISTORY_LABELS[field] : undefined;
-}
-
 /** What a history field's ids name, if they name anything. */
 export function fieldReference(field: string): FieldReference | undefined {
   if (!Object.hasOwn(TASK_FIELDS, field)) return undefined;
