@@ -1,4 +1,4 @@
-# Opanel docs index
+# Symdeck docs index
 
 The spec system is described in `AGENTS.md` section 4. This file is the index: every doc is
 listed here with its link and title. A doc's status is the `Status:` line at its top, the
@@ -15,12 +15,11 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item B (protect `main` and the release tags): the owner
-  turned the rulesets on on 2026-12-07, and WI-194 records them and updates the docs; then
-  D and E. Items A
-  and C are done (WI-152, WI-153). Open for the owner: does WT-22 finish before
-  `1.0.0-rc.1`? WI-179 already offers Português, so a release before WI-190 shows a
-  partly translated interface.
+- **Next:** WT-15 (releases), item D (the release workflow and the published image),
+  which can start: A, B and C are done (WI-152, WI-194, WI-153); then E. `main` and the
+  `v*` tags are protected since 2026-12-07, so index commits are pull requests (AGENTS.md
+  section 4). Open for the owner: does WT-22 finish before `1.0.0-rc.1`? WI-179 already
+  offers Português, so a release before WI-190 shows a partly translated interface.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -31,10 +30,6 @@ an index commit when a work-track is approved or done, or when what comes next c
   WI-179 to WI-186 and WI-188 are done; WI-187 and WI-189 are in progress (Grok Build):
   no other session takes them. WS-184 "Shared components this item owns" lists the pieces
   later items reuse. WI-190 closes the catalog once WI-187 and WI-189 are done.
-- **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
-  request #198): WI-191 (a person sees Symdeck, pull request #202) and WI-192 (an agent
-  sees Symdeck tools, and the packages take the name, pull request #206) are done; WI-193
-  (the living record names Symdeck) can start.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -42,7 +37,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
+  (`main` and the release tags protected, WT-15 item B, 2026-12-07). WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
@@ -77,7 +73,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [0002](canonical/0002-realtime-sync.md)           | Real-time board sync                                        |
 | [0003](canonical/0003-task-management.md)         | Task management: roles, tickets, boards and planning        |
 | [0004](canonical/0004-api-conventions.md)         | API conventions                                             |
-| [0005](canonical/0005-mcp-server.md)              | MCP server: Opanel as tools for AI assistants               |
+| [0005](canonical/0005-mcp-server.md)              | MCP server: Symdeck as tools for AI assistants              |
 | [0006](canonical/0006-operations.md)              | Operations: deployment, database roles, backup and recovery |
 | [0007](canonical/0007-releases-and-versioning.md) | Releases and versioning                                     |
 | [0008](canonical/0008-interface-motion.md)        | Interface motion                                            |
@@ -659,7 +655,7 @@ G unless marked:
   PostgreSQL's first-volume initialisation server also answers, before `migrate` connects
   over TCP. "Updating PostgreSQL" in `docs/operations.md` backs up while the app runs and,
   on failure, restores that backup, losing the writes accepted meanwhile.
-- **CI** (D5 to D9). `main` is not protected, so a green gate is advisory; owner decision.
+- **CI** (D6 to D9; D5 was closed by WI-194 on 2026-12-07, which protects `main`).
   CI accepts an edit to an applied migration's SQL when the journal and snapshot do not
   change. A flaky pass uploads no report. The PostHog add-on job installs a browser it does
   not use. The image workflow's paths omit `postcss.config.mjs`, and the audit workflow's omit itself, its script and the MCP manifest.
@@ -1034,3 +1030,30 @@ coordinator on 2026-12-07):
 - Decided by the owner on 2026-12-07: a pull request sets its item's status lines to
   `Done` before it merges; an index commit never changes them (AGENTS.md section 7).
   WI-191 and WI-192 were closed on `main` before this decision.
+
+From WI-193 and WI-194 (2026-12-07; WS-193 and WS-194 "Follow-ups"):
+
+- Owner decision: code identifiers outside doc 0011 decision 6 that still spell `opanel`:
+  the interface-language cookie `opanel-interface-language` (a stored value: renaming it
+  resets each person's choice), the DOM events `opanel:task-changed` and
+  `opanel:task-deleted`, the probe origin `opanel.invalid`, the global keys
+  `opanelTokenRateLimiter`, `__opanelEventHub` and `opanel.safeConsole`, and the listen
+  connection's `application_name` `opanel-events`. Either doc 0011 adds them to decision 6,
+  or a work-item renames those that store nothing.
+- Owner decision: the file names `opanel-dockerd.log` (cloud setup script) and
+  `opanel-<time>.dump` (operations guide, `scripts/rehearse-backup.sh`).
+- The owner pastes the updated setup script of doc 0009 section 5 into the Claude Code
+  cloud environment, so its message says Symdeck (with WI-176's cloud proof).
+- A test that no catalogue file in `src/lib/i18n/messages/` contains the old name (within
+  doc 0011 decision 1; decision 14 allows the new name literally), added after WI-187 and
+  WI-189 merge.
+- Owner decision: `/retro` is user-invoked only (`disable-model-invocation`), so a session
+  started by the coordinator cannot run it, while AGENTS.md section 7 and `/implement` ask
+  for it. WI-176 and WI-193 followed its steps by hand; WI-191 and WI-194 have none. Either
+  the owner types `/retro` in each item's session before merging, or the skill allows model
+  invocation, or `docs/agents/skills.md` says such a session follows its categories by hand.
+- Retro (WI-193): before a rename track is approved, a `git grep -i` of the old name,
+  grouped by kind (prose, stored value, machine identifier, fixture), goes into the
+  canonical doc, so every occurrence has a decision.
+- Retro (WI-193): one unit test failed under load and passed alone again; the proposals of
+  WS-192 and WS-184 on parallel test load stand.

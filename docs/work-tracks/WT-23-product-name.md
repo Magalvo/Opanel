@@ -1,6 +1,6 @@
 # WT-23 — The product is named Symdeck
 
-- Status: Approved (approved by the owner on 2026-12-06)
+- Status: Done (2026-12-07, WI-191 to WI-193; approved by the owner on 2026-12-06)
 - Canonical docs: [0011](../canonical/0011-product-name.md) (approved by the owner on
   2026-12-06)
 
