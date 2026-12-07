@@ -1,11 +1,11 @@
 # PostHog add-on (optional)
 
-Turns PostHog error-tracking issues into Opanel bug reports. It is **optional**: Opanel
+Turns PostHog error-tracking issues into Symdeck bug reports. It is **optional**: Symdeck
 works exactly the same without it, and nothing in the app depends on it (WT-13, WS-093).
 
 There is nothing to install or run. The add-on is a set of webhook bodies you paste into a
-PostHog error-tracking alert. PostHog then calls Opanel's public bug report endpoint with
-the token of an Opanel agent, like any other QA agent (canonical doc 0001). Opanel
+PostHog error-tracking alert. PostHog then calls Symdeck's public bug report endpoint with
+the token of a Symdeck agent, like any other QA agent (canonical doc 0001). Symdeck
 deduplicates the reports, routes them to the team of their layer and records the agent as
 the reporter.
 
@@ -15,12 +15,12 @@ PostHog alert (issue created, reopened or spiking)
 POST /api/v1/projects/<project key>/bug-reports  -->  dedupe, routing, a bug task
 ```
 
-## 1. In Opanel (an Admin)
+## 1. In Symdeck (an Admin)
 
 1. **Agents → New agent.** Name it, for example, `PostHog`. Role `qa_agent`. Keep only the
    scopes `projects:read` and `reports:write`, and restrict it to the project(s) PostHog
    reports on.
-2. **Create token.** Copy it now: Opanel shows it once. Do not store it anywhere else than
+2. **Create token.** Copy it now: Symdeck shows it once. Do not store it anywhere else than
    PostHog's secret headers (step 2).
 3. In the project's settings, section **Triage** (a Manager or an Admin), choose the team
    for each layer (`frontend`, `api`, `backend`) and the triage team, which receives
@@ -30,18 +30,18 @@ POST /api/v1/projects/<project key>/bug-reports  -->  dedupe, routing, a bug tas
 
 Error tracking → Configuration → **Alerting** → **New notification** → **HTTP Webhook**.
 
-| Field          | Value                                                                  |
-| -------------- | ---------------------------------------------------------------------- |
-| Webhook URL    | `https://<your Opanel host>/api/v1/projects/<project key>/bug-reports` |
-| Method         | `POST`                                                                 |
-| JSON Body      | the content of one file from [`bodies/`](bodies/), see below           |
-| Headers        | `Content-Type: application/json`                                       |
-| Secret headers | `Authorization` = `Bearer <the token from step 1>`                     |
+| Field          | Value                                                                   |
+| -------------- | ----------------------------------------------------------------------- |
+| Webhook URL    | `https://<your Symdeck host>/api/v1/projects/<project key>/bug-reports` |
+| Method         | `POST`                                                                  |
+| JSON Body      | the content of one file from [`bodies/`](bodies/), see below            |
+| Headers        | `Content-Type: application/json`                                        |
+| Secret headers | `Authorization` = `Bearer <the token from step 1>`                      |
 
 Put the token in **Secret headers**, never in Headers: PostHog encrypts secret headers,
 hides them after saving and keeps them out of its logs.
 
-Choose one of two set-ups per Opanel project.
+Choose one of two set-ups per Symdeck project.
 
 ### Basic: one alert
 
@@ -61,12 +61,12 @@ it to pick the layer.
 | Spikes   | spiking (optional) | none: spike alerts carry no `$lib`                                                                  | [`body-unknown.json`](bodies/body-unknown.json)   |
 
 A client SDK that PostHog adds later lands in Backend until you add it to the Frontend
-list. Humans can always re-route a bug in Opanel.
+list. Humans can always re-route a bug in Symdeck.
 
 ### Test it
 
-On the alert's page, **Test function** sends an example to Opanel. Turn on **Log
-responses** to see Opanel's answer: `201` created a bug, `200` counted it on an open one.
+On the alert's page, **Test function** sends an example to Symdeck. Turn on **Log
+responses** to see Symdeck's answer: `201` created a bug, `200` counted it on an open one.
 `401` means the token is wrong, revoked or expired; `403` that the agent may not reach
 that project or lacks `reports:write`; `400` that the body was changed into something the
 contract refuses.
@@ -75,14 +75,14 @@ contract refuses.
 
 - **One bug per PostHog issue.** The fingerprint is `posthog:<PostHog project>:<issue id>`,
   so a reopened or spiking issue is counted on the bug that is still open. If that bug is
-  already done in Opanel, a new bug is created with a `regression of` link to it.
+  already done in Symdeck, a new bug is created with a `regression of` link to it.
 - **`occurrences` counts PostHog alerts, not exceptions.** PostHog alerts on new, reopened
   and spiking issues, not on every exception; open the issue in PostHog for its volume.
 - **Evidence stays in PostHog.** The bug's summary links to the PostHog issue, where the
   stack trace and session replays are.
 - **Severity is `medium`.** Change `severity` in a body to `low`, `high` or `critical` for
   that alert if you want another default.
-- PostHog retries Opanel's `429` and `5xx` answers, so a burst after a bad release arrives
+- PostHog retries Symdeck's `429` and `5xx` answers, so a burst after a bad release arrives
   late rather than lost.
 
 ## Limits
@@ -99,7 +99,7 @@ token's Revoke button) or disable the agent. Bugs already filed stay, attributed
 
 ## For contributors
 
-The bodies are tested against Opanel's real contract, apart from the app's own checks:
+The bodies are tested against Symdeck's real contract, apart from the app's own checks:
 
 ```
 pnpm exec tsc -p addons/posthog --noEmit

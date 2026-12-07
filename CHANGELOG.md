@@ -1,6 +1,6 @@
 # Changelog
 
-What changes in each version of Opanel, newest first. The rules, and what each part of a
+What changes in each version of Symdeck, newest first. The rules, and what each part of a
 version number promises, are in canonical doc
 [0007](docs/canonical/0007-releases-and-versioning.md). A work-item's pull request adds its
 line to "Unreleased"; a release moves that section under its version.

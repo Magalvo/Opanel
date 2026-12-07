@@ -6,7 +6,7 @@ import { accountRefSchema } from "./account-ref";
 import { pageSchema, paginationQuerySchema } from "./pagination";
 import { taskParamsSchema } from "./tasks";
 
-/** `user` comments are written by an account; `system` ones by Opanel itself (WT-06). */
+/** `user` comments are written by an account; `system` ones by Symdeck itself (WT-06). */
 export const commentKindSchema = z.enum(["user", "system"]).meta({ id: "CommentKind" });
 
 export type CommentKind = z.infer<typeof commentKindSchema>;

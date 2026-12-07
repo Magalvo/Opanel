@@ -1,20 +1,20 @@
-# Opanel
+# Symdeck
 
 [![CI](https://github.com/Magalvo/Opanel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Magalvo/Opanel/actions/workflows/ci.yml)
 
-Opanel is an open-source project management web app: a modern Jira alternative built from
+Symdeck is an open-source project management web app: a modern Jira alternative built from
 day one for human engineering teams and autonomous AI agents working side by side.
 
 - **Task management** — projects with live kanban boards, backlogs, epics, sprints and
   assignments to teams and people.
 - **Agent accounts** — agents act under their own identity, with scoped API tokens and
   access that can be restricted to specific projects.
-- **Automated triage** — Opanel turns structured bug reports into tickets, groups repeat
+- **Automated triage** — Symdeck turns structured bug reports into tickets, groups repeat
   reports and routes new tickets using the project's triage rules.
 
 ## Status
 
-Opanel is in active development and is designed to be self-hosted, with one organisation
+Symdeck is in active development and is designed to be self-hosted, with one organisation
 per installation. See the [roadmap](docs/README.md#where-the-project-stands) for ongoing and
 planned work.
 
@@ -55,7 +55,7 @@ records it in `.env` and `.env.test.local`, so the app, Compose and the tests al
 
 The repository builds a production image (`Dockerfile`), and `compose.production.yaml` is
 an example install: PostgreSQL, a one-shot `migrate` service, then the app on
-`127.0.0.1:3000` for your HTTPS reverse proxy, with an example one (Caddy). Opanel must run
+`127.0.0.1:3000` for your HTTPS reverse proxy, with an example one (Caddy). Symdeck must run
 as exactly one long-lived Node.js process, not on serverless or edge hosting: open boards
 keep a Server-Sent Events stream.
 
@@ -69,7 +69,7 @@ Run the agent in your own environment, such as a CI runner, and give it access t
 repository or test environment it needs to check. Store those credentials in that
 environment's secret store.
 
-In Opanel, an administrator creates a `qa_agent` account restricted to the matching
+In Symdeck, an administrator creates a `qa_agent` account restricted to the matching
 project and issues a separate agent token. With `reports:write`, the agent can submit bugs
 through the REST API or use `symdeck_submit_bug_report` through MCP. The
 [agents guide](docs/agents.md) explains tokens, scopes, errors and limits; see its
@@ -108,7 +108,7 @@ checks, with the three static checks as separate steps. See
 | `pnpm build:commands`   | Bundles the production migration, recovery and maintenance commands.                  |
 | `pnpm openapi:generate` | Regenerates [docs/api/openapi.json](docs/api/openapi.json) from Zod.                  |
 | `pnpm skills:sync`      | Publishes the selected project skills for Codex, Claude Code and Grok Build.          |
-| `pnpm mcp:build`        | Builds the Opanel MCP server.                                                         |
+| `pnpm mcp:build`        | Builds the Symdeck MCP server.                                                        |
 
 ## Project layout
 

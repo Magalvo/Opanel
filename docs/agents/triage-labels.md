@@ -1,10 +1,10 @@
 # Triage labels
 
-The skills speak in terms of five canonical triage roles. Opanel's tracker has no labels:
+The skills speak in terms of five canonical triage roles. Symdeck's tracker has no labels:
 a work-item's state is its `Status:` line (`AGENTS.md` section 4), so each role maps to a
 status, sometimes with a note under the doc's `## Notes` heading.
 
-| Role in mattpocock/skills | In an Opanel work-item                                                                                |
+| Role in mattpocock/skills | In a Symdeck work-item                                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `needs-triage`            | `Status: Draft`                                                                                       |
 | `needs-info`              | `Status: Draft`, open questions listed under `## Notes`                                               |

@@ -1,8 +1,8 @@
-# An example HTTPS reverse proxy in front of Opanel (WS-067, canonical doc 0006 section 4),
+# An example HTTPS reverse proxy in front of Symdeck (WS-067, canonical doc 0006 section 4),
 # run by the `proxy` profile of compose.production.yaml. Caddy obtains the certificate and
 # redirects HTTP to HTTPS by itself.
 #
-# OPANEL_SITE: the public address, for example opanel.example.com. Set APP_URL to the same
+# OPANEL_SITE: the public address, for example symdeck.example.com. Set APP_URL to the same
 # with https://, and CLIENT_IP_HEADER=x-forwarded-for.
 {$OPANEL_SITE} {
 	# Empty in production. The smoke test sets it to `tls internal` (a local test CA).

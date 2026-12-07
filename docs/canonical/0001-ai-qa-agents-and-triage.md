@@ -7,13 +7,13 @@
 
 ## 1. Context
 
-Opanel must let AI QA agents test a product's frontend and API and automatically file bugs
+Symdeck must let AI QA agents test a product's frontend and API and automatically file bugs
 to the responsible team. Decisions already taken with the owner:
 
 | Topic            | Decision                                                                  |
 | ---------------- | ------------------------------------------------------------------------- |
-| What agents test | Any product tracked in Opanel, including Opanel itself (dogfooding)       |
-| Where agents run | Outside Opanel, as external API clients. Opanel runs no agents, no LLMs   |
+| What agents test | Any product tracked in Symdeck, including Symdeck itself (dogfooding)     |
+| Where agents run | Outside Symdeck, as external API clients. Symdeck runs no agents, no LLMs |
 | Agent auth       | Scoped, revocable API tokens. No passwords or browser sessions for agents |
 | Human auth       | Email + password                                                          |
 | Routing          | The agent classifies the origin layer; the server maps layer to team      |
@@ -24,7 +24,7 @@ to the responsible team. Decisions already taken with the owner:
 ## 2. Responsibilities
 
 ```
- External QA agent (any language/framework)            Opanel (Next.js + PostgreSQL)
+ External QA agent (any language/framework)            Symdeck (Next.js + PostgreSQL)
  -------------------------------------------           ------------------------------
  schedules its own runs (cron, CI, ...)
  drives the product under test (browser, HTTP)
@@ -42,9 +42,9 @@ to the responsible team. Decisions already taken with the owner:
         <--------------------------------------------+ 201 created | 200 deduplicated
 ```
 
-Opanel owns identity, permissions, storage, dedupe and routing. The agent owns scheduling,
+Symdeck owns identity, permissions, storage, dedupe and routing. The agent owns scheduling,
 test execution and diagnosis. "Periodically" in the requirements is therefore the agent
-operator's concern; Opanel only records when each agent was last seen.
+operator's concern; Symdeck only records when each agent was last seen.
 
 ## 3. Identity model
 
@@ -219,7 +219,7 @@ keeps the lookup fast. Ten identical reports sent at once leave one task with
 the open task between the lookup and its row lock gets the repeat counted on it; the
 report is kept either way.
 
-Fingerprints are computed by the agent and opaque to Opanel. Published guidance:
+Fingerprints are computed by the agent and opaque to Symdeck. Published guidance:
 hash of `originLayer + normalized route or endpoint + error signature`, excluding
 timestamps, ids and other volatile values.
 
@@ -269,7 +269,7 @@ between that insert and the audit transaction can leave an unaudited session who
 was never sent; it expires with the session lifetime (7 days). A sign-in made while the
 account's password changes does not survive the change (WS-058).
 
-A **project** is the unit under test. Dogfooding means creating a project named "Opanel"
+A **project** is the unit under test. Dogfooding means creating a project named "Symdeck"
 with its own routing rules. No separate "test target" entity is introduced.
 
 ## 8. Resolved questions
@@ -278,7 +278,7 @@ Decided with the owner on 2026-11-12:
 
 1. **Human auth library:** Better Auth (email/password, Drizzle adapter, sessions in
    PostgreSQL). Agent API tokens remain a custom implementation as described in section 4.
-2. **Agents testing Opanel's own UI:** agents get no UI login. For dogfooding, the agent
+2. **Agents testing Symdeck's own UI:** agents get no UI login. For dogfooding, the agent
    operator uses an ordinary human test account on a staging install for browser flows,
    and the agent token only for filing reports.
 3. **Attachments:** evidence is text/JSON only in v1. File attachments are a later
@@ -290,7 +290,7 @@ Decided with the owner on 2026-11-12:
 
 ## 9. Explicitly out of scope
 
-- Running, scheduling or hosting agents; any LLM call inside Opanel.
+- Running, scheduling or hosting agents; any LLM call inside Symdeck.
 - Server-side classification of the origin layer.
 - Multi-organization tenancy, OAuth/SSO.
 - File attachments, notifications (email, webhooks).

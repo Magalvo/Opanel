@@ -14,7 +14,7 @@ interface AppShellProps {
   defaultSidebarOpen: boolean;
   /** The signed-in account, shown in the account menu. */
   account: AccountSummary;
-  /** Opanel's version, shown in the account menu (WS-153). */
+  /** Symdeck's version, shown in the account menu (WS-153). */
   version: string;
   /** Whether to show the People page in the navigation (`accounts:manage`). */
   canManageAccounts: boolean;

@@ -36,6 +36,12 @@ describe("oldNameProblems (WS-193)", () => {
     ]);
   });
 
+  it("names an example hostname that spells the old product", () => {
+    const lines = ["`https://opanel.example.com`", "OPANEL_URL=https://opanel.your-company.com"];
+
+    expect(oldNameProblems("a.md", lines)).toEqual(["a.md:1", "a.md:2"]);
+  });
+
   it("leaves a repository URL and a lower-case identifier alone", () => {
     const lines = [
       `[CI](https://github.com/Magalvo/${OLD}/actions)`,

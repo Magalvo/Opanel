@@ -1,13 +1,13 @@
 # Domain docs
 
 How the engineering skills should consume this repo's domain documentation when exploring
-the codebase. Opanel is a single context: one glossary and one set of decisions for the
+the codebase. Symdeck is a single context: one glossary and one set of decisions for the
 whole repo, `mcp/` included.
 
 ## Before exploring, read these
 
 - **`GLOSSARY.md`** at the repo root.
-- **`docs/canonical/`**: Opanel's ADRs. Read the canonical docs that touch the area you
+- **`docs/canonical/`**: Symdeck's ADRs. Read the canonical docs that touch the area you
   are about to work in. Wherever a skill says `docs/adr/`, read `docs/canonical/`.
 
 If `GLOSSARY.md` does not exist, **proceed silently**. Don't flag its absence and don't

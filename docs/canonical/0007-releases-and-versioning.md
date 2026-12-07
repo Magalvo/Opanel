@@ -5,14 +5,14 @@
   [0004](0004-api-conventions.md) (section 8), [0005](0005-mcp-server.md),
   [0006](0006-operations.md) (sections 3 and 6)
 
-Opanel has numbered releases. `main` is where development happens; a release is a tag on a
+Symdeck has numbered releases. `main` is where development happens; a release is a tag on a
 commit of `main` that passed every check, with release notes and a published image. This
 doc says what a number means and how a release is made. WI-153 wrote it; items D and E of
 WT-15 build the release workflow and the published image it describes.
 
 ## 1. Version numbers
 
-Semantic Versioning, `MAJOR.MINOR.PATCH`, for Opanel as a whole: the app, its API and the
+Semantic Versioning, `MAJOR.MINOR.PATCH`, for Symdeck as a whole: the app, its API and the
 MCP server. From `1.0.0` on:
 
 - **MAJOR**: a breaking change to `/api/v1` or to the MCP tools (which also needs

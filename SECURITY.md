@@ -8,7 +8,7 @@ or discussion about it.
 
 Please include:
 
-- the version of Opanel (the account menu shows it) or the commit;
+- the version of Symdeck (the account menu shows it) or the commit;
 - what an attacker can do, and what they need first (an account, a role, an API token);
 - the steps, request or proof of concept that shows it;
 - anything you know about a fix.

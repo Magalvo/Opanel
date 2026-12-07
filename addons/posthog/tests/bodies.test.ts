@@ -9,7 +9,7 @@ import { submitBugReportRequestSchema } from "@/lib/schemas/bug-reports";
 import { isPlainPath, type Json, placeholders, readJson, render } from "./render";
 
 // WS-093 section 4, tests 1 to 7: the webhook bodies an operator pastes into PostHog,
-// rendered with alert events built from PostHog's documented properties, satisfy Opanel's
+// rendered with alert events built from PostHog's documented properties, satisfy Symdeck's
 // bug report contract, and the add-on stays apart from the app.
 
 const addon = new URL("../", import.meta.url);
@@ -105,7 +105,7 @@ describe("the PostHog webhook bodies", () => {
 });
 
 describe("the add-on stays apart from the app and holds no secret", () => {
-  it("holds nothing that looks like an Opanel token", () => {
+  it("holds nothing that looks like a Symdeck token", () => {
     const tokenLike = /opk_[A-Za-z0-9]{8,}/;
     const offenders = filesUnder(addon).filter((file) =>
       tokenLike.test(readFileSync(file, "utf8")),

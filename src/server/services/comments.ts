@@ -158,7 +158,7 @@ async function insertComment(
 
 /**
  * Adds a `system` comment to a task, inside the caller's transaction: no author, shown as
- * "Opanel" (WS-034). Its history entry and event name the actor whose action caused it, such
+ * "Symdeck" (WS-034). Its history entry and event name the actor whose action caused it, such
  * as the agent whose report the triage pipeline handled (WS-089 section 5).
  */
 export async function addSystemComment(

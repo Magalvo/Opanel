@@ -2,8 +2,11 @@
 // doc 0011): which tracked files it reads, the old prose name in their prose or comments,
 // and the identifiers that stay spelled `opanel` (doc 0011 decision 6).
 
-/** The prose name the product had before doc 0011, as a word, capital first. */
-const OLD_NAME = /\bOpanel\b/;
+/**
+ * The prose name the product had before doc 0011, as a word, capital first, and the
+ * example hostnames that spelled it (decision 12).
+ */
+const OLD_NAME = /\bOpanel\b|\bopanel\.(?:example|your-company)\.com\b/;
 
 /** The repository keeps its name in every URL (doc 0011 decision 8). */
 const REPOSITORY = /Magalvo\/Opanel/g;
