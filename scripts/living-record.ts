@@ -132,7 +132,7 @@ export const STAYED_IDENTIFIERS = [
     renamed: "symdeck_test",
   },
   {
-    identifier: "image: opanel-app",
+    identifier: "-opanel-app:local}",
     file: "docker/production/services.yaml",
     renamed: "symdeck-app",
   },

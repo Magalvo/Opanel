@@ -175,6 +175,7 @@ jobs:
           docker image rm "${LOCAL}:${VERSION}"
           echo "digest=${digest}" >>"$GITHUB_OUTPUT"
           echo "OPANEL_IMAGE=${LOCAL}:${VERSION}@${digest}" >>"$GITHUB_ENV"
+          echo "DIGEST=${digest}" >>"$GITHUB_ENV"
           echo "Built ${LOCAL}:${VERSION}@${digest}"
 
       - name: Check the example install
@@ -186,9 +187,10 @@ jobs:
       - name: Rehearse a backup and a restore
         run: bash scripts/rehearse-backup.sh
 
+      # Skopeo takes a reference by digest, without the tag.
       - name: Keep the image exactly as it was checked
         run: |
-          skopeo copy --preserve-digests --src-tls-verify=false "docker://${OPANEL_IMAGE}" "dir:${RUNNER_TEMP}/image"
+          skopeo copy --preserve-digests --src-tls-verify=false "docker://${LOCAL}@${DIGEST}" "dir:${RUNNER_TEMP}/image"
           tar -C "$RUNNER_TEMP" -cf "${RUNNER_TEMP}/image.tar" image
 
       - name: Hand the image to the next jobs
