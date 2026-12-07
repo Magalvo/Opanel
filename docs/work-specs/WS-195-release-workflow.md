@@ -127,8 +127,10 @@ sets up the environment `release` with its secret (section 2a). The temporary jo
 coordinating session): the environment `release` exists, its deployment branches `main` and
 `release/*` (both of type branch), with GitHub's default `can_admins_bypass: true`; its
 secret `RELEASE_TAG_KEY` is set; the local key files are deleted; `release-tag-test` is
-gone. `DeployKey` on "who creates release tags" (`28936890`), beside the admin bypass, is
-the owner's last step, taken once this pull request is otherwise ready to merge.
+gone. Then the owner's last step, the same day: `DeployKey` added to the bypass list of
+"who creates release tags" (`28936890`), beside the admin bypass (`RepositoryRole` 5), both
+`always`; read back through the API with the ruleset still active on `refs/tags/v*`
+(creation).
 
 ### 3. The refusals: `scripts/release.ts`
 

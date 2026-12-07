@@ -42,7 +42,7 @@ them. The operations guide installs and upgrades from a published release.
       a test ruleset, and WS-195 records the result; the "who creates release tags" ruleset
       names the workflow's actor (the owner's change), and doc 0007 section 4 says so.
       (The actor is the deploy key of the environment `release`, WS-195 section 2a; the
-      owner adds it before this item's pull request merges.)
+      owner added it on 2026-12-07.)
 - [x] The example install takes its image from `OPANEL_IMAGE`; with a published reference
       it pulls and never builds. The operations guide installs a release by tag and digest,
       upgrades from one release to a later one, and goes back by starting the previous
