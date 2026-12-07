@@ -397,5 +397,5 @@ one `main`. These rules keep them from undoing each other's work.
 - No approving review is required, but only the owner merges.
 - `main` cannot be force-pushed or deleted.
 
-Release tags `v*` cannot be moved or deleted by anyone, and only the owner creates one
-(canonical doc 0007 section 4).
+Release tags `v*` cannot be moved or deleted by anyone, and only a Repository admin (the
+owner) creates one. Canonical doc 0007 section 4 holds these rules.

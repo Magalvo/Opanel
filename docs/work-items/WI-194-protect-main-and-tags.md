@@ -16,7 +16,9 @@ item records them and brings the docs in line.
 
 - [ ] The work-spec records the three rulesets as they are in GitHub (rules, targets,
       bypass list), read back through the API.
-- [ ] `AGENTS.md` section 4: index commits are one-file pull requests, merged at once.
+- [ ] `AGENTS.md` section 4: index commits are pull requests holding only that index
+      commit, merged once `Quality gate` is green (the owner's wording of 2026-12-07,
+      WS-194 question 2; it replaces "one-file pull requests, merged at once").
 - [ ] CONTRIBUTING and doc 0007 say how a change reaches `main` and who creates a `v*` tag.
 
 ## Notes

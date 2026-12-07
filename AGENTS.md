@@ -146,7 +146,7 @@ A new doc first gets its number reserved on `main` (below), and its branch start
 that commit. Canonical docs are updated when behavior or architecture changes.
 
 **Index commits.** Only small docs-only commits change `docs/README.md`; a work-item branch
-never edits it, so parallel branches never conflict there. `main` is protected (WS-194), so
+never edits it, so parallel branches never conflict there. `main` is protected (canonical doc 0007 section 4), so
 each index commit reaches it by a pull request holding only that index commit, merged once
 `Quality gate` is green. There are three kinds:
 

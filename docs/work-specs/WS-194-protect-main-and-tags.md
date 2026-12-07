@@ -202,9 +202,53 @@ End-to-end tests are not run: nothing they exercise changes.
 
 ## Deviations
 
+1. **WT-15 decision 11 is worded differently from what was built**, by the owner's
+   decisions of 2026-12-07 (questions 2 and 3). It says index commits become "one-file
+   pull requests, merged at once"; `AGENTS.md` section 4 now says "a pull request holding
+   only that index commit, merged once `Quality gate` is green", and WI-194's criterion
+   says the same. It says `v*` tags "are created only by the release workflow"; that is
+   the end state, and until item D builds the workflow a Repository admin (the owner)
+   creates them through the bypass (doc 0007 section 4). The approved track is left as
+   approved; this entry and doc 0007 are the record.
+
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Spec: the live rulesets match section 1 exactly (read back by the reviewer); every planned
+doc change is present; no scope creep. Standards: no breach of a documented rule beyond
+what the record below completes. Fixed:
+
+- WI-194's second criterion still said "one-file pull requests"; it now carries the owner's
+  wording, and deviation 1 records the track's.
+- `CONTRIBUTING.md` said "only the owner creates" a tag and doc 0007 "only a Repository
+  admin": CONTRIBUTING now says "a Repository admin (the owner)" and points at doc 0007
+  section 4 for the rules.
+- `AGENTS.md` section 4 pointed at this work-spec as the authority for the protection; it
+  now points at doc 0007 section 4, the lasting home.
+- The statuses, this record and the read-back before the pull request (test plan row 1).
+
+Answered, not changed:
+
+- **`AGENTS.md` section 4 does not mention the up-to-date rule.** It uses the owner's exact
+  wording of question 2; `AGENTS.md` section 8 already says a branch takes in `main` before
+  it merges, and that holds for an index pull request too.
+- **The `main` rules are written out in CONTRIBUTING and in doc 0007.** CONTRIBUTING is the
+  summary for people (it says `AGENTS.md` wins), and the task asked it to say how a change
+  reaches `main`; it now names doc 0007 section 4 as where the rules live.
+
 ## Implementation record
+
+- **Reproduced first:** not applicable; nothing was broken in code. The starting point was
+  read: `AGENTS.md` section 4 said index commits are "pushed straight to `main`", which the
+  `main` ruleset now refuses (#210 went by pull request).
+- **Red:** none; no application code, so no new test (test plan).
+- **Existing tests changed:** none.
+- **Rulesets read back:** on 2026-12-07 when writing section 1, and again by the spec
+  reviewer before the pull request; both matched section 1.
+- **Quality gate:** GATE_RUNS
 
 ## Follow-ups
 
 - Index: close the follow-up "`main` is not protected" (D5) under CI in `docs/README.md`
   once this item merges (an index commit, by the coordinator).
+- **`/retro`** must be typed by a person: the skill refuses to be started by an agent
+  (`disable-model-invocation`). Its proposals, when run, go to the coordinator's index.
