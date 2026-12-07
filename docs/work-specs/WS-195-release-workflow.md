@@ -111,6 +111,18 @@ bypass) and create `v*` tags, though never move or delete one ("release tags are
 permanent" has no bypass); and a `DeployKey` bypass that the docs do not narrow to one key,
 so the repository must hold no other deploy key with write access.
 
+**Result of the second test, 2026-12-07** (run by the owner;
+[run 47861920063](https://github.com/Magalvo/Symdeck/actions/runs/47861920063), attempt 2):
+under the test ruleset `28948578` (creation on `refs/tags/wi195-tag-test-*`, bypass
+`DeployKey`), the push over SSH with the deploy key was let through, with GitHub's
+"Bypassed rule violations ... Cannot create ref due to creations being restricted", and the
+tag was then deleted: `RESULT key: CREATED (deleted)`. The token's line is missing from the
+log: its push failed, and the runner's `bash -e` ended that half of the step before it
+printed (a flaw of the temporary job). The first test had shown the token refused under
+the same kind of ruleset. The owner deleted the test ruleset and `release-tag-test`; the
+deploy key "release tags (WI-195)" (id `172409545`, write access) stays, and the owner
+sets up the environment `release` with its secret (section 2a). The temporary job is removed.
+
 ### 3. The refusals: `scripts/release.ts`
 
 Pure functions, unit-tested; the workflow calls them through one command
