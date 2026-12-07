@@ -4,7 +4,7 @@
 - Work-track: [WT-23](../work-tracks/WT-23-product-name.md)
 - Depends on: [WI-191](WI-191-person-sees-symdeck.md),
   [WI-192](WI-192-agent-tools-and-packages.md)
-- Work-spec: WS-193 (once written)
+- Work-spec: [WS-193](../work-specs/WS-193-living-record.md)
 
 ## What to build
 
