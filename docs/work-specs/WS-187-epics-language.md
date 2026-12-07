@@ -134,12 +134,31 @@ Risks:
 
 ## Deviations
 
-Added while implementing, empty until then.
+None.
+
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Standards: no hard violation. Answered, not changed:
+
+- `dateText` in the dialog and `shownDate` on the page are the same two-line rule: an empty date stays "—", otherwise `formatCalendarDate`. The dialog already had its own helper. A shared module for that one expression is more than the duplication.
+- The open/closed badge is a ternary of two keys, in the list and in the dialog. Show and the empty states are maps because each has three values. A status map copied into both files would repeat the same two lines.
+
+Spec: no findings.
 
 ## Implementation record
 
-Added while implementing.
+- **Red:** the component tests were written first. The list still showed ISO dates (`2026-11-01` against `formatCalendarDate`). Progress still said "No tasks" and "2 of 5 tasks done". The dialog and the new-epic dialog still used English, and a wire field error still showed "Too long.". The route title test failed with `generateMetadata is not a function`. The e2e journey was not run red.
+- **Existing tests changed:** the English list and the read-only dialog expect `formatCalendarDate("en", …)`. The English field-error test expects "Use at most 200 characters." The list's loading test holds the request until it has seen "Loading epics…", the same as the Portuguese list test: `findByText` then `toBeInTheDocument` races once the fetch resolves.
+- **Green:** `epics-page.test.tsx` 44 passed, `epic-progress.test.tsx` 7 passed, the route integration test 7 passed (title "Epics", then "Épicos"). `docs-index.test.ts` passed alone (13).
+- **Load, not this change:** with the integration file in the same run, the English loading test timed out at 5 s and passed alone in 1.7 s. `docs-index.test.ts` timed out at 5 s in that run and passed alone in 0.7 s. The full `pnpm test`, while WI-185 ran end-to-end and WI-188 ran its suite: 72 failed, 3348 passed. The failures were 5 s timeouts, deadlocks deleting rows, workers that never started (including `epics-page.test.tsx`), and setup-form input scrambled by the load. `pnpm check` passed (format 354 s, typecheck 518 s, lint 1103 s).
+- **Quality gate:** recorded below once the quiet run finishes.
 
 ## Follow-ups
 
-Added while implementing, empty until then.
+### From `/retro` (2026-12-07)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Automated checks: one quality gate at a time.** WI-186's retro already proposed a database per worktree and a lock that serialises `pnpm test:e2e`. This session's full `pnpm test` ran beside WI-185's end-to-end and WI-188's suite and is the record above: timeouts, deadlocks, and workers that did not start. Ports 20492 and then 20160 stayed taken, so this item's end-to-end waited. The proposal stands.
+2. **Information access: Windows paths that contain parentheses.** `corepack.cmd` passes arguments through cmd.exe, and `src/app/(app)/…` is read as a block (`was unexpected at this time`). `pnpm check` is unaffected, because it puts no such path on the command line. Running one file goes through `node ./node_modules/vitest/vitest.mjs` or `node ./node_modules/prettier/bin/prettier.cjs`, with the path in PowerShell single quotes. A line in the contributor environment (canonical doc 0009) would say that before the first failed command.
+3. **Navigation: transient loading copy.** A test that does `findByText` of a loading sentence and then `toBeInTheDocument` races once the fetch resolves. Hold the request (`hold` in `src/components/fake-api.ts`) until the assertion. The Portuguese list test failed that way; the English one now holds too. A sentence next to WT-22's testing seams would tell the next screen item.
