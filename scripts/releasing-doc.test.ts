@@ -56,6 +56,20 @@ describe("docs/releasing.md (WS-196 section 2)", () => {
     expect(section(guide, "5. Release")).toContain("-f dry_run=false");
   });
 
+  it("reads the commit's check runs and statuses, as the refusals do (WS-196 review)", () => {
+    const choose = section(guide, "1. Choose the commit");
+    expect(choose).toContain("/check-runs");
+    expect(choose).toContain("/status");
+  });
+
+  it("waits for the checks the image workflow adds, by their names (WS-196 review)", () => {
+    const image = read(".github/workflows/image.yml");
+    const names = [...image.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1] ?? "");
+    expect(names.length).toBeGreaterThan(0);
+    const merge = section(guide, "3. Merge it");
+    for (const name of names) expect(merge).toContain(`\`${name}\``);
+  });
+
   it("names each file a release pull request changes", () => {
     const step = section(guide, "2. Open the release pull request");
     for (const file of RELEASE_PR_FILES) expect(step).toContain(`\`${file}\``);
@@ -80,6 +94,10 @@ describe("docs/releasing.md (WS-196 section 2)", () => {
     expect(failing).toMatch(/refused/i);
     expect(failing).toMatch(/before the tag/);
     expect(failing).toMatch(/after the tag/);
+    // The Latest badge as releaseFlags decides it, never GitHub's default (WS-196 review).
+    expect(failing).toContain("--latest=false");
+    // A candidate's fix also goes under "Unreleased", which the release moves.
+    expect(failing).toMatch(/release candidate[^.]*both/);
     const wrong = section(guide, "A wrong release");
     expect(wrong).toMatch(/never/);
     expect(wrong).toMatch(/next version/);

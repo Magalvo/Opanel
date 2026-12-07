@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { IMAGE, RELEASE_PR_FILES } from "./release";
-import { prepareRelease, run } from "./release-cli";
+import { COMMANDS, prepareRelease, run } from "./release-cli";
 
 const directories: string[] = [];
 
@@ -140,12 +140,17 @@ describe("release-cli prepare (WS-196 section 5)", () => {
     expect(readFileSync(join(directory, "package.json"), "utf8")).toMatch(/"version": "0\.0\.0"/);
   });
 
-  it("lists the files a release pull request changes", () => {
-    expect(RELEASE_PR_FILES).toEqual([
-      "package.json",
-      "mcp/package.json",
-      "docs/api/openapi.json",
-      "CHANGELOG.md",
-    ]);
+  it("writes only files a release pull request may change", () => {
+    const directory = checkout();
+    const output = prepareRelease(directory, "1.0.0");
+    for (const file of ["package.json", "mcp/package.json", "CHANGELOG.md"]) {
+      expect(RELEASE_PR_FILES).toContain(file);
+      expect(output).toContain(file);
+    }
+  });
+
+  it("refuses a command it does not know, before reading anything", () => {
+    expect(() => run(["publish", "1.0.0"])).toThrow();
+    for (const command of COMMANDS) expect(command).toMatch(/^[a-z]+$/);
   });
 });

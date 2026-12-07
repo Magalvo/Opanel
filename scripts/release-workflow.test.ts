@@ -107,6 +107,12 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     expect(publish).toContain(`if: (failure() || cancelled()) && ${AFTER_TAG}`);
   });
 
+  it("prints the finishing command with the Latest flag releaseFlags decides (WS-196 review)", () => {
+    const finish = publish.slice(publish.indexOf("Say how to finish the release"));
+    expect(finish).toContain("release-cli.ts flags publish");
+    expect(finish).not.toContain("with --latest for a release");
+  });
+
   it("removes the image's versions, the attestation's included, by the image's name", () => {
     const cleanup = publish.slice(publish.indexOf("Remove what this run published"));
     expect(cleanup).toContain("${IMAGE##*/}");

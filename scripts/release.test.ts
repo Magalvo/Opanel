@@ -358,4 +358,10 @@ describe("prepareChangelog (WS-196 section 5)", () => {
     const empty = changelog(section("Unreleased"), section("0.9.0", "- Older (WI-100)."));
     expect(() => prepareChangelog(empty, "1.0.0")).toThrow(/nothing to release/);
   });
+
+  it("writes LF line endings, even from a CRLF changelog (WS-196 review)", () => {
+    const crlf = before.replace(/\n/g, "\r\n");
+    expect(prepareChangelog(crlf, "1.0.0")).toBe(prepareChangelog(before, "1.0.0"));
+    expect(prepareChangelog(crlf, "1.0.0-rc.1")).toBe(prepareChangelog(before, "1.0.0-rc.1"));
+  });
 });
