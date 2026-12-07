@@ -19,6 +19,10 @@ line to "Unreleased"; a release moves that section under its version.
 - The people, teams and agents pages follow your interface language: their lists, dialogs,
   empty states and timestamps; a person's name, a team's name and an agent's name stay as
   written (WI-189).
+- Releases: a release workflow checks a version and its commit, builds the image once, checks
+  it, and publishes it as `ghcr.io/magalvo/symdeck` with a provenance attestation, the tag and
+  the release notes; the example install names its image in `OPANEL_IMAGE`, and the guide
+  installs a release by tag and digest and upgrades by naming the new image (WI-195).
 - The epics page follows your interface language: its list, dialogs, empty states, progress
   and dates; an epic's title and description stay as written (WI-187).
 - Sprints follow your interface language: the active sprint's header, the sprint backlog,

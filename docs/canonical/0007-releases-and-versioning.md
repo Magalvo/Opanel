@@ -7,8 +7,9 @@
 
 Symdeck has numbered releases. `main` is where development happens; a release is a tag on a
 commit of `main` that passed every check, with release notes and a published image. This
-doc says what a number means and how a release is made. WI-153 wrote it; items D and E of
-WT-15 build the release workflow and the published image it describes.
+doc says what a number means and how a release is made. WI-153 wrote it; WI-195 (WT-15
+item D) built the release workflow and the published image it describes, and item E makes
+the first release.
 
 ## 1. Version numbers
 
@@ -55,10 +56,14 @@ internal detail (`AGENTS.md` hard rule 6).
 - A release is an annotated tag `vX.Y.Z` on a commit of `main`.
 - A tag `v*` is never moved or deleted, by anyone: a ruleset forbids it with no bypass. A
   wrong release is fixed by releasing the next version.
-- Only a Repository admin can create a tag `v*` (a second ruleset). Until the release
-  workflow exists, the owner creates it by hand through that bypass; WT-15 item D replaces
-  the bypass with the release workflow (section 6), once it has tested how the workflow
-  creates the tag.
+- Only the release workflow creates a tag `v*` (section 6): the second ruleset, "who creates
+  release tags", restricts creation and lets a deploy key bypass it. The workflow's publish
+  job pushes the tag with the repository's one write deploy key, whose private key is the
+  secret `RELEASE_TAG_KEY` of the environment `release`, readable only by jobs on `main` or
+  `release/*`. GitHub Actions itself cannot bypass a ruleset of a repository a personal
+  account owns (WS-195 section 2). The Repository admin bypass stays until the workflow has
+  tagged `1.0.0-rc.1`, so the owner can finish a first release by hand; then it goes
+  (WT-15 item E).
 - A branch `release/X.Y` is created from the tag `vX.Y.0` only when a patch must ship while
   `main` has changes that are not for it (section 10).
 - A fix lands on `main` first and is then cherry-picked onto the release branch, so no fix
@@ -89,12 +94,28 @@ It then builds the image once, runs the image workflow's checks on that image, i
 the upgrade rehearsal from the previous release, and only then pushes the image, creates
 the tag and creates the GitHub release. A failure leaves no tag, no image and no release.
 
+It is `.github/workflows/release.yml` (WS-195), and `scripts/release.ts` holds its rules:
+
+- A **dry run**, the default, refuses or checks and rehearses, and publishes nothing. A pull
+  request that changes the release's files runs one, which only reports the refusals.
+- The image is built once and pushed to a registry inside the run; every check, the
+  example install's smoke test included, pulls it from there by tag and digest, and the
+  same digest is published.
+- It publishes in this order: a draft GitHub release; the image `X.Y.Z`, with the digest
+  that was checked; its provenance attestation; the annotated tag `vX.Y.Z`; the release
+  made public, its text the changelog's section and the image's reference by tag and
+  digest; last, the image tag `X.Y`. A failure before the tag deletes the draft and the
+  image it pushed. The tag cannot be removed (section 4), so a failure after it prints the
+  commands that finish the release by hand.
+
 ## 7. The published image
 
-`ghcr.io/magalvo/opanel`, tagged `X.Y.Z` and `X.Y`, never `latest`, for `linux/amd64`, with
-GitHub's build provenance attestation. The example install pulls a release's image by tag
-and digest; building from a checkout stays possible and documented. Going back is starting
-the previous release's image, which the registry keeps.
+`ghcr.io/magalvo/symdeck` (the published name follows doc 0011, as the packages do; WS-195),
+tagged `X.Y.Z` and `X.Y`, never `latest`, for `linux/amd64`, with GitHub's build provenance
+attestation. A release candidate is tagged only `X.Y.Z-rc.N`: `X.Y` names a release. The
+example install pulls a release's image by tag and digest, named in `OPANEL_IMAGE`;
+building from a checkout stays possible and documented. Going back is starting the previous
+release's image, which the registry keeps.
 
 ## 8. The compatibility promise
 

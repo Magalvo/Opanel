@@ -98,7 +98,13 @@ describe("imagePins (WS-126)", () => {
       "FROM ${NODE_IMAGE} AS base",
     ].join("\n");
 
-    expect(imagePins({ services, dockerfile })).toEqual([
+    const release = [
+      "env:",
+      `  REGISTRY_IMAGE: registry:3@${DIGEST}`,
+      "  IMAGE: ghcr.io/magalvo/symdeck",
+    ].join("\n");
+
+    expect(imagePins({ services, dockerfile, release })).toEqual([
       {
         source: "docker/production/services.yaml, db",
         ...parseImage("postgres:18-alpine"),
@@ -106,6 +112,10 @@ describe("imagePins (WS-126)", () => {
       {
         source: "Dockerfile, NODE_IMAGE",
         ...parseImage(`node:22-bookworm-slim@${DIGEST}`),
+      },
+      {
+        source: ".github/workflows/release.yml, REGISTRY_IMAGE",
+        ...parseImage(`registry:3@${DIGEST}`),
       },
     ]);
   });
@@ -191,6 +201,7 @@ describe("the repository's images (WS-126)", () => {
       "docker/production/services.yaml, db",
       "docker/production/services.yaml, proxy",
       "Dockerfile, NODE_IMAGE",
+      ".github/workflows/release.yml, REGISTRY_IMAGE",
     ]);
     for (const pin of pins) {
       expect(pin.digest ?? "no digest", `${pin.source}: ${pin.reference}`).toMatch(

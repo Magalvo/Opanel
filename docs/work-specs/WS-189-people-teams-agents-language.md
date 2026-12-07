@@ -194,6 +194,8 @@ and `agents.token.descriptionAfter`.
     with "Carregar mais", and the same for a team or agent link. The other twelve (avatars,
     bugs, labels, links, the live board, priority, sprints) failed on load and passed on a
     rerun with this journey: 17 passed.
+- **Took in `main`:** merged `2c4576e` (WI-195). Only `CHANGELOG.md` overlapped; both
+  Unreleased lines stay, this item's first. No migration and no API change.
 
 ## Follow-ups
 

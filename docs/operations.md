@@ -73,7 +73,37 @@ but cannot drop or alter tables, `TRUNCATE`, or change the audit log or the task
      refuses to create the first Admin without it.
    - `CLIENT_IP_HEADER`: see "Reverse proxy and HTTPS".
 
-2. Build and start:
+2. Choose the image, and start. `OPANEL_IMAGE` in `.env.production` names it.
+
+   **From a release**, the way to install. Each
+   [release](https://github.com/Magalvo/Symdeck/releases) names its image by tag and
+   digest in its notes, for `linux/amd64`. Check out the release's tag, for the Compose
+   files that go with that image:
+
+   ```bash
+   git fetch --tags
+   git checkout v<version>
+   ```
+
+   Put the image from the release's notes in `.env.production`, with its digest:
+
+   ```text
+   OPANEL_IMAGE=ghcr.io/magalvo/symdeck:<version>@sha256:<digest>
+   ```
+
+   Then start. Compose pulls the image; it never builds one whose name has a digest, so a
+   wrong reference fails instead of building from the checkout:
+
+   ```bash
+   docker compose -f compose.production.yaml up -d
+   ```
+
+   The image carries GitHub's build provenance attestation; with the GitHub CLI,
+   `gh attestation verify oci://<the image> --repo Magalvo/Symdeck` checks it was built by
+   the release workflow from this repository.
+
+   **From a checkout**, to run a revision that is not a release: leave `OPANEL_IMAGE` unset,
+   and build the image, `opanel-app:local`, from the checkout as you start:
 
    ```bash
    docker compose -f compose.production.yaml up -d --build
@@ -118,10 +148,11 @@ and renews the certificate. Set `OPANEL_SITE` to your public name (for example
 `symdeck.example.com`) in the shell, in a `.env` file next to `compose.production.yaml`, or
 in `.env.production` (the proxy faces the internet and receives only `OPANEL_SITE` and
 `OPANEL_CADDY_TLS`, none of the app's secrets), set `APP_URL=https://symdeck.example.com` and `CLIENT_IP_HEADER=x-forwarded-for`
-in `.env.production`, and start with the profile:
+in `.env.production`, and start with the profile (with `--build` when the install builds its
+image from the checkout):
 
 ```bash
-docker compose -f compose.production.yaml --profile proxy up -d --build
+docker compose -f compose.production.yaml --profile proxy up -d
 ```
 
 Ports 80 and 443 of the host must reach it, and the name must resolve to the host, for
@@ -177,11 +208,16 @@ the app has stopped, so nothing that was accepted is missing from it.
 In every block, stop at the first command that fails. Read "Going back" before you start, and
 have disk space for the database twice over, and for its backup.
 
+The install runs the image that `OPANEL_IMAGE` names in `.env.production`, or
+`opanel-app:local`, built from the checkout, when it names none (WS-195). An upgrade gets the
+new version's image under a name of its own and names it in `.env.production` only after the
+backup: until then everything runs the old image, and going back is naming it again.
+
 1. **Pause scheduled maintenance** (comment its line out of the crontab), and do not run
-   `recover-admin` either until step 7. Every `run --rm app` first runs `migrate`, from
-   whichever image is called `opanel-app:local`: once the new version is built, it would
-   migrate the database before the backup. Then check that none is in progress: wait until
-   this lists no `-app-run-` as `running`.
+   `recover-admin` either until step 8. Every `run --rm app` first runs `migrate`, from the
+   image `.env.production` names: from step 5 on, that is the new version's, and a run would
+   migrate the database outside step 6, which is where a failure is reported. Then check
+   that none is in progress: wait until this lists no `-app-run-` as `running`.
 
    <!-- rehearsed: upgrade-runs -->
 
@@ -189,22 +225,36 @@ have disk space for the database twice over, and for its backup.
    docker compose -f compose.production.yaml ps -a --format '{{.Name}} {{.State}}'
    ```
 
-2. Keep the running version's image under its revision, and build the new version, while the
-   app runs. Note the old revision (`git rev-parse --short HEAD`, before the checkout): it is
-   `<old revision>` below. Every version builds the same `opanel-app:local`, so without the
-   tag there is no image to go back to.
+2. Note what runs, before the checkout: the old revision (`git rev-parse --short HEAD`),
+   `<old revision>` below, and the old image, `<old image>` below: the value of
+   `OPANEL_IMAGE` in `.env.production`, or `opanel-app:local` if it has none. Then get the
+   new version's image while the app runs, one of two ways.
+
+   **From a release** `<version>` (its tag, `vX.Y.Z`): `<new image>` is the reference in its
+   notes, `ghcr.io/magalvo/symdeck:X.Y.Z@sha256:…`.
+
+   <!-- rehearsed: upgrade-pull -->
+
+   ```bash
+   git fetch --tags
+   git checkout <version>
+   docker pull <new image>
+   ```
+
+   **From a checkout** of `<version>`: the image is built and named after its revision, so
+   `<new image>` is `opanel-app:` followed by what `git rev-parse --short HEAD` prints after
+   the checkout.
 
    <!-- rehearsed: upgrade-build -->
 
    ```bash
-   docker tag opanel-app:local "opanel-app:$(git rev-parse --short HEAD)"
    git fetch --tags
    git checkout <version>
-   docker compose -f compose.production.yaml build
+   OPANEL_IMAGE="opanel-app:$(git rev-parse --short HEAD)" docker compose -f compose.production.yaml build
    ```
 
-   Nothing that runs has changed. If the build fails, or you change your mind,
-   [abandon the upgrade](#abandoning-an-upgrade).
+   Nothing that runs has changed: `.env.production` still names the old image. If the pull
+   or the build fails, or you change your mind, [abandon the upgrade](#abandoning-an-upgrade).
 
 3. Stop the app. No write is accepted from here on.
 
@@ -218,7 +268,16 @@ have disk space for the database twice over, and for its backup.
    do: it lacks what was written since. If it fails,
    [abandon the upgrade](#abandoning-an-upgrade).
 
-5. Apply the new migrations. If this fails, see "Going back":
+5. Name the new image in `.env.production`, in place of any `OPANEL_IMAGE` it has:
+
+   <!-- rehearsed: upgrade-name -->
+
+   ```bash
+   sed -i '/^OPANEL_IMAGE=/d' .env.production
+   echo 'OPANEL_IMAGE=<new image>' >>.env.production
+   ```
+
+6. Apply the new migrations. If this fails, see "Going back":
 
    <!-- rehearsed: upgrade-migrate -->
 
@@ -226,7 +285,7 @@ have disk space for the database twice over, and for its backup.
    docker compose -f compose.production.yaml run --rm migrate
    ```
 
-6. Start the new version, only if `migrate` succeeded:
+7. Start the new version, only if `migrate` succeeded:
 
    <!-- rehearsed: upgrade-start -->
 
@@ -234,7 +293,7 @@ have disk space for the database twice over, and for its backup.
    docker compose -f compose.production.yaml up -d
    ```
 
-7. Check that it is healthy (it takes up to a minute), sign in and read a board:
+8. Check that it is healthy (it takes up to a minute), sign in and read a board:
 
    <!-- rehearsed: upgrade-check -->
 
@@ -242,11 +301,16 @@ have disk space for the database twice over, and for its backup.
    curl -fsS http://127.0.0.1:3000/api/v1/health
    ```
 
-   Then resume scheduled maintenance. Keep the backup, and the old image
-   (`opanel-app:<old revision>`), until you are sure you will not go back.
+   Then resume scheduled maintenance. Keep the backup, and the old image (`<old image>`),
+   until you are sure you will not go back. A release's image also stays in the registry.
+
+Upgrading from a version before WI-195, whose image was always `opanel-app:local`: its env
+file has no `OPANEL_IMAGE`, so `<old image>` is `opanel-app:local`, and the steps are the
+same. Images an earlier upgrade kept as `opanel-app:<revision>` can be removed once you will
+not go back to them.
 
 Upgrading from a version before WS-079, where every service read the whole env file: the
-env file stays as it is. Step 6's `up -d` recreates `db`, `migrate` and `app` with only
+env file stays as it is. Step 7's `up -d` recreates `db`, `migrate` and `app` with only
 their own variables, and keeps the data volume. If you edited `compose.production.yaml`,
 the services now live in `docker/production/services.yaml`: carry your changes over to it,
 and add any variable a service needs to that service's `environment:`.
@@ -261,15 +325,14 @@ means the app is the older version: start the version that migrated it, or resto
 
 ### Abandoning an upgrade
 
-Before step 5, whether the build or the backup failed or you changed your mind: the database
-is as it was. Check the old revision out and give its image the name back **before** anything
-else: until then, a `run --rm app` or an `up -d` would migrate the database.
+Before step 5, whether the pull, the build or the backup failed or you changed your mind:
+the database is as it was, and `.env.production` still names the old image. Check the old
+revision out, so the Compose files go with that image again, and start the app:
 
 <!-- rehearsed: upgrade-abandon -->
 
 ```bash
 git checkout <old revision>
-docker tag opanel-app:<old revision> opanel-app:local
 docker compose -f compose.production.yaml start app
 ```
 
@@ -278,14 +341,15 @@ Then resume scheduled maintenance.
 ### Going back
 
 **If `migrate` failed**, the database is as it was: all pending migrations run in one
-transaction. No restore is needed. Start the old version on it, then resume scheduled
-maintenance:
+transaction. No restore is needed. Start the old version on it: its checkout, and its image
+named again in `.env.production`. Then resume scheduled maintenance:
 
 <!-- rehearsed: old-version -->
 
 ```bash
 git checkout <old revision>
-docker tag opanel-app:<old revision> opanel-app:local
+sed -i '/^OPANEL_IMAGE=/d' .env.production
+echo 'OPANEL_IMAGE=<old image>' >>.env.production
 docker compose -f compose.production.yaml up -d
 ```
 
@@ -343,8 +407,8 @@ database beside the first, and swap their names:
    renamed: close that session (a `psql`, a run of the app) and try again. If
    `opanel_replaced` already exists, from an earlier return, drop it first (step 6).
 
-5. Start the old version, with the same three commands as above when `migrate` failed. Check
-   it as in step 7 of the upgrade, then resume scheduled maintenance.
+5. Start the old version, with the same commands as above when `migrate` failed. Check
+   it as in step 8 of the upgrade, then resume scheduled maintenance.
 6. `opanel_replaced` holds what was written after the upgrade, and nothing uses it. Keep it
    until you have read what you need from it (`psql -U opanel -d opanel_replaced`), then drop
    it:
