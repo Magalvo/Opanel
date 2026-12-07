@@ -135,6 +135,11 @@ not this item's; see Follow-ups.
   source opened), under load; it passes alone (14 of 14), and this item changes no code it
   runs. An earlier run of `scripts` and `mcp/src` alone had 1 failure that did not repeat
   on the rerun (449 of 449).
+- On `aa64725` (`main` had not moved): `pnpm check` passed; `pnpm test` 4040 of 4040.
+  `pnpm test:e2e`: 163 passed and 17 failed on the 5 s timeout while another worktree's
+  end-to-end server ran (port 20998); `--last-failed` once that port was free: 11 passed
+  and 8 failed (boards slow to show their cards); `--last-failed --workers=1`: all 10
+  passed. This item changes no code those journeys run.
 
 ## Code review
 
