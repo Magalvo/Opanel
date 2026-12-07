@@ -1,4 +1,4 @@
-# Contributing to Opanel
+# Contributing to Symdeck
 
 Thank you for helping. This page is a summary; the rules themselves live in
 [AGENTS.md](AGENTS.md), which applies equally to people and to AI contributors. If this
@@ -10,7 +10,7 @@ lists the manual steps it takes.
 
 ## How a change happens
 
-Opanel is spec-driven. Nothing is implemented until its plan has been written down and
+Symdeck is spec-driven. Nothing is implemented until its plan has been written down and
 approved by the project owner. The full description is in `AGENTS.md`, section 4.
 
 1. **Read** `AGENTS.md`, the index in [docs/README.md](docs/README.md), and the canonical
@@ -119,7 +119,7 @@ and paste this setup script (doc
 
 ```bash
 #!/bin/bash
-# Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
+# Symdeck: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
 # the session-start hook starts and migrates the database in every session.
 repo=""
 for folder in "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
@@ -133,7 +133,7 @@ if [ -z "$repo" ]; then
   repo="${marker%/scripts/run-bootstrap.mjs}"
 fi
 if [ -z "$repo" ]; then
-  echo "Opanel checkout not found: the session-start hook prepares it."
+  echo "Symdeck checkout not found: the session-start hook prepares it."
   exit 0
 fi
 cd "$repo" || exit 0
@@ -285,14 +285,14 @@ Do not weaken a check to make it pass: no `any`, no skipped or deleted tests, no
 The `Dependency audit` workflow (`.github/workflows/audit.yml`) runs `pnpm audit --prod`
 weekly and on every change to the dependencies. When it fails:
 
-1. Look at the advisory's path (`pnpm why <package>`) and whether Opanel can reach the
+1. Look at the advisory's path (`pnpm why <package>`) and whether Symdeck can reach the
    vulnerable code at all.
 2. Prefer upgrading the package that brings it in.
 3. If no upgrade exists, add a scoped override (`"parent>package"`) to the `overrides` of
    `pnpm-workspace.yaml`, with a comment naming the advisory and the work-spec that
    decided it (as WS-053 did for esbuild).
 4. Never ignore an advisory wholesale, and never override a package everywhere when one
-   path is enough. An advisory with no fix published and no path Opanel runs in production
+   path is enough. An advisory with no fix published and no path Symdeck runs in production
    may be ignored by its id in `auditConfig.ignoreGhsas` of `pnpm-workspace.yaml`, decided
    in a work-spec and with a comment naming it. The audit workflow fails as soon as such
    an advisory has a fix (WS-061).
@@ -338,7 +338,7 @@ caught by the change that introduces it.
 
 ## Several contributors at once
 
-Several people or AI sessions often work on Opanel at the same time, on one machine and on
+Several people or AI sessions often work on Symdeck at the same time, on one machine and on
 one `main`. These rules keep them from undoing each other's work.
 
 - **The owner decides.** Only the owner approves a doc (its `Status:` line), approves a
@@ -375,7 +375,7 @@ one `main`. These rules keep them from undoing each other's work.
 - One work-item per branch and pull request. Keep unrelated changes out.
 - **Add your line to `CHANGELOG.md`**, under "Unreleased", in the heading it belongs to
   (Added, Changed, Fixed or Security), naming the work-item, for example
-  `- Agents can apply labels (WI-160).` Say it for the person who runs or uses Opanel, not
+  `- Agents can apply labels (WI-160).` Say it for the person who runs or uses Symdeck, not
   how it was built. A step an operator must take before upgrading goes under "Before you
   upgrade". Docs-only changes, index commits and test fixes add no line. `pnpm test` checks
   the file's structure (canonical doc 0007 section 5).

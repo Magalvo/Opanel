@@ -8,7 +8,7 @@ Skills that require explicit invocation carry `disable-model-invocation: true` i
 
 ## Update an upstream skill
 
-1. Create a temporary directory outside the Opanel tree. Copy `skills-lock.json` into it and copy the contents of `vendor/agent-skills/` into its `.agents/skills/`.
+1. Create a temporary directory outside the Symdeck tree. Copy `skills-lock.json` into it and copy the contents of `vendor/agent-skills/` into its `.agents/skills/`.
 2. From the temporary directory, run `npx skills@1.10.1 update --project --yes <skill-name>` for the skill you want to update. With the name omitted, the command checks every project skill recorded in the lock.
 3. Review the staged skill files and `skills-lock.json`. Check the invocation settings and any newly referenced skills before accepting the changes.
-4. Replace each corresponding directory in `vendor/agent-skills/` with the reviewed directory so files removed upstream are removed locally too. Copy the reviewed lockfile to the Opanel root. Run `pnpm skills:sync` from Opanel and commit the source, lockfile and generated changes together.
+4. Replace each corresponding directory in `vendor/agent-skills/` with the reviewed directory so files removed upstream are removed locally too. Copy the reviewed lockfile to the Symdeck root. Run `pnpm skills:sync` from Symdeck and commit the source, lockfile and generated changes together.

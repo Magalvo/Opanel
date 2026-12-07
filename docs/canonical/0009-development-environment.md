@@ -167,7 +167,7 @@ that is a warning: type `corepack pnpm` for `pnpm`.
 
 ```bash
 #!/bin/bash
-# Opanel: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
+# Symdeck: Claude Code cloud environment setup (doc 0009 section 5). Its files are cached;
 # the session-start hook starts and migrates the database in every session.
 repo=""
 for folder in "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
@@ -181,7 +181,7 @@ if [ -z "$repo" ]; then
   repo="${marker%/scripts/run-bootstrap.mjs}"
 fi
 if [ -z "$repo" ]; then
-  echo "Opanel checkout not found: the session-start hook prepares it."
+  echo "Symdeck checkout not found: the session-start hook prepares it."
   exit 0
 fi
 cd "$repo" || exit 0

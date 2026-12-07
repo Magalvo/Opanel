@@ -1,6 +1,6 @@
 # Changelog
 
-What changes in each version of Opanel, newest first. The rules, and what each part of a
+What changes in each version of Symdeck, newest first. The rules, and what each part of a
 version number promises, are in canonical doc
 [0007](docs/canonical/0007-releases-and-versioning.md). A work-item's pull request adds its
 line to "Unreleased"; a release moves that section under its version.
@@ -79,6 +79,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- The guides, the canonical docs and the license name Symdeck, and so do their example
+  hostnames; commands keep the `opanel` database, roles, Compose projects and the
+  `OPANEL_` variables, so an existing install is unchanged (WI-193).
 - A person sees the product as Symdeck: the brand, the document title, the version line,
   the system speaker, and the sentences that name the product (WI-191).
 - The board and the backlog follow your interface language: their buttons, empty states,

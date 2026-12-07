@@ -1,12 +1,12 @@
 # Issue tracker: work-item docs
 
-Opanel tracks its work as markdown docs in this repository, following the spec-driven
+Symdeck tracks its work as markdown docs in this repository, following the spec-driven
 workflow in `AGENTS.md` section 4. It does not use GitHub Issues: do not run
 `gh issue create`, and do not open a parallel backlog anywhere else.
 
 ## What the skills' words mean here
 
-| Skill term       | In Opanel                                                        |
+| Skill term       | In Symdeck                                                       |
 | ---------------- | ---------------------------------------------------------------- |
 | Spec (a feature) | A work-track, `docs/work-tracks/WT-NN-slug.md`                   |
 | Ticket / issue   | A work-item, `docs/work-items/WI-NNN-slug.md`                    |

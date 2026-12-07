@@ -38,7 +38,7 @@ function roleLabel(t: T, role: string): string {
 }
 
 /**
- * Who is signed in, their profile, and how to sign out, with the version of Opanel that
+ * Who is signed in, their profile, and how to sign out, with the version of Symdeck that
  * runs (WS-153). Lives in the app shell's top bar.
  */
 export function AccountMenu({

@@ -1,8 +1,8 @@
 import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-// Better Auth's `verification` model. It is used by its email flows, which Opanel does not
+// Better Auth's `verification` model. It is used by its email flows, which Symdeck does not
 // have in v1; the adapter requires the table to exist. Invitation and reset tokens are
-// Opanel's own (WT-02 decisions 5 and 6).
+// Symdeck's own (WT-02 decisions 5 and 6).
 export const verification = pgTable(
   "verification",
   {

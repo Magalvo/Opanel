@@ -1,4 +1,4 @@
-// Opanel's version (WS-153, doc 0007 section 1): `MAJOR.MINOR.PATCH`, or a release
+// Symdeck's version (WS-153, doc 0007 section 1): `MAJOR.MINOR.PATCH`, or a release
 // candidate `MAJOR.MINOR.PATCH-rc.N`. Numbers have no leading zeros; `N` starts at 1.
 
 const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.[1-9]\d*)?$/;

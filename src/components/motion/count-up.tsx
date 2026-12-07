@@ -4,7 +4,7 @@
 // Tailwind variant `CountUp-TS-TW`, copied in on 2026-12-05 (canonical doc 0008, WS-170).
 // License, as React Bits states it (read 2026-12-04): MIT plus the Commons Clause. Use in
 // this product is allowed; the component itself is not to be sold, sublicensed or
-// redistributed on its own. Opanel's MIT license does not relicense this file.
+// redistributed on its own. Symdeck's MIT license does not relicense this file.
 //
 // Changes from upstream, only what the quality gate required (WS-170 Deviations): Prettier
 // formatting, import order, `type` aliases written as `interface`, and the type fixes that
