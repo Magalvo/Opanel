@@ -1,7 +1,7 @@
-# Operating Opanel
+# Operating Symdeck
 
-This guide is for the operator of an Opanel install: someone who knows Docker and
-PostgreSQL, but not Opanel. It covers installing, upgrading, backing up and restoring,
+This guide is for the operator of a Symdeck install: someone who knows Docker and
+PostgreSQL, but not Symdeck. It covers installing, upgrading, backing up and restoring,
 getting back in, routine maintenance, storage and logs. The design behind it is canonical
 doc [0006](canonical/0006-operations.md).
 
@@ -15,15 +15,15 @@ commands from this page: the blocks after a `<!-- rehearsed: … -->` line.
 
 - **A Linux host with Docker and Docker Compose.** The commands below run in a checkout of
   this repository, where `compose.production.yaml` is.
-- **A public name and HTTPS.** Opanel serves plain HTTP on the host's loopback interface;
+- **A public name and HTTPS.** Symdeck serves plain HTTP on the host's loopback interface;
   a reverse proxy in front of it terminates HTTPS (see "Reverse proxy and HTTPS"). The
   repository includes an example one.
 - **Exactly one app process.** Open boards keep a Server-Sent Events stream, and the event
   hub that feeds it lives in the process's memory (canonical doc
   [0002](canonical/0002-realtime-sync.md)). Do not run two app containers against the same
-  database, and do not deploy Opanel to serverless or edge hosting: it must be a
+  database, and do not deploy Symdeck to serverless or edge hosting: it must be a
   long-lived Node.js server.
-- **A host where Opanel was developed?** Before WI-152, a development checkout's
+- **A host where Symdeck was developed?** Before WI-152, a development checkout's
   `docker compose up -d` kept its data in the volume `opanel_db-data`, the volume of the
   example install, which would then start on that development data. Run `docker volume ls`
   first; if `opanel_db-data` is listed and is not an install's, move or drop it as
@@ -36,10 +36,10 @@ example, not the only supported setup. It runs:
 - `db`: PostgreSQL 18 (the `postgres:18-alpine` image), its data in the `db-data` volume,
   which Docker names `opanel_db-data`: the example's Compose project is `opanel`;
 - `migrate`: applies pending migrations once, then exits;
-- `app`: Opanel, started only after `migrate` succeeded, published on `127.0.0.1:3000`;
+- `app`: Symdeck, started only after `migrate` succeeded, published on `127.0.0.1:3000`;
 - `proxy`: the example HTTPS proxy (Caddy), only with `--profile proxy`.
 
-Every image the example pulls, and the base of Opanel's image, is pinned by digest
+Every image the example pulls, and the base of Symdeck's image, is pinned by digest
 (`repository:tag@sha256:…` in [`docker/production/services.yaml`](../docker/production/services.yaml)
 and the `Dockerfile`), so a revision of this repository always installs the same images.
 The repository moves the pins when an image has a patch or security release; an install
@@ -101,23 +101,23 @@ Whatever proxy you use, it must:
    email only and failed token attempts not at all. Never set it when no proxy overwrites the header: clients
    could then choose their own address.
 2. **Not buffer the events stream**, `GET /api/v1/projects/{projectId}/events`, and let
-   its responses stay open far longer than the 25-second heartbeat. Opanel sends
+   its responses stay open far longer than the 25-second heartbeat. Symdeck sends
    `X-Accel-Buffering: no`, which nginx honours.
-3. **Accept request bodies of at least 512 KiB**, and refuse larger ones itself. Opanel
+3. **Accept request bodies of at least 512 KiB**, and refuse larger ones itself. Symdeck
    answers `413` above 512 KiB; a proxy limit of 1 MB keeps anything larger from reaching
    it.
 4. **Redirect HTTP to HTTPS.**
 
-When `APP_URL` starts with `https://`, Opanel sends `Strict-Transport-Security` itself;
+When `APP_URL` starts with `https://`, Symdeck sends `Strict-Transport-Security` itself;
 the proxy need not add it.
 
 ### The example proxy: Caddy
 
 [`docker/production/Caddyfile`](../docker/production/Caddyfile) does all four, and obtains
 and renews the certificate. Set `OPANEL_SITE` to your public name (for example
-`opanel.example.com`) in the shell, in a `.env` file next to `compose.production.yaml`, or
+`symdeck.example.com`) in the shell, in a `.env` file next to `compose.production.yaml`, or
 in `.env.production` (the proxy faces the internet and receives only `OPANEL_SITE` and
-`OPANEL_CADDY_TLS`, none of the app's secrets), set `APP_URL=https://opanel.example.com` and `CLIENT_IP_HEADER=x-forwarded-for`
+`OPANEL_CADDY_TLS`, none of the app's secrets), set `APP_URL=https://symdeck.example.com` and `CLIENT_IP_HEADER=x-forwarded-for`
 in `.env.production`, and start with the profile:
 
 ```bash
@@ -135,13 +135,13 @@ the `server` blocks of your site:
 ```nginx
 server {
     listen 80;
-    server_name opanel.example.com;
+    server_name symdeck.example.com;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name opanel.example.com;
+    server_name symdeck.example.com;
     # ssl_certificate and ssl_certificate_key: your certificate.
 
     client_max_body_size 1m;
@@ -170,7 +170,7 @@ nginx saw. Then `CLIENT_IP_HEADER=x-forwarded-for`.
 ## Upgrade
 
 CI rehearses this section, on every change to it and every week, from an earlier revision to
-this one and back (`scripts/rehearse-upgrade.sh`). Opanel has no zero-downtime upgrade:
+this one and back (`scripts/rehearse-upgrade.sh`). Symdeck has no zero-downtime upgrade:
 boards go offline for the length of a backup and of the migration. The backup is taken after
 the app has stopped, so nothing that was accepted is missing from it.
 
@@ -255,7 +255,7 @@ A failed `migrate` prints the error class and code, never the connection string.
 only go forward.
 
 If the app and the database do not match, the app stops at start-up and its log names both
-sides, for example "The database schema is behind this version of Opanel: its last
+sides, for example "The database schema is behind this version of Symdeck: its last
 migration is …, this version needs …. Run migrate first." A database newer than the app
 means the app is the older version: start the version that migrated it, or restore.
 
@@ -358,7 +358,7 @@ database beside the first, and swap their names:
 ### Updating PostgreSQL
 
 The `db` image is pinned by digest, so it never changes by itself: security and bug fixes
-of PostgreSQL and of its Alpine base arrive when the pin moves. Opanel's repository moves
+of PostgreSQL and of its Alpine base arrive when the pin moves. Symdeck's repository moves
 it (an upgrade to a newer revision brings it); to move it sooner, do as below. Watch the
 [PostgreSQL release announcements](https://www.postgresql.org/support/versioning/): patch
 releases come out at least once a quarter.
@@ -407,9 +407,9 @@ the image under an existing volume.
 A **new major version** (19) is not an image swap. Never change `18` in the tag of an
 existing install: the 18 image keeps its data in `/var/lib/postgresql/18/docker` of the
 volume, and a 19 image finds no cluster of its own there, so it creates a new, empty one
-beside it, and Opanel starts on an empty database. A major upgrade is a backup with the old
+beside it, and Symdeck starts on an empty database. A major upgrade is a backup with the old
 image restored into a new volume with the new one ("Restoring into a new install"), and
-only once a version of Opanel moves to that major: its development, CI and example install
+only once a version of Symdeck moves to that major: its development, CI and example install
 move first. `pg_upgrade` is neither rehearsed nor described here.
 
 ## Backup and restore
@@ -439,7 +439,7 @@ A scheduled backup runs while the app runs: `pg_dump` takes a consistent snapsho
 disasters. An upgrade takes its own, after the app has stopped (see "Upgrade").
 
 Schedule it as often as you can afford to lose work (daily at least), keep several, store
-them off the host, and keep `.env.production` with them. Opanel does not run backups
+them off the host, and keep `.env.production` with them. Symdeck does not run backups
 itself.
 
 ### Restoring into a new install
@@ -472,7 +472,7 @@ delete it to restore: use "Going back", which keeps it.
    docker compose -f compose.production.yaml up -d
    ```
 
-Restore with the same or a newer version of Opanel than the one that made the backup,
+Restore with the same or a newer version of Symdeck than the one that made the backup,
 never an older one.
 
 ### With your own PostgreSQL
@@ -526,7 +526,7 @@ history (WS-066). For example, as a cron line (use the checkout's absolute path)
 `GET /api/v1/health` answers `200` when the app can reach the database and `503` when it
 cannot, with no detail either way. The image's own health check calls it, so
 `docker compose -f compose.production.yaml ps` shows `healthy` or `unhealthy`. Point your
-monitoring at it through the proxy: `https://opanel.example.com/api/v1/health`.
+monitoring at it through the proxy: `https://symdeck.example.com/api/v1/health`.
 
 While the database is down, every other request answers `500` with no detail. The app
 keeps running and recovers by itself when the database returns.
@@ -543,7 +543,7 @@ its standard build has no rate limiter). Restarting the app resets the counts.
 ## Storage
 
 Three tables grow with use and are kept for the life of the install: `audit_log` (every
-administrative action), `task_events` (every change to a task) and `comments`. Opanel never
+administrative action), `task_events` (every change to a task) and `comments`. Symdeck never
 prunes them. To see the size of every table, largest first:
 
 ```bash
@@ -554,7 +554,7 @@ docker compose -f compose.production.yaml exec -T db psql -U opanel -d opanel -c
 
 ## Logs
 
-Opanel writes its logs to standard output only; collecting, keeping and reading them is
+Symdeck writes its logs to standard output only; collecting, keeping and reading them is
 yours:
 
 ```bash
@@ -570,7 +570,7 @@ What they contain:
 
 What they never contain: passwords, tokens, session cookies, the secrets of the env file,
 or the message of a database error (which holds the query's values). In production every
-error written to the console, by Opanel, Next.js or Better Auth, is reduced to its class,
+error written to the console, by Symdeck, Next.js or Better Auth, is reduced to its class,
 code and constraint name (WS-042, WS-069). Request bodies and query strings are not logged.
 
 Access: whoever can run Docker on the host can read the logs; treat that as

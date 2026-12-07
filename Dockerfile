@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Opanel's production image (WS-062, canonical doc 0006 section 3). It runs the app with
+# Symdeck's production image (WS-062, canonical doc 0006 section 3). It runs the app with
 # `next start`, and one-shot commands: `node dist/migrate.mjs`, and
 # `node dist/recover-admin.mjs --email <admin email>` (WS-065), `node dist/maintenance.mjs`
 # (WS-066). Every

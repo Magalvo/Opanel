@@ -1,4 +1,4 @@
-# An example production install of Opanel (WS-062, canonical doc 0006). Not for local
+# An example production install of Symdeck (WS-062, canonical doc 0006). Not for local
 # development or CI: that is compose.yaml. The operations guide, docs/operations.md, explains
 # installing, upgrading, backing up and restoring it.
 #

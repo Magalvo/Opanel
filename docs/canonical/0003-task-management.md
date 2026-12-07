@@ -10,7 +10,7 @@
 
 ## 1. Context
 
-Opanel is first of all a project management tool for people. Project managers, product
+Symdeck is first of all a project management tool for people. Project managers, product
 owners and engineers create, plan, assign and work tickets as they would in Jira; AI
 agents are one more source of tickets on the same boards. This doc defines the human side.
 

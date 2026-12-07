@@ -1,8 +1,8 @@
-# Writing an agent for Opanel
+# Writing an agent for Symdeck
 
-This guide is for someone writing a program that works with Opanel: a QA agent that reads
+This guide is for someone writing a program that works with Symdeck: a QA agent that reads
 boards and files findings, or a worker that picks up tasks. Your program is an **agent**,
-with an account and a token of its own, and it talks to Opanel through the same REST API
+with an account and a token of its own, and it talks to Symdeck through the same REST API
 the web app uses, `/api/v1`. The design behind it is canonical doc
 [0001](canonical/0001-ai-qa-agents-and-triage.md).
 
@@ -14,19 +14,19 @@ the web app uses, `/api/v1`. The design behind it is canonical doc
 - **A role, scopes and projects.** An Admin gives it a role, `qa_agent` or
   `worker_agent`, and the scopes within that role. It reaches either all projects or only
   the ones listed.
-- **An external program.** Opanel never runs your agent and calls no model. Your program
+- **An external program.** Symdeck never runs your agent and calls no model. Your program
   schedules itself, does its work, and calls the API.
 
 ## Getting a token
 
-An Admin of the Opanel install creates your agent and its token:
+An Admin of the Symdeck install creates your agent and its token:
 
 1. **Agents** in the sidebar, then **New agent**: a name, a role, its scopes and its
    projects.
 2. On the agent's page, **Create token**: a name (where it is used, for example "CI
    runner") and an expiry (30, 90 or 365 days, or none).
 3. The token, `opk_…`, is shown **once**. Store it as a secret where your program reads
-   its configuration. Opanel keeps only a hash and cannot show it again.
+   its configuration. Symdeck keeps only a hash and cannot show it again.
 
 Scripts can do the same through `POST /api/v1/agents` and
 `POST /api/v1/agents/{agentId}/tokens`, with an Admin's session.
@@ -36,10 +36,10 @@ Scripts can do the same through `POST /api/v1/agents` and
 Send the token on every request, in the `Authorization` header:
 
 ```bash
-curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" https://opanel.example.com/api/v1/me
+curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" https://symdeck.example.com/api/v1/me
 ```
 
-- **No cookie and no `Origin` header** are needed. When `Authorization` is present, Opanel
+- **No cookie and no `Origin` header** are needed. When `Authorization` is present, Symdeck
   ignores cookies.
 - **Bodies are JSON** (`Content-Type: application/json`). Unknown fields are refused, not
   ignored.
@@ -120,7 +120,7 @@ Every list is paginated with a cursor:
 
 ```bash
 curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" \
-  "https://opanel.example.com/api/v1/projects?limit=100"
+  "https://symdeck.example.com/api/v1/projects?limit=100"
 ```
 
 - A list answers `{ "items": [...], "nextCursor": "..." }`.
@@ -158,7 +158,7 @@ curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" \
 Search and filters are query parameters of the task lists:
 
 ```bash
-curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN"   "https://opanel.example.com/api/v1/tasks?q=login%20fails&type=bug&priority=high&priority=urgent"
+curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN"   "https://symdeck.example.com/api/v1/tasks?q=login%20fails&type=bug&priority=high&priority=urgent"
 ```
 
 - **Text search.** `q` finds a task by its key (`OPA-12`, in any case) or by words of its
@@ -224,7 +224,7 @@ To add one:
 ```bash
 curl -X POST -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" -H "Content-Type: application/json" \
   -d '{"type": "blocks", "direction": "outgoing", "taskId": "API-3"}' \
-  https://opanel.example.com/api/v1/tasks/OPA-12/links
+  https://symdeck.example.com/api/v1/tasks/OPA-12/links
 ```
 
 - **Sub-tasks.** `parentId`, a task's id or key in the same project, makes a task a
@@ -267,14 +267,14 @@ changes. It needs `tasks:read`, and the project must be one of yours.
 
 ## Filing bug reports
 
-A QA agent that finds a bug sends a report, and Opanel turns it into a ticket in the
+A QA agent that finds a bug sends a report, and Symdeck turns it into a ticket in the
 project, assigned to the team that owns the layer at fault. The design is doc
 [0001](canonical/0001-ai-qa-agents-and-triage.md), sections 5 and 6.
 
 ```bash
 curl -X POST -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" \
   -H "Content-Type: application/json" -d @report.json \
-  https://opanel.example.com/api/v1/projects/OPA/bug-reports
+  https://symdeck.example.com/api/v1/projects/OPA/bug-reports
 ```
 
 `POST /api/v1/projects/{projectId}/bug-reports` needs `reports:write`; `projectId` is the
@@ -316,7 +316,7 @@ task of type `bug`.
 | `runId`       | Optional, up to 128 characters: the same value for every report of one run |
 
 The OpenAPI document has every limit (`SubmitBugReportRequest`). Unknown fields are
-refused. Opanel renders the summary and evidence into the task's description, each value
+refused. Symdeck renders the summary and evidence into the task's description, each value
 in a code block, and keeps the report itself as you sent it.
 
 ### The two outcomes
@@ -399,9 +399,9 @@ files reports this way from PostHog's error-tracking alerts.
   (`bearerAuth`) and each operation's permission.
 - **What may change.** Within `/api/v1`, responses may gain fields: ignore the ones you do
   not know. Removing or renaming anything needs a new version, `/api/v2` (doc
-  [0004](canonical/0004-api-conventions.md), section 8). From Opanel `1.0.0` on, doc
+  [0004](canonical/0004-api-conventions.md), section 8). From Symdeck `1.0.0` on, doc
   [0007](canonical/0007-releases-and-versioning.md) section 8 is the promise; before it, v1
-  is still being built. The OpenAPI document's `info.version` is Opanel's version.
+  is still being built. The OpenAPI document's `info.version` is Symdeck's version.
 
 ## What comes next
 

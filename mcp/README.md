@@ -1,8 +1,8 @@
-# Opanel MCP server
+# Symdeck MCP server
 
-An MCP server over stdio that gives an AI assistant, such as Claude Code, Opanel's API as
-tools. It acts as one Opanel **agent account**. Every action it takes is that agent's, and
-every rule is enforced by Opanel's `/api/v1`. The design is in
+An MCP server over stdio that gives an AI assistant, such as Claude Code, Symdeck's API as
+tools. It acts as one Symdeck **agent account**. Every action it takes is that agent's, and
+every rule is enforced by Symdeck's `/api/v1`. The design is in
 [canonical doc 0005](../docs/canonical/0005-mcp-server.md).
 
 It holds no state, opens no port and never touches the database: it is just another API
@@ -37,10 +37,10 @@ The server offers only the tools the agent's permissions allow, read from
 `symdeck_submit_bug_report`, and a `worker_agent` the task writes and the link tools too. After you
 change the agent's scopes, restart the server.
 
-The write tools change Opanel as the agent: every change is in the task's history under
+The write tools change Symdeck as the agent: every change is in the task's history under
 its account. `symdeck_update_task` and `symdeck_move_task` take the task's `version` as last
 read; if someone changed the task since, nothing changes and the tool's error holds the
-task as it is now, to look at before trying again. A write is never retried: when Opanel
+task as it is now, to look at before trying again. A write is never retried: when Symdeck
 does not answer, the error says the change may have been made. `parentId` on
 `symdeck_create_task` and `symdeck_update_task` makes a task a sub-task, and `null` detaches
 it (WS-137).
@@ -57,16 +57,16 @@ corepack pnpm mcp:build
 This writes `mcp/dist/index.js`. The assistant starts it with `node`, giving two
 environment variables:
 
-| Variable       | Value                                                                 |
-| -------------- | --------------------------------------------------------------------- |
-| `OPANEL_URL`   | Opanel's address, for example `https://opanel.your-company.com`       |
-| `OPANEL_TOKEN` | A token of the agent account (`opk_…`), created by an Admin in Opanel |
+| Variable       | Value                                                                  |
+| -------------- | ---------------------------------------------------------------------- |
+| `OPANEL_URL`   | Symdeck's address, for example `https://symdeck.your-company.com`      |
+| `OPANEL_TOKEN` | A token of the agent account (`opk_…`), created by an Admin in Symdeck |
 
 Use `https`. Plain `http` works for `localhost` and for a private network, but for any other
 host the server warns on stderr that the token travels unencrypted.
 
 The server stops at once, with a message on stderr, if a variable is missing or malformed,
-the token is rejected, the agent is disabled, the URL is not an Opanel server, or the token
+the token is rejected, the agent is disabled, the URL is not a Symdeck server, or the token
 is not an agent's. The token is never written to a tool result, an error or a log line.
 
 ### Claude Code

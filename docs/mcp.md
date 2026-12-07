@@ -1,8 +1,8 @@
-# Connecting an AI assistant to Opanel
+# Connecting an AI assistant to Symdeck
 
 This guide is for the person who connects an AI assistant, such as Claude Code, to
-Opanel: you create an agent account for it, give the assistant the agent's token, and the
-assistant then reads boards, works tickets and files bugs through Opanel's MCP server. The
+Symdeck: you create an agent account for it, give the assistant the agent's token, and the
+assistant then reads boards, works tickets and files bugs through Symdeck's MCP server. The
 design is canonical doc [0005](canonical/0005-mcp-server.md). Writing a program of your own
 instead? See the [agents guide](agents.md).
 
@@ -23,10 +23,10 @@ does beyond them, see its [MCP documentation](https://code.claude.com/docs/en/mc
 
 ## What you need
 
-- **Opanel's address**, for example `https://opanel.your-company.com`.
-- **An Admin of Opanel**, to create the agent and its token.
+- **Symdeck's address**, for example `https://symdeck.your-company.com`.
+- **An Admin of Symdeck**, to create the agent and its token.
 - **On the machine that runs the assistant:** Node.js 22, Claude Code, and a checkout of
-  Opanel with the MCP server built:
+  Symdeck with the MCP server built:
 
   ```sh
   corepack pnpm install
@@ -62,7 +62,7 @@ The [agents guide](agents.md#what-a-token-can-do) lists what each scope allows.
 On the agent's page, **Create token**: a name (where it is used, for example "Ana's
 laptop") and an expiry. 90 days is a good default.
 
-- **It is shown once.** Opanel keeps only a hash. Copy it straight into a password manager
+- **It is shown once.** Symdeck keeps only a hash. Copy it straight into a password manager
   or your system's secret store.
 - **Never commit it** to a repository, and never paste it into a chat with the assistant:
   the MCP server reads it only from its environment, never from a tool's arguments.
@@ -73,7 +73,7 @@ laptop") and an expiry. 90 days is a good default.
 Add the server once for your user, so it is there in every project:
 
 ```sh
-claude mcp add symdeck --scope user -e OPANEL_URL=https://opanel.your-company.com -e OPANEL_TOKEN=opk_… -- node /path/to/opanel/mcp/dist/index.js
+claude mcp add symdeck --scope user -e OPANEL_URL=https://symdeck.your-company.com -e OPANEL_TOKEN=opk_… -- node /path/to/opanel/mcp/dist/index.js
 ```
 
 - **`symdeck`** is the server's name in Claude Code; its tools appear as
@@ -98,7 +98,7 @@ claude mcp remove symdeck --scope user
 ```
 
 `claude mcp list` starts the server to check it: `symdeck: … - ✔ Connected` means it
-started and Opanel accepted the token.
+started and Symdeck accepted the token.
 
 ## Sharing with a team
 
@@ -125,7 +125,7 @@ takes the address and the token from the environment, so no token is in the file
   environment variables (System settings, or `setx`), then open a new terminal or restart
   the desktop app.
 - **The path** in `args` must be where the server is built on each machine. When people
-  keep Opanel in different places, add the server with `claude mcp add` instead.
+  keep Symdeck in different places, add the server with `claude mcp add` instead.
 - **Claude Code asks before it starts a project's server.** Until someone approves it,
   `claude mcp list` shows `⏸ Pending approval`: run `claude` in the project and accept.
 - **When a variable is not set,** `claude mcp list` warns
@@ -153,7 +153,7 @@ its own, which this guide does not cover.
 
 1. In a Claude Code session, run `/mcp`: `symdeck` is listed as connected. If it failed to
    connect, see [Troubleshooting](#troubleshooting).
-2. Ask "Who are you in Opanel?". The assistant calls `symdeck_whoami`, which answers the
+2. Ask "Who are you in Symdeck?". The assistant calls `symdeck_whoami`, which answers the
    agent's name, role, permissions and projects. Check that they are the ones you chose.
 3. Ask it to list the projects it can see, with `symdeck_list_projects`.
 
@@ -167,29 +167,29 @@ start it by hand with the same two variables. It writes one line to stderr, begi
 `symdeck-mcp:`, and stops:
 
 ```sh
-OPANEL_URL=https://opanel.your-company.com OPANEL_TOKEN=opk_… node /path/to/opanel/mcp/dist/index.js
+OPANEL_URL=https://symdeck.your-company.com OPANEL_TOKEN=opk_… node /path/to/opanel/mcp/dist/index.js
 ```
 
 In PowerShell:
 
 ```powershell
-$env:OPANEL_URL = "https://opanel.your-company.com"; $env:OPANEL_TOKEN = "opk_…"; node C:/path/to/opanel/mcp/dist/index.js
+$env:OPANEL_URL = "https://symdeck.your-company.com"; $env:OPANEL_TOKEN = "opk_…"; node C:/path/to/opanel/mcp/dist/index.js
 ```
 
 When it starts, it waits silently for Claude Code: stop it with Ctrl+C.
 
-| The server says                                                                                   | What to do                                                                                  |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Opanel's address alone, for example `https://opanel.your-company.com`   |
-| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created                         |
-| `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | Have an Admin create a new token, and replace the old one                                   |
-| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page                                               |
-| `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                              |
-| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Opanel's own, without `/api/v1`, and no proxy answers in its place |
-| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                         |
-| `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                     |
+| The server says                                                                                   | What to do                                                                                   |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Symdeck's address alone, for example `https://symdeck.your-company.com`  |
+| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created                          |
+| `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | Have an Admin create a new token, and replace the old one                                    |
+| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page                                                |
+| `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                               |
+| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Symdeck's own, without `/api/v1`, and no proxy answers in its place |
+| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                          |
+| `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                      |
 
-Any other message names the request's id: an Admin can find that request in Opanel's logs.
+Any other message names the request's id: an Admin can find that request in Symdeck's logs.
 
 Once it runs:
 

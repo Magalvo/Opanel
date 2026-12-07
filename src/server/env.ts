@@ -66,7 +66,7 @@ const envFieldsSchema = z.object({
     .string({ error: "required" })
     .min(1, { error: "required" })
     .refine(isHttpUrl, { error: "must be an http:// or https:// URL" }),
-  // Name of the request header in which Opanel's own reverse proxy puts the client address,
+  // Name of the request header in which Symdeck's own reverse proxy puts the client address,
   // for example `x-forwarded-for`. Optional: when it is not set, the sign-in limiter works
   // per email only, and failed API token attempts are not limited per address (WS-125),
   // because no header is trusted to be genuine.

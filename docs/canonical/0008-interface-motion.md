@@ -40,7 +40,7 @@ components themselves are not to be sold, sublicensed, or redistributed.
 7. A later change to a number that is already visible replaces the displayed value. It
    does not count again from 0.
 8. The component's source lives in `src/components/motion/`, with the upstream license
-   notice kept on the file. Opanel's MIT license does not relicense that file.
+   notice kept on the file. Symdeck's MIT license does not relicense that file.
 
 ## 3. Where the count is used
 

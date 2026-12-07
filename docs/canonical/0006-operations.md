@@ -9,7 +9,7 @@
 
 ## 1. Context
 
-Opanel is self-hosted, one organization per install (`AGENTS.md` section 1), and its first
+Symdeck is self-hosted, one organization per install (`AGENTS.md` section 1), and its first
 usable release is the end of WT-04. Today the repository runs it only for development and
 CI: `compose.yaml` holds PostgreSQL with local defaults, the app runs from `pnpm dev` or
 `pnpm start`, and the operator is left to guess the rest. The docs already list the gaps
@@ -19,7 +19,7 @@ loses their password, and open questions about the reverse proxy, HTTPS, `CLIENT
 the app connects as the database owner, nothing removes expired sessions or used links,
 and no backup, restore or upgrade has ever been rehearsed.
 
-This doc decides how Opanel is installed, run, upgraded, backed up and recovered. WT-12
+This doc decides how Symdeck is installed, run, upgraded, backed up and recovered. WT-12
 implements it.
 
 ## 2. Summary of decisions
@@ -28,7 +28,7 @@ implements it.
 | ------------------ | ------------------------------------------------------------------------------------------- |
 | Packaging          | One container image built from the repository, plus an example production Compose file      |
 | Process model      | Exactly one app process per install (doc 0002), behind the operator's reverse proxy         |
-| HTTPS              | Terminated by the reverse proxy; Opanel documents the requirements and one example          |
+| HTTPS              | Terminated by the reverse proxy; Symdeck documents the requirements and one example         |
 | Migrations         | A one-shot `migrate` command, run before the new version starts; never at app start-up      |
 | Database roles     | An owner role for migrations, a least-privilege runtime role for the app                    |
 | Admin recovery     | An operator command on the server that issues a reset link for a named Admin, audited       |
@@ -64,13 +64,13 @@ implements it.
 The operator's reverse proxy terminates HTTPS. The operations guide states what it must do,
 with one complete example (Caddy) and the equivalent settings for nginx:
 
-- forward to the one app process; set the client IP header Opanel is told about in
+- forward to the one app process; set the client IP header Symdeck is told about in
   `CLIENT_IP_HEADER`, and strip any value the client sent;
 - not buffer `GET /api/v1/projects/*/events` (doc 0002) and allow long-lived responses;
 - accept request bodies of at least 512 KiB and refuse larger ones itself (WI-044);
 - redirect HTTP to HTTPS.
 
-Opanel sends `Strict-Transport-Security` when `APP_URL` is `https:` (the follow-up of
+Symdeck sends `Strict-Transport-Security` when `APP_URL` is `https:` (the follow-up of
 WI-041).
 
 ## 5. Database roles and threat model
@@ -154,15 +154,15 @@ running and recovers when the database returns (the connection pool reconnects).
 
 ## 10. Logs
 
-Opanel logs to standard output only; collection and retention are the operator's. The
-operations guide states what Opanel's own logs may contain (no secrets, no error messages
+Symdeck logs to standard output only; collection and retention are the operator's. The
+operations guide states what Symdeck's own logs may contain (no secrets, no error messages
 of database errors, WS-042) and what Next.js and Better Auth may add, after the check that
 WS-042 left open (done in WI-069).
 
 ## 11. Out of scope for v1
 
 High availability and more than one app process; zero-downtime upgrades; managed-cloud
-templates (Kubernetes, Helm, Terraform); automatic backups run by Opanel; archiving or
+templates (Kubernetes, Helm, Terraform); automatic backups run by Symdeck; archiving or
 pruning the audit log; email delivery of reset links; monitoring beyond the health
 endpoint.
 
@@ -171,7 +171,7 @@ endpoint.
 1. **Packaging** (section 3): a container image plus an example Compose file, rather than
    only written instructions for running `next start`. **Recommend: the image.**
 2. **Reverse proxy example** (section 4): Caddy as the full example, nginx as settings
-   only. Neither becomes a dependency of Opanel. **Recommend: as proposed.**
+   only. Neither becomes a dependency of Symdeck. **Recommend: as proposed.**
 3. **Two database roles** (section 5), with grants written in every future migration.
    **Recommend: as proposed.**
 4. **Retention** (section 8): a `maintenance` command the operator schedules, rather than

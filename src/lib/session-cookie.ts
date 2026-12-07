@@ -1,4 +1,4 @@
-/** Prefix of every cookie Better Auth sets for Opanel (see `createAuth`). */
+/** Prefix of every cookie Better Auth sets for Symdeck (see `createAuth`). */
 export const COOKIE_PREFIX = "opanel";
 
 /** The session cookie: plain over http, `__Secure-` prefixed over https. */
