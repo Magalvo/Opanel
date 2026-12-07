@@ -1,6 +1,7 @@
 # WS-195 — The release workflow and the published image
 
-- Status: Proposed (for the owner's approval, with WI-195 and questions 1 to 4)
+- Status: Approved (approved by the owner on 2026-12-07, with WI-195 and questions 1 to 4
+  as recommended)
 - Work-item: [WI-195](../work-items/WI-195-release-workflow.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 4, 6 and
   7), [0006](../canonical/0006-operations.md) (sections 3 and 6),
@@ -283,6 +284,14 @@ None.
   test it, so item E's first release may be the first to exercise the clean-up.
 - **Not covered by tests**: `ghcr.io`, the attestation and the real tag push; they run
   first in item E.
+
+**Owner, 2026-12-07:** questions 1 to 4 as recommended: the image is
+`ghcr.io/magalvo/symdeck`; the tag test runs, and its fallbacks apply only if it fails; a
+release candidate gets only `X.Y.Z-rc.N`; the guide's upgrade rework stays in this item.
+
+**Owner's step in item E:** the first publish creates the container package `symdeck` as
+private. The owner makes it public in the package's settings (Danger Zone, "Change
+visibility") before the release is announced, so operators pull it without signing in.
 
 ## Deviations
 

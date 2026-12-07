@@ -1,6 +1,7 @@
 # WI-195 — The release workflow and the published image
 
-- Status: Proposed (for the owner's approval, with WS-195 and its questions 1 to 4)
+- Status: Approved (approved by the owner on 2026-12-07, with WS-195 and its questions 1
+  to 4 as recommended)
 - Work-track: [WT-15](../work-tracks/WT-15-releases.md), item D (decisions 6 to 8)
 - Depends on: [WI-194](WI-194-protect-main-and-tags.md), [WI-153](WI-153-one-version.md)
 - Work-spec: [WS-195](../work-specs/WS-195-release-workflow.md)
