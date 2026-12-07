@@ -588,6 +588,80 @@ describe("Board with sprints: live (WS-144 section 9, test 12)", () => {
   });
 });
 
+// Before the drag tests: one of them leaves a pointer drag running, whose listeners
+// swallow the next clicks of the file.
+// WS-188 tests 5 and 6: the board's sprint chrome in the reader's language. The sprint's
+// name, its goal and the column names stay stored.
+describe("Board with sprints: in Português (WS-188)", () => {
+  it("writes the active sprint's header in Portuguese, the same calendar days", async () => {
+    await renderWithHeader({ language: "pt-PT" });
+
+    const portuguese = screen.getByRole("region", { name: "Sprint ativo: Sprint 4" });
+    expect(portuguese).toHaveTextContent(
+      `${formatCalendarDate("pt-PT", "2026-12-01")} – ${formatCalendarDate("pt-PT", "2026-12-14")}`,
+    );
+    expect(portuguese).toHaveTextContent("Faltam 9 dias");
+    expect(portuguese).toHaveTextContent("Ship the release");
+    expect(
+      within(portuguese).getByRole("progressbar", { name: "3 de 8 tarefas concluídas" }),
+    ).toBeVisible();
+    expect(portuguese).toHaveTextContent("12 / 30 pontos");
+    expect(portuguese).toHaveTextContent("2 sem estimativa");
+    expect(within(portuguese).getByRole("button", { name: "Concluir sprint" })).toBeVisible();
+  });
+
+  it("says that no sprint is active, with the way to the backlog, in Portuguese", async () => {
+    on(TASKS, page([]));
+    await renderBoard({ open: [s5, s6], language: "pt-PT" });
+
+    expect(await screen.findByText("Nenhum sprint está ativo.")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Planeie e inicie um sprint no backlog" }),
+    ).toHaveAttribute("href", "/projects/OPA/backlog");
+  });
+
+  it("asks to complete the sprint and says what happened, in Portuguese", async () => {
+    on(`POST /api/v1/sprints/${s4.id}/complete`, () =>
+      Response.json({
+        ...s4,
+        state: "completed",
+        completedAt: "2026-12-05T12:00:00.000Z",
+        version: 4,
+        progress: { doneTasks: 3, totalTasks: 7, donePoints: 0, totalPoints: 0, unestimated: 7 },
+        unfinishedSubtasksKept: 2,
+      }),
+    );
+    const user = await renderWithHeader({ language: "pt-PT" });
+    await user.click(screen.getByRole("button", { name: "Concluir sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Concluir Sprint 4?" });
+
+    expect(dialog).toHaveTextContent("2 tarefas concluídas ficam como registo do sprint.");
+    expect(dialog).toHaveTextContent("3 tarefas por terminar saem do quadro.");
+    expect(dialog).toHaveTextContent(
+      "2 subtarefas por terminar ficam com a tarefa-mãe concluída, como parte do registo.",
+    );
+    const select = within(dialog).getByLabelText<HTMLSelectElement>(
+      "Mover o trabalho por terminar para",
+    );
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "Sprint 5",
+      "Sprint 6",
+      "Backlog (sem sprint)",
+      "Novo sprint…",
+    ]);
+    on(OPEN_SPRINTS, page([s5, s6]));
+    on(TASKS, page([]));
+    await user.click(within(dialog).getByRole("button", { name: "Concluir sprint" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Mensagens do quadro" })).toHaveTextContent(
+        "Sprint 4 concluído. Concluídas: 2; movidas para Sprint 5: 3. 2 subtarefas por " +
+          "terminar ficam com a tarefa-mãe concluída.",
+      );
+    });
+  });
+});
+
 describe("Board with sprints: read-only (WS-144 section 2, test 13)", () => {
   it("shows a Viewer the header and no control that writes", async () => {
     await renderWithHeader({ canWriteTasks: false, canManageSprints: false });
@@ -822,77 +896,5 @@ describe("Board with sprints: during a drag (WS-148 section 6, test 11)", () => 
     });
     await pass(50);
     expect(header()).toHaveTextContent("Newer");
-  });
-});
-
-// WS-188 tests 5 and 6: the board's sprint chrome in the reader's language. The sprint's
-// name, its goal and the column names stay stored.
-describe("Board with sprints: in Português (WS-188)", () => {
-  it("writes the active sprint's header in Portuguese, the same calendar days", async () => {
-    await renderWithHeader({ language: "pt-PT" });
-
-    const portuguese = screen.getByRole("region", { name: "Sprint ativo: Sprint 4" });
-    expect(portuguese).toHaveTextContent(
-      `${formatCalendarDate("pt-PT", "2026-12-01")} – ${formatCalendarDate("pt-PT", "2026-12-14")}`,
-    );
-    expect(portuguese).toHaveTextContent("Faltam 9 dias");
-    expect(portuguese).toHaveTextContent("Ship the release");
-    expect(
-      within(portuguese).getByRole("progressbar", { name: "3 de 8 tarefas concluídas" }),
-    ).toBeVisible();
-    expect(portuguese).toHaveTextContent("12 / 30 pontos");
-    expect(portuguese).toHaveTextContent("2 sem estimativa");
-    expect(within(portuguese).getByRole("button", { name: "Concluir sprint" })).toBeVisible();
-  });
-
-  it("says that no sprint is active, with the way to the backlog, in Portuguese", async () => {
-    on(TASKS, page([]));
-    await renderBoard({ open: [s5, s6], language: "pt-PT" });
-
-    expect(await screen.findByText("Nenhum sprint está ativo.")).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Planeie e inicie um sprint no backlog" }),
-    ).toHaveAttribute("href", "/projects/OPA/backlog");
-  });
-
-  it("asks to complete the sprint and says what happened, in Portuguese", async () => {
-    on(`POST /api/v1/sprints/${s4.id}/complete`, () =>
-      Response.json({
-        ...s4,
-        state: "completed",
-        completedAt: "2026-12-05T12:00:00.000Z",
-        version: 4,
-        progress: { doneTasks: 3, totalTasks: 7, donePoints: 0, totalPoints: 0, unestimated: 7 },
-        unfinishedSubtasksKept: 2,
-      }),
-    );
-    const user = await renderWithHeader({ language: "pt-PT" });
-    await user.click(screen.getByRole("button", { name: "Concluir sprint" }));
-    const dialog = screen.getByRole("dialog", { name: "Concluir Sprint 4?" });
-
-    expect(dialog).toHaveTextContent("2 tarefas concluídas ficam como registo do sprint.");
-    expect(dialog).toHaveTextContent("3 tarefas por terminar saem do quadro.");
-    expect(dialog).toHaveTextContent(
-      "2 subtarefas por terminar ficam com a tarefa-mãe concluída, como parte do registo.",
-    );
-    const select = within(dialog).getByLabelText<HTMLSelectElement>(
-      "Mover o trabalho por terminar para",
-    );
-    expect([...select.options].map((option) => option.text)).toEqual([
-      "Sprint 5",
-      "Sprint 6",
-      "Backlog (sem sprint)",
-      "Novo sprint…",
-    ]);
-    on(OPEN_SPRINTS, page([s5, s6]));
-    on(TASKS, page([]));
-    await user.click(within(dialog).getByRole("button", { name: "Concluir sprint" }));
-
-    await waitFor(() => {
-      expect(screen.getByRole("status", { name: "Mensagens do quadro" })).toHaveTextContent(
-        "Sprint 4 concluído. Concluídas: 2; movidas para Sprint 5: 3. 2 subtarefas por " +
-          "terminar ficam com a tarefa-mãe concluída.",
-      );
-    });
   });
 });

@@ -4,6 +4,7 @@ import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { everyPage } from "@/lib/api-client";
 import { listSprintsContract, type Sprint } from "@/lib/schemas/sprints";
@@ -20,6 +21,7 @@ type State = "closed" | "loading" | "error" | "ready";
  * list view filtered by it (WT-10 question 9).
  */
 export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }>) {
+  const { t } = useInterfaceLanguage();
   const id = useId();
   const [state, setState] = useState<State>("closed");
   const [sprints, setSprints] = useState<Sprint[]>([]);
@@ -60,26 +62,26 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
             aria-hidden="true"
             className={cn("size-4 transition-transform", open && "rotate-90")}
           />
-          Completed sprints
+          {t("sprints.completed.heading")}
         </button>
       </h2>
       <div id={`${id}-panel`} hidden={!open} className="px-1">
         {state === "loading" && (
-          <p className="text-sm text-muted-foreground">Loading the completed sprints…</p>
+          <p className="text-sm text-muted-foreground">{t("sprints.completed.loading")}</p>
         )}
         {state === "error" && (
           <div className="flex items-center gap-2">
             <p role="alert" className="text-sm text-destructive">
-              Could not load the completed sprints.
+              {t("sprints.completed.loadFailed")}
             </p>
             <Button variant="outline" size="sm" onClick={() => void load()}>
-              Retry
+              {t("board.retry")}
             </Button>
           </div>
         )}
         {state === "ready" &&
           (sprints.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No sprint is completed yet.</p>
+            <p className="text-sm text-muted-foreground">{t("sprints.completed.none")}</p>
           ) : (
             <ul className="grid gap-3">
               {sprints.map((sprint) => (

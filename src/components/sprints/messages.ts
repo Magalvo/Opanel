@@ -23,19 +23,21 @@ export function sprintRuleSentence(failure: unknown, t: T = english): string | n
   return key === undefined ? null : t(key);
 }
 
+// The other sprint sentences (WI-188): keys, which each caller resolves with its own `t`.
+
 /** Another sprint is active: refused when starting one, or turning sprints off. */
-export const SPRINT_ACTIVE = "Complete the active sprint first.";
+export const SPRINT_ACTIVE: MessageKey = "sprints.activeSprint";
 
 /** A start of a sprint that is no longer planned. */
-export const SPRINT_NOT_PLANNED = "This sprint has already started.";
+export const SPRINT_NOT_PLANNED: MessageKey = "sprints.notPlanned";
 
 /** A completion of a sprint that is no longer active. */
-export const SPRINT_NOT_ACTIVE = "This sprint is no longer active.";
+export const SPRINT_NOT_ACTIVE: MessageKey = "sprints.notActive";
 
-/** Why a sprint confirmation can no longer be used (WS-149). */
-export function sprintManagementUnavailable(archived: boolean): string {
-  return archived ? "The project is archived." : "You can no longer manage sprints.";
+/** Why a sprint confirmation can no longer be used (WS-149), in `t`'s language. */
+export function sprintManagementUnavailable(archived: boolean, t: T = english): string {
+  return t(archived ? "board.projectArchived" : "sprints.cannotManage");
 }
 
 /** A sub-task dragged to another section of the backlog, refused before any request. */
-export const SUBTASK_STAYS = "A sub-task stays in its parent's sprint.";
+export const SUBTASK_STAYS: MessageKey = "sprints.subtaskStays";

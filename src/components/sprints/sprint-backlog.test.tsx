@@ -409,13 +409,13 @@ describe("Backlog with sprints: creating and editing (WS-144 section 6, test 6)"
     });
   });
 
-  it("shows each field's 400 under it", async () => {
+  it("shows the page's sentence for each field's 400 under it (WS-188)", async () => {
     on(ALL_SPRINTS, page([s4, s5, s6]));
     on(
       "POST /api/v1/projects/OPA/sprints",
       problem(400, "invalid_request", [
         { path: "endDate", message: "The end date may not be before the start date." },
-        { path: "name", message: "Use at most 100 characters." },
+        { path: "name", message: "Too long." },
       ]),
     );
     const user = await renderBacklog();
@@ -424,6 +424,9 @@ describe("Backlog with sprints: creating and editing (WS-144 section 6, test 6)"
     const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
     await waitFor(() => {
       expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint 4");
+    });
+    fireEvent.change(within(dialog).getByLabelText("End date"), {
+      target: { value: "2027-01-01" },
     });
     await user.click(within(dialog).getByRole("button", { name: "Create sprint" }));
 
