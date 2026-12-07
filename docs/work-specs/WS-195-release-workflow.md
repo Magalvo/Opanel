@@ -1,0 +1,293 @@
+# WS-195 — The release workflow and the published image
+
+- Status: Proposed (for the owner's approval, with WI-195 and questions 1 to 4)
+- Work-item: [WI-195](../work-items/WI-195-release-workflow.md)
+- Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 4, 6 and
+  7), [0006](../canonical/0006-operations.md) (sections 3 and 6),
+  [0011](../canonical/0011-product-name.md) (decision 6); work-track
+  [WT-15](../work-tracks/WT-15-releases.md) (decisions 4 and 6 to 8, item D)
+
+## Approach
+
+Doc 0007 sections 6 and 7 say what the workflow does; this spec says how. Read on
+2026-12-07: WT-15, docs 0006, 0007 and 0011, `.github/workflows/image.yml`, the four
+scripts it runs, `docs/operations.md`, `scripts/versions.ts`, `scripts/changelog.ts`, and
+the "who creates release tags" ruleset (`gh api repos/Magalvo/Symdeck/rulesets/28936890`:
+`creation` on `refs/tags/v*`, bypass `RepositoryRole` 5 only). No `v*` tag exists.
+
+### 1. The image's name (question 1)
+
+WT-15 decision 7 and doc 0007 section 7 say `ghcr.io/magalvo/opanel`; both predate the
+rename. Doc 0011 does not name the published image:
+
+- Decision 6 keeps `opanel` for identifiers an existing install or checkout already holds:
+  the local image `opanel-app`, the Compose projects, the database, the `OPANEL_` prefix.
+  Section 6 gives the reason: renaming them would hide a volume, sign people out or need a
+  migration. A published image has no install yet, so that reason does not reach it.
+- Decision 5 renamed what is published under a name, the packages: `symdeck`,
+  `@symdeck/mcp`. The image is the other thing Symdeck publishes.
+- Decision 8 keeps the repository's name, so `opanel` would match the repository, and the
+  image's `org.opencontainers.image.source` label links the package to it either way.
+
+So the doc implies `symdeck`, but does not settle it, and after `1.0.0` the name is part of
+every install's `OPANEL_IMAGE`. Recommendation: **`ghcr.io/magalvo/symdeck`**. The text
+below writes `<image>` for the answer.
+
+### 2. How the workflow creates the tag (question 2)
+
+GitHub's REST reference for rulesets lists the bypass actor types `Integration`,
+`OrganizationAdmin`, `RepositoryRole`, `Team`, `DeployKey` and `User`; its guide lists
+"GitHub Apps" as eligible for bypass. Neither page mentions GitHub Actions or
+`GITHUB_TOKEN`. A workflow's `GITHUB_TOKEN` acts as the GitHub Actions app (id `15368`,
+the `integration_id` of the `main` ruleset's required check), so the candidate is
+`actor_type: Integration, actor_id: 15368`, which the API may or may not accept and
+enforce.
+
+**The test**, on this item's branch, with no `v*` tag ever created:
+
+1. The owner creates a test ruleset: target `tag`, include `refs/tags/wi195-tag-test-*`,
+   rule `creation`, no bypass.
+2. A temporary job in this pull request (`permissions: contents: write`) pushes
+   `wi195-tag-test-<run id>` with `GITHUB_TOKEN`. Expected: refused, which shows the
+   token is subject to the ruleset at all.
+3. The owner adds the bypass actor `Integration` `15368` to the test ruleset through the
+   API (the settings page may not offer it). The job runs again. Expected: the tag is
+   created; the job deletes it (the test ruleset forbids only creation).
+4. The owner deletes the test ruleset; the temporary job is removed before the pull request
+   is ready, and the runs' links go in the implementation record.
+
+**What replaces the admin bypass**, depending on the result:
+
+- **Works** (recommended): the owner adds `Integration` `15368` to "who creates release
+  tags". No secret to keep or rotate. Its reach: any workflow run with `contents: write`
+  could create a `v*` tag; pull requests from forks get a read-only token, every workflow
+  here asks for `contents: read` except `release.yml`, and only the owner can add one, so
+  this is as narrow as who can write to the repository.
+- **Does not work**: a deploy key with write access, its private key a secret of an
+  environment `release` limited to `main` and `release/*`, and the bypass actor
+  `DeployKey`. Narrower (only the release job reads the key), but one secret and one
+  environment for the owner to keep, and the docs do not say whether `DeployKey` covers
+  every deploy key of the repository. A GitHub App owned by the owner is the same shape with
+  more to set up.
+- Either way the Repository admin bypass stays until item E's `1.0.0-rc.1` has been tagged
+  by the workflow, then the owner removes it, so a first release that fails for a reason of
+  the workflow's can still be finished by hand. Doc 0007 section 4 says this.
+
+### 3. The refusals: `scripts/release.ts`
+
+Pure functions, unit-tested; the workflow calls them through one command
+(`pnpm exec tsx scripts/release.ts <step>`) and gives them what it read from git, GitHub
+and the registry. Reading stays in the workflow; deciding is in the module.
+
+- `releaseRefusals(facts)`, every reason at once, each naming the rule:
+  - the version breaks doc 0007 section 1 (`isVersion`);
+  - it is already released: a tag `vX.Y.Z`, a GitHub release (draft included) or an image
+    tag `X.Y.Z` exists;
+  - it is not newer than every release of its `MAJOR.MINOR` (`compareVersions`), so no
+    `1.0.1` after `1.0.2` and no `1.0.0-rc.2` after `1.0.0`;
+  - it differs from `package.json` or from `mcp/package.json`;
+  - `CHANGELOG.md` breaks doc 0007 section 5 (`changelogProblems`) or has no section for
+    it (`changelogSection`);
+  - the ref is neither `main` nor `release/X.Y` of a patch of `X.Y` (`Z > 0`, not a release
+    candidate);
+  - a check run or status of the commit is not `success`, `neutral` or `skipped`, or
+    `Quality gate` is not among them. The release workflow's own run is left out.
+- `imageTags(version)`: `X.Y.Z` and `X.Y` for a release; only `X.Y.Z-rc.N` for a release
+  candidate (question 3). Never `latest`.
+- `upgradeSources(version, tags)`: the previous release (the newest release older than the
+  version, release candidates left out) and `X.0.0` when it is another one; when neither
+  exists, the rehearsal's fixed commit (`4da0784` today).
+- `releaseNotes(changelog, version, reference)`: the changelog's section, then the image's
+  reference by tag and digest, `<image>:X.Y.Z@sha256:…`, and the install command.
+
+### 4. `.github/workflows/release.yml`
+
+Triggers: `workflow_dispatch` with `version` (string) and `dry_run` (boolean, default
+`true`), from the ref chosen in the run dialog; and `pull_request` on its own paths
+(`release.yml`, `scripts/release*.ts`), always a dry run, with the version from
+`package.json`, where refusals are printed and do not fail the run. Concurrency: one release
+at a time, never cancelled. Third-party actions pinned by commit, as in `image.yml`.
+
+Jobs, each needing the one before:
+
+1. **Refuse** (`contents: read`, `checks: read`, `statuses: read`, `packages: read`): reads
+   the tags, the releases, the registry's tags (`skopeo list-tags`, empty when the package
+   does not exist), the commit's check runs and statuses, and runs `releaseRefusals`.
+2. **Build and check** (`contents: read`): starts a registry container on the runner
+   (`registry:2`, pinned by digest, added to `check-image-pins.ts`), builds once with
+   `docker buildx build --platform linux/amd64 --build-arg OPANEL_VERSION=<version>
+--provenance=false --sbom=false --push` into it, and reads the digest. Then the four
+   scripts of `image.yml` run with `OPANEL_IMAGE=localhost:5000/symdeck:<version>@<digest>`
+   (section 5): the example install pulls the image by tag and digest, so WT-15's exit
+   criterion 2 is met by the image that ships. The upgrade rehearsal runs once per
+   `upgradeSources`. The image is saved as a job artifact (`skopeo copy` to an OCI
+   directory) for the next job.
+3. **Publish** (skipped in a dry run; `contents: write`, `packages: write`,
+   `id-token: write`, `attestations: write`), in this order:
+   1. a draft GitHub release `vX.Y.Z`, its text from `releaseNotes` (a draft creates no
+      tag);
+   2. `skopeo copy --preserve-digests` from the artifact to `<image>:X.Y.Z`, then
+      `skopeo inspect` checks the registry's digest is the tested one;
+   3. `actions/attest-build-provenance` on that digest, pushed to the registry;
+   4. the annotated tag: `git tag -a vX.Y.Z <sha> -m "Symdeck X.Y.Z"`, pushed with the
+      job's token (section 2);
+   5. the release made public (`gh release edit --draft=false --latest` for a release,
+      `--prerelease` for a release candidate);
+   6. `<image>:X.Y` moved to the digest, for a release only.
+
+   A failure before step 4 runs a clean-up step: it deletes the draft and the package
+   version it pushed, so nothing is left. From step 4 on the tag is permanent (doc 0007
+   section 4), so a failure prints the commands that finish steps 5 and 6 by hand; item E's
+   `docs/releasing.md` carries them.
+
+The dry run on a dispatch does jobs 1 and 2 and prints what job 3 would publish, so the
+owner can rehearse a release from `main` (item E starts with one).
+
+### 5. The example install takes an image reference
+
+- `docker/production/services.yaml`: `image: ${OPANEL_IMAGE:-opanel-app:local}`, with
+  `build:` kept for the checkout route. Compose pulls when the image is missing and builds
+  only on `--build`; the implementation proves with a test that a mistyped published
+  reference fails instead of building from the checkout under the published name. If
+  Compose cannot be made to fail closed while `build:` is there, the build moves out of the
+  Compose file into one `docker build` command in the guide, and this spec is corrected.
+- `.env.production.example`: `OPANEL_IMAGE`, commented, with `<image>:X.Y.Z@sha256:…` as
+  the example and a pointer to the release's notes.
+- The four scripts: when `OPANEL_IMAGE` is set they pull it instead of building, and the
+  smoke test still checks its label against `package.json`. Unset, they behave as today,
+  so `image.yml` is unchanged in what it checks.
+- `scripts/rehearse-upgrade.sh`: the old side is `OPANEL_UPGRADE_FROM` (a `v*` tag or a
+  commit; default the newest `v*` tag of the clone, else `4da0784`). The new side is the
+  checkout under test, built, or `OPANEL_IMAGE`. The published route is rehearsed through
+  the run's registry: the old revision's image is pushed there, so the guide's own pull by
+  tag and digest is what runs.
+
+### 6. The guide
+
+`docs/operations.md`:
+
+- **Install** gets two routes. "From a release" (first): `git checkout vX.Y.Z` for the
+  Compose files, `OPANEL_IMAGE` from the release's notes, `docker compose pull`, `up -d`.
+  "From a checkout": as today.
+- **Upgrade** is written once for both routes around `OPANEL_IMAGE`: the new image is
+  pulled or built under its own name while the old one runs, and the env file names it
+  only after the backup, so going back is putting the old reference back, with the
+  checkout of the old tag. The build route stops renaming `opanel-app:local`: a build is
+  tagged `opanel-app:<revision>` and named in `OPANEL_IMAGE` the same way. Whether the pause
+  of scheduled maintenance is still needed once nothing renames an image is decided by the
+  rehearsal (its last case shows why the pause exists today) and recorded as a deviation.
+- "Upgrading from a version before WI-195" covers an install whose env file has no
+  `OPANEL_IMAGE`; the rehearsal from `4da0784` is that case.
+
+### 7. Docs and records
+
+- Doc 0006 section 3 (the published image beside the build), section 6 (upgrades by
+  image reference). Doc 0007 sections 4 (who creates the tag), 6 (the order of publishing
+  and what a failure leaves), 7 (the name, the tags of a release candidate). Doc 0011 only
+  if question 1 keeps `opanel`: a line in decision 6.
+- `CONTRIBUTING.md`, "How a change reaches `main`": a `v*` tag is created by the release
+  workflow.
+- `CHANGELOG.md`, "Added": one line, naming WI-195.
+- WT-15 keeps its approved wording; the deviations here record where it differs.
+
+## Files
+
+| Path                                                    | Change                    |
+| ------------------------------------------------------- | ------------------------- |
+| `docs/work-specs/WS-195-release-workflow.md`            | create                    |
+| `docs/work-items/WI-195-release-workflow.md`            | modify                    |
+| `scripts/release.ts`, `scripts/release.test.ts`         | create                    |
+| `.github/workflows/release.yml`                         | create                    |
+| `docker/production/services.yaml`                       | modify (`OPANEL_IMAGE`)   |
+| `.env.production.example`, `.env.example`               | modify (`OPANEL_IMAGE`)   |
+| `scripts/smoke-production.sh`, `scripts/smoke-proxy.sh` | modify (an image to pull) |
+| `scripts/rehearse-backup.sh`                            | modify (an image to pull) |
+| `scripts/rehearse-upgrade.sh`                           | modify (sources, routes)  |
+| `scripts/check-image-pins.ts` and its test              | modify (the registry pin) |
+| `scripts/operations-guide.test.ts`                      | modify (the two routes)   |
+| `docs/operations.md`                                    | modify                    |
+| `docs/canonical/0006-operations.md`, `0007-…`           | modify                    |
+| `CONTRIBUTING.md`, `CHANGELOG.md`                       | modify                    |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+1. **`scripts/release.ts`** (unit): every refusal, the image tags, the upgrade sources and
+   the notes, from plain inputs. Catches the rules; misses how the workflow reads the facts
+   from GitHub.
+2. **The workflow's text** (unit, in `release.test.ts`): parsed YAML: dispatch only plus
+   the pull-request dry run, `dry_run` on by default, the publish job skipped in a dry run,
+   the publish steps in the order of section 4, no `latest`, `linux/amd64`, actions pinned
+   by commit, write permissions only on the publish job. Catches a reordering or a widened
+   permission; misses GitHub's behaviour.
+3. **The image scripts** (integration, Docker): the four scripts with `OPANEL_IMAGE` from
+   the run's registry, in the pull request's dry run and locally. Catches the pull route of
+   the install, the upgrade and going back; misses `ghcr.io` itself.
+4. **The tag test** (section 2), run once by hand with the owner: the only check of the
+   ruleset and the token.
+5. **The owner's dispatched dry run from `main`**, after merge: the read side of job 1
+   against the real repository. The publish job runs for real only in item E.
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                   | Covers criterion |
+| --- | ----------- | -------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit        | `releaseRefusals`: each rule alone, a valid release, a valid patch on `release/X.Y`    | 2                |
+| 2   | unit        | `releaseRefusals`: all reasons at once; the workflow's own run is left out             | 2                |
+| 3   | unit        | `imageTags`: `X.Y.Z` and `X.Y`; a release candidate gets only its own; never `latest`  | 4                |
+| 4   | unit        | `upgradeSources`: previous release, `X.0.0`, release candidates left out, the fallback | 3                |
+| 5   | unit        | `releaseNotes`: the section, the reference by tag and digest                           | 4                |
+| 6   | unit        | `release.yml` as parsed: triggers, default dry run, job order, permissions, pins       | 1, 3, 4          |
+| 7   | unit        | `services.yaml` takes `OPANEL_IMAGE`; the env examples list it                         | 6                |
+| 8   | unit        | The guide: both install routes, the upgrade's blocks named for the rehearsal           | 6                |
+| 9   | integration | A published reference that does not exist fails and builds nothing                     | 6                |
+| 10  | integration | The four scripts with `OPANEL_IMAGE` from a local registry (pull request dry run)      | 3, 6             |
+| 11  | integration | `rehearse-upgrade.sh` from `4da0784` built, and from a pushed old image                | 3, 6             |
+| 12  | manual      | The tag test of section 2, both runs, links in the record                              | 5                |
+| 13  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                             | all              |
+
+## Risks and open questions
+
+1. **The image's name.** Recommendation: `ghcr.io/magalvo/symdeck` (section 1): the name
+   is new, has no install to keep, and decision 5 renamed the other published names.
+   Alternative: `ghcr.io/magalvo/opanel`, as WT-15 says, matching the repository's name;
+   then doc 0011 decision 6 gains it.
+2. **How the workflow creates the tag.** Recommendation: run the test of section 2; if it
+   works, the owner adds `Integration` `15368` (GitHub Actions) to "who creates release
+   tags", and removes the Repository admin bypass after `1.0.0-rc.1`. Alternative, or the
+   fallback if the test fails: a deploy key in an environment `release`. A third: the owner
+   keeps creating the tag by hand, and the workflow stops before it, which breaks "a
+   failure leaves no tag" only in the owner's hands. Every ruleset change is the owner's.
+3. **A release candidate's image tags.** Recommendation: only `X.Y.Z-rc.N`; `X.Y` moves
+   with a release only, so `1.0` never names a candidate. Alternative: `X.Y` as decision 7
+   says for every version.
+4. **The guide's upgrade rework in this item.** Making the upgrade turn on `OPANEL_IMAGE`
+   rewrites the longest section of the guide and the rehearsal that reads it.
+   Recommendation: keep it here, because the workflow, the install and the upgrade must
+   agree on one variable. Alternative: this item ships the workflow and "Install from a
+   release", and a new item before E does the upgrade.
+
+- **Risk**: a failure after the tag (making the release public, moving `X.Y`) cannot be
+  undone; the workflow prints the commands that finish it.
+- **Risk**: the first publish creates the package as private; until the owner makes it
+  public (item E), operators cannot pull it without signing in.
+- **Risk**: deleting a pushed package version in the clean-up needs the package to grant
+  the repository admin access, which a workflow's first push gives; the dry runs cannot
+  test it, so item E's first release may be the first to exercise the clean-up.
+- **Not covered by tests**: `ghcr.io`, the attestation and the real tag push; they run
+  first in item E.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
+
+- **`/retro`** is pending: it must be typed by the owner (the skill refuses an agent).
