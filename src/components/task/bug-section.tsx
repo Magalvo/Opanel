@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import type { Page } from "@/lib/paged-list";
 import type { BugReport } from "@/lib/schemas/task-bug-reports";
 import type { Task } from "@/lib/schemas/tasks";
@@ -16,11 +17,12 @@ export function BugSection({
   task,
   reports,
 }: Readonly<{ task: Task; reports: Page<BugReport> | null }>) {
+  const { language } = useInterfaceLanguage();
   if (task.occurrences === 0) return null;
   return (
     <div className="grid min-w-0 gap-5">
       <p className="text-sm text-muted-foreground">
-        {reportedText(task.occurrences, task.lastReportedAt)}
+        {reportedText(language, task.occurrences, task.lastReportedAt)}
       </p>
       <ReportsSection
         taskKey={task.key}

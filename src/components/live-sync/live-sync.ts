@@ -161,7 +161,7 @@ const MOVE_FAILED: Record<LiveNoun, Record<"conflict" | "gone" | "other", Messag
 
 function moveFailure(failure: unknown, key: string, noun: LiveNoun, t: T): string {
   // A refusal of the sprint rules reads as on the task page (WS-144 section 9).
-  const rule = sprintRuleSentence(failure);
+  const rule = sprintRuleSentence(failure, t);
   if (rule !== null) return rule;
   const code = failure instanceof ApiFailure ? failure.code : null;
   const sentences = MOVE_FAILED[noun];

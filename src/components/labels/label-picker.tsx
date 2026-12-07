@@ -3,9 +3,11 @@
 import { XIcon } from "lucide-react";
 import { useId, useState } from "react";
 
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { createLabelContract, type Label, type LabelRef } from "@/lib/schemas/labels";
 
 import { LabelChip } from "./label-chip";
@@ -43,10 +45,12 @@ export function LabelPicker({
   error: string | null;
 }>) {
   const id = useId();
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  // A catalog key, so the sentence follows a switch of language.
+  const [problem, setProblem] = useState<MessageKey | null>(null);
 
   const known = new Map<string, Pick<LabelRef, "name" | "colour">>(
     held.map((label) => [label.id, label]),
@@ -91,8 +95,8 @@ export function LabelPicker({
       }
       setProblem(
         failure instanceof ApiFailure && failure.code === "too_many_labels"
-          ? "This project already has 200 labels."
-          : "Could not create the label. Try again.",
+          ? "taskPage.labels.tooMany"
+          : "taskPage.labels.createFailed",
       );
     } finally {
       setCreating(false);
@@ -102,10 +106,10 @@ export function LabelPicker({
   return (
     <div role="group" aria-labelledby={`${id}-label`} className="grid min-w-0 gap-1.5">
       <span id={`${id}-label`} className="text-sm font-medium">
-        Labels
+        {t("taskPage.field.labels")}
       </span>
       {value.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No labels.</p>
+        <p className="text-sm text-muted-foreground">{t("taskPage.labels.none")}</p>
       ) : (
         <ul className="flex flex-wrap gap-1">
           {value.map((labelId) => {
@@ -116,7 +120,7 @@ export function LabelPicker({
                 <LabelChip label={label} />
                 <button
                   type="button"
-                  aria-label={`Remove label ${label.name}`}
+                  aria-label={t("taskPage.labels.remove", { name: label.name })}
                   disabled={disabled}
                   onClick={() => {
                     onChange(value.filter((each) => each !== labelId));
@@ -142,13 +146,13 @@ export function LabelPicker({
             setOpen((current) => !current);
           }}
         >
-          Choose labels
+          {t("taskPage.labels.choose")}
         </Button>
       </div>
       {open && (
         <div id={`${id}-list`} className="grid gap-2 rounded-lg border p-2">
           <Input
-            aria-label={canCreate ? "Find or create a label" : "Find a label"}
+            aria-label={t(canCreate ? "taskPage.labels.findOrCreate" : "taskPage.labels.find")}
             value={query}
             maxLength={40}
             disabled={disabled}
@@ -164,7 +168,7 @@ export function LabelPicker({
             }}
           />
           {shown.length === 0 && !offerCreate ? (
-            <p className="text-sm text-muted-foreground">No labels match.</p>
+            <p className="text-sm text-muted-foreground">{t("taskPage.labels.noMatch")}</p>
           ) : (
             <ul className="grid max-h-48 gap-1 overflow-y-auto">
               {shown.map((label) => (
@@ -195,11 +199,11 @@ export function LabelPicker({
                 disabled={disabled || creating}
                 onClick={() => void create()}
               >
-                {`Create label "${query.trim()}"`}
+                {t("taskPage.labels.create", { name: query.trim() })}
               </Button>
             </div>
           )}
-          {problem !== null && <p className="text-sm text-destructive">{problem}</p>}
+          {problem !== null && <p className="text-sm text-destructive">{t(problem)}</p>}
         </div>
       )}
       {error !== null && <p className="text-sm text-destructive">{error}</p>}

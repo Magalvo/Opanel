@@ -9,7 +9,7 @@ import { PASSWORD_MIN_LENGTH } from "@/lib/schemas/auth";
 import { PROJECT_KEY_MAX_LENGTH, PROJECT_KEY_MIN_LENGTH } from "@/lib/schemas/projects";
 import { STORY_POINTS_MAX, STORY_POINTS_STEP } from "@/lib/schemas/tasks";
 
-import { FIELD_HELP, type HelpField } from "./texts";
+import { FIELD_HELP, fieldHelpText, type HelpField } from "./texts";
 
 /** The fields of WS-151 section 3 (with deviation 1), one text each. */
 const SECTION_3: readonly HelpField[] = [
@@ -102,5 +102,17 @@ describe("the help texts", () => {
       // As `field="…"`, or a quoted key a list of fields gives to `FieldHelp`.
       expect(sources, field).toContain(`"${field}"`);
     }
+  });
+});
+
+// WS-184 test 9: every help box in Portuguese, under the same rules as the English.
+describe("the help texts in Portuguese (WS-184)", () => {
+  it.each(SECTION_3)("%s: a Portuguese name and text, at most 200 characters", (field) => {
+    const help = fieldHelpText("pt-PT", field);
+    expect(help.name.trim()).not.toBe("");
+    expect(help.text.length).toBeLessThanOrEqual(200);
+    expect(help.text).toMatch(/^[A-ZÁÉÍÓÚ].*\.$/);
+    expect(help.text).not.toMatch(/[{}*_`#[\]<>]/);
+    expect(help.text).not.toBe(FIELD_HELP[field].text);
   });
 });

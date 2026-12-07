@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import { FieldHelp } from "./field-help";
@@ -178,5 +179,24 @@ describe("FieldHelp in a dialog", () => {
     const focused = document.activeElement;
     expect(dialog.contains(focused) || shown?.contains(focused)).toBe(true);
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+// WS-184 test 9: the button's name and the box's text in the reader's language.
+describe("FieldHelp in the interface language (WS-184)", () => {
+  it("names the button and writes the box in Portuguese, with Portuguese numbers", async () => {
+    const user = userEvent.setup();
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <FieldHelp field="storyPoints" />
+      </InterfaceLanguageProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Ajuda: pontos de história" }));
+
+    const shown = screen.getByRole("dialog", { name: "Ajuda: pontos de história" });
+    expect(shown).toHaveTextContent(
+      `De 0 a ${new Intl.NumberFormat("pt-PT").format(999.5)}, em passos de ${new Intl.NumberFormat("pt-PT").format(0.5)}.`,
+    );
   });
 });

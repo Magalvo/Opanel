@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { LABEL_COLOURS } from "@/lib/schemas/labels";
 
 import { LABEL_COLOUR_CLASSES, LabelChip, LabelChips } from "./label-chip";
@@ -44,5 +45,18 @@ describe("LabelChip (WS-108)", () => {
     expect(list.textContent).toBe("BugUI");
     rerender(<LabelChips labels={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+// WS-184 test 9: the list's name in the reader's language; the label names stay stored.
+describe("LabelChips in the interface language (WS-184)", () => {
+  it("names the list Etiquetas in Portuguese", () => {
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <LabelChips labels={[{ id: ID, name: "frontend", colour: "blue" }]} />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(screen.getByRole("list", { name: "Etiquetas" })).toHaveTextContent("frontend");
   });
 });

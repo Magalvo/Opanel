@@ -3,8 +3,9 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
-import { TYPE_LABELS } from "@/components/board/task-card";
+import { TYPE_KEYS } from "@/components/board/task-card";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { LabelChips } from "@/components/labels/label-chip";
 import { LabelPicker } from "@/components/labels/label-picker";
 import { Markdown } from "@/components/markdown";
@@ -14,12 +15,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { formatTimestamp, type InterfaceLanguage, type MessageKey, type T } from "@/lib/i18n";
 import { SEVERITIES, type Severity, severitySchema } from "@/lib/schemas/bug-reports";
 import type { Column } from "@/lib/schemas/columns";
 import type { Epic } from "@/lib/schemas/epics";
 import type { Label } from "@/lib/schemas/labels";
 import type { Person } from "@/lib/schemas/people";
-import type { Sprint, SprintRef } from "@/lib/schemas/sprints";
+import type { Sprint, SprintRef, SprintState } from "@/lib/schemas/sprints";
 import {
   PRIORITIES,
   type Priority,
@@ -35,24 +37,50 @@ import {
 } from "@/lib/schemas/tasks";
 import type { TeamSummary } from "@/lib/schemas/teams";
 
-import { SEVERITY_LABELS } from "./bug-labels";
+import { SEVERITY_KEYS } from "./bug-labels";
 import { isOverdue } from "./due-date";
 import { ParentField } from "./parent-field";
 import { PersonField, personLabel } from "./person-field";
-import { DueDateText, formatPoints, PRIORITY_LABELS, PriorityIcon } from "./task-meta";
+import { DueDateText, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
 
 const SELECT =
   "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30";
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString();
+/** A sprint's state in the catalog, as the task page writes it beside its name. */
+const SPRINT_STATE_KEYS: Record<SprintState, MessageKey> = {
+  planned: "taskPage.sprintState.planned",
+  active: "taskPage.sprintState.active",
+  completed: "taskPage.sprintState.completed",
+};
+
+/**
+ * The catalog sentence for a field error from the API (WT-22 decision 7): one per field,
+ * never the wire's `message`. An empty title is caught before the request.
+ */
+const FIELD_ERROR_KEYS: Readonly<Record<string, MessageKey>> = {
+  title: "taskPage.fieldError.titleTooLong",
+  description: "taskPage.fieldError.descriptionTooLong",
+  severity: "taskPage.fieldError.severity",
+  priority: "taskPage.fieldError.priority",
+  dueDate: "taskPage.fieldError.dueDate",
+  storyPoints: "taskPage.fieldError.storyPoints",
+  labelIds: "taskPage.fieldError.labelIds",
+};
+
+/** A field error's sentence in the page's language; the points' bounds as its numbers. */
+function fieldErrorText(t: T, language: InterfaceLanguage, key: MessageKey): string {
+  if (key !== "taskPage.fieldError.storyPoints") return t(key);
+  const number = new Intl.NumberFormat(language);
+  return t(key, { max: number.format(STORY_POINTS_MAX), step: number.format(STORY_POINTS_STEP) });
 }
 
 /** A sprint's name, then its state in muted text (WS-143 section 2). */
 function SprintName({ sprint }: Readonly<{ sprint: SprintRef }>) {
+  const { t } = useInterfaceLanguage();
   return (
     <>
-      {sprint.name} <span className="text-muted-foreground">{sprint.state}</span>
+      {sprint.name}{" "}
+      <span className="text-muted-foreground">{t(SPRINT_STATE_KEYS[sprint.state])}</span>
     </>
   );
 }
@@ -201,6 +229,7 @@ interface Parts {
  */
 export function DetailsSection(props: Readonly<DetailsProps>) {
   const id = useId();
+  const { language, t } = useInterfaceLanguage();
   const { task, columns, editable } = props;
   const column = columns.find((item) => item.id === task.columnId);
   const today = useToday();
@@ -226,7 +255,7 @@ export function DetailsSection(props: Readonly<DetailsProps>) {
       <>
         <div className="grid min-w-0 gap-4 @3xl:col-start-1 @3xl:row-start-1">{content}</div>
         <aside
-          aria-label="Properties"
+          aria-label={t("taskPage.properties")}
           className="grid min-w-0 gap-4 self-start rounded-xl border bg-card p-4 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1"
         >
           {parent}
@@ -241,55 +270,75 @@ export function DetailsSection(props: Readonly<DetailsProps>) {
     return frame({
       content:
         task.description.trim() === "" ? (
-          <p className="text-sm text-muted-foreground">No description.</p>
+          <p className="text-sm text-muted-foreground">{t("taskPage.noDescription")}</p>
         ) : (
           <Markdown>{task.description}</Markdown>
         ),
       properties: (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-          <Row term="Type">
-            <Badge variant="outline">{TYPE_LABELS[task.type]}</Badge>
+          <Row term={t("taskPage.field.type")}>
+            <Badge variant="outline">{t(TYPE_KEYS[task.type])}</Badge>
           </Row>
           {task.type === "bug" && (
-            <Row term="Severity">
-              {task.severity === null ? "None" : SEVERITY_LABELS[task.severity]}
+            <Row term={t("taskPage.field.severity")}>
+              {task.severity === null
+                ? t("taskPage.value.noSeverity")
+                : t(SEVERITY_KEYS[task.severity])}
             </Row>
           )}
-          <Row term="Column">
-            {task.columnId === null ? "In backlog" : (column?.name ?? "Unknown")}
+          <Row term={t("taskPage.field.column")}>
+            {task.columnId === null
+              ? t("taskPage.value.inBacklog")
+              : (column?.name ?? t("taskPage.value.unknownColumn"))}
           </Row>
-          <Row term="Team">{task.assigneeTeam?.name ?? "No team"}</Row>
-          <Row term="Person">{task.assignee === null ? "No one" : personLabel(task.assignee)}</Row>
-          <Row term="Epic">{task.epic?.title ?? "No epic"}</Row>
+          <Row term={t("taskPage.field.team")}>
+            {task.assigneeTeam?.name ?? t("taskPage.value.noTeam")}
+          </Row>
+          <Row term={t("taskPage.field.person")}>
+            {task.assignee === null ? t("taskPage.value.noOne") : personLabel(t, task.assignee)}
+          </Row>
+          <Row term={t("taskPage.field.epic")}>
+            {task.epic?.title ?? t("taskPage.value.noEpic")}
+          </Row>
           {props.sprintsEnabled && (
-            <Row term="Sprint">
-              {task.sprint === null ? "No sprint" : <SprintName sprint={task.sprint} />}
+            <Row term={t("taskPage.field.sprint")}>
+              {task.sprint === null ? (
+                t("taskPage.value.noSprint")
+              ) : (
+                <SprintName sprint={task.sprint} />
+              )}
             </Row>
           )}
-          <Row term="Priority">
+          <Row term={t("taskPage.field.priority")}>
             <span className="inline-flex items-center gap-1.5">
               <PriorityIcon priority={task.priority} />
-              {PRIORITY_LABELS[task.priority]}
+              {t(PRIORITY_KEYS[task.priority])}
             </span>
           </Row>
-          <Row term="Due date">
+          <Row term={t("taskPage.field.dueDate")}>
             {task.dueDate === null ? (
-              "None"
+              t("taskPage.value.noDueDate")
             ) : (
               <DueDateText dueDate={task.dueDate} overdue={overdue} />
             )}
           </Row>
-          <Row term="Story points">
-            {task.storyPoints === null ? "None" : formatPoints(task.storyPoints)}
+          <Row term={t("taskPage.field.storyPoints")}>
+            {task.storyPoints === null
+              ? t("taskPage.value.noStoryPoints")
+              : new Intl.NumberFormat(language).format(task.storyPoints)}
           </Row>
-          <Row term="Labels">
-            {task.labels.length === 0 ? "None" : <LabelChips labels={task.labels} />}
+          <Row term={t("taskPage.field.labels")}>
+            {task.labels.length === 0 ? (
+              t("taskPage.value.noLabels")
+            ) : (
+              <LabelChips labels={task.labels} />
+            )}
           </Row>
-          <Row term="Reporter">
+          <Row term={t("taskPage.field.reporter")}>
             <AccountName account={task.reporter} />
           </Row>
-          <Row term="Created">{formatTime(task.createdAt)}</Row>
-          <Row term="Updated">{formatTime(task.updatedAt)}</Row>
+          <Row term={t("taskPage.field.created")}>{formatTimestamp(language, task.createdAt)}</Row>
+          <Row term={t("taskPage.field.updated")}>{formatTimestamp(language, task.updatedAt)}</Row>
         </dl>
       ),
     });
@@ -308,7 +357,7 @@ export function DetailsSection(props: Readonly<DetailsProps>) {
         className="grid min-w-0 gap-5 @3xl:col-span-2 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1 @3xl:grid-cols-subgrid @3xl:grid-rows-subgrid"
       >
         <h3 id={`${id}-heading`} className="sr-only">
-          Details
+          {t("taskPage.details")}
         </h3>
         {editable ? <DetailsForm {...props} frame={frame} /> : readOnly()}
       </section>
@@ -346,10 +395,12 @@ function DetailsForm({
   frame,
 }: Readonly<DetailsProps & { frame: (parts: Parts) => ReactNode }>) {
   const id = useId();
+  const { language, t } = useInterfaceLanguage();
   const formId = `${id}-form`;
   const dueDateInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Draft>(() => draftOf(task));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Each field's error as a catalog key, so it follows a switch of language.
+  const [errors, setErrors] = useState<Record<string, MessageKey>>({});
   // A new version of the task. After a conflict the form starts again from what the
   // server holds; after a save or a move, edits not saved yet are kept and every other field
   // takes the new value. The form stays mounted, so the keyboard focus stays where it was.
@@ -389,7 +440,10 @@ function DetailsForm({
     event.preventDefault();
     if (!taskTitleSchema.safeParse(draft.title).success) {
       setErrors({
-        title: draft.title.trim() === "" ? "Enter a title." : "Use at most 200 characters.",
+        title:
+          draft.title.trim() === ""
+            ? "taskPage.fieldError.titleRequired"
+            : "taskPage.fieldError.titleTooLong",
       });
       return;
     }
@@ -401,7 +455,7 @@ function DetailsForm({
           params: { taskId: task.key },
           body: { ...changes, version: saveVersion ?? task.version },
         }),
-        "Saved.",
+        t("taskPage.status.saved"),
       );
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === "version_conflict") {
@@ -412,9 +466,16 @@ function DetailsForm({
         }
       }
       if (failure instanceof ApiFailure && failure.errors.length > 0) {
-        setErrors(Object.fromEntries(failure.errors.map((error) => [error.path, error.message])));
+        setErrors(
+          Object.fromEntries(
+            failure.errors.map((error) => [
+              error.path,
+              FIELD_ERROR_KEYS[error.path] ?? "taskPage.fieldError.other",
+            ]),
+          ),
+        );
       }
-      onFailure(failure, "Could not save the task. Try again.");
+      onFailure(failure, t("taskPage.failed.save"));
     } finally {
       setBusy(false);
     }
@@ -436,9 +497,15 @@ function DetailsForm({
       : { "aria-invalid": true, "aria-describedby": `${id}-${field}-error` };
   }
 
+  /** The sentence of a field's error, or null. */
+  function errorOf(field: string): string | null {
+    const key = errors[field];
+    return key === undefined ? null : fieldErrorText(t, language, key);
+  }
+
   function errorText(field: string) {
-    const message = errors[field];
-    return message === undefined ? null : (
+    const message = errorOf(field);
+    return message === null ? null : (
       <p id={`${id}-${field}-error`} className="text-sm text-destructive">
         {message}
       </p>
@@ -455,7 +522,7 @@ function DetailsForm({
       >
         <div className="grid min-w-0 gap-1.5">
           <label htmlFor={`${id}-title`} className="text-sm font-medium">
-            Title
+            {t("taskPage.field.title")}
           </label>
           <Input
             id={`${id}-title`}
@@ -469,9 +536,9 @@ function DetailsForm({
           {errorText("title")}
         </div>
         <MarkdownEditor
-          label="Description"
+          label={t("taskPage.field.description")}
           value={draft.description}
-          error={errors.description ?? null}
+          error={errorOf("description")}
           onChange={(value) => {
             set("description", value);
           }}
@@ -484,7 +551,7 @@ function DetailsForm({
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-type`} className="text-sm font-medium">
-                Type
+                {t("taskPage.field.type")}
               </label>
               <FieldHelp field="taskType" />
             </div>
@@ -498,7 +565,7 @@ function DetailsForm({
             >
               {taskTypeSchema.options.map((option) => (
                 <option key={option} value={option}>
-                  {TYPE_LABELS[option]}
+                  {t(TYPE_KEYS[option])}
                 </option>
               ))}
             </select>
@@ -507,7 +574,7 @@ function DetailsForm({
             <div className="grid min-w-0 gap-1.5">
               <div className="flex items-center gap-1">
                 <label htmlFor={`${id}-severity`} className="text-sm font-medium">
-                  Severity
+                  {t("taskPage.field.severity")}
                 </label>
                 <FieldHelp field="severity" />
               </div>
@@ -521,10 +588,10 @@ function DetailsForm({
                 }}
                 {...described("severity")}
               >
-                <option value="">No severity</option>
+                <option value="">{t("taskPage.option.noSeverity")}</option>
                 {SEVERITIES.map((severity) => (
                   <option key={severity} value={severity}>
-                    {SEVERITY_LABELS[severity]}
+                    {t(SEVERITY_KEYS[severity])}
                   </option>
                 ))}
               </select>
@@ -533,7 +600,7 @@ function DetailsForm({
           )}
           <div className="grid min-w-0 gap-1.5">
             <label htmlFor={`${id}-column`} className="text-sm font-medium">
-              Column
+              {t("taskPage.field.column")}
             </label>
             <select
               id={`${id}-column`}
@@ -546,7 +613,7 @@ function DetailsForm({
               }}
             >
               {/* The backlog first, then the board's columns (WS-109 section 5). */}
-              <option value="">Backlog</option>
+              <option value="">{t("taskPage.option.backlog")}</option>
               {columns.map((column) => (
                 <option key={column.id} value={column.id}>
                   {column.name}
@@ -557,7 +624,7 @@ function DetailsForm({
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-team`} className="text-sm font-medium">
-                Team
+                {t("taskPage.field.team")}
               </label>
               <FieldHelp field="team" />
             </div>
@@ -569,7 +636,7 @@ function DetailsForm({
                 set("teamId", event.target.value);
               }}
             >
-              <option value="">No team</option>
+              <option value="">{t("taskPage.value.noTeam")}</option>
               {teams.map((team) => (
                 <option key={team.id} value={team.id}>
                   {team.name}
@@ -580,7 +647,7 @@ function DetailsForm({
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-epic`} className="text-sm font-medium">
-                Epic
+                {t("taskPage.field.epic")}
               </label>
               <FieldHelp field="epic" />
             </div>
@@ -595,19 +662,21 @@ function DetailsForm({
                 set("epicId", event.target.value);
               }}
             >
-              <option value="">No epic</option>
+              <option value="">{t("taskPage.value.noEpic")}</option>
               {epics.map((epic) => (
                 <option key={epic.id} value={epic.id}>
                   {epic.title}
                 </option>
               ))}
               {ownEpicMissing && task.epic !== null && (
-                <option value={task.epic.id}>{task.epic.title} (closed)</option>
+                <option value={task.epic.id}>
+                  {t("taskPage.option.closedEpic", { title: task.epic.title })}
+                </option>
               )}
             </select>
             {task.parent !== null && (
               <p id={`${id}-epic-note`} className="text-xs text-muted-foreground">
-                Follows its parent.
+                {t("taskPage.note.epicFollowsParent")}
               </p>
             )}
           </div>
@@ -623,7 +692,7 @@ function DetailsForm({
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-priority`} className="text-sm font-medium">
-                Priority
+                {t("taskPage.field.priority")}
               </label>
               <FieldHelp field="priority" />
             </div>
@@ -638,7 +707,7 @@ function DetailsForm({
             >
               {PRIORITIES.map((priority) => (
                 <option key={priority} value={priority}>
-                  {PRIORITY_LABELS[priority]}
+                  {t(PRIORITY_KEYS[priority])}
                 </option>
               ))}
             </select>
@@ -647,7 +716,7 @@ function DetailsForm({
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-due-date`} className="text-sm font-medium">
-                Due date
+                {t("taskPage.field.dueDate")}
               </label>
               <FieldHelp field="dueDate" />
             </div>
@@ -676,8 +745,8 @@ function DetailsForm({
                   }}
                 >
                   {/* The visible text starts the name (WCAG 2.5.3). */}
-                  {"Clear "}
-                  <span className="sr-only">due date</span>
+                  {t("taskPage.clear")}{" "}
+                  <span className="sr-only">{t("taskPage.clearDueDate")}</span>
                 </Button>
               )}
             </div>
@@ -686,7 +755,7 @@ function DetailsForm({
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
               <label htmlFor={`${id}-story-points`} className="text-sm font-medium">
-                Story points
+                {t("taskPage.field.storyPoints")}
               </label>
               <FieldHelp field="storyPoints" />
             </div>
@@ -721,7 +790,7 @@ function DetailsForm({
               onCreated={onLabelCreated}
               reloadLabels={reloadLabels}
               disabled={busy}
-              error={errors.labelIds ?? null}
+              error={errorOf("labelIds")}
             />
           </div>
           <div className="@md:col-span-2 @3xl:col-span-1">
@@ -735,16 +804,16 @@ function DetailsForm({
           </div>
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-          <Row term="Reporter">
+          <Row term={t("taskPage.field.reporter")}>
             <AccountName account={task.reporter} />
           </Row>
-          <Row term="Created">{formatTime(task.createdAt)}</Row>
-          <Row term="Updated">{formatTime(task.updatedAt)}</Row>
+          <Row term={t("taskPage.field.created")}>{formatTimestamp(language, task.createdAt)}</Row>
+          <Row term={t("taskPage.field.updated")}>{formatTimestamp(language, task.updatedAt)}</Row>
         </dl>
         {/* Outside the form, joined to it by its id; pinned to the foot of the screen while the panel is on it (WS-156). */}
         <div className="sticky bottom-0 -mx-4 -mb-4 rounded-b-xl border-t bg-card px-4 py-3">
           <Button type="submit" form={formId} disabled={!changed || busy}>
-            Save changes
+            {t("taskPage.save")}
           </Button>
         </div>
       </>
@@ -770,22 +839,21 @@ function SprintField({
   busy: boolean;
   onSprint: (sprintId: string | null) => void;
 }>) {
+  const { t } = useInterfaceLanguage();
   const own = task.sprint;
   if (own?.state === "completed") {
     return (
       <div className="grid min-w-0 gap-1.5">
         <div className="flex items-center gap-1">
           <span id={`${id}-term`} className="text-sm font-medium">
-            Sprint
+            {t("taskPage.field.sprint")}
           </span>
           <FieldHelp field="sprint" />
         </div>
         <p aria-labelledby={`${id}-term`} className="text-sm">
           <SprintName sprint={own} />
         </p>
-        <p className="text-xs text-muted-foreground">
-          Moving this task takes it out of the sprint&apos;s record.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("taskPage.note.completedSprint")}</p>
       </div>
     );
   }
@@ -795,7 +863,7 @@ function SprintField({
     <div className="grid min-w-0 gap-1.5">
       <div className="flex items-center gap-1">
         <label htmlFor={id} className="text-sm font-medium">
-          Sprint
+          {t("taskPage.field.sprint")}
         </label>
         <FieldHelp field="sprint" />
       </div>
@@ -810,21 +878,27 @@ function SprintField({
           onSprint(value === "" ? null : value);
         }}
       >
-        <option value="">No sprint</option>
+        <option value="">{t("taskPage.value.noSprint")}</option>
         {sprints.map((sprint) => (
           <option key={sprint.id} value={sprint.id}>
-            {sprint.name} ({sprint.state})
+            {t("taskPage.option.sprint", {
+              name: sprint.name,
+              state: t(SPRINT_STATE_KEYS[sprint.state]),
+            })}
           </option>
         ))}
         {ownMissing && (
           <option value={own.id}>
-            {own.name} ({own.state})
+            {t("taskPage.option.sprint", {
+              name: own.name,
+              state: t(SPRINT_STATE_KEYS[own.state]),
+            })}
           </option>
         )}
       </select>
       {subtask && (
         <p id={`${id}-note`} className="text-xs text-muted-foreground">
-          A sub-task&apos;s sprint is its parent&apos;s.
+          {t("taskPage.note.subtaskSprint")}
         </p>
       )}
     </div>
