@@ -1,26 +1,68 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { z } from "zod";
 
 import { AccountName } from "@/components/account-name";
-import { taskHref, TYPE_LABELS } from "@/components/board/task-card";
+import { taskHref, TYPE_KEYS } from "@/components/board/task-card";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
+import {
+  formatCalendarDate,
+  formatRelativeTime,
+  formatTimestamp,
+  type InterfaceLanguage,
+  type MessageKey,
+  type T,
+} from "@/lib/i18n";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import { accountRefSchema } from "@/lib/schemas/account-ref";
 import type { ActivityEvent } from "@/lib/schemas/activity";
 import { severitySchema, TASK_LINK_TYPES } from "@/lib/schemas/bug-reports";
-import { fieldReference, historyFieldLabel } from "@/lib/schemas/task-fields";
-import { LINK_READINGS } from "@/lib/schemas/task-links";
+import { TASK_HISTORY_FIELDS, type TaskHistoryField } from "@/lib/schemas/task-fields";
 import { prioritySchema, taskTypeSchema } from "@/lib/schemas/tasks";
 
-import { SEVERITY_LABELS } from "./bug-labels";
-import { formatDueDate } from "./due-date";
-import { formatPoints, PRIORITY_LABELS } from "./task-meta";
+import { SEVERITY_KEYS } from "./bug-labels";
+import { LINK_GROUPS } from "./link-readings";
+import { PRIORITY_KEYS } from "./task-meta";
 
-// One line of a task's timeline: an event as a sentence (WS-119 section 3). Values are read
-// with the shapes of WS-117 and checked; one that does not match reads "changed the field".
+// One line of a task's timeline: an event as a sentence (WS-119 section 3), in the reader's
+// interface language (WS-185). Values are read with the shapes of WS-117 and checked; one
+// that does not match reads "changed the field".
+
+/** A catalogue sentence with each place filled: by stored text, a number or an element. */
+type Say = (key: MessageKey, places?: Readonly<Record<string, ReactNode>>) => ReactNode;
+
+/**
+ * Resolves the sentence with its places open, then puts each value in its place. A stored
+ * value is never read for places, so a title holding `{actor}` stays as written (WS-185).
+ */
+function sayer(t: T): Say {
+  return function say(key, places = {}) {
+    const count = places.count;
+    const sentence = t(key, typeof count === "number" ? { count } : undefined);
+    const parts = sentence.split(/\{(\w+)\}/);
+    return (
+      <>
+        {parts.map((part, index) =>
+          index % 2 === 0 ? (
+            part
+          ) : (
+            // The parts of one sentence never move, so their index is their key.
+            <Fragment key={index}>{places[part] ?? `{${part}}`}</Fragment>
+          ),
+        )}
+      </>
+    );
+  };
+}
+
+interface Reader {
+  language: InterfaceLanguage;
+  t: T;
+  say: Say;
+}
 
 const namedSchema = z.object({ id: z.string(), name: z.string().nullable() });
 const labelsSchema = z.array(z.object({ id: z.string(), name: z.string() }));
@@ -34,16 +76,21 @@ const linkSchema = z.object({
 });
 
 /** "linked this task: blocks API-3", the key a link to the task (WS-134 section 7). */
-function linkChange(value: unknown, added: boolean): ReactNode {
+function linkChange({ t, say }: Reader, value: unknown, added: boolean): ReactNode {
   const parsed = linkSchema.safeParse(value);
-  if (!parsed.success) return added ? "added a link" : "removed a link";
+  if (!parsed.success) {
+    return say(added ? "activity.link.addedUnread" : "activity.link.removedUnread");
+  }
   const { type, direction, task } = parsed.data;
-  return (
-    <>
-      {added ? "linked this task: " : "removed the link: "}
-      {LINK_READINGS[type][direction]}{" "}
-      {task === null ? (
-        "a task in another project"
+  // `relates_to` reads the same both ways, so it has one reading (WS-136).
+  const reading = LINK_GROUPS.find(
+    (group) => group.type === type && (group.direction === direction || type === "relates_to"),
+  );
+  return say(added ? "activity.link.added" : "activity.link.removed", {
+    reading: reading === undefined ? "" : t(reading.reading),
+    task:
+      task === null ? (
+        t("activity.link.elsewhere")
       ) : (
         <Link
           href={taskHref(task.key)}
@@ -51,74 +98,67 @@ function linkChange(value: unknown, added: boolean): ReactNode {
         >
           {task.key}
         </Link>
-      )}
-    </>
-  );
+      ),
+  });
 }
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["day", DAY],
-  ["hour", 60 * MINUTE],
-  ["minute", MINUTE],
-];
-const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "always" });
-
 /** "3 minutes ago", "2 days ago"; "just now" under a minute; the date after 30 days. */
-export function relativeTime(at: Date, now: Date): string {
-  const elapsed = now.getTime() - at.getTime();
-  if (elapsed < MINUTE) return "just now";
-  if (elapsed > 30 * DAY) return at.toLocaleDateString();
-  for (const [unit, size] of UNITS) {
-    if (elapsed >= size) return RELATIVE.format(-Math.floor(elapsed / size), unit);
-  }
-  return "just now";
+export function relativeTime(at: Date, now: Date, language = "en"): string {
+  return formatRelativeTime(language, at, now);
 }
 
 function quoted(text: string): string {
   return `“${text}”`;
 }
 
-function listed(names: string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
+/** The fields whose values a sentence names: "changed the priority from Low to High". */
+const VALUE_FIELDS = ["title", "type", "severity", "priority", "dueDate", "storyPoints"] as const;
+type ValueField = (typeof VALUE_FIELDS)[number];
+
+function isValueField(field: string): field is ValueField {
+  return (VALUE_FIELDS as readonly string[]).includes(field);
 }
 
-function nameOf(ref: z.infer<typeof namedSchema>, deleted: string): string {
-  return ref.name ?? deleted;
+function isHistoryField(field: string): field is TaskHistoryField {
+  return (TASK_HISTORY_FIELDS as readonly string[]).includes(field);
 }
 
-/** Labels for a field's values, or `undefined` when the value is not one of them. */
-function labelled(field: string, value: unknown): string | null | undefined {
-  // Points read "none" when there are none: "changed the story points from none to 3" (WS-139).
+/** A field's value as words, `null` when it has none, or `undefined` when it is not one. */
+function labelled(
+  { language, t }: Reader,
+  field: ValueField,
+  value: unknown,
+): string | null | undefined {
+  // Points read "none" when there are none: "changed the story points from none to 3"
+  // (WS-139), in the task page's number format (WS-184).
   if (field === "storyPoints") {
-    if (value === null) return "none";
+    if (value === null) return t("activity.none");
     const parsed = z.number().safeParse(value);
-    return parsed.success ? formatPoints(parsed.data) : undefined;
+    return parsed.success ? new Intl.NumberFormat(language).format(parsed.data) : undefined;
   }
   if (value === null) return null;
-  const read = (schema: z.ZodType<string>, labels: Record<string, string>) => {
+  const read = <Value extends string>(
+    schema: z.ZodType<Value>,
+    keys: Record<Value, MessageKey>,
+  ) => {
     const parsed = schema.safeParse(value);
-    return parsed.success ? labels[parsed.data] : undefined;
+    return parsed.success ? t(keys[parsed.data]) : undefined;
   };
   switch (field) {
     case "type":
-      return read(taskTypeSchema, TYPE_LABELS);
+      return read(taskTypeSchema, TYPE_KEYS);
     case "priority":
-      return read(prioritySchema, PRIORITY_LABELS);
+      return read(prioritySchema, PRIORITY_KEYS);
     case "severity":
-      return read(severitySchema, SEVERITY_LABELS);
+      return read(severitySchema, SEVERITY_KEYS);
     case "dueDate": {
       const parsed = dateSchema.safeParse(value);
-      return parsed.success ? formatDueDate(parsed.data) : undefined;
+      return parsed.success ? formatCalendarDate(language, parsed.data) : undefined;
     }
     case "title": {
       const parsed = z.string().safeParse(value);
       return parsed.success ? quoted(parsed.data) : undefined;
     }
-    default:
-      return undefined;
   }
 }
 
@@ -126,18 +166,37 @@ function labelled(field: string, value: unknown): string | null | undefined {
  * A field that names no id: title, type, priority, severity, due date or story points (the
  * description and the labels have sentences of their own, read before this one).
  */
-function changedValue(field: string, oldValue: unknown, newValue: unknown): ReactNode {
-  const name = fieldReference(field) === undefined ? historyFieldLabel(field) : undefined;
-  const before = labelled(field, oldValue);
-  const after = labelled(field, newValue);
-  if (name === undefined || before === undefined || after === undefined) return undefined;
-  if (before === null && after !== null) return `set the ${name} to ${after}`;
-  if (after === null) return `cleared the ${name}`;
-  return `changed the ${name} from ${before ?? ""} to ${after}`;
+function changedValue(
+  reader: Reader,
+  field: string,
+  oldValue: unknown,
+  newValue: unknown,
+): ReactNode {
+  if (!isValueField(field)) return undefined;
+  const before = labelled(reader, field, oldValue);
+  const after = labelled(reader, field, newValue);
+  if (before === undefined || after === undefined) return undefined;
+  const { say } = reader;
+  if (before === null && after !== null) return say(`activity.field.${field}.set`, { after });
+  if (after === null) return say(`activity.field.${field}.cleared`);
+  return say(`activity.field.${field}.changed`, { before: before ?? "", after });
+}
+
+/** The fields that name a team, an epic, a sprint or a parent task. */
+const REF_FIELDS = ["assigneeTeamId", "epicId", "sprintId", "parentId"] as const;
+type RefField = (typeof REF_FIELDS)[number];
+
+function isRefField(field: string): field is RefField {
+  return (REF_FIELDS as readonly string[]).includes(field);
 }
 
 /** Assignee, team, epic, sprint or parent: "assigned it to", "changed … from … to …", "unassigned". */
-function changedRef(field: string, oldValue: unknown, newValue: unknown): ReactNode {
+function changedRef(
+  { t, say }: Reader,
+  field: string,
+  oldValue: unknown,
+  newValue: unknown,
+): ReactNode {
   if (field === "assigneeAccountId") {
     const person = accountRefSchema.nullable();
     const before = person.safeParse(oldValue);
@@ -145,72 +204,46 @@ function changedRef(field: string, oldValue: unknown, newValue: unknown): ReactN
     if (!before.success || !after.success) return undefined;
     if (before.data === null && after.data === null) return undefined;
     if (before.data === null && after.data !== null) {
-      return (
-        <>
-          assigned it to <AccountName account={after.data} />
-        </>
-      );
+      return say("activity.field.assigneeAccountId.set", {
+        name: <AccountName account={after.data} />,
+      });
     }
     if (after.data === null && before.data !== null) {
-      return (
-        <>
-          unassigned <AccountName account={before.data} />
-        </>
-      );
+      return say("activity.field.assigneeAccountId.cleared", {
+        name: <AccountName account={before.data} />,
+      });
     }
     if (before.data === null || after.data === null) return undefined;
-    return (
-      <>
-        changed the assignee from <AccountName account={before.data} /> to{" "}
-        <AccountName account={after.data} />
-      </>
-    );
+    return say("activity.field.assigneeAccountId.changed", {
+      before: <AccountName account={before.data} />,
+      after: <AccountName account={after.data} />,
+    });
   }
-  const words =
-    field === "assigneeTeamId"
-      ? {
-          set: "assigned it to the team",
-          clear: "removed the team",
-          deleted: "a deleted team",
-        }
-      : field === "epicId"
-        ? {
-            set: "put it in the epic",
-            clear: "took it out of the epic",
-            deleted: "a deleted epic",
-          }
-        : field === "sprintId"
-          ? {
-              set: "put it in the sprint",
-              clear: "took it out of the sprint",
-              deleted: "a deleted sprint",
-            }
-          : field === "parentId"
-            ? {
-                set: "made it a sub-task of",
-                clear: "removed it from",
-                deleted: "a deleted task",
-              }
-            : undefined;
-  if (words === undefined) return undefined;
+  if (!isRefField(field)) return undefined;
   const ref = namedSchema.nullable();
   const before = ref.safeParse(oldValue);
   const after = ref.safeParse(newValue);
   if (!before.success || !after.success) return undefined;
   if (before.data === null && after.data !== null) {
-    return `${words.set} ${nameOf(after.data, words.deleted)}`;
+    return after.data.name === null
+      ? say(`activity.field.${field}.setDeleted`)
+      : say(`activity.field.${field}.set`, { name: after.data.name });
   }
   if (after.data === null && before.data !== null) {
-    return `${words.clear} ${nameOf(before.data, words.deleted)}`;
+    return before.data.name === null
+      ? say(`activity.field.${field}.clearedDeleted`)
+      : say(`activity.field.${field}.cleared`, { name: before.data.name });
   }
   if (before.data === null || after.data === null) return undefined;
   // A parent change moves the task between parents (WS-135 section 6).
-  const change =
-    field === "parentId" ? "moved it" : `changed the ${historyFieldLabel(field) ?? field}`;
-  return `${change} from ${nameOf(before.data, words.deleted)} to ${nameOf(after.data, words.deleted)}`;
+  const deleted = t(`activity.field.${field}.deleted`);
+  return say(`activity.field.${field}.changed`, {
+    before: before.data.name ?? deleted,
+    after: after.data.name ?? deleted,
+  });
 }
 
-function changedLabels(oldValue: unknown, newValue: unknown): ReactNode {
+function changedLabels({ language, say }: Reader, oldValue: unknown, newValue: unknown): ReactNode {
   const before = labelsSchema.safeParse(oldValue ?? []);
   const after = labelsSchema.safeParse(newValue ?? []);
   if (!before.success || !after.success) return undefined;
@@ -218,34 +251,71 @@ function changedLabels(oldValue: unknown, newValue: unknown): ReactNode {
   const has = new Set(after.data.map((label) => label.id));
   const added = after.data.filter((label) => !had.has(label.id)).map((label) => label.name);
   const removed = before.data.filter((label) => !has.has(label.id)).map((label) => label.name);
-  const parts: string[] = [];
-  if (added.length > 0) {
-    parts.push(`added the label${added.length > 1 ? "s" : ""} ${listed(added)}`);
+  const list = new Intl.ListFormat(language, { type: "conjunction" });
+  const addedText =
+    added.length > 0
+      ? say("activity.labels.added", { count: added.length, names: list.format(added) })
+      : undefined;
+  const removedText =
+    removed.length > 0
+      ? say("activity.labels.removed", { count: removed.length, names: list.format(removed) })
+      : undefined;
+  if (addedText !== undefined && removedText !== undefined) {
+    return say("activity.labels.both", { added: addedText, removed: removedText });
   }
-  if (removed.length > 0) {
-    parts.push(`removed the label${removed.length > 1 ? "s" : ""} ${listed(removed)}`);
-  }
-  return parts.length === 0 ? undefined : parts.join(" and ");
+  return addedText ?? removedText;
 }
 
-function columnName(value: unknown): string | undefined {
+/** Where a task is: a column by its stored name, the backlog, or a deleted column. */
+type Place = { kind: "column"; name: string } | { kind: "backlog" } | { kind: "deleted" };
+
+function placeOf(value: unknown): Place | undefined {
   const parsed = columnValueSchema.safeParse(value);
   if (!parsed.success) return undefined;
-  return parsed.data.column === null
-    ? "the backlog"
-    : nameOf(parsed.data.column, "a deleted column");
+  const { column } = parsed.data;
+  if (column === null) return { kind: "backlog" };
+  return column.name === null ? { kind: "deleted" } : { kind: "column", name: column.name };
+}
+
+const CREATED: Record<Place["kind"], MessageKey> = {
+  column: "activity.created.column",
+  backlog: "activity.created.backlog",
+  deleted: "activity.created.deleted",
+};
+
+const MOVED: Record<Place["kind"], Record<Place["kind"], MessageKey>> = {
+  column: {
+    column: "activity.moved.columnToColumn",
+    backlog: "activity.moved.columnToBacklog",
+    deleted: "activity.moved.columnToDeleted",
+  },
+  backlog: {
+    column: "activity.moved.backlogToColumn",
+    backlog: "activity.moved.backlogToBacklog",
+    deleted: "activity.moved.backlogToDeleted",
+  },
+  deleted: {
+    column: "activity.moved.deletedToColumn",
+    backlog: "activity.moved.deletedToBacklog",
+    deleted: "activity.moved.deletedToDeleted",
+  },
+};
+
+function nameOf(place: Place): string | undefined {
+  return place.kind === "column" ? place.name : undefined;
 }
 
 function DescriptionChange({
   oldValue,
   newValue,
 }: Readonly<{ oldValue: unknown; newValue: unknown }>) {
+  const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   const before = z.string().catch("").parse(oldValue);
   const after = z.string().catch("").parse(newValue);
   return (
     <>
-      changed the description{" "}
+      {t("activity.field.description.unread")}{" "}
       <Button
         type="button"
         variant="link"
@@ -255,16 +325,16 @@ function DescriptionChange({
           setOpen(!open);
         }}
       >
-        {open ? "Hide changes" : "Show changes"}
+        {t(open ? "activity.description.hide" : "activity.description.show")}
       </Button>
       {open && (
         <span className="mt-2 grid gap-2">
           <span className="grid gap-1">
-            <span className="text-xs font-medium">Before</span>
+            <span className="text-xs font-medium">{t("activity.description.before")}</span>
             <span className="rounded border p-2 break-words whitespace-pre-wrap">{before}</span>
           </span>
           <span className="grid gap-1">
-            <span className="text-xs font-medium">After</span>
+            <span className="text-xs font-medium">{t("activity.description.after")}</span>
             <span className="rounded border p-2 break-words whitespace-pre-wrap">{after}</span>
           </span>
         </span>
@@ -274,31 +344,34 @@ function DescriptionChange({
 }
 
 /** What the event did, after its actor's name. */
-function what(event: ActivityEvent): ReactNode {
+function what(reader: Reader, event: ActivityEvent): ReactNode {
+  const { say } = reader;
   switch (event.type) {
     case "created": {
-      const place = columnName(event.newValue);
-      return place === undefined ? "created the task" : `created the task in ${place}`;
+      const place = placeOf(event.newValue);
+      if (place === undefined) return say("activity.created");
+      return say(CREATED[place.kind], { column: nameOf(place) });
     }
     case "moved": {
-      const from = columnName(event.oldValue);
-      const to = columnName(event.newValue);
-      return from === undefined || to === undefined ? "moved it" : `moved it from ${from} to ${to}`;
+      const from = placeOf(event.oldValue);
+      const to = placeOf(event.newValue);
+      if (from === undefined || to === undefined) return say("activity.moved");
+      return say(MOVED[from.kind][to.kind], { from: nameOf(from), to: nameOf(to) });
     }
     case "deleted":
-      return "deleted the task";
+      return say("activity.deleted");
     case "restored":
-      return "restored the task";
+      return say("activity.restored");
     case "reported_again": {
       const parsed = reportedSchema.safeParse(event.newValue);
       return parsed.success
-        ? `reported it again (${String(parsed.data.occurrences)} reports in all)`
-        : "reported it again";
+        ? say("activity.reportedAgain.count", { count: parsed.data.occurrences })
+        : say("activity.reportedAgain");
     }
     case "linked":
-      return linkChange(event.newValue, true);
+      return linkChange(reader, event.newValue, true);
     case "unlinked":
-      return linkChange(event.oldValue, false);
+      return linkChange(reader, event.oldValue, false);
     case "field_changed": {
       const field = event.field ?? "task";
       if (field === "description") {
@@ -306,27 +379,37 @@ function what(event: ActivityEvent): ReactNode {
       }
       const sentence =
         field === "labels"
-          ? changedLabels(event.oldValue, event.newValue)
-          : (changedValue(field, event.oldValue, event.newValue) ??
-            changedRef(field, event.oldValue, event.newValue));
-      return sentence ?? `changed the ${historyFieldLabel(field) ?? field}`;
+          ? changedLabels(reader, event.oldValue, event.newValue)
+          : (changedValue(reader, field, event.oldValue, event.newValue) ??
+            changedRef(reader, field, event.oldValue, event.newValue));
+      if (sentence !== undefined) return sentence;
+      return isHistoryField(field)
+        ? say(`activity.field.${field}.unread`)
+        : say("activity.field.other", { field });
     }
   }
 }
 
 /** One change of the timeline: who, what, and when (WS-119 sections 3 and 4). */
 export function ActivityLine({ event, now }: Readonly<{ event: ActivityEvent; now: Date }>) {
+  const { language, t } = useInterfaceLanguage();
+  const say = sayer(t);
   const at = new Date(event.createdAt);
   return (
     <p className="text-sm text-muted-foreground">
-      <span className="font-medium text-foreground">
-        {event.actor === null ? PRODUCT_NAME : <AccountName account={event.actor} />}
-      </span>{" "}
-      {what(event)}
-      {" · "}
-      <time dateTime={event.createdAt} title={at.toLocaleString()}>
-        {relativeTime(at, now)}
-      </time>
+      {say("activity.line", {
+        actor: (
+          <span className="font-medium text-foreground">
+            {event.actor === null ? PRODUCT_NAME : <AccountName account={event.actor} />}
+          </span>
+        ),
+        action: what({ language, t, say }, event),
+        time: (
+          <time dateTime={event.createdAt} title={formatTimestamp(language, at)}>
+            {relativeTime(at, now, language)}
+          </time>
+        ),
+      })}
     </p>
   );
 }

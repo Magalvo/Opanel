@@ -1,5 +1,6 @@
 import type { Catalogs } from "../translator";
 import { accountName } from "./account-name";
+import { activity } from "./activity";
 import { backlog } from "./backlog";
 import { board } from "./board";
 import { categories } from "./categories";
@@ -24,6 +25,7 @@ import { time } from "./time";
 // One area per screen (WS-179): a later item adds its area file and its line in each list.
 const en = {
   ...accountName.en,
+  ...activity.en,
   ...backlog.en,
   ...board.en,
   ...categories.en,
@@ -50,6 +52,7 @@ export type MessageKey = keyof typeof en;
 
 const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...accountName["pt-PT"],
+  ...activity["pt-PT"],
   ...backlog["pt-PT"],
   ...board["pt-PT"],
   ...categories["pt-PT"],

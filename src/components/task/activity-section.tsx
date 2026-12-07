@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
+import { useInterfaceLanguage } from "@/components/interface-language";
 import { Markdown } from "@/components/markdown";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { useProjectEventListener } from "@/components/projects/project-events";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { callApi } from "@/lib/api-client";
+import { formatTimestamp, type MessageKey } from "@/lib/i18n";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import type { ActivityItem, ActivityPage } from "@/lib/schemas/activity";
 import { commentBodySchema, createCommentContract } from "@/lib/schemas/comments";
@@ -67,10 +69,12 @@ export function ActivitySection({
   onFailure: (failure: unknown, fallback: string) => void;
 }>) {
   const id = useId();
+  const { language, t } = useInterfaceLanguage();
   const list = usePagedList<Shown>(toShown(initial));
   const { items, nextCursor: cursor, loadingMore } = list;
   const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // A key, not a sentence, so an error already shown follows a switch of language.
+  const [error, setError] = useState<MessageKey | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [commentsOnly, setCommentsOnly] = useState(false);
   const now = new Date();
@@ -124,7 +128,7 @@ export function ActivitySection({
     event.preventDefault();
     const parsed = commentBodySchema.safeParse(body);
     if (!parsed.success) {
-      setError(body.trim() === "" ? "Write something." : "Use at most 10 000 characters.");
+      setError(body.trim() === "" ? "activity.comment.empty" : "activity.comment.tooLong");
       return;
     }
     setError(null);
@@ -140,7 +144,7 @@ export function ActivitySection({
       setBody("");
       onAdded();
     } catch (failure) {
-      onFailure(failure, "Could not add the comment. Try again.");
+      onFailure(failure, t("activity.addFailed"));
     } finally {
       setBusy(false);
     }
@@ -152,20 +156,20 @@ export function ActivitySection({
     <section aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${id}-heading`} className="font-semibold">
-          Activity
+          {t("activity.heading")}
         </h3>
         <label className="flex items-center gap-2 text-sm">
           <Switch
             checked={commentsOnly}
             onCheckedChange={setCommentsOnly}
-            aria-label="Comments only"
+            aria-label={t("activity.commentsOnly")}
           />
-          Comments only
+          {t("activity.commentsOnly")}
         </label>
       </div>
       {visible.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {commentsOnly ? "No comments yet." : "No activity yet."}
+          {t(commentsOnly ? "activity.noComments" : "activity.empty")}
         </p>
       ) : (
         <ol className="grid gap-3">
@@ -181,7 +185,7 @@ export function ActivitySection({
                         <AccountName account={item.comment.author} />
                       )}
                     </span>{" "}
-                    · {new Date(item.comment.createdAt).toLocaleString()}
+                    · {formatTimestamp(language, item.comment.createdAt)}
                   </p>
                   <Markdown>{item.comment.body}</Markdown>
                 </article>
@@ -194,7 +198,7 @@ export function ActivitySection({
       )}
       {loadError && (
         <p role="alert" className="text-sm text-destructive">
-          Could not load more activity.
+          {t("activity.loadMoreFailed")}
         </p>
       )}
       {cursor !== null && (
@@ -206,22 +210,22 @@ export function ActivitySection({
             disabled={loadingMore}
             onClick={() => void loadMore()}
           >
-            Load more
+            {t("activity.loadMore")}
           </Button>
         </div>
       )}
       {canComment && (
         <form onSubmit={(event) => void submit(event)} className="grid gap-2" noValidate>
           <MarkdownEditor
-            label="New comment"
+            label={t("activity.newComment")}
             value={body}
-            error={error}
+            error={error === null ? null : t(error)}
             rows={4}
             onChange={setBody}
           />
           <div>
             <Button type="submit" disabled={busy}>
-              Add comment
+              {t("activity.addComment")}
             </Button>
           </div>
         </form>
