@@ -1,6 +1,7 @@
 # WS-185 — Activity follows the reader's interface language
 
-- Status: Approved (within WT-22, by the implementing session on 2026-12-07)
+- Status: Done (approved within WT-22 by the implementing session on 2026-12-07; done on
+  2026-12-07)
 - Work-item: [WI-185](../work-items/WI-185-activity-language.md)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
 
@@ -137,6 +138,95 @@ Criterion 5, a missing Portuguese sentence showing the English one, is the trans
 
 ## Deviations
 
+1. **Two more English changes than the approach named.** The approach called the serial
+   comma the only English change. Two more come with the catalogue and `Intl`, and no test
+   pinned the old text: "reported it again" with a count of one says "1 report" (a plural,
+   as WT-22 decision 6 asks of a sentence with a count; the count is two or more in
+   practice), and an event older than 30 days shows its date with `Intl.DateTimeFormat("en")`
+   instead of the runtime's locale (`formatRelativeTime`, WT-22 testing decisions). WS-119's
+   test of that date moved with it.
+2. **A place with no value is left empty**, not shown as `{name}` (review), so the reader
+   never sees a place's name (decision 11's "never a key").
+
+### Review (`/code-review` against `origin/main`, 2026-12-07)
+
+Standards: no hard violation of `AGENTS.md`, `CODING_STANDARDS.md` or doc 0010. Fixed: the
+three field guards are one `isOneOf(list, field)`; a place with no value is empty
+(deviation 2). Answered, not changed:
+
+- `relativeTime` only reorders `formatRelativeTime`'s arguments (Middle Man). The
+  coordinator asked for it as the shared piece WI-188 may call; "Shared pieces" names both.
+- `relativeTime` takes a `string`, as every formatter of `src/lib/i18n` does, and an
+  unknown language reads as English there.
+- The link reading falls back to `""` when `LINK_GROUPS` has no pair. It has every pair of
+  `TASK_LINK_TYPES` by construction (WS-184), so the branch is a type guard only.
+- `Intl.NumberFormat(language)` for story points repeats the details section's call, as the
+  coordinator asked ("the task page's number format"). A shared helper is a follow-up.
+- The English "assigned it to the team a deleted team" keeps today's wording, as the
+  approach says; changing English is out of this item (follow-up).
+- The e2e journey repeats the setup of the other language journeys (follow-up).
+
+Spec: every criterion and every test-plan row is present. Fixed: "alterou a tarefa-mãe"
+in place of "mudou", like every other change. Answered:
+
+- `activity.field.parentId.deleted` stays "uma tarefa eliminada": it reads "alterou a
+  tarefa-mãe de uma tarefa eliminada para OPA-4", where "tarefa-mãe" is already said.
+- `activity.field.other` names a field the catalogue does not know by its wire name, as the
+  English did. Every field the timeline records has its own sentence, so this is reached
+  only by a field a later version adds before its sentence does.
+- "de nenhum para 0,5" stays for WI-190's parity pass.
+- The two extra English changes are deviation 1.
+
 ## Implementation record
 
+- **Reproduced first:** nothing was broken; the item adds behaviour.
+- **Red:** `d669838`, 95 tests failing (`activity-text.test.tsx` 82, `task-detail.test.tsx`
+  13: WS-184's Portuguese tests, because `renderTask` now waits for "Atividade", the four
+  new ones, and the timeline's `title`). The e2e journey (test 6) was not run red: it
+  passed on its first run, after the code.
+- **Existing tests changed:**
+  - `activity-text.test.tsx`, "gives the date after 30 days" and "puts the exact time in a
+    time element": `Intl.DateTimeFormat("en")` and `formatTimestamp("en", …)` instead of the
+    runtime's `toLocaleDateString()` and `toLocaleString()` (WT-22 testing decisions).
+  - `task-detail.test.tsx`, "shows comments and changes in order, each change as a sentence with its time" (the
+    timeline): `formatTimestamp("en", …)` for the same reason. `renderTask` waits for the
+    activity in every language, now that it has a Portuguese name.
+- **Quality gate**, 2026-12-07 (`main` at `7cd81bd`, nothing to take in), on `e00a545`,
+  `DATABASE_URL` on `opanel_wi185_test`:
+  - `pnpm check` passed.
+  - `pnpm test`: 3829 passed, 11 failed on 5 s timeouts in seven files this branch does not
+    touch (sign-up, people, sprints, `docs-index`, `agent-skills`, a task route), while other
+    worktrees ran their gates. Rerun alone, the seven files left one failure: the task
+    route's "sprint refusals" test, again on 5 s; with `--testTimeout=30000` it passes. The
+    branch changes nothing under `src/server` or `src/app`, so this is load.
+  - `pnpm test:e2e`: see below.
+- Docker Desktop was not running when the session started. It was started, and the shared
+  database came back on 5433 as it was.
+
 ## Follow-ups
+
+- `historyFieldLabel` and `TASK_HISTORY_LABELS` (`src/lib/schemas/task-fields.ts`) have no
+  production caller left: the activity was the last. Read, not run.
+- One number formatter, `formatNumber(language, n)` in `src/lib/i18n`, for the story points
+  of the task page, the activity, and later `formatPoints` (WI-183's follow-up).
+- The English sentences for a deleted team, epic or sprint read "assigned it to the team a
+  deleted team"; the catalogue now has a sentence of their own, so English can say
+  "assigned it to a deleted team" without touching the code.
+- The language journeys (`board-language`, `task-page-language`, `activity-language`) each
+  seed an account, sign in and set the language; one fixture would do.
+
+### From `/retro` (2026-12-07)
+
+In order of severity. Each is a proposal for the coordinator's index, not done here.
+
+1. **Environment: the database can be down with no one told.** Docker Desktop was not
+   running, so the first e2e run failed with "Cannot reach the end-to-end database". The
+   bootstrap hook reports "no Docker" only at session start. A check in `test:e2e`'s
+   prepare step that names the daemon, not only the database, would save a run.
+2. **Automated checks: the unit suite times out under parallel gates.** Eleven 5 s timeouts
+   in untouched files again (WS-184 retro 2 saw the same). Either a longer `testTimeout`
+   for the integration project or a lock that runs one gate at a time on the machine.
+3. **Pointer: interleaving elements in a sentence.** This item added a local `sayer` that
+   puts elements (a person, a link, a `<time>`) in a sentence's places. WI-187 to WI-189
+   may need the same; if a second screen does, it belongs in `src/lib/i18n` as a component,
+   and WS-179's "What later items reuse" should name it.
