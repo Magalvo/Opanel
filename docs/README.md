@@ -27,9 +27,10 @@ an index commit when a work-track is approved or done, or when what comes next c
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 to WI-183 are done; WI-184 (pull request #207) and WI-186 (pull request #205)
-  are in review; WI-185 and WI-187 to WI-189 can start (at most a few sessions at once,
-  e2e one worktree at a time); WI-190 closes the catalog.
+  WI-179 to WI-184 and WI-186 are done; WI-185 and WI-188 are in progress (Claude Code
+  sessions), WI-187 and WI-189 are in progress (Grok Build): no other session takes them.
+  WS-184 "Shared components this item owns" lists the pieces later items reuse. WI-190
+  closes the catalog.
 - **Also next:** WT-23 (the product is named Symdeck, approved on 2026-12-06, pull
   request #198): WI-191 (a person sees Symdeck, pull request #202) and WI-192 (an agent
   sees Symdeck tools, and the packages take the name, pull request #206) are done; WI-193
@@ -41,7 +42,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
+- **Done:** WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
   WI-164 to WI-166, 2026-12-05). WI-173 (the home page as a personal dashboard, WT-16 item
   A, 2026-12-05).
@@ -951,3 +952,27 @@ From WI-183 and WI-192 (2026-12-06; WS-183 and WS-192 "Follow-ups"):
   commit's files.
 - Retro: don't edit files while a background `pnpm test` runs, and keep its whole output
   in a file rather than its tail.
+
+From WI-184 and WI-186 (2026-12-06; WS-184 and WS-186 "Follow-ups"):
+
+- WI-189, when it translates the agents' expiry labels (`EXPIRY_OPTIONS`), gives the
+  Portuguese `fieldHelp.tokenExpiry.text` the same `{expiries}` value as the English.
+- `formatPoints` is still `String(points)` on the task list and in the activity: "0.5" in
+  Portuguese, where the task page writes "0,5".
+- The description's limit has no named constant (`taskDescriptionSchema` writes `50_000`);
+  with one, `taskPage.fieldError.descriptionTooLong` could take it as a value.
+- "Set parent" and "Add link" hold the same task search dialog twice; one component would
+  do.
+- The project settings' sprints section still shows two English sentences from
+  `src/components/sprints/messages.ts`: WI-188's.
+- Retro: a stopped `pnpm test` run leaves its databases held, and the next run fails on
+  `drop database` (`55006`). The test setup could drop `WITH (FORCE)`.
+- Retro: after a 5 s timeout under load, the cleanup (`delete from "columns"`,
+  `"projects"`) deadlocks (`40P01`) with the timed-out test's queries. One lock that
+  `pnpm test` and `pnpm test:e2e` take across worktrees, checked by the gate command.
+- Retro: the gate could print the commit it ran on and refuse a dirty tree.
+- Retro: a short pt-PT term list beside doc 0010 (subtarefa, etiqueta, equipa,
+  Definições, Tentar novamente, "Concluído"), checked by `/code-review`, before WI-190's
+  pass; and a track that splits screens across parallel items names the owner of each
+  shared component from the start.
+- Retro: a check for unused exports in `src/` would find the `*_LABELS` maps for WI-190.
