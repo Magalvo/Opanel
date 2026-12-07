@@ -479,4 +479,33 @@ Answered, not changed:
 
 ## Follow-ups
 
-- **`/retro`** is pending: it must be typed by the owner (the skill refuses an agent).
+`/retro` ran on 2026-12-07, typed by the owner; all six proposals were accepted. Items 1 to 3
+go through `/triage` into work-items; the index records them (an index commit, by the
+coordinator).
+
+1. **The Docker scripts read the worktree's `.env`** (information access). Compose fills
+   `services.yaml`'s `${DATABASE_URL}` from the project's `.env`, not from the script's
+   throwaway env file, so in a worktree (whose `.env` doc 0009 copies in) the app gets the
+   developer's database and restarts; and `curl` has no `--max-time`, so the health loop
+   hangs instead of failing. Pass `--env-file "$ENV_FILE"` in each script's `compose()`
+   (`smoke-production`, `smoke-proxy`, `rehearse-backup`, `rehearse-upgrade`) and give
+   every `curl` there `--max-time`. The same on `main`; CI has no `.env`.
+2. **No shell or workflow lint** (automated checks). Nothing runs shellcheck or actionlint;
+   this item's `pipefail`, a loop over a command substitution and a key removed without a
+   `trap` were found in review or in CI logs. A CI job over `scripts/*.sh` and
+   `.github/workflows/*.yml`; both are binaries, so the tech-stack table changes first.
+3. **The release workflow's text checks, for every workflow** (a check, not a standard).
+   `scripts/release-workflow.test.ts` checks `defaults: run: shell: bash`, no `--creds`,
+   actions pinned by commit and no input in a script, for `release.yml` only; one test
+   over `.github/workflows/` covers the rest (`ci.yml` runs bash without `pipefail`).
+4. **A pointer beside `services.yaml`'s `image:` line** (navigation): a comment naming
+   `scripts/living-record.ts`, which matches that line's text (deviation 10 was found in
+   CI only).
+5. **Agent habits** (tool economy), for the agent's memory, not the repo: edit with the
+   Edit tool or a scratchpad script with raw strings, not Python in a heredoc (three times a
+   `\n` in a string became a newline); read a pull request's checks with the app's status tool, not a
+   `gh pr checks` loop.
+6. **Slow under load** (low): with other worktrees busy, `task-move`'s concurrency tests
+   hit the 5 s timeout and 10 end-to-end tests their visibility timeouts; all passed alone.
+   New: the end-to-end web server logged "Health check failed: database unreachable" as it
+   started, which may be a check made before its database is ready; look at it with item 1.
