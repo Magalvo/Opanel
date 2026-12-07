@@ -219,7 +219,13 @@ Answered, not changed:
   - The first e2e run of `sprints-language` and `sprints-ui` failed 4 of 7, every page stuck
     on "Loading…", while a bootstrap install ran in this worktree. Rerun with one worker on a
     quiet machine: 7 of 7 passed.
-  - The full gate on the final commit is recorded below.
+  - On `305fa3c` (the review's fixes and these docs): `pnpm check` passed. A first full run
+    overlapped WI-185's e2e and WI-187's `pnpm test` (242 unit and 14 e2e timeouts) and
+    was discarded. On a quiet machine: `pnpm test` 3938 passed, 5 failed in 4 files on
+    timeouts (`boundaries`, `accept-form`, `agent-skills`, `docs-index`), all of which pass
+    when rerun alone (44 of 44). `pnpm test:e2e` 172 passed, 7 failed in 5 specs
+    (`accessibility`, `bugs`, `links-flow`, `live-board`, `projects`), all of which pass
+    when rerun with one worker (66 of 66). This branch changes none of those files.
 
 ## Follow-ups
 
