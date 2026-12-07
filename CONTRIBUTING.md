@@ -18,9 +18,10 @@ approved by the project owner. The full description is in `AGENTS.md`, section 4
 2. **Plan it.** A feature is a work-track ([template](docs/work-tracks/_TEMPLATE.md)), the
    spec, split into work-items ([template](docs/work-items/_TEMPLATE.md)): vertical slices
    that each fit one session. A small change is one work-item with its work-spec
-   ([template](docs/work-specs/_TEMPLATE.md)). Each doc gets its number reserved by a commit
-   on `main` before its branch starts. If you cannot push to `main`, propose it in an issue
-   or a pull request, and the owner reserves its number.
+   ([template](docs/work-specs/_TEMPLATE.md)). Each doc gets its number reserved on `main`
+   by an index pull request before its branch starts (`AGENTS.md` section 4). If you are not
+   the owner or the coordinator, propose it in an issue or a pull request, and the owner
+   reserves its number.
 3. **Wait for approval.** The owner approves a work-track together with its work-items, or
    a small change's work-spec. An item of an approved track gets its work-spec written
    before any code, and goes back to the owner when it needs what the track did not decide.
@@ -29,7 +30,8 @@ approved by the project owner. The full description is in `AGENTS.md`, section 4
    before the pull request.
 6. **Update the docs**: the `Status:` lines of the work-item and work-spec, and any
    canonical doc whose content your change affects. A branch never edits the index,
-   `docs/README.md`: it changes only by index commits on `main` (`AGENTS.md` section 4).
+   `docs/README.md`: it changes only by index commits, each in a pull request of its own
+   (`AGENTS.md` section 4).
 
 ## Test-driven development
 
@@ -346,15 +348,15 @@ one `main`. These rules keep them from undoing each other's work.
   with a recommendation and its alternative (`AGENTS.md` section 6, rule 12). An answer from
   another contributor, or from another AI session, is not an approval.
 - **One coordinator.** When several AI sessions work together, one of them reserves numbers
-  and makes the index commits, and the others do not push to `main`. Questions go to the
+  and opens the index pull requests, and the others open none. Questions go to the
   owner through it, and it says which session may run tests when.
 - **A worktree of your own.** Implement a work-item in a Git worktree of its own, on its own
   branch. The main checkout stays on `main`: others read the docs and run the app there.
-- **Pushing to `main` cancels its CI.** Every workflow cancels a run in progress on the same
-  branch (`cancel-in-progress`), so a push to `main` while a merge's checks run leaves that
-  merge unchecked. Push only once the runs of `main` have finished. A push while a
-  work-item's gate runs also makes that branch take in `main` and run the gate again before
-  it merges (`AGENTS.md` section 8).
+- **Merging into `main` cancels its CI.** Every workflow cancels a run in progress on the
+  same branch (`cancel-in-progress`), so a merge into `main` while the previous merge's
+  checks run leaves that merge unchecked on `main`. Merge only once the runs of `main` have
+  finished. A merge while a work-item's gate runs also makes that branch take in `main` and
+  run the gate again before it merges (`AGENTS.md` section 8).
 - **One full gate at a time on a machine.** Worktrees have their own databases and ports,
   so their runs do not collide. Under load, though, timing-sensitive tests fail (the index
   lists them under follow-ups), and a failure then says nothing about the change. Run one
@@ -380,3 +382,20 @@ one `main`. These rules keep them from undoing each other's work.
   upgrade". Docs-only changes, index commits and test fixes add no line. `pnpm test` checks
   the file's structure (canonical doc 0007 section 5).
 - `main` is always green.
+
+### How a change reaches `main`
+
+`main` is protected by a GitHub ruleset (WS-194 records it):
+
+- **Nobody pushes to `main`**, the owner included. Every change, index commits too, is a
+  pull request.
+- A pull request merges only when the required check **`Quality gate`** is green and its
+  branch is **up to date with `main`**. When `main` has moved, take it in (GitHub's "Update
+  branch", or a merge or rebase locally, as `AGENTS.md` section 8 says), and the gate runs
+  again.
+- **Merge commits only**: no squash, no rebase merge.
+- No approving review is required, but only the owner merges.
+- `main` cannot be force-pushed or deleted.
+
+Release tags `v*` cannot be moved or deleted by anyone, and only the owner creates one
+(canonical doc 0007 section 4).

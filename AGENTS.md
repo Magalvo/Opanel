@@ -145,22 +145,23 @@ with `/improve-codebase-architecture`, whose findings enter at step 2.
 A new doc first gets its number reserved on `main` (below), and its branch starts from
 that commit. Canonical docs are updated when behavior or architecture changes.
 
-**Index commits.** Only small docs-only commits pushed straight to `main` change
-`docs/README.md`; a work-item branch never edits it, so parallel branches never conflict
-there. There are three kinds:
+**Index commits.** Only small docs-only commits change `docs/README.md`; a work-item branch
+never edits it, so parallel branches never conflict there. `main` is protected (WS-194), so
+each index commit reaches it by a pull request holding only that index commit, merged once
+`Quality gate` is green. There are three kinds:
 
 - **Reserve a number** (`docs: reserve WI-NNN (slug)`). `git fetch origin`; take one more
-  than the highest number on `origin/main` (index and file names); on a checkout of
-  `origin/main` add the doc from its template (title, `Status: Draft`) and its index row
-  (with the work-spec link, for a work-item); commit and push. If the push is refused
-  because `main` moved, fetch, rebase, take the number again and retry. A reserved number
-  is never reused or renamed; a dropped item becomes `Superseded`. A track and its
-  work-items may be reserved in one commit.
+  than the highest number on `origin/main` (index and file names); on a branch from
+  `origin/main` (`docs/reserve-wi-NNN`) add the doc from its template (title,
+  `Status: Draft`) and its index row (with the work-spec link, for a work-item); commit,
+  push and open the pull request. If `main` moves before it merges, take `main` in, and if
+  the number was taken meanwhile, take the number again. A reserved number is never
+  reused or renamed; a dropped item becomes `Superseded`. A track and its work-items may
+  be reserved in one commit.
 - **Record a follow-up** (`docs: follow-up from WI-NNN`), also written in the work-spec.
 - **Move "Where the project stands"** (`docs: next is ...`), when a work-track is approved
   or done, or what comes next changes.
 
-If `main` is ever protected, an index commit is a one-file pull request, merged at once.
 `scripts/docs-index.test.ts` checks the index against the docs.
 
 ## 5. TDD and guardrails
