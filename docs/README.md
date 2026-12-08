@@ -15,13 +15,13 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item E: `docs/releasing.md` is the checklist (WI-196,
-  done); `1.0.0-rc.1` is next, prepared with `release-cli.ts prepare` in a release pull
-  request (no work-item), published by the release workflow and installed with the guide;
-  the owner makes the image package public after the first publish; then `1.0.0`, and a
-  closing pull request ticks WT-15's exit criteria. `1.0.0-rc.1` waited for WT-22 (the
-  owner's decision of 2026-12-07), which is done, so the first release is fully
-  translated.
+- **Next:** WT-15 (releases): `1.0.0-rc.1` is published (2026-12-08, by the release
+  workflow, tag `v1.0.0-rc.1` on `fc09935`, a pre-release with its attestation; the first
+  run failed at the attestation and WI-197 fixed it). The owner makes the package
+  `symdeck` public, removes the admin bypass from "who creates release tags", and installs
+  `1.0.0-rc.1` with the guide (`docs/releasing.md` steps 7 and 8). Then `1.0.0`: a release
+  pull request (`prepare 1.0.0`), the workflow, an upgrade from `1.0.0-rc.1` with the
+  guide; then WT-15's closing pull request ticks its exit criteria.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -35,7 +35,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
+- **Done:** WI-197 (the release workflow's first publish, 2026-12-08).
+  WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
   (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
   2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
   (`main` and the release tags protected, WT-15 item B, 2026-12-07). WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
