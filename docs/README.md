@@ -1074,7 +1074,9 @@ From WI-187 and WI-195 (2026-12-07; WS-187 and WS-195 "Follow-ups"):
   `.github/workflows/*.yml`; the tech-stack table changes first.
 - To `/triage` (WS-195): `scripts/release-workflow.test.ts`'s text checks (bash shell, no
   `--creds`, actions pinned by commit, no input in a script) over every workflow;
-  `ci.yml` runs bash without `pipefail`.
+  `ci.yml` runs bash without `pipefail`. With it (WS-196 retro item 7): docs that name a
+  check (`Quality gate` in `CONTRIBUTING.md` and WS-194) read the name from the workflow,
+  as WI-196's tests do.
 - WS-195: a comment beside `services.yaml`'s `image:` line naming
   `scripts/living-record.ts`, which matches that line.
 - Retro (WI-187): on Windows, `corepack.cmd` passes arguments through cmd.exe, so a path
@@ -1100,4 +1102,15 @@ From WI-189 and WI-196 (2026-12-07; WS-189 and WS-196 "Follow-ups"):
 - Retro (WI-189): people, teams and agents list oldest first, fifty at a time, so a row an
   end-to-end test just created is not on the first page; a line beside WT-22's browser
   seam would say to press "Carregar mais" until it is.
-- `/retro` for WI-196 is pending (only the owner starts it).
+- To `/triage` (WS-196 retro item 3, accepted by the owner on 2026-12-08): `pnpm
+lint:changed`, ESLint with `--max-warnings 0` on the `.ts` files changed against
+  `origin/main`, pointed at from `CONTRIBUTING.md` "One full gate at a time", so it runs
+  after each refactor and the full gate stays last.
+- To `/triage` (WS-196 retro item 5): the changelog exemption stated once, in doc 0007
+  section 5: a change that no operator or user sees adds no line (docs, contributor
+  tooling, CI, tests, index commits); `CONTRIBUTING.md` points at it.
+- To `/triage` (WS-196 retro item 6): a one-line comment at `info.version` (in
+  `src/lib/openapi/document.ts` or `scripts/generate-openapi.ts`) naming
+  `RELEASE_PR_FILES`, so the next generated file that carries the version joins that list.
+- To `/triage` (WS-196 retro item 8): a judgement rule in `CODING_STANDARDS.md`: a
+  work-spec that outlines a doc names its sections by title, not by number.
