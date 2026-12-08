@@ -15,12 +15,12 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item E: `docs/releasing.md` and release branches, then
-  `1.0.0-rc.1` published by the release workflow and installed with the guide (the owner
-  makes the image package public after the first publish), then `1.0.0`. A to D are done
-  (WI-152, WI-194, WI-153, WI-195). Decided by the owner on 2026-12-07: `1.0.0-rc.1`
-  waits for WT-22 (WI-189 and WI-190), so the first release is fully translated;
-  `docs/releasing.md` can be written before that.
+- **Next:** WT-15 (releases), item E: `docs/releasing.md` is the checklist (WI-196,
+  done); `1.0.0-rc.1` is next, prepared with `release-cli.ts prepare` in a release pull
+  request (no work-item), published by the release workflow and installed with the guide;
+  the owner makes the image package public after the first publish; then `1.0.0`, and a
+  closing pull request ticks WT-15's exit criteria. Decided by the owner on 2026-12-07:
+  `1.0.0-rc.1` waits for WT-22, which has only WI-190 left.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -28,9 +28,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** WT-22 (interface language, approved on 2026-12-05, pull request #193):
-  WI-179 to WI-188 are done; WI-189 and then WI-190 (which closes the catalog) are in
-  progress (Grok Build): no other session takes them. WS-184 "Shared components this item
-  owns" lists the pieces later items reuse.
+  WI-179 to WI-189 are done; WI-190 (which closes the catalog) is in progress (Grok
+  Build): no other session takes it.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -38,7 +37,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-195 (the release workflow and the published image, WT-15 item D,
+- **Done:** WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
+  (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
   2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
   (`main` and the release tags protected, WT-15 item B, 2026-12-07). WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
   2026-12-05). WI-170 (the home counts count up, 2026-12-05). WT-19 (problem catalogue,
@@ -1085,3 +1085,19 @@ From WI-187 and WI-195 (2026-12-07; WS-187 and WS-195 "Follow-ups"):
   WT-22's testing seams.
 - Retro (WI-187 and WI-195): one quality gate at a time on the machine, again (the
   proposals of WS-184 and WS-186 stand).
+
+From WI-189 and WI-196 (2026-12-07; WS-189 and WS-196 "Follow-ups"):
+
+- The first release branch is untested until one is needed: the cherry-pick, the ruleset
+  on `refs/heads/release/*` (the owner adds it when the first is cut), and a run from
+  `release/X.Y`. `docs/releasing.md` "Patch an older release" is the procedure.
+- WT-15's closing pull request after `1.0.0`: tick the exit criteria with their evidence,
+  set WT-15 to `Done`, and update doc 0007 section 4 and `CONTRIBUTING.md` once the owner
+  has removed the admin bypass on "who creates release tags".
+- Retro (WI-189): the gate reads leftovers. `pnpm typecheck` compiles gitignored
+  `out/**/*.ts` (`tsconfig.json` includes `**/*.ts` and does not exclude `out`), and
+  `pnpm format:check` checks untracked files.
+- Retro (WI-189): people, teams and agents list oldest first, fifty at a time, so a row an
+  end-to-end test just created is not on the first page; a line beside WT-22's browser
+  seam would say to press "Carregar mais" until it is.
+- `/retro` for WI-196 is pending (only the owner starts it).
