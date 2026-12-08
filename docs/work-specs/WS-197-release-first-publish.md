@@ -209,7 +209,15 @@ version of a package` in the cleanup. The action's credential lookup was read in
   versions, the attestation's included, by the image's name": it matched the old `jq`
   filter's `created_at >= `; it now checks that the cleanup passes `"$DIGEST" "$SINCE"` to
   `release-cli.ts cleanup`, where that comparison moved.
-- **Quality gate:** see the pull request; recorded below by commit.
+- **Quality gate:** `e9c5f85` (green, before the review): `pnpm check` passed, `pnpm test`
+  4173 passed, `pnpm test:e2e` 183 passed. `daf6c6d` (the review's fixes and question 4,
+  with `main` taken in at `4cb3eb6`): `pnpm check` passed, `pnpm test` 4173 passed,
+  `pnpm test:e2e` 183 passed. No run failed.
+- **Review:** `/code-review` against `main`: no hard violations. Fixed: the `cleanup`
+  case's file argument named `versionsFile`, and a `switch` on the cleanup's kind. Kept as
+  WS-197 section 1 asks: the login and check repeated in two jobs (jobs cannot share a
+  step). Kept, the repo's pattern: the `PackageVersion` interface beside its Zod schema in
+  the CLI. Raised to the owner: the `package` rule (question 4).
 
 ## Follow-ups
 
