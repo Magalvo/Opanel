@@ -166,12 +166,19 @@ export function run(args: readonly string[]): { output: string; ok: boolean } {
       return { output: prepareRelease(ROOT, version), ok: true };
     case "cleanup": {
       // Here the first argument is the versions file, not a version.
-      const versions = jsonLines(version, PackageVersion);
+      const versionsFile = version;
+      const versions = jsonLines(versionsFile, PackageVersion);
       const digest = z.string().regex(DIGEST).parse(rest[1]);
       const since = z.iso.datetime().parse(rest[2]);
       const cleanup = imageCleanup(versions, digest, since);
-      if (cleanup.kind === "versions") return { output: cleanup.ids.join("\n"), ok: true };
-      return { output: cleanup.kind === "package" ? "package" : "", ok: true };
+      switch (cleanup.kind) {
+        case "versions":
+          return { output: cleanup.ids.join("\n"), ok: true };
+        case "package":
+          return { output: "package", ok: true };
+        case "nothing":
+          return { output: "", ok: true };
+      }
     }
     default: {
       const missing: never = command;
