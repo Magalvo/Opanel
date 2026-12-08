@@ -1,7 +1,8 @@
 # WS-197 — The release workflow's first publish
 
-- Status: Approved (approved by the owner on 2026-12-08, with WI-197 and questions 1 and 2
-  as recommended: the workflow deletes no package, and no changelog line)
+- Status: Done (approved by the owner on 2026-12-08, with WI-197 and questions 1 and 2
+  as recommended: the workflow deletes no package, and no changelog line; question 4
+  decided by the owner on 2026-12-08; done on 2026-12-08)
 - Work-item: [WI-197](../work-items/WI-197-release-first-publish.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 5, 6 and
   7); work-specs [WS-195](WS-195-release-workflow.md) and [WS-196](WS-196-releasing.md)
@@ -62,7 +63,7 @@ export interface PackageVersion {
 }
 export type ImageCleanup =
   | { kind: "versions"; ids: number[] } // delete these
-  | { kind: "package" } // they are every version: the owner deletes the package
+  | { kind: "package" } // no other version carries a tag: the owner deletes the package
   | { kind: "nothing" }; // nothing of this run's is there
 export function imageCleanup(
   versions: readonly PackageVersion[],
@@ -72,9 +73,10 @@ export function imageCleanup(
 ```
 
 This run's versions are the one named `digest` and the untagged ones created at or after
-`since` (as today). When they are every version of the package, the answer is `package`:
-GitHub refuses to delete a package's last tagged version, and the package holds nothing but
-what this run pushed. `scripts/release-cli.ts cleanup <versions.jsonl> <digest> <since>`
+`since` (as today). When no version outside them carries a tag, the answer is `package`:
+GitHub refuses to delete a package's last tagged version, and that is this run's image
+(question 4, the owner's decision of 2026-12-08; untagged leftovers of an earlier run go
+with the package). `scripts/release-cli.ts cleanup <versions.jsonl> <digest> <since>`
 prints the ids one per line, or the word `package`, or nothing; the versions are read as
 JSON lines with Zod, as `refusals` reads its facts. The workflow lists them with
 `gh api --paginate "$versions" --jq '.[] | {id, name, created_at, tags: .metadata.container.tags}'`.
@@ -146,7 +148,7 @@ and the check working, and the release shows the attestation.
 | #   | Level | Test                                                                                                                  | Covers criterion |
 | --- | ----- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | 1   | unit  | `imageCleanup`: this run's image and the untagged versions since the draft, not older ones or other tags              | 3                |
-| 2   | unit  | `imageCleanup`: `package` when those are every version; `nothing` when none is this run's                             | 3                |
+| 2   | unit  | `imageCleanup`: `package` when no other version carries a tag; `nothing` when none is this run's                      | 3                |
 | 3   | unit  | `release-cli.ts cleanup`: reads JSON lines, prints ids or `package`; refuses a malformed line                         | 3                |
 | 4   | unit  | workflow: the publish job runs `docker login ghcr.io … --password-stdin` before `gh release create`                   | 1                |
 | 5   | unit  | workflow: the config check, in the publish job before the draft and in the refusals job                               | 2                |
@@ -172,12 +174,43 @@ The existing test "never passes a token on a command line" stays and covers the 
 3. **Rerunning `1.0.0-rc.1`.** After this merges, the tip of `main` is a new commit with the
    same version; the owner deletes the package, runs the dry run (which now checks the
    login), then the release. Nothing in the refusals needs the release pull request's commit.
+4. **When is it the package's last tagged version?** Raised by `/code-review` after
+   approval. The text first said "when this run's versions are every version"; with an
+   older untagged version left over, that answered `versions` and GitHub would refuse the
+   deletion with the generic error. **The owner decided on 2026-12-08: `package` when no
+   version outside this run's carries a tag**, GitHub's own rule. Alternative not taken:
+   keep the literal rule.
 
 Risk: a later runner image with a Docker credential store would make `docker login` write
 elsewhere; the check stops the run before the draft, and the dry run shows it first.
 
 ## Deviations
 
+- **The `package` rule** (section 2): changed by the owner's decision, question 4, before
+  it was built into the code; the text above is corrected.
+- **The settings link in the other cleanup errors.** "Delete the image … by hand, in the
+  package's settings" now ends with the settings URL too. Section 2 said a failed listing
+  "keeps today's error"; the words are kept and only the link is added. No behaviour
+  changes.
+- **`tags: null`.** The CLI takes a `null` tags list as an empty one, so an untagged
+  version GitHub lists either way is read; tested.
+
 ## Implementation record
 
+- **Reproduced first:** run 48059883860 (job 147461481955): `##[error]Error: No credentials
+found for registry ghcr.io` in the attestation, then `You cannot delete the last tagged
+version of a package` in the cleanup. The action's credential lookup was read in
+  `actions/attest@508db95`'s `src/attest.ts` and bundled `@sigstore/oci` (section 1). No
+  local reproduction is possible: it takes a publish.
+- **Red:** `63ba972`, 10 tests failing (3 `imageCleanup`, 3 `cleanup`, 3 workflow, 1
+  checklist); the fourth `cleanup` test, refusing bad input, passed already, as an unknown
+  command throws too. Question 4's case: red in `256ce94`, 1 failing.
+- **Existing tests changed:** `scripts/release-workflow.test.ts`, "removes the image's
+  versions, the attestation's included, by the image's name": it matched the old `jq`
+  filter's `created_at >= `; it now checks that the cleanup passes `"$DIGEST" "$SINCE"` to
+  `release-cli.ts cleanup`, where that comparison moved.
+- **Quality gate:** see the pull request; recorded below by commit.
+
 ## Follow-ups
+
+None.

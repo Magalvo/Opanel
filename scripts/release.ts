@@ -147,8 +147,9 @@ export type ImageCleanup =
 
 /**
  * This run's versions: its image, by digest, and the untagged versions pushed since the
- * draft (the attestation; releases run one at a time). When they are every version of the
- * package, GitHub refuses to delete the last tagged one: the owner deletes the package.
+ * draft (the attestation; releases run one at a time). When no other version carries a
+ * tag, this run's image is the package's last tagged version, which GitHub refuses to
+ * delete: the owner deletes the package (owner's decision, 2026-12-08).
  */
 export function imageCleanup(
   versions: readonly PackageVersion[],
@@ -162,7 +163,10 @@ export function imageCleanup(
       (version.tags.length === 0 && Date.parse(version.created_at) >= sinceTime),
   );
   if (ours.length === 0) return { kind: "nothing" };
-  if (ours.length === versions.length) return { kind: "package" };
+  const othersTagged = versions.some(
+    (version) => !ours.includes(version) && version.tags.length > 0,
+  );
+  if (!othersTagged) return { kind: "package" };
   return { kind: "versions", ids: ours.map((version) => version.id) };
 }
 
