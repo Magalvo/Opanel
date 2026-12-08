@@ -1,6 +1,6 @@
 # WI-197 — The release workflow's first publish
 
-- Status: Proposed
+- Status: Approved (with WS-197, by the owner on 2026-12-08)
 - Work-track: none (a small change; WT-15 is the context)
 - Depends on: [WI-195](WI-195-release-workflow.md), [WI-196](WI-196-releasing.md)
 - Work-spec: [WS-197](../work-specs/WS-197-release-first-publish.md)

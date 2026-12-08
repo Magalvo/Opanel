@@ -1,6 +1,7 @@
 # WS-197 — The release workflow's first publish
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-08, with WI-197 and questions 1 and 2
+  as recommended: the workflow deletes no package, and no changelog line)
 - Work-item: [WI-197](../work-items/WI-197-release-first-publish.md)
 - Canonical docs: [0007](../canonical/0007-releases-and-versioning.md) (sections 5, 6 and
   7); work-specs [WS-195](WS-195-release-workflow.md) and [WS-196](WS-196-releasing.md)
