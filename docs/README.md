@@ -15,13 +15,13 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases), item E: `docs/releasing.md` is the checklist (WI-196,
-  done); `1.0.0-rc.1` is next, prepared with `release-cli.ts prepare` in a release pull
-  request (no work-item), published by the release workflow and installed with the guide;
-  the owner makes the image package public after the first publish; then `1.0.0`, and a
-  closing pull request ticks WT-15's exit criteria. `1.0.0-rc.1` waited for WT-22 (the
-  owner's decision of 2026-12-07), which is done, so the first release is fully
-  translated.
+- **Next:** WT-15 (releases): `1.0.0-rc.1` is published (2026-12-08, by the release
+  workflow, tag `v1.0.0-rc.1` on `fc09935`, a pre-release with its attestation; the first
+  run failed at the attestation and WI-197 fixed it). The owner makes the package
+  `symdeck` public, removes the admin bypass from "who creates release tags", and installs
+  `1.0.0-rc.1` with the guide (`docs/releasing.md` steps 7 and 8). Then `1.0.0`: a release
+  pull request (`prepare 1.0.0`), the workflow, an upgrade from `1.0.0-rc.1` with the
+  guide; then WT-15's closing pull request ticks its exit criteria.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -35,7 +35,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
+- **Done:** WI-197 (the release workflow's first publish, 2026-12-08).
+  WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
   (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
   2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
   (`main` and the release tags protected, WT-15 item B, 2026-12-07). WI-185 and WI-188 (2026-12-07). WI-184 and WI-186 (2026-12-06). WI-183 and WI-192 (2026-12-06). WI-191 (2026-12-06). WI-180, WI-181 and WI-182 (2026-12-06). WI-175 and WI-179 (2026-12-06). WI-178 (shared project skills for Codex, Claude Code and Grok Build,
@@ -1113,3 +1114,25 @@ lint:changed`, ESLint with `--max-warnings 0` on the `.ts` files changed against
   `RELEASE_PR_FILES`, so the next generated file that carries the version joins that list.
 - To `/triage` (WS-196 retro item 8): a judgement rule in `CODING_STANDARDS.md`: a
   work-spec that outlines a doc names its sections by title, not by number.
+
+From WI-197 (2026-12-08; WS-197 "Follow-ups", from `/retro`, most severe first):
+
+- To `/triage`: a dry run never runs the publish job, so what only publishing does (the
+  attestation's credentials here, the tag push, `gh release` rights, the `X.Y` copy) is
+  proven only by a real release. A work-item that runs, in a dry run, each check of a
+  publish step that publishes nothing, and lists in `docs/releasing.md` step 5 what only a
+  real release proves.
+- To `/triage`: a judgement rule in `CODING_STANDARDS.md`'s Spec review: where a spec gives
+  an outside system's rule as its reason, it quotes that system's error or doc word for
+  word, and the coded condition matches it (WS-197 question 4); applied to a proposed spec
+  too.
+- To `/triage`: `scripts/action-source.ts <owner/repo@sha> <pattern>`, which fetches a pinned
+  action's `action.yml`, follows nested `uses:` and greps `dist/`, so hard rule 13 is cheap
+  for actions; its pointer in `docs/agents/`.
+- To `/triage`: a refusal test asserts its error (Zod's issue on the field), never only that
+  it throws (`CODING_STANDARDS.md` "Tests"); a red test of `cleanup` passed before the code
+  existed.
+- To `/diagnosing-bugs`: `scripts/living-record.test.ts` ("Names Symdeck, never the old
+  product") timed out once at 10.3 s in a full `vitest run scripts/`, then passed alone;
+  time it in the full run, then give it an explicit timeout with a reason or make it read
+  less.
