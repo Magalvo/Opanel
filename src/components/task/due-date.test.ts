@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { dayBefore, formatDueDate, isOverdue, localDate } from "./due-date";
+import { dayBefore, isOverdue, localDate } from "./due-date";
 
 // Today and overdue (WS-110 section 1, test 1). Dates are built from local parts, so the
-// results are the same in every time zone.
+// results are the same in every time zone. Calendar words live in `formatCalendarDate`
+// (WI-190 deleted `formatDueDate`).
 
 describe("localDate", () => {
   it("is the local calendar date, at either end of the day", () => {
@@ -44,13 +45,5 @@ describe("dayBefore (WS-173 test 1)", () => {
     expect(dayBefore("2026-12-05")).toBe("2026-12-04");
     expect(dayBefore("2026-03-01")).toBe("2026-02-28");
     expect(dayBefore("2024-03-01")).toBe("2024-02-29");
-  });
-});
-
-describe("formatDueDate", () => {
-  it("writes the calendar date in English with the year, whatever the time zone", () => {
-    expect(formatDueDate("2026-12-01")).toBe("Dec 1, 2026");
-    expect(formatDueDate("2028-02-29")).toBe("Feb 29, 2028");
-    expect(formatDueDate("2027-01-01")).toBe("Jan 1, 2027");
   });
 });

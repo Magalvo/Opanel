@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { translate } from "./index";
+import { catalogs } from "./messages";
 import { createTranslator } from "./translator";
 
 // A catalog of its own, so a gap in Portuguese can be shown: the app's catalog has none.
@@ -51,5 +52,14 @@ describe("translate", () => {
     expect(translate("en", "profile.title")).toBe("Profile");
     expect(translate("pt-PT", "profile.title")).toBe("Perfil");
     expect(translate("xx", "profile.title")).toBe("Profile");
+  });
+
+  // WI-190: the key comparison is the shipping gate (WT-22 decision 8). A missing
+  // Portuguese sentence still reads as English at runtime (above); this test keeps the gap
+  // from landing.
+  it("has a European Portuguese sentence for every English key in the app catalog", () => {
+    const english = Object.keys(catalogs.en).sort();
+    const portuguese = Object.keys(catalogs["pt-PT"]).sort();
+    expect(portuguese).toEqual(english);
   });
 });

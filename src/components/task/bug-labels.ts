@@ -3,14 +3,7 @@ import type { BugReportOutcome, OriginLayer, Severity } from "@/lib/schemas/bug-
 
 // The words the board's cards and the task detail use for bugs (WS-091 section 1).
 
-export const SEVERITY_LABELS: Record<Severity, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  critical: "Critical",
-};
-
-/** Each severity in the catalog (WS-182); `SEVERITY_LABELS` stays for unmoved screens. */
+/** Each severity in the catalog (WS-182). */
 export const SEVERITY_KEYS: Record<Severity, MessageKey> = {
   low: "taskMeta.severity.low",
   medium: "taskMeta.severity.medium",

@@ -12,15 +12,7 @@ import { formatCalendarDate, type MessageKey, type T } from "@/lib/i18n";
 import type { Priority } from "@/lib/schemas/tasks";
 import { cn } from "@/lib/utils";
 
-export const PRIORITY_LABELS: Record<Priority, string> = {
-  none: "None",
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  urgent: "Urgent",
-};
-
-/** Each priority in the catalog (WS-182); `PRIORITY_LABELS` stays for unmoved screens. */
+/** Each priority in the catalog (WS-182). */
 export const PRIORITY_KEYS: Record<Priority, MessageKey> = {
   none: "taskMeta.priority.none",
   low: "taskMeta.priority.low",
