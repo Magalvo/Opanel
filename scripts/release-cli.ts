@@ -6,6 +6,11 @@
 //   tsx scripts/release-cli.ts sources <version> <tags file> <fallback commit>
 //   tsx scripts/release-cli.ts notes <version> <image reference>
 //   tsx scripts/release-cli.ts flags <draft|publish> <version> <tags file>
+//   tsx scripts/release-cli.ts cleanup <versions file> <digest> <since>
+//
+// `cleanup` (WS-197) reads the package's versions, JSON objects {id, name, created_at, tags}
+// one per line, and prints the ids to delete, one per line, or `package` when they are the
+// whole package, or nothing.
 //
 // The facts directory holds, one item per line: `tags` (every tag of the repository),
 // `releases` (every release's tag), `image-tags` (the published image's tags), `check-runs`
@@ -24,6 +29,7 @@ import { prepareChangelog } from "./changelog";
 import { read, ROOT } from "./doc-checks";
 import {
   commitChecks,
+  imageCleanup,
   imageTags,
   releaseFlags,
   releaseNotes,
@@ -38,6 +44,17 @@ const CheckRun = z.object({
 });
 const Status = z.object({ context: z.string(), state: z.string() });
 const Package = z.object({ version: z.string() });
+// GitHub gives an untagged version's tags as an empty list; null is taken as one too.
+const PackageVersion = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  created_at: z.iso.datetime(),
+  tags: z
+    .array(z.string())
+    .nullable()
+    .transform((tags) => tags ?? []),
+});
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const DIGEST_REFERENCE = /^[a-z0-9./:-]+:[\w.-]+@sha256:[0-9a-f]{64}$/;
 
 function lines(path: string): string[] {
@@ -56,7 +73,15 @@ function packageVersion(path: string): string {
 }
 
 /** The commands `run` knows. */
-export const COMMANDS = ["refusals", "tags", "sources", "flags", "notes", "prepare"] as const;
+export const COMMANDS = [
+  "refusals",
+  "tags",
+  "sources",
+  "flags",
+  "notes",
+  "prepare",
+  "cleanup",
+] as const;
 
 const TOP_LEVEL_VERSION = /^( {2}"version": )"[^"]*"/m;
 
@@ -139,6 +164,15 @@ export function run(args: readonly string[]): { output: string; ok: boolean } {
     }
     case "prepare":
       return { output: prepareRelease(ROOT, version), ok: true };
+    case "cleanup": {
+      // Here the first argument is the versions file, not a version.
+      const versions = jsonLines(version, PackageVersion);
+      const digest = z.string().regex(DIGEST).parse(rest[1]);
+      const since = z.iso.datetime().parse(rest[2]);
+      const cleanup = imageCleanup(versions, digest, since);
+      if (cleanup.kind === "versions") return { output: cleanup.ids.join("\n"), ok: true };
+      return { output: cleanup.kind === "package" ? "package" : "", ok: true };
+    }
     default: {
       const missing: never = command;
       throw new Error(`no case for the command ${String(missing)}`);

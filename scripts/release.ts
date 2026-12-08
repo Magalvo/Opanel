@@ -132,6 +132,40 @@ export function commitChecks(runs: CheckRuns, statuses: Statuses): CommitCheck[]
   ];
 }
 
+/** A version of the image's package, as GitHub lists it. */
+export interface PackageVersion {
+  id: number;
+  /** The manifest's digest. */
+  name: string;
+  created_at: string;
+  tags: string[];
+}
+
+/** What the cleanup before the tag deletes from the package (WS-197 section 2). */
+export type ImageCleanup =
+  { kind: "versions"; ids: number[] } | { kind: "package" } | { kind: "nothing" };
+
+/**
+ * This run's versions: its image, by digest, and the untagged versions pushed since the
+ * draft (the attestation; releases run one at a time). When they are every version of the
+ * package, GitHub refuses to delete the last tagged one: the owner deletes the package.
+ */
+export function imageCleanup(
+  versions: readonly PackageVersion[],
+  digest: string,
+  since: string,
+): ImageCleanup {
+  const sinceTime = Date.parse(since);
+  const ours = versions.filter(
+    (version) =>
+      version.name === digest ||
+      (version.tags.length === 0 && Date.parse(version.created_at) >= sinceTime),
+  );
+  if (ours.length === 0) return { kind: "nothing" };
+  if (ours.length === versions.length) return { kind: "package" };
+  return { kind: "versions", ids: ours.map((version) => version.id) };
+}
+
 /** The image's tags: `X.Y.Z` and `X.Y`, or only its own for a release candidate. */
 export function imageTags(version: string): string[] {
   return isCandidate(version) ? [version] : [version, minorOf(version)];

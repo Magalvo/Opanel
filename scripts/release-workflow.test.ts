@@ -117,7 +117,8 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     const cleanup = publish.slice(publish.indexOf("Remove what this run published"));
     expect(cleanup).toContain("${IMAGE##*/}");
     expect(cleanup).not.toContain("container/symdeck");
-    expect(cleanup).toMatch(/created_at >= /);
+    // Since the draft, as imageCleanup takes it (WS-197 section 2).
+    expect(cleanup).toContain(`"$DIGEST" "$SINCE"`);
   });
 
   it("runs every script with pipefail", () => {
@@ -201,7 +202,7 @@ describe(".github/workflows/release.yml on the first publish (WS-197)", () => {
     expect(cleanup).toContain("/packages/container/${IMAGE##*/}/settings");
     expect(cleanup).toContain("Delete this package");
     // The one deletion of the registry is of a version, never of the package (question 1).
-    expect(yaml.match(/-X DELETE [^\n]*/g)).toEqual(['-X DELETE "${versions}/${id}" >/dev/null']);
+    expect(yaml.match(/-X DELETE \S+/g)).toEqual(['-X DELETE "${versions}/${id}"']);
   });
 });
 

@@ -151,7 +151,10 @@ Where it stopped decides what to do:
   that follows moves. Then run again for the same version, from the new commit, from step 4.
 - **Publishing failed before the tag**: the workflow deleted the draft release and the image
   it pushed. Check that both are gone (`gh release list`, and the package's versions in its
-  settings); delete by hand what its error names. Then run again for the same version.
+  settings); delete by hand what its error names. On the first publish the image is its
+  package's only version, which GitHub will not delete, and the run says so: delete the
+  package `symdeck` itself (its settings, Danger zone, "Delete this package"). Then run again
+  for the same version.
 - **Publishing failed after the tag**: the tag exists and stays. Never run again for this
   version (it refuses: the tag exists), and never touch the tag. Finish by hand with the
   commands the run printed: make the release public (`gh release edit vX.Y.Z --draft=false`

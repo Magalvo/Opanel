@@ -182,7 +182,12 @@ describe("release-cli cleanup (WS-197 section 2)", () => {
 
   it("prints nothing when none is this run's, and an untagged version's tags may be null", () => {
     const directory = facts({
-      versions: JSON.stringify({ id: 6, name: "sha256:c", created_at: SINCE, tags: null }),
+      versions: JSON.stringify({
+        id: 6,
+        name: "sha256:c",
+        created_at: "2026-12-01T10:00:00Z",
+        tags: null,
+      }),
     });
     expect(run(["cleanup", join(directory, "versions"), DIGEST, SINCE]).output).toBe("");
   });

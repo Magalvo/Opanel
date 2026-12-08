@@ -121,6 +121,11 @@ jobs:
           git tag --list >"${facts}/tags"
           gh release list --limit 1000 --json tagName --jq '.[].tagName' >"${facts}/releases"
           skopeo login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          # The publish job's sign-in for the attestation, rehearsed here so a dry run checks
+          # it (WS-197 section 1).
+          docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          jq -e '.auths["ghcr.io"].auth // .auths["ghcr.io"].identitytoken' "$HOME/.docker/config.json" >/dev/null ||
+            { echo "::error::Docker's config holds no ghcr.io credentials the attestation can read"; exit 1; }
           if skopeo list-tags "docker://${IMAGE}" \
             >"${RUNNER_TEMP}/image-tags.json" 2>"${RUNNER_TEMP}/image-tags.err"; then
             jq -r '.Tags[]' "${RUNNER_TEMP}/image-tags.json" >"${facts}/image-tags"
@@ -319,6 +324,13 @@ jobs:
             exit 1
           fi
           skopeo login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          # actions/attest-build-provenance v4.2.2 (actions/attest, @sigstore/oci) reads only
+          # Docker's ~/.docker/config.json, auths["ghcr.io"], never skopeo's auth file. Docker
+          # writes it there when it has no credential store; check that before publishing
+          # anything (WS-197 section 1). Reread this when the action is bumped.
+          docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          jq -e '.auths["ghcr.io"].auth // .auths["ghcr.io"].identitytoken' "$HOME/.docker/config.json" >/dev/null ||
+            { echo "::error::Docker's config holds no ghcr.io credentials the attestation can read"; exit 1; }
           if skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}:${VERSION}" 2>"${RUNNER_TEMP}/inspect.err"; then
             echo "::error::The image ${IMAGE}:${VERSION} exists already"
             exit 1
@@ -405,17 +417,27 @@ jobs:
             gh release delete "v${VERSION}" --yes && echo "Deleted the draft release v${VERSION}."
           fi
           if [[ "$PUSHED" == true ]]; then
-            # The image, and the untagged versions this run pushed beside it (the attestation):
-            # releases run one at a time, so nothing else was pushed since the draft.
+            # The image, and the untagged versions this run pushed beside it (the attestation),
+            # as scripts/release.ts imageCleanup chooses them (WS-197 section 2).
             versions="users/${OWNER}/packages/container/${IMAGE##*/}/versions"
-            ids="$(gh api --paginate "$versions" --jq ".[] | select(.name == \"${DIGEST}\"
-              or ((.metadata.container.tags | length) == 0 and .created_at >= \"${SINCE}\")) | .id" || true)"
-            left=""
-            for id in $ids; do gh api -X DELETE "${versions}/${id}" >/dev/null || left+=" ${id}"; done
-            if [[ -n "$ids" && -z "$left" ]]; then
-              echo "Deleted the image ${IMAGE}@${DIGEST} and what was pushed with it."
+            settings="https://github.com/users/${OWNER}/packages/container/${IMAGE##*/}/settings"
+            ids=""
+            if gh api --paginate "$versions" \
+              --jq '.[] | {id, name, created_at, tags: .metadata.container.tags}' >"${RUNNER_TEMP}/versions"; then
+              ids="$(pnpm exec tsx scripts/release-cli.ts cleanup "${RUNNER_TEMP}/versions" "$DIGEST" "$SINCE")" || ids=""
+            fi
+            if [[ "$ids" == package ]]; then
+              # GitHub refuses to delete a package's last tagged version; the workflow never
+              # deletes the package itself (WS-197 question 1).
+              echo "::error::This was the package's first image, and GitHub cannot delete a package's only tagged version. Delete the package by hand: ${settings}, Danger zone, \"Delete this package\". Then run again."
             else
-              echo "::error::Delete the image ${IMAGE}@${DIGEST}${left:+ (versions${left})} by hand, in the package's settings."
+              left=""
+              for id in $ids; do gh api -X DELETE "${versions}/${id}" >/dev/null || left+=" ${id}"; done
+              if [[ -n "$ids" && -z "$left" ]]; then
+                echo "Deleted the image ${IMAGE}@${DIGEST} and what was pushed with it."
+              else
+                echo "::error::Delete the image ${IMAGE}@${DIGEST}${left:+ (versions${left})} by hand, in the package's settings: ${settings}."
+              fi
             fi
           fi
 
