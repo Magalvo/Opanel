@@ -170,3 +170,169 @@ line to "Unreleased"; a release moves that section under its version.
   session (WI-124, WI-125).
 - Every image the example install pulls, and the image's base, is pinned by digest
   (WI-126, WI-127).
+
+## 1.0.0-rc.1
+
+### Before you upgrade
+
+- An agent sees Symdeck: the MCP tools are named `symdeck_<verb>_<thing>` and no longer
+  `opanel_`, the packages are `symdeck` and `@symdeck/mcp` with the command `symdeck-mcp`,
+  and the OpenAPI document is titled Symdeck API. Rename any tool name an assistant's
+  configuration allows or mentions; `OPANEL_URL` and `OPANEL_TOKEN` stay (WI-192).
+
+### Added
+
+- The interface-language catalog is complete: every English sentence has European
+  Portuguese, one journey shows the language across sign-in, the profile, project columns
+  and people, and the leftover English label maps are gone (WI-190).
+- The people, teams and agents pages follow your interface language: their lists, dialogs,
+  empty states and timestamps; a person's name, a team's name and an agent's name stay as
+  written (WI-189).
+- Releases: a release workflow checks a version and its commit, builds the image once, checks
+  it, and publishes it as `ghcr.io/magalvo/symdeck` with a provenance attestation, the tag and
+  the release notes; the example install names its image in `OPANEL_IMAGE`, and the guide
+  installs a release by tag and digest and upgrades by naming the new image (WI-195).
+- The epics page follows your interface language: its list, dialogs, empty states, progress
+  and dates; an epic's title and description stay as written (WI-187).
+- Sprints follow your interface language: the active sprint's header, the sprint backlog,
+  the sprint dialogs, the completed sprints, their dates and counts, and the refusals and
+  field errors; a sprint's name and goal and the column names stay as written (WI-188).
+- A task's activity follows your interface language: each change reads as one sentence, with
+  its relative and full time, while titles, column names and comments stay as written
+  (WI-185).
+- The task page and the task dialog follow your interface language: fields, buttons, empty
+  states, sub-tasks, links, bug reports, times, and the sentences for refusals and field
+  errors; the title, description and every stored name stay as written (WI-184).
+- The projects list, a project's header and tabs, and its settings follow your interface
+  language; a project's name, its column names and its label names stay as written
+  (WI-186).
+- The task list and the filters of the board, the backlog and the list follow your interface
+  language, its dates too; a category filter reads the category's words, a column filter
+  the column's stored name (WI-183).
+- The navigation, the account menu, the theme menu and the home page follow your interface
+  language, and so does a task's due date wherever it is shown; stored names stay as
+  written (WI-181).
+- Sign-in, first-time setup and the invitation page open in your browser's language when it
+  is English or European Portuguese, and in English otherwise; a switch there keeps your
+  choice for the next visit without changing your account (WI-180).
+- A Claude Code cloud session prepares itself: the environment's setup script, written in
+  doc 0009 and the contributing guide, installs everything but the database, and the
+  session-start hook starts Docker if needed, starts the database and migrates it in every
+  session. `node --run bootstrap` installs a missing corepack with npm (WI-176).
+- Your profile sets your interface language, English or Português; the open page follows at
+  once, and so does your other tab when you come back to it. `GET` and `PATCH /api/v1/me`
+  carry `interfaceLanguage` for a person only (WI-179).
+- A new worktree prepares itself: Claude Code copies the env files into it, its first
+  session installs the dependencies and starts the database if it is down, and
+  `node --run bootstrap` copies the env files from the main checkout (WI-175).
+- The home page's three counts rise to their number once, in 0.4 seconds; with reduced
+  motion they show the number at once (WI-170).
+- The Claude desktop app's preview pane runs the app of the session's checkout on port 3000,
+  from a committed `.claude/launch.json` (WI-177).
+- `node --run bootstrap` prepares a checkout in one command, and records a database port
+  other than 5432 where Compose, the app and the tests read it (WI-174).
+- Codex, Claude Code and Grok Build get the same 22 project skills from one sync command (WI-178).
+- The home page lists your open tasks, what is overdue, bugs no one has picked up, and
+  recent projects (WI-173).
+- People and agents show their initials on a colour of their own, in the account menu, on
+  board cards, in the list, on the People page and in a team (WI-171).
+- The Next.js app, PostgreSQL, the quality gate and CI (WT-01).
+- Accounts, email and password sign-in, invitations, roles and the permission layer (WT-02).
+- Projects, teams, kanban columns, epics and tasks, assigned to teams and people (WT-03).
+- Boards that follow every change live, through Server-Sent Events (WT-04).
+- Agent accounts with scoped API tokens, shown once and stored hashed (WT-05).
+- Bug reports from QA agents, triaged to the team that owns the layer at fault, with
+  fingerprints, repeats and regressions (WT-06).
+- The backlog, priority, due dates and labels (WT-07).
+- Search, filters, the list view and each task's activity timeline (WT-08).
+- Sub-tasks and links between tasks (WT-09).
+- Sprints and story points (WT-10).
+- The MCP server, which gives AI assistants the API as tools (WT-11).
+- The production image, the example install, and the operations guide: install, upgrade,
+  going back, backup and restore, Admin recovery, maintenance (WT-12).
+- Optional add-ons outside the app, starting with PostHog error-tracking alerts (WT-13).
+- Help next to the fields people fill in (WI-151).
+- Opanel's version in the account menu and the image's label, this changelog and
+  `SECURITY.md` (WI-153).
+
+### Changed
+
+- The guides, the canonical docs and the license name Symdeck, and so do their example
+  hostnames; commands keep the `opanel` database, roles, Compose projects and the
+  `OPANEL_` variables, so an existing install is unchanged (WI-193).
+- A person sees the product as Symdeck: the brand, the document title, the version line,
+  the system speaker, and the sentences that name the product (WI-191).
+- The board and the backlog follow your interface language: their buttons, empty states,
+  counts, menus, announcements and the "Add task" dialog, and on each card the type,
+  priority, severity, story points and due date. Column names, titles and the order stay as
+  stored (WI-182).
+- Every **Problem code** lives in one **Problem catalogue**; error factories take status
+  and default detail from it (WI-164).
+- Every API error response that can answer several **Problem codes** lists them, and the
+  OpenAPI document describes each from the **Problem catalogue** (WI-165).
+- Canonical doc 0004's error code tables give each code the catalogue's status and meaning,
+  and tests keep them and the agents guide in step with the catalogue (WI-166).
+- Development runs as the Compose project `opanel-dev`, so it never shares data with the
+  example install (WI-152).
+- A calmer, more colourful look: greys tinted toward the blue accent, success, warning and
+  info colours, board columns marked by category, tinted task type icons, and the current
+  page highlighted in the sidebar (WI-155).
+- The task page and dialog show the content in a main column and the properties in a
+  panel beside it (WI-156).
+- The API reference describes each operation's `400` from the parts of its request, and
+  derives its `413` and `415`; responses are unchanged (WI-158).
+- The web UI and the MCP server share one client for the API, built from its endpoint
+  contracts; the board is its first user and behaves as before (WI-159).
+- Every screen of the web UI calls the API through that client, and behaves as before
+  (WI-160).
+- Every MCP tool calls the API through that client; a problem code from a newer Opanel is
+  reported as that code, where it was an unexpected answer (WI-161).
+- The board's live sync is one module of its own; a change saved on the task page now waits
+  while a card is dragged or moved or the board loads, and a task moved there to another
+  column appears at its place in that column, not at its end (WI-162).
+- The backlog follows the board's live-sync rules from a core both share: a change read or
+  saved on the task page during a drag, a move or a load waits until it ends, and a slow read
+  no longer puts an older version of a row back (WI-163).
+- A task's editable fields are declared in one catalogue, and every task history entry is
+  written one way: when a change moves a task's column and its sprint together, "moved"
+  now comes before "sprint changed" on every path, and a timeline line it cannot read
+  names the field ("changed the team"). The API describes each history field (WI-167).
+- The rules of updating a task are decided in one module with no database access, each
+  tested on its own; every update is accepted or refused as before (WI-168).
+- Creating a task is decided by the same module as updating it, so each rule of the two is
+  written once; every creation is accepted or refused as before (WI-169).
+- The sprint rules of a task write (sprints off, a sub-task's sprint, a completed sprint)
+  are checked in one place; every task write is accepted or refused as before (WI-172).
+- The development and test tooling: dependency triage, parallel test databases and
+  worktrees, the formatting gate and the docs index check, and steadier end-to-end tests
+  (WI-052, WI-054, WI-060, WI-061, WI-084, WI-085, WI-095 to WI-098, WI-103, WI-128).
+
+### Fixed
+
+- Cursors refuse impossible dates, and name cursors fit the longest name (WI-051, WI-081,
+  WI-121).
+- A set password is never reported as a failure, and an account has one unused link at a
+  time (WI-057, WI-059).
+- Paged lists never show a row twice, and every response the API sends is documented
+  (WI-080, WI-083).
+- The live board applies only the latest load and keeps the newest state, and a reorder
+  within one column reaches it (WI-082, WI-113, WI-123).
+- An epic dated in the year `0000` is refused, and task lists stop reading descriptions
+  (WI-114, WI-122).
+- A parent's sub-task progress that changes during a drag on the board is no longer lost
+  (WI-162).
+- Board moves without dragging, contrast, dialog focus and reduced motion (WI-111,
+  WI-129).
+
+### Security
+
+- Production setup requires a setup token, and production refuses the example session
+  secret (WI-055, WI-112).
+- Password hashing cannot starve the server, and a session change and its audit entry
+  stand or fall together (WI-056, WI-058).
+- Each production service gets only the secrets it needs (WI-079).
+- No vulnerable esbuild in the dependency tree (WI-053).
+- Failed API token attempts are limited per address, and stream heartbeats renew no
+  session (WI-124, WI-125).
+- Every image the example install pulls, and the image's base, is pinned by digest
+  (WI-126, WI-127).
