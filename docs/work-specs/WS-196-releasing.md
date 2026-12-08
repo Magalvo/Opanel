@@ -352,7 +352,8 @@ Answered, not changed:
 - **Existing tests changed:** none. New tests were added to `release.test.ts`,
   `release-cli.test.ts` and `release-workflow.test.ts`; none was skipped or deleted.
 - **Gate, local, 2026-12-07:** on 508c83f, `pnpm check` passed (typecheck, lint,
-  format:check). `pnpm test` 4143 of 4143 (300 files). On 32d3f47, after the review fixes, `pnpm test` 4148 of 4148, and `pnpm check` failed on lint: two imports left in `scripts/release.ts` by the move of deviation 1. Fixed in 1e68b5c, where `pnpm check` passed. `main` is taken in again before the merge (`AGENTS.md` section 8), once pull request #218 is on it.
+  format:check). `pnpm test` 4143 of 4143 (300 files). On 32d3f47, after the review fixes, `pnpm test` 4148 of 4148, and `pnpm check` failed on lint: two imports left in `scripts/release.ts` by the move of deviation 1. Fixed in 1e68b5c, where `pnpm check` passed. `main`, with pull request #218, was taken in by
+  4c29a11 before the merge, whose `Quality gate` the ruleset required green.
 - The `ci.yml` change keeps the job `Quality gate` and its name, which the `main` ruleset
   requires; only the `push` branches change.
 
@@ -364,4 +365,44 @@ Answered, not changed:
 2. **WT-15's closing pull request** after `1.0.0` (section 4): tick the exit criteria with
    their evidence, set WT-15 to `Done`, and update doc 0007 section 4 and `CONTRIBUTING.md`
    once the owner has removed the admin bypass.
-3. `/retro` is pending; only the owner starts it.
+
+### From `/retro`
+
+`/retro` ran on 2026-12-08, typed by the owner, who accepted all six proposals as
+recommended. Items 3 to 8 go through `/triage` into work-items, except item 4, which is for
+the agent's memory; the index records them (an index commit, by the coordinator).
+
+3. **No lint of the changed files alone** (automated checks, high). Moving
+   `prepareChangelog` left two unused imports in `scripts/release.ts`; Vitest and `tsc`
+   passed, and only the full `pnpm check` found them (2 minutes of lint, a red gate, the fix
+   1e68b5c). Add `pnpm lint:changed`: ESLint with `--max-warnings 0` on the `.ts` files
+   changed against `origin/main`, and point at it from `CONTRIBUTING.md`, "One full gate at
+   a time", so it runs after each refactor and the full gate stays last.
+4. **Edits by inline scripts** (tool economy, high; the agent's memory, not the repo). A
+   `String.replace` in `node -e` matched nothing, because Prettier had put the import on
+   one line, and said nothing: item 3's imports. Another `node -e` with template literals
+   and `$1` was stopped by the shell's safety check. Edit with the Edit tool, which fails
+   loudly when its old text is missing; a script only for bulk mechanical changes, and
+   checking that each replacement matched. Widens the note "Edit without heredoc Python".
+5. **When a change adds a changelog line** (coding standards, medium). Doc 0007 section 5
+   exempts "docs-only changes, index commits and test fixes"; the review asked whether a
+   checklist, a contributor command and a CI trigger need a line, though `CONTRIBUTING.md`
+   says to write it "for the person who runs or uses Symdeck". Make that the exemption, in
+   doc 0007 section 5 only: a change that no operator or user sees adds no line (docs,
+   contributor tooling, CI, tests, index commits); `CONTRIBUTING.md` points at it.
+6. **The version in generated files** (navigation, medium). WT-15 and doc 0007 said a
+   release pull request changes "the version and the changelog only"; only
+   `document.test.ts` showed that `docs/api/openapi.json` carries it too. A one-line comment
+   at `info.version` in `src/lib/openapi/document.ts` (or in
+   `scripts/generate-openapi.ts`) naming `RELEASE_PR_FILES`, so the next generated file
+   with the version joins that list.
+7. **Docs that restate a workflow's names** (automated checks, low). The review found the
+   checklist naming a workflow, `Production image`, for its checks, reading check runs but
+   not statuses, and leaving the Latest flag to GitHub; this item's tests now read names,
+   inputs and files from the workflows and the code. Do the same for the other docs that
+   name a check, `Quality gate` in `CONTRIBUTING.md` and WS-194 first, within WS-195
+   follow-up 3 (text checks for every workflow) rather than as an item of its own.
+8. **A work-spec numbering a doc's steps** (coding standards, low). WS-196 numbered the
+   checklist's points 1 to 12 and the checklist numbers them otherwise (deviation 2). A
+   judgement rule in `CODING_STANDARDS.md` for a spec review: a work-spec that outlines a doc
+   names its sections by title, not by number.
