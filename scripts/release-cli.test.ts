@@ -154,3 +154,43 @@ describe("release-cli prepare (WS-196 section 5)", () => {
     for (const command of COMMANDS) expect(command).toMatch(/^[a-z]+$/);
   });
 });
+
+describe("release-cli cleanup (WS-197 section 2)", () => {
+  const DIGEST = `sha256:${"a".repeat(64)}`;
+  const SINCE = "2026-12-08T12:39:44Z";
+  const version = (id: number, name: string, created: string, tags: string[]) =>
+    JSON.stringify({ id, name, created_at: created, tags });
+
+  it("prints the ids to delete, one per line", () => {
+    const directory = facts({
+      versions: [
+        version(7, DIGEST, "2026-12-08T12:40:00Z", ["1.0.0-rc.2"]),
+        version(8, "sha256:b", "2026-12-08T12:40:30Z", []),
+        version(6, "sha256:c", "2026-12-01T10:00:00Z", ["1.0.0-rc.1"]),
+      ].join("\n"),
+    });
+    expect(run(["cleanup", join(directory, "versions"), DIGEST, SINCE])).toEqual({
+      output: "7\n8",
+      ok: true,
+    });
+  });
+
+  it("prints package when this run's versions are the whole package", () => {
+    const directory = facts({ versions: version(7, DIGEST, "2026-12-08T12:40:00Z", ["x"]) });
+    expect(run(["cleanup", join(directory, "versions"), DIGEST, SINCE]).output).toBe("package");
+  });
+
+  it("prints nothing when none is this run's, and an untagged version's tags may be null", () => {
+    const directory = facts({
+      versions: JSON.stringify({ id: 6, name: "sha256:c", created_at: SINCE, tags: null }),
+    });
+    expect(run(["cleanup", join(directory, "versions"), DIGEST, SINCE]).output).toBe("");
+  });
+
+  it("refuses versions that are not what GitHub gives, and a digest that is not one", () => {
+    const directory = facts({ versions: '{"id":"7"}' });
+    expect(() => run(["cleanup", join(directory, "versions"), DIGEST, SINCE])).toThrow();
+    const empty = facts({ versions: "" });
+    expect(() => run(["cleanup", join(empty, "versions"), "latest", SINCE])).toThrow();
+  });
+});
