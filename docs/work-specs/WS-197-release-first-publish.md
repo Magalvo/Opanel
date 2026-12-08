@@ -221,4 +221,31 @@ version of a package` in the cleanup. The action's credential lookup was read in
 
 ## Follow-ups
 
-None.
+From `/retro` on 2026-12-08, most severe first. All were read, none was run.
+
+1. **A dry run never runs the publish job** (`.github/workflows/release.yml`,
+   `docs/releasing.md` step 5). This item's failure showed only in a real release, after
+   the image was pushed; the workflow's tests read its text and cannot see what an action
+   reads. Still proven only by a release: the tag push, `gh release` rights, the `X.Y`
+   copy. Proposed: a work-item that runs, in a dry run, each check of a publish step that
+   publishes nothing, and lists in step 5 what only a real release proves.
+2. **A spec's rule can disagree with the reason it gives** (`CODING_STANDARDS.md`, the
+   Spec review). This spec first gave GitHub's rule as its reason ("refuses a package's
+   last tagged version") and coded another ("every version"); `/code-review` caught it
+   after approval (question 4). Proposed judgement rule: where a spec gives an outside
+   system's rule as its reason, quote that system's error or doc word for word, and the
+   coded condition matches it; the reviewer applies it to a proposed spec too.
+3. **Reading a pinned action's source is expensive** (hard rule 13). Section 1 took the
+   action's tree, `src/attest.ts` and a 4.8 MB `dist/index.js`. Proposed:
+   `scripts/action-source.ts <owner/repo@sha> <pattern>`, which fetches `action.yml` at
+   the commit, follows nested `uses:` and greps `dist/`, with its pointer in
+   `docs/agents/`.
+4. **A refusal test can pass for the wrong reason** (`scripts/release-cli.test.ts`,
+   `CODING_STANDARDS.md` "Tests"). Red `63ba972`'s test that `cleanup` refuses bad input
+   passed before the code existed, as an unknown command throws too. Proposed: a refusal
+   test asserts its error (Zod's issue on the field), never only that it throws.
+5. **`scripts/living-record.test.ts` may be flaky.** "Names Symdeck, never the old
+   product, in what it reads" failed once after 10.3 s in a full `vitest run scripts/`,
+   then passed alone; likely a timeout under load, as it reads every tracked file.
+   Proposed: a `/diagnosing-bugs` item to time it in the full run, then give it an explicit
+   timeout with a reason or make it read less.
