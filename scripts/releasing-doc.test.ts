@@ -98,6 +98,9 @@ describe("docs/releasing.md (WS-196 section 2)", () => {
     expect(failing).toContain("--latest=false");
     // A candidate's fix also goes under "Unreleased", which the release moves.
     expect(failing).toMatch(/release candidate[^.]*both/);
+    // A first publish's image is its package's only version: the owner deletes the package (WS-197).
+    expect(failing).toMatch(/first publish[^.]*package `symdeck`/);
+    expect(failing).toContain('"Delete this package"');
     const wrong = section(guide, "A wrong release");
     expect(wrong).toMatch(/never/);
     expect(wrong).toMatch(/next version/);

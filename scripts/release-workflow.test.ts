@@ -117,7 +117,8 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     const cleanup = publish.slice(publish.indexOf("Remove what this run published"));
     expect(cleanup).toContain("${IMAGE##*/}");
     expect(cleanup).not.toContain("container/symdeck");
-    expect(cleanup).toMatch(/created_at >= /);
+    // Since the draft, as imageCleanup takes it (WS-197 section 2).
+    expect(cleanup).toContain(`"$DIGEST" "$SINCE"`);
   });
 
   it("runs every script with pipefail", () => {
@@ -166,6 +167,42 @@ describe(".github/workflows/release.yml (WS-195 section 4)", () => {
     for (const match of yaml.matchAll(/run: [|>]?([\s\S]*?)(?=\n {6}- |\n {2}\w|$)/g)) {
       expect(match[1]).not.toMatch(/\$\{\{\s*(?:inputs|github\.event)\./);
     }
+  });
+});
+
+describe(".github/workflows/release.yml on the first publish (WS-197)", () => {
+  const yaml = read(WORKFLOW);
+  const byId = jobs(yaml);
+  const publish = byId.get("publish") ?? "";
+  const LOGIN = 'docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$GH_TOKEN"';
+  // What actions/attest's @sigstore/oci reads: Docker's config, auths["ghcr.io"] (section 1).
+  const CHECK = `.auths["ghcr.io"].auth // .auths["ghcr.io"].identitytoken`;
+
+  it("signs in with docker login, the token on standard input, before the draft release", () => {
+    const login = publish.indexOf(LOGIN);
+    expect(login).toBeGreaterThan(-1);
+    expect(login).toBeLessThan(publish.indexOf("gh release create"));
+    expect(login).toBeLessThan(publish.indexOf("actions/attest-build-provenance@"));
+  });
+
+  it("checks Docker's config holds what the attestation reads, before the draft and in a dry run", () => {
+    const check = publish.indexOf(CHECK);
+    expect(check).toBeGreaterThan(publish.indexOf(LOGIN));
+    expect(check).toBeLessThan(publish.indexOf("gh release create"));
+    const refuse = byId.get("refuse") ?? "";
+    expect(refuse).toContain(LOGIN);
+    expect(refuse.indexOf(CHECK)).toBeGreaterThan(refuse.indexOf(LOGIN));
+    expect(yaml).toContain('"$HOME/.docker/config.json"');
+  });
+
+  it("lets scripts/release.ts choose the versions to delete, and never deletes the package", () => {
+    const cleanup = publish.slice(publish.indexOf("Remove what this run published"));
+    expect(cleanup).toContain("release-cli.ts cleanup");
+    expect(cleanup).not.toMatch(/select\(\.name ==/);
+    expect(cleanup).toContain("/packages/container/${IMAGE##*/}/settings");
+    expect(cleanup).toContain("Delete this package");
+    // The one deletion of the registry is of a version, never of the package (question 1).
+    expect(yaml.match(/-X DELETE \S+/g)).toEqual(['-X DELETE "${versions}/${id}"']);
   });
 });
 

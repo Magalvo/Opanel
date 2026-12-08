@@ -4,7 +4,9 @@ import { changelogProblems, changelogSection, prepareChangelog } from "./changel
 import {
   commitChecks,
   IMAGE,
+  imageCleanup,
   imageTags,
+  type PackageVersion,
   type ReleaseFacts,
   releaseFlags,
   releaseNotes,
@@ -362,5 +364,50 @@ describe("prepareChangelog (WS-196 section 5)", () => {
     const crlf = before.replace(/\n/g, "\r\n");
     expect(prepareChangelog(crlf, "1.0.0")).toBe(prepareChangelog(before, "1.0.0"));
     expect(prepareChangelog(crlf, "1.0.0-rc.1")).toBe(prepareChangelog(before, "1.0.0-rc.1"));
+  });
+});
+
+describe("imageCleanup (WS-197 section 2)", () => {
+  const DIGEST = `sha256:${"a".repeat(64)}`;
+  const SINCE = "2026-12-08T12:39:44Z";
+  const image: PackageVersion = {
+    id: 1,
+    name: DIGEST,
+    created_at: "2026-12-08T12:40:00Z",
+    tags: ["1.0.0-rc.2"],
+  };
+  const attestation: PackageVersion = {
+    id: 2,
+    name: `sha256:${"b".repeat(64)}`,
+    created_at: "2026-12-08T12:40:30Z",
+    tags: [],
+  };
+  const older: PackageVersion = {
+    id: 3,
+    name: `sha256:${"c".repeat(64)}`,
+    created_at: "2026-12-01T10:00:00Z",
+    tags: ["1.0.0-rc.1"],
+  };
+  const olderUntagged: PackageVersion = { ...older, id: 4, tags: [] };
+  const laterTagged: PackageVersion = { ...attestation, id: 5, tags: ["other"] };
+
+  it("deletes this run's image and the untagged versions pushed since the draft", () => {
+    expect(
+      imageCleanup([older, image, olderUntagged, attestation, laterTagged], DIGEST, SINCE),
+    ).toEqual({ kind: "versions", ids: [1, 2] });
+  });
+
+  // GitHub refuses to delete a package's last tagged version (owner, 2026-12-08).
+  it("deletes nothing, and names the package, when no other version carries a tag", () => {
+    expect(imageCleanup([image, attestation], DIGEST, SINCE)).toEqual({ kind: "package" });
+    expect(imageCleanup([image], DIGEST, SINCE)).toEqual({ kind: "package" });
+    expect(imageCleanup([olderUntagged, image, attestation], DIGEST, SINCE)).toEqual({
+      kind: "package",
+    });
+  });
+
+  it("deletes nothing when no version is this run's", () => {
+    expect(imageCleanup([older, olderUntagged], DIGEST, SINCE)).toEqual({ kind: "nothing" });
+    expect(imageCleanup([], DIGEST, SINCE)).toEqual({ kind: "nothing" });
   });
 });
