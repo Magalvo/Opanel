@@ -16,6 +16,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- The interface-language catalog is complete: every English sentence has European
+  Portuguese, one journey shows the language across sign-in, the profile, project columns
+  and people, and the leftover English label maps are gone (WI-190).
 - The people, teams and agents pages follow your interface language: their lists, dialogs,
   empty states and timestamps; a person's name, a team's name and an agent's name stay as
   written (WI-189).

@@ -5,15 +5,12 @@ import { tasks } from "@/server/db/schema";
 
 import {
   fieldReference,
-  historyFieldLabel,
   RECORDED_TASK_FIELDS,
   sameFieldValue,
   TASK_FIELD_NAMES,
   TASK_FIELDS,
   TASK_HISTORY_FIELDS,
-  TASK_HISTORY_LABELS,
   type TaskFieldEntry,
-  type TaskHistoryField,
 } from "./task-fields";
 
 // The task field catalogue (WT-20 decision 2, WS-167 tests 1 to 5).
@@ -45,27 +42,21 @@ describe("the task field catalogue (WS-167)", () => {
     }
   });
 
-  it("labels every history field, and requires a label of an entry", () => {
-    expect(TASK_HISTORY_LABELS).toEqual({
-      title: "title",
-      description: "description",
-      type: "type",
-      severity: "severity",
-      priority: "priority",
-      dueDate: "due date",
-      storyPoints: "story points",
-      assigneeTeamId: "team",
-      assigneeAccountId: "assignee",
-      epicId: "epic",
-      parentId: "parent",
-      sprintId: "sprint",
-      labels: "labels",
-    });
-    expect(historyFieldLabel("assigneeTeamId")).toBe("team");
-    expect(historyFieldLabel("someday")).toBeUndefined();
-    expect(historyFieldLabel("toString")).toBeUndefined();
-
-    expectTypeOf(TASK_HISTORY_LABELS).toEqualTypeOf<Readonly<Record<TaskHistoryField, string>>>();
+  it("requires a label of every field entry (WI-190: timeline words come from the catalog)", () => {
+    expect(TASK_FIELD_NAMES.map((name) => TASK_FIELDS[name].label)).toEqual([
+      "title",
+      "description",
+      "type",
+      "severity",
+      "priority",
+      "due date",
+      "story points",
+      "team",
+      "assignee",
+      "epic",
+      "parent",
+      "sprint",
+    ]);
     expectTypeOf<{
       column: "title";
       recorded: true;

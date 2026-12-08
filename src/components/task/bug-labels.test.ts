@@ -8,12 +8,12 @@ import {
   LAYER_KEYS,
   OUTCOME_KEYS,
   reportedText,
-  SEVERITY_LABELS,
+  SEVERITY_KEYS,
 } from "./bug-labels";
 
 describe("bug labels (WS-091 section 1)", () => {
   it("names every severity, layer and outcome", () => {
-    expect(SEVERITIES.map((severity) => SEVERITY_LABELS[severity])).toEqual([
+    expect(SEVERITIES.map((severity) => translate("en", SEVERITY_KEYS[severity]))).toEqual([
       "Low",
       "Medium",
       "High",

@@ -1,6 +1,6 @@
 # WT-22 — Interface language
 
-- Status: Approved (approved by the owner on 2026-12-05)
+- Status: Done (2026-12-07, WI-179 to WI-190; approved by the owner on 2026-12-05)
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
   (approved by the owner on 2026-12-05)
 

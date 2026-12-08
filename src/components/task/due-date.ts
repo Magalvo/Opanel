@@ -1,7 +1,6 @@
 // Today and overdue (WT-07 decision 7, WS-110 section 1): a task is overdue when its due
 // date is before today in the viewer's browser and it is not in a `done` column. The server
 // stores no time zone and computes nothing.
-import { formatCalendarDate } from "@/lib/i18n";
 
 function pad(value: number, length: number): string {
   return String(value).padStart(length, "0");
@@ -35,13 +34,4 @@ export function dayBefore(date: string): string {
   utc.setUTCFullYear(year, month - 1, day);
   utc.setUTCDate(utc.getUTCDate() - 1);
   return `${pad(utc.getUTCFullYear(), 4)}-${pad(utc.getUTCMonth() + 1, 2)}-${pad(utc.getUTCDate(), 2)}`;
-}
-
-/**
- * `Dec 1, 2026`. A calendar date has no time zone: its UTC midnight, written in UTC, is the
- * same day everywhere (WS-110 question 1). English unless a language is given (WI-188):
- * `formatCalendarDate` does the writing.
- */
-export function formatDueDate(dueDate: string, language = "en"): string {
-  return formatCalendarDate(language, dueDate);
 }
