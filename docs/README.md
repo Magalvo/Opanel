@@ -1114,3 +1114,25 @@ lint:changed`, ESLint with `--max-warnings 0` on the `.ts` files changed against
   `RELEASE_PR_FILES`, so the next generated file that carries the version joins that list.
 - To `/triage` (WS-196 retro item 8): a judgement rule in `CODING_STANDARDS.md`: a
   work-spec that outlines a doc names its sections by title, not by number.
+
+From WI-197 (2026-12-08; WS-197 "Follow-ups", from `/retro`, most severe first):
+
+- To `/triage`: a dry run never runs the publish job, so what only publishing does (the
+  attestation's credentials here, the tag push, `gh release` rights, the `X.Y` copy) is
+  proven only by a real release. A work-item that runs, in a dry run, each check of a
+  publish step that publishes nothing, and lists in `docs/releasing.md` step 5 what only a
+  real release proves.
+- To `/triage`: a judgement rule in `CODING_STANDARDS.md`'s Spec review: where a spec gives
+  an outside system's rule as its reason, it quotes that system's error or doc word for
+  word, and the coded condition matches it (WS-197 question 4); applied to a proposed spec
+  too.
+- To `/triage`: `scripts/action-source.ts <owner/repo@sha> <pattern>`, which fetches a pinned
+  action's `action.yml`, follows nested `uses:` and greps `dist/`, so hard rule 13 is cheap
+  for actions; its pointer in `docs/agents/`.
+- To `/triage`: a refusal test asserts its error (Zod's issue on the field), never only that
+  it throws (`CODING_STANDARDS.md` "Tests"); a red test of `cleanup` passed before the code
+  existed.
+- To `/diagnosing-bugs`: `scripts/living-record.test.ts` ("Names Symdeck, never the old
+  product") timed out once at 10.3 s in a full `vitest run scripts/`, then passed alone;
+  time it in the full run, then give it an explicit timeout with a reason or make it read
+  less.
