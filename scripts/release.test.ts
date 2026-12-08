@@ -397,9 +397,13 @@ describe("imageCleanup (WS-197 section 2)", () => {
     ).toEqual({ kind: "versions", ids: [1, 2] });
   });
 
-  it("deletes nothing, and names the package, when this run's versions are every version", () => {
+  // GitHub refuses to delete a package's last tagged version (owner, 2026-12-08).
+  it("deletes nothing, and names the package, when no other version carries a tag", () => {
     expect(imageCleanup([image, attestation], DIGEST, SINCE)).toEqual({ kind: "package" });
     expect(imageCleanup([image], DIGEST, SINCE)).toEqual({ kind: "package" });
+    expect(imageCleanup([olderUntagged, image, attestation], DIGEST, SINCE)).toEqual({
+      kind: "package",
+    });
   });
 
   it("deletes nothing when no version is this run's", () => {
