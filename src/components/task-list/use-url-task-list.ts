@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { TaskSort } from "@/lib/schemas/tasks";
 
 import {
+  type FilterKey,
   LIST_KEYS,
   readFilter,
   readSort,
@@ -25,9 +26,10 @@ function sameValues(a: readonly string[] | undefined, b: readonly string[] | und
 /**
  * The list view's filter and order (WS-130 section 2), read from the URL once and written
  * back together with `router.replace` on every change, as `useUrlTaskFilter` does. Labels
- * and epics belong to one project, so a change of projects drops them.
+ * and epics belong to one project, so a change of projects drops them. `keys` are the
+ * parameters the page reads; any other is ignored and reported, as on the board.
  */
-export function useUrlTaskList(): {
+export function useUrlTaskList(keys: readonly FilterKey[] = LIST_KEYS): {
   filter: TaskFilter;
   sort: TaskSort;
   ignored: string[];
@@ -39,7 +41,7 @@ export function useUrlTaskList(): {
   const pathname = usePathname();
   const [first] = useState(() => {
     const search = new URLSearchParams(params.toString());
-    const read = readFilter(search, LIST_KEYS);
+    const read = readFilter(search, keys);
     const order = readSort(search);
     return {
       filter: read.filter,

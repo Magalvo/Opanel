@@ -52,6 +52,8 @@ export const projects = {
     "projects.settings.saveFailed": "Could not save. Try again.",
     "projects.settings.conflict":
       "Someone else changed this project. Their version is shown; make your change again.",
+    "projects.settings.bar.discard": "Discard changes",
+    "projects.settings.bar.detailsSavedTriageNot": "Details saved. Triage was not saved: {reason}",
     "projects.settings.details.title": "Details",
     "projects.settings.details.markdown": "Markdown.",
     "projects.settings.details.changedWhileEditing":
@@ -225,6 +227,9 @@ export const projects = {
     "projects.settings.saveFailed": "Não foi possível guardar. Tente novamente.",
     "projects.settings.conflict":
       "Outra pessoa alterou este projeto. É mostrada a versão dela; faça a sua alteração de novo.",
+    "projects.settings.bar.discard": "Descartar alterações",
+    "projects.settings.bar.detailsSavedTriageNot":
+      "Os detalhes foram guardados. A triagem não foi guardada: {reason}",
     "projects.settings.details.title": "Detalhes",
     "projects.settings.details.markdown": "Markdown.",
     "projects.settings.details.changedWhileEditing":

@@ -1,9 +1,15 @@
 "use client";
 
 import { RefreshCwIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { filterParams, isEmpty, type TaskFilter } from "@/components/filters/task-filter";
+import {
+  filterParams,
+  isEmpty,
+  LIST_KEYS,
+  PROJECT_LIST_KEYS,
+  type TaskFilter,
+} from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
@@ -88,10 +94,25 @@ function uniquePeople(items: readonly TaskListItem[]): { id: string; name: strin
  * The list view (WS-130 section 4): the tasks of every project the viewer may read, filtered
  * and sorted as the URL says, 50 at a time. Not live: it reads again when the filter or the
  * order changes, and on Refresh (WT-08 question 5).
+ *
+ * With `projectKey`, the list of that one project inside its pages (WS-201 section 2): every
+ * read names the project, the bar has no Project menu, and a `projectId` in the URL is
+ * ignored. The project's header is the page's heading, so the list adds none.
  */
-export function TaskList() {
+export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {}) {
   const { t } = useInterfaceLanguage();
-  const { filter, sort, ignored, setFilter, setSort } = useUrlTaskList();
+  const {
+    filter: shownFilter,
+    sort,
+    ignored,
+    setFilter,
+    setSort,
+  } = useUrlTaskList(projectKey === undefined ? LIST_KEYS : PROJECT_LIST_KEYS);
+  // What the API is asked for: the page's own project, when it has one.
+  const filter = useMemo(
+    () => (projectKey === undefined ? shownFilter : { ...shownFilter, projectId: [projectKey] }),
+    [shownFilter, projectKey],
+  );
   const list = usePagedList<TaskListItem>();
   const { items, nextCursor, loadingMore, show, invalidate } = list;
   const [phase, setPhase] = useState<Phase>("loading");
@@ -138,6 +159,8 @@ export function TaskList() {
   );
 
   useEffect(() => {
+    // The Project menu's choices: one project's list has no such menu.
+    if (projectKey !== undefined) return;
     let cancelled = false;
     everyPage(listProjectsContract).then(
       (list) => {
@@ -151,7 +174,7 @@ export function TaskList() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [projectKey]);
 
   async function loadMore() {
     setMoreFailed(false);
@@ -171,8 +194,11 @@ export function TaskList() {
   return (
     <div className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("taskList.title")}</h1>
+        {projectKey === undefined && (
+          <h1 className="text-2xl font-semibold tracking-tight">{t("taskList.title")}</h1>
+        )}
         <Button
+          className={projectKey === undefined ? undefined : "ml-auto"}
           variant="outline"
           size="sm"
           onClick={() => {
@@ -186,10 +212,10 @@ export function TaskList() {
       </div>
 
       <TaskFilterBar
-        filter={filter}
+        filter={shownFilter}
         onChange={setFilter}
-        projectKey={oneProjectKey(filter, projects)}
-        projects={projects}
+        projectKey={projectKey ?? oneProjectKey(shownFilter, projects)}
+        {...(projectKey === undefined ? { projects } : {})}
         sprints
         people={uniquePeople(items)}
         ignored={ignored}
@@ -227,7 +253,7 @@ export function TaskList() {
           aria-label={t("taskList.none")}
           className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
         >
-          {isEmpty(filter) ? (
+          {isEmpty(shownFilter) ? (
             <p>{t("taskList.empty")}</p>
           ) : (
             <>
