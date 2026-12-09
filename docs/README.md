@@ -332,18 +332,31 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    handle version compatibility and map members and teams. This is the highest priority
    because it reduces the risk of losing project data or being unable to move it. See
    [operations and recovery](canonical/0006-operations.md) for whole-install backups.
-2. **High — Attach screenshots and documents to tickets.** Keep visual evidence and
+2. **High — Configure project visibility.** Let each project be visible to all organization
+   members or limited to an authorized audience. Define which people or teams can be granted
+   access and enforce that visibility across project lists, search, direct links, the API
+   and MCP. This is a prerequisite for delegating broad project access to agents. See
+   [project permissions](canonical/0003-task-management.md).
+3. **High — Attach screenshots and documents to tickets.** Keep visual evidence and
    supporting documentation with the ticket so the assignee can act on it. Define file
    size limits, storage quotas and what happens to files when they are removed. This
    improves everyday triage and needs a scope update before implementation because
    attachments are outside v1.
-3. **Medium — Connect a personal agent as a member's assistant.** Let members connect
+4. **Medium — Connect a personal agent as a member's assistant.** Let members connect
    their own external agent to see tasks assigned to them and manage tasks on their
    behalf. Scope and revoke its access per member and record the agent as the actor for
    changes it makes. This supports a core Symdeck workflow and needs a clear delegation
    model before members can use it. See [agent identity](canonical/0001-ai-qa-agents-and-triage.md)
    and the [MCP server](canonical/0005-mcp-server.md).
-4. **Low — Show who has a board open.** Display the avatars of members who currently
+5. **Medium — Add a Manager Agent role and expand the MCP tools.** Let human Managers and
+   Admins set up a Manager Agent and delegate most of the management actions available to
+   their own role, within the agent's granted permissions and project access. Add MCP tools
+   for the permitted operations, such as managing projects, boards and planning. Exclude
+   changes to agent settings and credentials and all user administration. Define the allowed
+   operations explicitly and audit changes under the agent's identity. See
+   [agent permissions](canonical/0001-ai-qa-agents-and-triage.md) and the
+   [MCP server](canonical/0005-mcp-server.md).
+6. **Low — Show who has a board open.** Display the avatars of members who currently
    have that board open, with one avatar per member across tabs and stale presence cleared
    after disconnects. This helps people coordinate while keeping core board work usable
    on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
