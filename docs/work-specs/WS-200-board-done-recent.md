@@ -1,6 +1,6 @@
 # WS-200 — A Done column shows its recent tasks
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-09, with WI-200 and the `order` API parameter and questions 1 to 4 as recommended: 50 first, "50+", board order, Done only)
 - Work-item: [WI-200](../work-items/WI-200-board-done-recent.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) (section 5, pagination),
   [0005](../canonical/0005-mcp-server.md) (`symdeck_get_board`); work-track

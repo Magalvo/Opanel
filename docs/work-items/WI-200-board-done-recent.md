@@ -1,6 +1,6 @@
 # WI-200 — A Done column shows its recent tasks
 
-- Status: Proposed
+- Status: Approved (with WS-200, by the owner on 2026-12-09)
 - Work-track: none (a small change; WT-03 decision 11 and open risk 5 are the context)
 - Depends on: none
 - Work-spec: [WS-200](../work-specs/WS-200-board-done-recent.md)
