@@ -482,3 +482,74 @@ test("at phone width the board scrolls inside its region, not the page", async (
   const board = page.getByRole("region", { name: "Board" });
   expect(await board.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
 });
+
+/** The left and right edges of each element `locator` matches, in page pixels. */
+async function edges(locator: Locator): Promise<{ left: number; right: number }[]> {
+  return locator.evaluateAll((elements) =>
+    elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { left: box.left, right: box.right };
+    }),
+  );
+}
+
+// WS-198 tests 1 to 4: one long unbroken word must not widen a column's cards.
+test("a long unbroken word wraps inside its card, which stays inside its column", async ({
+  page,
+}) => {
+  await signInAs(page, "manager");
+  const key = uniqueKey();
+  expect(
+    (await page.request.post("/api/v1/projects", { headers, data: { key, name: key } })).status(),
+  ).toBe(201);
+  const word = "Equipment_DB_".repeat(10).slice(0, 120);
+  const teamName = `Team_${"x".repeat(87)}${crypto.randomUUID().slice(0, 8)}`;
+  const team = await page.request.post("/api/v1/teams", { headers, data: { name: teamName } });
+  expect(team.status()).toBe(201);
+  const teamId = ((await team.json()) as { id: string }).id;
+  const [todo, inProgress] = await columnsOf(page, key);
+  if (!todo || !inProgress) throw new Error("no columns");
+  await createTask(page, key, word, todo.id);
+  await createTask(page, key, "Short", todo.id);
+  const assigned = await page.request.post(`/api/v1/projects/${key}/tasks`, {
+    headers,
+    data: { title: "Assigned", columnId: inProgress.id, assigneeTeamId: teamId },
+  });
+  expect(assigned.status()).toBe(201);
+
+  await page.goto(`/projects/${key}`);
+  await expect(column(page, "To do").getByText("Short")).toBeVisible();
+  await expect(column(page, "In progress").getByText("Assigned")).toBeVisible();
+
+  const [first] = await edges(column(page, "To do"));
+  const [second] = await edges(column(page, "In progress"));
+  const [empty] = await edges(column(page, "Done"));
+  if (!first || !second || !empty) throw new Error("no columns on the page");
+  // The column keeps the width of a column with no tasks.
+  expect(first.right - first.left).toBeCloseTo(empty.right - empty.left, 1);
+
+  // 1: every card of the column lies within it.
+  const cards = column(page, "To do").getByRole("listitem").locator(":scope > div");
+  await expect(cards).toHaveCount(2);
+  for (const card of await edges(cards)) {
+    expect(card.left).toBeGreaterThanOrEqual(first.left);
+    expect(card.right).toBeLessThanOrEqual(first.right + 0.5);
+  }
+
+  // 2: the long title wraps within the column, and nothing of it spills.
+  const title = column(page, "To do").locator("[data-title]", { hasText: word.slice(0, 20) });
+  const [titleEdges] = await edges(title);
+  expect(titleEdges?.right).toBeLessThanOrEqual(first.right + 0.5);
+  expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+  // 3: no card of the first column reaches into the second.
+  for (const card of await edges(cards)) {
+    expect(card.right).toBeLessThanOrEqual(second.left);
+  }
+
+  // 4: a long team name wraps the same way.
+  const teamCards = column(page, "In progress").getByRole("listitem").locator(":scope > div");
+  for (const card of await edges(teamCards)) {
+    expect(card.right).toBeLessThanOrEqual(second.right + 0.5);
+  }
+});
