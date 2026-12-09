@@ -324,6 +324,30 @@ operations (doc 0006), are done.
 
 Deferred decisions that need a work-item before they are acted on.
 
+Product proposals from the owner (2026-12-09), in suggested urgency order:
+
+1. **High — Export and import a complete project.** Give operators a portable copy of
+   a project that they can restore for recovery or import into another Symdeck install.
+   Preserve project settings, content, history and relationships, and define how imports
+   handle version compatibility and map members and teams. This is the highest priority
+   because it reduces the risk of losing project data or being unable to move it. See
+   [operations and recovery](canonical/0006-operations.md) for whole-install backups.
+2. **High — Attach screenshots and documents to tickets.** Keep visual evidence and
+   supporting documentation with the ticket so the assignee can act on it. Define file
+   size limits, storage quotas and what happens to files when they are removed. This
+   improves everyday triage and needs a scope update before implementation because
+   attachments are outside v1.
+3. **Medium — Connect a personal agent as a member's assistant.** Let members connect
+   their own external agent to see tasks assigned to them and manage tasks on their
+   behalf. Scope and revoke its access per member and record the agent as the actor for
+   changes it makes. This supports a core Symdeck workflow and needs a clear delegation
+   model before members can use it. See [agent identity](canonical/0001-ai-qa-agents-and-triage.md)
+   and the [MCP server](canonical/0005-mcp-server.md).
+4. **Low — Show who has a board open.** Display the avatars of members who currently
+   have that board open, with one avatar per member across tabs and stale presence cleared
+   after disconnects. This helps people coordinate while keeping core board work usable
+   on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
+
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 - **Answered by WI-065 (2026-11-18): no way back in if the only Admin lost their
