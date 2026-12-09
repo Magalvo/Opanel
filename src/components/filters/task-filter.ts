@@ -48,6 +48,10 @@ export type FilterKey = (typeof FILTER_KEYS)[number];
 export const BOARD_KEYS: readonly FilterKey[] = FILTER_KEYS.filter((key) => key !== "projectId");
 export const BACKLOG_KEYS: readonly FilterKey[] = BOARD_KEYS.filter((key) => key !== "columnId");
 export const LIST_KEYS: readonly FilterKey[] = FILTER_KEYS.filter((key) => key !== "columnId");
+/** One project's list (WS-201): the list's filters, the project being the page's own. */
+export const PROJECT_LIST_KEYS: readonly FilterKey[] = LIST_KEYS.filter(
+  (key) => key !== "projectId",
+);
 
 /** Raw values by parameter; an absent or empty list is no filter. */
 export type TaskFilter = Partial<Record<FilterKey, readonly string[]>>;

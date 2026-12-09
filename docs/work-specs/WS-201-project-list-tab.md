@@ -102,6 +102,40 @@ None. The page calls `GET /api/v1/tasks` with `projectId`, as `/tasks?projectId=
 
 ## Deviations
 
+1. **`task-filter-bar.tsx` is unchanged.** It already shows the Project menu only when it
+   is given `projects` (WS-130 section 3), so `TaskList` with `projectKey` passes none and
+   the menu is gone. Test 3 is in `task-list.test.tsx`, at the `TaskList` seam.
+2. **A `projectId` in the URL is reported as ignored.** Section 2 says it is ignored; the
+   page reads the filter with `PROJECT_LIST_KEYS` (the list's keys without `projectId`), so
+   the bar says "Some filters in this link were not understood and are ignored.", as the
+   board does for the same parameter (`BOARD_KEYS`).
+3. **No "Tasks" heading inside the project.** The project's name is the page's `h1`, as
+   on the board and the backlog, so `TaskList` with `projectKey` shows only Refresh in its
+   top row; `/tasks` keeps its heading.
+4. **The page checks its key.** Besides the layout, `list/page.tsx` parses `projectKey`
+   with `projectKeySchema` (hard rule 4) and has its own integration test
+   (`list/page.integration.test.ts`), like the backlog's page.
+
 ## Implementation record
+
+- `src/components/projects/project-frame.tsx`: "List" links to `/projects/KEY/list`;
+  `lastList` is `"board" | "backlog" | "list"`, so the tab of the list a task was opened
+  from stays current.
+- `src/components/task-list/task-list.tsx`: optional `projectKey`. Every read (the first,
+  a new filter or order, Load more, Refresh) sends `projectId=KEY`; the bar gets the
+  project's key (labels, epics and sprints of that project) and no `projects`; the
+  projects are not read.
+- `src/components/task-list/use-url-task-list.ts`: takes the keys the page reads
+  (`LIST_KEYS` by default); `PROJECT_LIST_KEYS` added to `task-filter.ts`.
+- `src/app/(app)/projects/[projectKey]/list/page.tsx`: new, titled "List"
+  (`projects.frame.list`).
+- The existing `@modal/(.)tasks/[taskKey]` route catches a key's link from the list, so the
+  task opens as a dialog over it (installed Next.js docs, "Intercepting Routes": a soft
+  navigation inside the layout is intercepted; a reload is not), and
+  `@modal/[...catchAll]` already renders no dialog on `/list`.
+- Tests: `project-frame.test.tsx` (test 1), `task-list.test.tsx` (tests 2 and 3; the
+  existing tests unchanged for test 4), `list/page.integration.test.ts`, and
+  `tests/e2e/task-list.spec.ts` (tests 5 and 6; the first test now checks
+  `/tasks?projectId=KEY` as before, a key opening the full page).
 
 ## Follow-ups
