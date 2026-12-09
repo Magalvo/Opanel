@@ -64,9 +64,12 @@ export function DueDateText({
   );
 }
 
-/** A number of story points as text: "3", "0.5" (WS-139 section 6). */
-export function formatPoints(points: number): string {
-  return String(points);
+/**
+ * A number of story points as text in the interface language: "3", "0.5", "0,5" (WS-139
+ * section 6, WS-202), as the task page writes them.
+ */
+export function formatPoints(language: string, points: number): string {
+  return new Intl.NumberFormat(language).format(points);
 }
 
 /** "1 story point", "3 story points": a card's points in words (WS-139 section 6). */
