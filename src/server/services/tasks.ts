@@ -571,14 +571,17 @@ export async function listTasks(
   // Only the deleted list shows backlog tasks, after every column's: `~` sorts after every
   // byte of a position key, so the board cursor keeps its shape (WS-101 section 5).
   const columnOrder = sql`coalesce(c.position, ${BACKLOG_COLUMN_POSITION}) collate "C"`;
+  // `reverse` reads the same order from its end (WS-200 section 3).
+  const reverse = query.order === "reverse";
   const after =
     query.cursor === undefined
       ? sql``
       : (() => {
-          const cursor = decodeBoardCursor(query.cursor);
-          return sql`and (${columnOrder}, t.position, t.id) >
+          const cursor = decodeBoardCursor(query.cursor, reverse);
+          return sql`and (${columnOrder}, t.position, t.id) ${reverse ? sql`<` : sql`>`}
             (${cursor.columnPosition}::text collate "C", ${cursor.position}::text collate "C", ${cursor.id}::uuid)`;
         })();
+  const direction = reverse ? sql`desc` : sql`asc`;
   // In a project with sprints, the board is the active sprint (WT-10 decision 5).
   const board = (await sprintsEnabled(db, project.id))
     ? sql`and t.sprint_id = (select s.id from sprints s
@@ -592,7 +595,7 @@ export async function listTasks(
     ${SUMMARY_SELECT}
     where t.project_id = ${project.id} and ${live}
       ${filtered} ${after}
-    order by ${columnOrder}, t.position, t.id
+    order by ${columnOrder} ${direction}, t.position ${direction}, t.id ${direction}
     limit ${query.limit + 1}`);
 
   const page = rows.slice(0, query.limit);
@@ -605,6 +608,7 @@ export async function listTasks(
             columnPosition: last.column_position ?? BACKLOG_COLUMN_POSITION,
             position: last.position,
             id: last.id,
+            ...(reverse ? { reverse } : {}),
           })
         : null,
   };
