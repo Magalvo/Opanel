@@ -181,3 +181,21 @@ From `/retro` (2026-12-09), for the environment, most severe first:
 4. **Spec accuracy: the filter bar.** The work-spec planned a change to
    `task-filter-bar.tsx` that the bar did not need (deviation 1). No change proposed; the
    bar's `projects` prop comment already says it.
+
+From the second `/retro`, after the e2e run:
+
+5. **Automated checks: the e2e test was never seen red.** Tests 5 and 6 were written with
+   the red unit tests but run only in the final full suite, after a wait for the shared
+   lock and 10 minutes of other specs. There one failed for a reason the red run would
+   have shown at once: the task dialog is modal, so the tabs behind it leave the
+   accessibility tree and `getByRole` cannot find them. Proposal: the `implement`
+   skill runs the item's own spec file red (`pnpm test:e2e <file>`) before the code, as
+   it does for the unit tests. The full suite stays the final gate.
+6. **Coding standards: elements behind a modal dialog in e2e.** That gotcha is not
+   written anywhere. Proposal: one line under "Tests" in `CODING_STANDARDS.md`: an e2e
+   check on the page behind an open modal dialog looks it up with `includeHidden: true`.
+7. **Automated checks: e2e flakes under load.** `backlog.spec.ts` failed once on
+   `ECONNRESET` while the machine was busy, and passed alone. Local runs have no retries
+   (`playwright.config.ts`), so one reset fails the run. To weigh in WI-203: once one
+   run holds the machine, check whether these resets stop; if not, allow one local retry
+   that is still reported as flaky.
