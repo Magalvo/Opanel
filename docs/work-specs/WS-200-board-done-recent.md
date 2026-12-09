@@ -241,6 +241,9 @@ t.position desc, t.id desc`. Reverse: 61 ms first page (cold), 35 ms after a cur
   alone (265 unit and UI tests; 172 integration tests, one file at a time). The e2e run:
   179 passed, 5 timed out (`accessibility`, `activity-language`, `links-flow`),
   and their 3 files passed alone (49 passed), WS-200's own e2e test included in the 179.
+  Again on `8191197`, with `main` taken in a second time (WI-198 and WI-203; one e2e
+  conflict, both tests kept; `openapi:generate` unchanged): `pnpm check` passed, `pnpm test`
+  4 213 passed, `pnpm test:e2e` 186 passed, each in one run.
 
 ## Follow-ups
 
