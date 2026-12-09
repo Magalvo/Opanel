@@ -1,6 +1,6 @@
 # WI-198 — Board cards stay inside their column
 
-- Status: Proposed
+- Status: In progress (approved with WS-198 by the owner on 2026-12-09)
 - Work-track: none (a small change)
 - Depends on: none
 - Work-spec: [WS-198](../work-specs/WS-198-board-card-overflow.md)

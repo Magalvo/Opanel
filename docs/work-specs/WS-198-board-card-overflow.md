@@ -1,6 +1,7 @@
 # WS-198 — Board cards stay inside their column
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-09, with WI-198 and the risk as
+  recommended: `wrap-anywhere` is accepted)
 - Work-item: [WI-198](../work-items/WI-198-board-card-overflow.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) (the board)
 
