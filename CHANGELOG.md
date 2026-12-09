@@ -94,6 +94,9 @@ line to "Unreleased"; a release moves that section under its version.
 - A project's List tab opens the project's own list, `/projects/KEY/list`, under its name
   and tabs: the same filters and order as the list across projects without the Project
   menu, and a task opens as a dialog over it; `/tasks` stays for every project (WI-201).
+- A project's settings page has one Save, with Discard changes, in a bar at the bottom:
+  it saves the details and the triage teams that changed, in turn, and says what was
+  saved or why not; columns, sprints and labels keep their own dialogs (WI-199).
 - The guides, the canonical docs and the license name Symdeck, and so do their example
   hostnames; commands keep the `opanel` database, roles, Compose projects and the
   `OPANEL_` variables, so an existing install is unchanged (WI-193).

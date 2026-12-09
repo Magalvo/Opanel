@@ -14,6 +14,7 @@ import { getTriageContract, type TriageSettings, updateTriageContract } from "@/
 
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
+import { type SaveResult, useSettingsPart } from "./settings-form";
 
 const SELECT =
   "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30";
@@ -72,7 +73,6 @@ export function TriageSection({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [version, setVersion] = useState(0);
   const [failedToLoad, setFailedToLoad] = useState(false);
-  const [pending, setPending] = useState(false);
   const [stale, setStale] = useState(false);
   const dirty = shown !== null && draft !== null && !sameDraft(shown, draft);
 
@@ -153,53 +153,63 @@ export function TriageSection({
     },
   });
 
-  async function save(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (draft === null) return;
-    setPending(true);
+  async function save(baseVersion: number, choices: Draft): Promise<SaveResult> {
     try {
-      show(
-        await callApi(updateTriageContract, {
-          params: { projectId: projectKey },
-          body: {
-            triageTeamId: teamOrNull(draft.triageTeamId),
-            rules: {
-              frontend: teamOrNull(draft.frontend),
-              api: teamOrNull(draft.api),
-              backend: teamOrNull(draft.backend),
-            },
-            version,
+      const saved = await callApi(updateTriageContract, {
+        params: { projectId: projectKey },
+        body: {
+          triageTeamId: teamOrNull(choices.triageTeamId),
+          rules: {
+            frontend: teamOrNull(choices.frontend),
+            api: teamOrNull(choices.api),
+            backend: teamOrNull(choices.backend),
           },
-        }),
-      );
-      announce(t("projects.settings.saved"));
+          version: baseVersion,
+        },
+      });
+      show(saved);
       // The save bumped the project's version: bring the frame's project to it, so the
       // Details form saves on it without waiting for the event (WS-092 section 3).
       callApi(getProjectContract, { params: { projectId: projectKey } }).then(
         setProject,
         () => undefined,
       );
+      return { ok: true, version: saved.version };
     } catch (failure) {
       const current = conflictCurrent(updateTriageContract, failure);
       if (current !== null) {
         show(current);
-        announce(t("projects.settings.triage.conflict"));
-      } else if (failure instanceof ApiFailure && failure.code === "project_archived") {
-        announce(t("projects.archivedProblem"));
-      } else if (
-        failure instanceof ApiFailure &&
-        failure.status === 400 &&
-        failure.errors.length > 0
-      ) {
-        announce(t("projects.settings.triage.teamGone"));
-        void readTeams();
-      } else {
-        announce(t("projects.settings.saveFailed"));
+        return { ok: false, message: t("projects.settings.triage.conflict") };
       }
-    } finally {
-      setPending(false);
+      if (failure instanceof ApiFailure && failure.code === "project_archived") {
+        return { ok: false, message: t("projects.archivedProblem") };
+      }
+      if (failure instanceof ApiFailure && failure.status === 400 && failure.errors.length > 0) {
+        void readTeams();
+        return { ok: false, message: t("projects.settings.triage.teamGone") };
+      }
+      return { ok: false, message: t("projects.settings.saveFailed") };
     }
   }
+
+  // Saved by the page's one Save (WS-199). Read-only for this person (or archived), or not
+  // loaded yet, it registers nothing, so Save never sends it.
+  useSettingsPart(
+    readOnly || shown === null || draft === null
+      ? null
+      : {
+          name: "triage",
+          dirty,
+          version,
+          check: () => true,
+          save: (baseVersion) => save(baseVersion, draft),
+          discard() {
+            setDraft(shown);
+            // Kept through someone else's change: show theirs now that nothing is unsaved.
+            if (stale) void readSettings(false);
+          },
+        },
+  );
 
   return (
     <section aria-labelledby={`${id}-heading`} className="grid gap-4">
@@ -223,48 +233,41 @@ export function TriageSection({
       )}
 
       {teams !== null && draft !== null && (
-        <form onSubmit={(event) => void save(event)} className="grid gap-4" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {FIELDS.map(([field, labelKey, help]) => {
-              const value = draft[field];
-              const known = value === "" || teams.some((team) => team.id === value);
-              return (
-                <div key={field} className="grid gap-1.5">
-                  <div className="flex items-center gap-1">
-                    <label htmlFor={`${id}-${field}`} className="text-sm font-medium">
-                      {t(labelKey)}
-                    </label>
-                    <FieldHelp field={help} />
-                  </div>
-                  <select
-                    id={`${id}-${field}`}
-                    className={SELECT}
-                    value={value}
-                    disabled={readOnly}
-                    onChange={(event) => {
-                      setDraft({ ...draft, [field]: event.target.value });
-                    }}
-                  >
-                    <option value="">{t("projects.settings.triage.noTeam")}</option>
-                    {teams.map((team) => (
-                      <option key={team.id} value={team.id}>
-                        {team.name}
-                      </option>
-                    ))}
-                    {!known && (
-                      <option value={value}>{t("projects.settings.triage.unknownTeam")}</option>
-                    )}
-                  </select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {FIELDS.map(([field, labelKey, help]) => {
+            const value = draft[field];
+            const known = value === "" || teams.some((team) => team.id === value);
+            return (
+              <div key={field} className="grid gap-1.5">
+                <div className="flex items-center gap-1">
+                  <label htmlFor={`${id}-${field}`} className="text-sm font-medium">
+                    {t(labelKey)}
+                  </label>
+                  <FieldHelp field={help} />
                 </div>
-              );
-            })}
-          </div>
-          <div>
-            <Button type="submit" disabled={readOnly || pending}>
-              {t("projects.save")}
-            </Button>
-          </div>
-        </form>
+                <select
+                  id={`${id}-${field}`}
+                  className={SELECT}
+                  value={value}
+                  disabled={readOnly}
+                  onChange={(event) => {
+                    setDraft({ ...draft, [field]: event.target.value });
+                  }}
+                >
+                  <option value="">{t("projects.settings.triage.noTeam")}</option>
+                  {teams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.name}
+                    </option>
+                  ))}
+                  {!known && (
+                    <option value={value}>{t("projects.settings.triage.unknownTeam")}</option>
+                  )}
+                </select>
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );

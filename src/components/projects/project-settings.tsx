@@ -9,12 +9,14 @@ import { DeletedTasksSection } from "./deleted-tasks-section";
 import { DetailsSection } from "./details-section";
 import { LabelsSection } from "./labels-section";
 import { useProject } from "./project-frame";
+import { SettingsForm } from "./settings-form";
 import { SprintsSection } from "./sprints-section";
 import { TriageSection } from "./triage-section";
 
 /**
  * A project's settings (WS-036): details, columns, sprints (WS-144), labels (WS-108), triage
- * (WS-092) and deleted tasks, for managers.
+ * (WS-092) and deleted tasks, for managers. Details and triage save with the one Save in
+ * the bar under the sections (WS-199); the lists save through their own dialogs.
  */
 export function ProjectSettings({
   canRestoreTasks,
@@ -28,16 +30,20 @@ export function ProjectSettings({
 
   return (
     <div className="grid max-w-3xl gap-8">
-      <div role="status" className="min-h-5 text-sm text-muted-foreground">
-        {message}
-      </div>
-      {archived && <p className="text-sm">{t("projects.settings.readOnly")}</p>}
-      <DetailsSection announce={setMessage} />
-      <ColumnsSection announce={setMessage} readOnly={archived} />
-      <SprintsSection announce={setMessage} readOnly={archived || !canManageSprints} />
-      <LabelsSection announce={setMessage} readOnly={archived} />
-      <TriageSection announce={setMessage} readOnly={archived || !canManageTriage} />
-      {canRestoreTasks && <DeletedTasksSection announce={setMessage} readOnly={archived} />}
+      <SettingsForm
+        projectVersion={project.version}
+        canSave={!archived}
+        message={message}
+        announce={setMessage}
+      >
+        {archived && <p className="text-sm">{t("projects.settings.readOnly")}</p>}
+        <DetailsSection announce={setMessage} />
+        <ColumnsSection announce={setMessage} readOnly={archived} />
+        <SprintsSection announce={setMessage} readOnly={archived || !canManageSprints} />
+        <LabelsSection announce={setMessage} readOnly={archived} />
+        <TriageSection announce={setMessage} readOnly={archived || !canManageTriage} />
+        {canRestoreTasks && <DeletedTasksSection announce={setMessage} readOnly={archived} />}
+      </SettingsForm>
     </div>
   );
 }
