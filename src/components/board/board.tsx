@@ -115,6 +115,7 @@ export function Board({
     projectKey,
     announce: setMessage,
     onArchived: refreshProject,
+    sprints: project.sprintsEnabled,
   });
 
   // The active sprint (WS-144 sections 7 and 9). A start or a completion changes which tasks

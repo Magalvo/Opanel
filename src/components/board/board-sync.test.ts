@@ -1225,3 +1225,40 @@ describe("boardSync: a Done column shows its recent tasks (WS-200)", () => {
     expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
   });
 });
+
+describe("boardSync: with sprints, a Done column loads whole (WS-200 section 7, owner on 2026-12-09)", () => {
+  const d = (n: number) => task(100 + n, done.id);
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => d(from + index));
+
+  it("loads every task of the Done column, with no earlier tasks to show", async () => {
+    const { fake, sync, board } = setup();
+    sync.setSprints(true);
+    sync.opened();
+    await fake.answer("columns", [todo, doing, done]);
+    await fake.answer("openTasks", [t1, t2, t3]);
+    await fake.answer(["columnTasks", done.id], range(1, 120));
+
+    expect(fake.calls()).toEqual(["columns", "openTasks", `columnTasks ${done.id}`]);
+    expect(fake.count("columnWindow")).toBe(0);
+    expect(keys(board(), done.id)).toHaveLength(120);
+    expect(sync.getSnapshot().earlier).toEqual({});
+  });
+
+  it("reads the Done column whole when a task moves into it", async () => {
+    const { fake, sync, board } = setup();
+    sync.setSprints(true);
+    sync.opened();
+    await fake.answer("columns", [todo, doing, done]);
+    await fake.answer("openTasks", [t1, t2, t3]);
+    await fake.answer(["columnTasks", done.id], range(1, 120));
+    const moved = { ...t1, columnId: done.id, version: 2 };
+
+    sync.event(event("task.moved", t1.id, 2));
+    await fake.answer(["task", t1.id], full(moved));
+    await fake.answer(["columnTasks", done.id], [...range(1, 120), moved]);
+
+    expect(keys(board(), done.id)).toHaveLength(121);
+    expect(fake.count("columnWindow")).toBe(0);
+  });
+});

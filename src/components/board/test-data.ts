@@ -89,13 +89,13 @@ export const doneWindow = (columnId: string) =>
 /**
  * Answers the board's load of `tasks` (WS-200): the tasks of the columns that are not Done,
  * and the Done column's, read from its end, with `earlier` as the cursor of those before.
+ * A project with sprints reads its Done column whole, in board order (owner, 2026-12-09).
  */
 export function onBoardTasks(tasks: readonly TaskSummary[], earlier: string | null = null) {
+  const finished = tasks.filter((item) => item.columnId === done.id);
   on(OPEN_TASKS, page(tasks.filter((item) => item.columnId !== done.id)));
-  on(
-    doneWindow(done.id),
-    page(tasks.filter((item) => item.columnId === done.id).reverse(), earlier),
-  );
+  on(doneWindow(done.id), page([...finished].reverse(), earlier));
+  on(`${TASKS}&columnId=${done.id}`, page(finished));
 }
 
 export function json(body: unknown, status = 200) {

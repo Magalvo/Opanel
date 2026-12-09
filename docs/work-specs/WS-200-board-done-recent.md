@@ -93,6 +93,14 @@ not hold every task:
 
 ### 7. Who else reads the board
 
+**Decision by the owner on 2026-12-09:** in a project with sprints on, the board loads its
+Done columns whole, with no window and no "Show earlier tasks"; projects without sprints
+get the last-50 window as above. The sprint completion dialog (`completionCounts`,
+`src/components/sprints/complete-sprint-dialog.tsx`) counts the done, leaving and kept
+tasks from the board, so it needs every Done task of the active sprint; the active sprint
+already bounds the board (WT-10 decision 5). Raised by `/code-review`; the alternative, the
+dialog reading the sprint's tasks itself, was not chosen.
+
 `symdeck_get_board` (MCP, doc 0005) keeps reading every page: an agent that asks for the
 board gets the whole board. The list view and the search are unchanged and find every
 task. WT-03 decision 11 is changed in place, its old text struck through and dated, to:
@@ -213,6 +221,19 @@ t.position desc, t.id desc`. Reverse: 61 ms first page (cold), 35 ms after a cur
   board order: 39 ms. `tasks_column_position_idx` is not used in either direction, as the
   sort key is an expression on the joined column. Raised to the owner (follow-up 1); no
   index is added here (a migration, outside this spec).
+- **Review** (`/code-review` against `main`, both axes). Standards: no hard violations.
+  Fixed in `d05aeb4`: the button and its focus are in the column frame once, the open
+  categories come from `columnCategorySchema`, `readTasks` says `windowed`. Kept: the
+  hand-loosened `TaskListQuery` (callers in the app leave `order` out; `z.input` would
+  loosen `limit` too); the schema test landing one commit after the field (the integration
+  tests were red first). Spec: the sprint completion counts (section 7, the owner's
+  decision, test "with sprints, a Done column loads whole"). Fixed in `d05aeb4`: Show
+  earlier tasks dropped an answer only during a drag, not during a load, and moved the
+  focus on a later change after a dropped click; its dropped and failed answers now have
+  tests. Answered: two tasks moving at once, one to the end and one among the earlier
+  tasks, can show one earlier task nobody asked for (the cursor stays right); with a filter
+  the count reads "N+" of the matching tasks loaded, and "{shown} of {count} tasks match"
+  counts the tasks loaded, as before for every column.
 
 ## Follow-ups
 

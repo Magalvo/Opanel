@@ -64,6 +64,8 @@ export interface BoardSync extends LiveSync<BoardSnapshot> {
   added: (task: Task) => void;
   /** Loads the tasks before those a Done column shows, above them (WS-200 section 5). */
   showEarlier: (columnId: string) => Promise<EarlierShown>;
+  /** Whether the project has sprints: its Done columns then load whole (owner, 2026-12-09). */
+  setSprints: (on: boolean) => void;
 }
 
 /**
@@ -103,6 +105,9 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
   const staleColumns = new Map<string, Map<string, number>>();
   // The Done columns whose earlier tasks are being read (WS-200 section 5).
   const earlierReads = new Set<string>();
+  // Whether the project has sprints: then the board shows every Done task, as the active
+  // sprint bounds it (WS-200 section 7, owner on 2026-12-09).
+  const sprints = { on: false };
 
   const { core, sync } = createLiveSync<BoardState, BoardState>({
     port,
@@ -113,13 +118,17 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
       // The columns that are not Done whole, and each Done column's last tasks, read once
       // its columns are known (WS-200 section 4).
       fetch: async () => {
+        const whole = sprints.on;
         const columnsRead = port.columns();
         const windowsRead = columnsRead.then((columns) =>
           Promise.all(
             columns
               .filter((column) => column.category === "done")
               .map(async (column) => {
-                const read = await port.columnWindow(column.id, DONE_WINDOW);
+                // With sprints on, a Done column is loaded whole (owner, 2026-12-09).
+                const read: ColumnWindow = whole
+                  ? { tasks: await port.columnTasks(column.id), earlier: null }
+                  : await port.columnWindow(column.id, DONE_WINDOW);
                 return [column.id, read] as const;
               }),
           ),
@@ -186,7 +195,7 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
     columnId: string,
     triggers: ReadonlyMap<string, number>,
   ): Promise<ColumnWindow & { windowed: boolean }> {
-    if (!isDone(columnId)) {
+    if (!isDone(columnId) || sprints.on) {
       return { tasks: await port.columnTasks(columnId), earlier: null, windowed: false };
     }
     const shown = new Set((current()[columnId] ?? []).map((item) => item.id));
@@ -371,5 +380,10 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
     });
   }
 
-  return { ...sync, drop, added, showEarlier };
+  /** Says whether the project has sprints; the next load follows it. */
+  function setSprints(on: boolean) {
+    sprints.on = on;
+  }
+
+  return { ...sync, drop, added, showEarlier, setSprints };
 }
