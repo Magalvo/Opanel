@@ -109,6 +109,8 @@ export function Board({
     added,
     drop,
     hold: holdBoard,
+    earlier,
+    showEarlier,
   } = useBoard({
     projectKey,
     announce: setMessage,
@@ -184,6 +186,10 @@ export function Board({
     }
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [board]);
+  /** A Done column's "Show earlier tasks", while earlier tasks are not loaded (WS-200). */
+  function earlierOf(columnId: string): (() => Promise<void>) | null {
+    return earlier[columnId] === undefined ? null : () => showEarlier(columnId);
+  }
   const count = (state: BoardState) =>
     Object.values(state).reduce((total, tasks) => total + tasks.length, 0);
 
@@ -492,6 +498,7 @@ export function Board({
                   column={column}
                   tasks={shown[column.id] ?? []}
                   filtered={filtered}
+                  onShowEarlier={earlierOf(column.id)}
                   dragDisabled={moving}
                   onAdd={(opener) => {
                     setAdding({ column, opener });
@@ -515,6 +522,7 @@ export function Board({
                 column={column}
                 tasks={shown[column.id] ?? []}
                 filtered={filtered}
+                onShowEarlier={earlierOf(column.id)}
               />
             ))
           )}

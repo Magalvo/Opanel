@@ -46,11 +46,13 @@ export async function listColumnWindow(
 ): Promise<ColumnWindow> {
   const read: TaskSummary[] = [];
   let earlier = cursor;
+  let full = true;
   do {
+    const limit = Math.min(size - read.length, MAX_PAGE_LIMIT);
     const page = await callApi(listTasksContract, {
       params: { projectId: projectKey },
       query: {
-        limit: Math.min(size - read.length, MAX_PAGE_LIMIT),
+        limit,
         columnId,
         order: "reverse",
         ...(earlier === null ? {} : { cursor: earlier }),
@@ -58,7 +60,9 @@ export async function listColumnWindow(
     });
     read.push(...page.items);
     earlier = page.nextCursor;
-  } while (earlier !== null && read.length < size);
+    // A short page is the column's first tasks, whatever it says.
+    full = page.items.length === limit;
+  } while (earlier !== null && full && read.length < size);
   return { tasks: uniqueTasks(read.reverse()), earlier };
 }
 

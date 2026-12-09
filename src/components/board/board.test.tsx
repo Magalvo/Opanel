@@ -855,3 +855,71 @@ describe("Board: a column filter's chip (WS-183 test 5)", () => {
     ).toBeVisible();
   });
 });
+
+// WS-200 test 5: a Done column shows its last tasks, and the earlier ones on request. A few
+// cards stand for the 50 the board loads (the board-sync tests count them): the button,
+// the count and the focus are the same.
+describe("Board: a Done column's recent tasks (WS-200 test 5)", () => {
+  const finished = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) =>
+      task(100 + from + index, done.id, { title: `Finished ${String(from + index)}` }),
+    );
+
+  it("says N+ and loads the earlier tasks above the cards, focus moving to the first card when none are left", async () => {
+    onBoardTasks([t1, t2, t3, ...finished(4, 6)], "before-4");
+    const user = await renderBoard();
+
+    const column = columnRegion("Done");
+    expect(column).toHaveTextContent("3+ tasks");
+    const button = within(column).getByRole("button", { name: "Show earlier tasks" });
+    // Above the first card.
+    expect(
+      button.compareDocumentPosition(within(column).getAllByRole("listitem")[0] as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    on(`${doneWindow(done.id)}&cursor=before-4`, page(finished(1, 3).reverse()));
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(within(column).getAllByRole("listitem")).toHaveLength(6);
+    });
+    expect(column).toHaveTextContent("6 tasks");
+    expect(within(column).queryByRole("button", { name: "Show earlier tasks" })).toBeNull();
+    const cards = within(column).getAllByRole("listitem");
+    expect(cards.map((card) => card.querySelector("[data-title]")?.textContent)).toEqual(
+      finished(1, 6).map((item) => item.title),
+    );
+    const [first] = cards;
+    if (first === undefined) throw new Error("no card");
+    await waitFor(() => {
+      expect(within(first).getByRole("link", { name: "Finished 1" })).toHaveFocus();
+    });
+  });
+
+  it("keeps the focus on the button while earlier tasks are left, for readers too", async () => {
+    onBoardTasks([t1, ...finished(5, 6)], "before-5");
+    const user = await renderBoard({ canWriteTasks: false });
+
+    const column = columnRegion("Done");
+    on(`${doneWindow(done.id)}&cursor=before-5`, page(finished(3, 4).reverse(), "before-3"));
+    await user.click(within(column).getByRole("button", { name: "Show earlier tasks" }));
+
+    await waitFor(() => {
+      expect(within(column).getAllByRole("listitem")).toHaveLength(4);
+    });
+    expect(column).toHaveTextContent("4+ tasks");
+    expect(within(column).getByRole("button", { name: "Show earlier tasks" })).toHaveFocus();
+  });
+
+  it("names the count and the button in Portuguese", async () => {
+    onBoardTasks([t1, ...finished(1, 2)], "before-1");
+    await renderBoard({ language: "pt-PT" });
+
+    const column = columnRegion("Done");
+    expect(column).toHaveTextContent("2+ tarefas");
+    expect(
+      within(column).getByRole("button", { name: "Mostrar tarefas anteriores" }),
+    ).toBeInTheDocument();
+  });
+});

@@ -37,5 +37,6 @@ export function useBoard(options: {
     added: sync.added,
     drop: sync.drop,
     hold: sync.hold,
+    showEarlier: sync.showEarlier,
   };
 }

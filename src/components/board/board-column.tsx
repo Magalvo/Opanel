@@ -2,8 +2,8 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { PlusIcon } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { ChevronUpIcon, PlusIcon } from "lucide-react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { CATEGORY_KEYS } from "@/components/projects/categories";
@@ -23,15 +23,57 @@ const CATEGORY_ACCENTS: Record<Column["category"], { border: string; dot: string
   done: { border: "border-t-success", dot: "bg-success" },
 };
 
+/**
+ * A Done column's earlier tasks not loaded (WS-200 section 5): `onShowEarlier` loads them
+ * above the cards shown; `null` when every task is loaded.
+ */
+export type ShowEarlier = (() => Promise<void>) | null;
+
+/**
+ * "Show earlier tasks" above a Done column's cards (WS-200 section 5). The focus stays on
+ * it while earlier tasks are left, and moves to the first card's title once none are.
+ */
+function EarlierButton({
+  onShowEarlier,
+  list,
+}: Readonly<{ onShowEarlier: ShowEarlier; list: RefObject<HTMLElement | null> }>) {
+  const { t } = useInterfaceLanguage();
+  const asked = useRef(false);
+  const more = onShowEarlier !== null;
+  useEffect(() => {
+    if (more || !asked.current) return;
+    asked.current = false;
+    list.current?.querySelector<HTMLElement>("a[data-title]")?.focus();
+  }, [more, list]);
+  if (onShowEarlier === null) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="justify-start"
+      onClick={() => {
+        asked.current = true;
+        void onShowEarlier();
+      }}
+    >
+      <ChevronUpIcon aria-hidden="true" />
+      {t("board.column.showEarlier")}
+    </Button>
+  );
+}
+
 function ColumnFrame({
   column,
   tasks,
   onAdd,
+  more,
   children,
 }: Readonly<{
   column: Column;
   tasks: readonly TaskSummary[];
   onAdd: ((opener: HTMLButtonElement) => void) | null;
+  /** Earlier tasks are not loaded (WS-200): the count says so. */
+  more: boolean;
   children: ReactNode;
 }>) {
   const id = useId();
@@ -55,7 +97,9 @@ function ColumnFrame({
         </h2>
         <Badge variant="outline">{t(CATEGORY_KEYS[column.category])}</Badge>
         <span className="ml-auto text-xs text-muted-foreground">
-          {t("board.column.tasks", { count: tasks.length })}
+          {more
+            ? t("board.column.tasksMore", { count: tasks.length })
+            : t("board.column.tasks", { count: tasks.length })}
         </span>
       </header>
       {children}
@@ -90,13 +134,21 @@ export function StaticColumn({
   column,
   tasks,
   filtered = false,
-}: Readonly<{ column: Column; tasks: readonly TaskSummary[]; filtered?: boolean }>) {
+  onShowEarlier = null,
+}: Readonly<{
+  column: Column;
+  tasks: readonly TaskSummary[];
+  filtered?: boolean;
+  onShowEarlier?: ShowEarlier;
+}>) {
+  const list = useRef<HTMLUListElement>(null);
   return (
-    <ColumnFrame column={column} tasks={tasks} onAdd={null}>
+    <ColumnFrame column={column} tasks={tasks} onAdd={null} more={onShowEarlier !== null}>
+      <EarlierButton onShowEarlier={onShowEarlier} list={list} />
       {tasks.length === 0 ? (
         <NoTasks filtered={filtered} />
       ) : (
-        <ul className="grid gap-2">
+        <ul ref={list} className="grid gap-2">
           {tasks.map((task) => (
             <StaticCard key={task.id} task={task} done={column.category === "done"} />
           ))}
@@ -115,11 +167,13 @@ export function SortableColumn({
   movesOf,
   onMove,
   filtered = false,
+  onShowEarlier = null,
 }: Readonly<{
   column: Column;
   tasks: readonly TaskSummary[];
   /** A filter hides some of the column's tasks (WS-120). */
   filtered?: boolean;
+  onShowEarlier?: ShowEarlier;
   dragDisabled: boolean;
   onAdd: (opener: HTMLButtonElement) => void;
   /** The moves each card's menu offers (WS-111 section 2). */
@@ -127,14 +181,22 @@ export function SortableColumn({
   onMove: (taskId: string, move: MenuMove) => void;
 }>) {
   const { setNodeRef } = useDroppable({ id: columnDroppableId(column.id) });
+  const list = useRef<HTMLDivElement>(null);
   return (
-    <ColumnFrame column={column} tasks={tasks} onAdd={onAdd}>
+    <ColumnFrame column={column} tasks={tasks} onAdd={onAdd} more={onShowEarlier !== null}>
+      <EarlierButton onShowEarlier={onShowEarlier} list={list} />
       <SortableContext
         id={column.id}
         items={tasks.map((task) => task.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div ref={setNodeRef} className="min-h-16">
+        <div
+          ref={(node) => {
+            setNodeRef(node);
+            list.current = node;
+          }}
+          className="min-h-16"
+        >
           {tasks.length === 0 ? (
             <NoTasks filtered={filtered} />
           ) : (
