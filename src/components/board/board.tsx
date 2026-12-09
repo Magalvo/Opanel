@@ -39,7 +39,7 @@ import type { Column } from "@/lib/schemas/columns";
 import { getProjectContract } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
 
-import { SortableColumn, StaticColumn } from "./board-column";
+import { type ShowEarlier, SortableColumn, StaticColumn } from "./board-column";
 import { boardCollision } from "./collision";
 import { measureDroppable } from "./measure";
 import {
@@ -187,7 +187,7 @@ export function Board({
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [board]);
   /** A Done column's "Show earlier tasks", while earlier tasks are not loaded (WS-200). */
-  function earlierOf(columnId: string): (() => Promise<void>) | null {
+  function earlierOf(columnId: string): ShowEarlier {
     return earlier[columnId] === undefined ? null : () => showEarlier(columnId);
   }
   const count = (state: BoardState) =>

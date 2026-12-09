@@ -1161,4 +1161,67 @@ describe("boardSync: a Done column shows its recent tasks (WS-200)", () => {
     expect(keys(board(), done.id)).toHaveLength(50);
     expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
   });
+
+  it("says what Show earlier tasks showed: more, all, or nothing", async () => {
+    const { fake, sync } = await recent();
+
+    const more = sync.showEarlier(done.id);
+    await fake.answer(["columnWindow", done.id], { tasks: range(41, 50), earlier: "before-41" });
+    expect(await more).toBe("more");
+    const all = sync.showEarlier(done.id);
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 40), earlier: null });
+    expect(await all).toBe("all");
+    expect(await sync.showEarlier(done.id)).toBe("none");
+  });
+
+  it("keeps the cursor and the cards when Show earlier tasks fails", async () => {
+    const { fake, sync, board } = await recent();
+    const before = board();
+
+    const shown = sync.showEarlier(done.id);
+    await fake.fail(["columnWindow", done.id], failure(500, "internal_error"));
+
+    expect(await shown).toBe("none");
+    expect(board()).toBe(before);
+    expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
+  });
+
+  it("drops an answer that lands during a drag, and can be asked for again", async () => {
+    const { fake, sync, board } = await recent();
+
+    const shown = sync.showEarlier(done.id);
+    sync.hold(true);
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 50), earlier: null });
+    expect(await shown).toBe("none");
+    sync.hold(false);
+    await settle();
+    expect(keys(board(), done.id)).toHaveLength(50);
+    expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
+
+    // Ask again (the drag's end reloaded the board first).
+    if (fake.pending().includes("columns")) {
+      await answerLoad(fake, [t1, t2, t3, ...range(51, 100)], undefined, {
+        [done.id]: "before-51",
+      });
+    }
+    const again = sync.showEarlier(done.id);
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 50), earlier: null });
+    expect(await again).toBe("all");
+    expect(keys(board(), done.id)).toHaveLength(100);
+  });
+
+  it("drops an answer that a load overtook", async () => {
+    const { fake, sync, board } = await recent();
+
+    const shown = sync.showEarlier(done.id);
+    sync.event(event("column.changed", doing.id, 2));
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 50), earlier: null });
+
+    expect(await shown).toBe("none");
+    await answerLoad(fake, [t1, t2, t3, ...range(51, 100)], undefined, {
+      [done.id]: "before-51",
+    });
+    expect(keys(board(), done.id)).toHaveLength(50);
+    expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
+  });
 });

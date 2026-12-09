@@ -1,5 +1,6 @@
 import { livePort } from "@/components/live-sync/api";
 import { callApi, everyPage } from "@/lib/api-client";
+import { columnCategorySchema } from "@/lib/schemas/columns";
 import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import { listTasksContract, type TaskSummary } from "@/lib/schemas/tasks";
 
@@ -8,6 +9,9 @@ import { uniqueTasks } from "./live";
 
 // The board's loads that add behaviour to the contract client (WS-159), and its API port on
 // the contract client (WS-162).
+
+/** Every column category but `done`: the columns the board loads whole (WS-200). */
+const OPEN_CATEGORIES = columnCategorySchema.options.filter((category) => category !== "done");
 
 /**
  * Every task of the project's columns that are not Done, in board order: every page
@@ -18,7 +22,7 @@ export async function listOpenTasks(projectKey: string): Promise<TaskSummary[]> 
   return uniqueTasks(
     await everyPage(listTasksContract, {
       params: { projectId: projectKey },
-      query: { category: ["todo", "in_progress"] },
+      query: { category: OPEN_CATEGORIES },
     }),
   );
 }
