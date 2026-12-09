@@ -1,6 +1,6 @@
 # WS-201 — The project's list stays inside the project
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-09, with WI-201 and questions 1 and 2 as recommended: no project filter, tasks open as a dialog)
 - Work-item: [WI-201](../work-items/WI-201-project-list-tab.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md); work-specs
   [WS-130](WS-130-task-list-view.md) (sections 4 and 5), [WS-038](WS-038-task-detail.md)
