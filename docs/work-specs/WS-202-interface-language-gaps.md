@@ -241,8 +241,8 @@ Standards axis:
    `/implement WI-NNN` and run `/retro` itself.
 2. **Machine contention, evidence for WI-203.** With three other worktrees testing, the
    gate cost five extra runs (about 45 minutes): `pnpm test` 13 timeouts, `pnpm test:e2e`
-   28 load failures and 14 on `--last-failed`, all green alone or with `--workers=1`; `pnpm
-check` took 13 minutes (lint 680 s). An `e2e-lock.md` in the shared notes folder,
+   28 load failures and 14 on `--last-failed`, all green alone or with `--workers=1`; the
+   check command took 13 minutes (lint 680 s). An `e2e-lock.md` in the shared notes folder,
    written and deleted by hand, held the e2e runs apart, and WI-200 had to ask whether it
    was stale. WS-203 can take it up: a lock with the holder and a start time, released on
    exit.
