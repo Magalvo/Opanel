@@ -149,6 +149,76 @@ instead; none is deleted (hard rule 3), each is listed in the implementation rec
 
 ## Deviations
 
+- **The triage endpoint is `PATCH`.** Approach and section 2 say `PUT /api/v1/projects/{key}/triage`;
+  the endpoint is `PATCH` (WS-087, `updateTriageContract`), and is called as it is. Only
+  the spec's wording was off; no code or contract changes.
+- **`SettingsPart` also carries `version`**, the project version its choices are based
+  on. Section 3 chains each part on the previous answer, and section 4 keeps a part's old
+  version when it kept unsaved choices through someone else's change, so that its save
+  gets the conflict. Both hold only if Save knows which parts are behind: a part based on
+  the frame's version is sent on the chain's version, one based on an older version on
+  its own (`saveInOrder`, tested in `settings-form.test.tsx`). Without it, Details saved
+  first would hand Triage a version that silently overwrites someone else's triage change.
+  A part _ahead_ of the frame (its own save answered before the frame read the project
+  again) goes on the newer of its version and the chain's (review finding).
+- **`check()` focuses its own field.** Save stops at the first part whose check fails,
+  so "the first invalid field" gets the focus; the part knows its field, the bar does not.
+- **The status line is in the bar on an archived project too**, with no Save or Discard:
+  the other sections (Unarchive, columns, deleted tasks) still announce there.
+- **Save is enabled only with a change**, so the existing triage conflict test makes a
+  change again before its second Save (it pressed Save with nothing changed before).
+- **Discard on a stale part shows the current values.** Section 4 says Discard puts a
+  part "back to what it last showed". A part that kept its choices through someone
+  else's change last showed values that are no longer current: Details goes back to the
+  frame's (current) project, and Triage reads its settings again. Going back to the old
+  values would leave the part on an old version with nothing unsaved, so its next change
+  would conflict for no visible reason.
+
 ## Implementation record
 
+- **Red:** the nine new `ProjectSettings` tests (rows 1 to 9), the `saveInOrder` tests and
+  the reworked existing tests were written first and run: 28 failed for the right reasons
+  (two Save buttons on the page, no Discard changes, no `./settings-form` module).
+- **Green:** `settings-form.tsx` (context, `useSettingsPart`, `useSettingsFormId`,
+  `saveInOrder`, the sticky bar with the page's `role="status"`); Details and Triage
+  register parts and lose their `<form>` and Save; the name field joins the bar's form
+  with the `form` attribute, so Enter saves (row 2 presses Enter).
+- **Existing tests now pressing the bar's Save (none deleted, hard rule 3):** details —
+  saves name and description; conflict refill; name checked in the browser; archive
+  (now asserts no Save at all); live — keeps unsaved details and saves on the old version;
+  triage — saves every value; brings the frame's project to the new version (presses
+  the bar twice); conflict (makes a change before its second Save); archived; team gone;
+  fails otherwise; live — keeps unsaved choices; read-only `it.each` (asserts Triage has
+  no Save, instead of a disabled one); field help — saves with a box open; Portuguese —
+  details (the bar's Guardar), problem code, conflict, triage (no Guardar in Triage; the
+  bar's Guardar and Descartar alterações). The e2e journeys "a Manager creates a project…"
+  and "a Manager sets the triage team…" press the bar's Save; row 10 is the new journey.
+- **Review (`/code-review` against `origin/main`), answered:**
+  - _Double submit read pending from the render's closure_ — fixed: a ref guards Save.
+  - _`on` for a version_ — renamed `baseVersion`.
+  - _A part ahead of the frame was sent on its own version only when equal_ — fixed:
+    `part.version < start` decides "behind"; a test covers a part ahead.
+  - _A part one event behind gets a false conflict_ (Details saved alone, Triage edited
+    and saved before `project.changed` arrives) — not changed: it was so under WS-092,
+    the outcome is safe (the conflict shows the current settings), and the stream
+    normally lands in well under a second.
+  - _Triage says "changed while editing" about the person's own Details save_ during a
+    two-part Save when the event lands between the two requests — not changed: the
+    final "Saved." replaces it in the same status line; telling one's own change from
+    someone else's needs the actor on the event compared with the session, a follow-up.
+  - _The partial-failure sentence names Details and Triage_ — kept: two parts in a fixed
+    order, so only Details can be saved before a failure; a comment says so.
+  - _Fields stay editable while saving_ — kept, as the lists' dialogs; no criterion asks
+    otherwise.
+  - _Duplicated failure mapping in the two sections_ — predates this item; left.
+- **Gate:** `pnpm check`: typecheck and format passed; see below for lint, `pnpm test`
+  and `pnpm test:e2e`. Under the load of three other sessions, `projects-page.test.tsx`
+  (not changed here) timed out in a combined run and passed alone, 15 of 15.
+
 ## Follow-ups
+
+- A `project.changed` event caused by the person's own save could be told apart (its
+  `actorAccountId` against the session's account), so a section does not say "changed
+  while editing" about it.
+- Leaving the page with unsaved changes (risk 1): a `beforeunload` prompt and a guard on
+  the frame's links, its own small item, as recommended.
