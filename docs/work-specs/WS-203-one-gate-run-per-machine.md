@@ -159,6 +159,9 @@ open:
   `scripts/docs-index.test.ts` timed out at 5 s (the known load-sensitive test; alone with
   `--testTimeout=60000`, 13 passed), and `scripts/living-record.test.ts` caught the
   `SYMDECK_` spelling (the first deviation). `pnpm test:e2e` 183 passed in 7.9 min.
+- **Quality gate, final**, commit `8875e84` (after the rename), on a quiet machine with
+  `main` (`aa37b42`) in: `pnpm check` passed; `pnpm test` 4,189 of 4,189 passed in 353 s;
+  `pnpm test:e2e` 183 passed in 6.9 min.
 - **The other order, by hand.** While that end-to-end run held the lock (PID 27400,
   `playwright test`), `vitest run --project integration` printed `Waiting for the test
 lock: held by PID 27400 in ... (playwright test), since 2026-12-09T18:31:41.461Z` and
