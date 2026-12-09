@@ -109,11 +109,11 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
             nameInput.current?.focus();
             return false;
           },
-          async save(on) {
+          async save(baseVersion) {
             try {
               const current = await callApi(updateProjectContract, {
                 params: { projectId: project.key },
-                body: { name, description, version: on },
+                body: { name, description, version: baseVersion },
               });
               show(current);
               return { ok: true, version: current.version };

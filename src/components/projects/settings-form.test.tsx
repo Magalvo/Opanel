@@ -59,4 +59,12 @@ describe("saveInOrder (WS-199 section 3)", () => {
     expect(details.save).toHaveBeenCalledWith(4);
     expect(triage.save).toHaveBeenCalledWith(3);
   });
+
+  it("sends a part ahead of the start on its own newer version", async () => {
+    const details = part("details", 5, () => ({ ok: true, version: 6 }));
+
+    await saveInOrder([details], 4);
+
+    expect(details.save).toHaveBeenCalledWith(5);
+  });
 });

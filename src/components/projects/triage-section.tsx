@@ -153,7 +153,7 @@ export function TriageSection({
     },
   });
 
-  async function save(on: number, choices: Draft): Promise<SaveResult> {
+  async function save(baseVersion: number, choices: Draft): Promise<SaveResult> {
     try {
       const saved = await callApi(updateTriageContract, {
         params: { projectId: projectKey },
@@ -164,7 +164,7 @@ export function TriageSection({
             api: teamOrNull(choices.api),
             backend: teamOrNull(choices.backend),
           },
-          version: on,
+          version: baseVersion,
         },
       });
       show(saved);
@@ -202,7 +202,7 @@ export function TriageSection({
           dirty,
           version,
           check: () => true,
-          save: (on) => save(on, draft),
+          save: (baseVersion) => save(baseVersion, draft),
           discard() {
             setDraft(shown);
             // Kept through someone else's change: show theirs now that nothing is unsaved.

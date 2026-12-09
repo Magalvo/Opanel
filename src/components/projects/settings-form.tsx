@@ -45,13 +45,16 @@ interface Outcome {
  * Saves the parts one after the other, each on the version the previous one answered,
  * starting from `start`. A part based on an older version than `start` kept its unsaved
  * choices through someone else's change (WS-049 section 5, WS-092 section 4): it is sent on
- * its own version, so it gets the conflict and shows the current values.
+ * its own version, so it gets the conflict and shows the current values. A part ahead of
+ * `start` (its own save answered before the frame read the project again) goes on the
+ * newer of its version and the chain's.
  */
 export async function saveInOrder(parts: readonly SettingsPart[], start: number): Promise<Outcome> {
   const saved: PartName[] = [];
   let current = start;
   for (const part of parts) {
-    const result = await part.save(part.version === start ? current : part.version);
+    const base = part.version < start ? part.version : Math.max(current, part.version);
+    const result = await part.save(base);
     if (!result.ok) return { saved, failure: { name: part.name, message: result.message } };
     saved.push(part.name);
     current = result.version;
@@ -117,6 +120,7 @@ export function SettingsForm({
   const parts = useRef(new Map<PartName, () => SettingsPart | null>());
   const [dirtyParts, setDirtyParts] = useState<ReadonlySet<PartName>>(new Set());
   const [pending, setPending] = useState(false);
+  const saving = useRef(false);
   const anyDirty = dirtyParts.size > 0;
 
   const markDirty = useCallback((name: PartName, dirty: boolean) => {
@@ -153,10 +157,12 @@ export function SettingsForm({
 
   async function save(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    // A ref, not the state: two submits in one tick both see the same render's state.
+    if (saving.current) return;
     const dirty = dirtyInOrder();
     if (dirty.length === 0) return;
     if (!dirty.every((part) => part.check())) return;
+    saving.current = true;
     setPending(true);
     try {
       const { saved, failure } = await saveInOrder(dirty, projectVersion);
@@ -165,9 +171,11 @@ export function SettingsForm({
       } else if (saved.length === 0) {
         announce(failure.message);
       } else {
+        // With two parts in a fixed order, only Details can be saved before a failure.
         announce(t("projects.settings.bar.detailsSavedTriageNot", { reason: failure.message }));
       }
     } finally {
+      saving.current = false;
       setPending(false);
     }
   }
