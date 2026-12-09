@@ -279,6 +279,15 @@ Locally the end-to-end suite uses at most 4 workers (CI uses Playwright's defaul
 can be asked for with `pnpm test:e2e --workers=8`, at the cost of timeouts on a busy
 machine (WS-054).
 
+**One test run at a time per clone** (WS-203). `pnpm test:e2e` and the Vitest integration
+project (in `pnpm test` and `pnpm test:integration`, filtered runs included) take a lock,
+`opanel-test.lock` in the clone's common git directory, which all its worktrees share.
+While another worktree's run holds it, a run prints the holder's PID, worktree, command and
+start time, waits, and starts on its own when the lock is released. A lock whose process is
+no longer running is taken over at once, and the run says so. In CI (`CI` set) there is no
+lock. `OPANEL_TEST_LOCK=off` skips it, for a contributor who chooses to run in parallel;
+it also gets past a lock whose PID Windows has given to another process.
+
 Do not weaken a check to make it pass: no `any`, no skipped or deleted tests, no
 `eslint-disable` without a reason. The complete list is in `AGENTS.md`, section 6.
 
@@ -360,7 +369,8 @@ one `main`. These rules keep them from undoing each other's work.
 - **One full gate at a time on a machine.** Worktrees have their own databases and ports,
   so their runs do not collide. Under load, though, timing-sensitive tests fail (the index
   lists them under follow-ups), and a failure then says nothing about the change. Run one
-  full gate at a time, with no other tool running a test suite meanwhile. A failure seen
+  full gate at a time, with no other tool running a test suite meanwhile. The test lock
+  (see [Quality gate](#quality-gate)) makes the database runs wait their turn. A failure seen
   under load is run again alone before the code is blamed, and both runs are recorded.
 - **Your own resources only.** Never stop, drop or reset another checkout's databases,
   containers or servers, the development database `opanel` included, and never run

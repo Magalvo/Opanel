@@ -156,7 +156,7 @@ export function StaticColumn({
       {tasks.length === 0 ? (
         <NoTasks filtered={filtered} />
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {tasks.map((task) => (
             <StaticCard key={task.id} task={task} done={column.category === "done"} />
           ))}
@@ -200,7 +200,7 @@ export function SortableColumn({
           {tasks.length === 0 ? (
             <NoTasks filtered={filtered} />
           ) : (
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
               {tasks.map((task) => (
                 <SortableCard
                   key={task.id}

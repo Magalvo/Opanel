@@ -11,6 +11,7 @@ interface Project {
     include?: string[];
     exclude?: string[];
     setupFiles?: string[];
+    globalSetup?: string[];
     fileParallelism?: boolean;
     maxWorkers?: number;
   };
@@ -45,6 +46,16 @@ describe("vitest.config.ts (WS-097)", () => {
     expect(integration.fileParallelism).not.toBe(false);
     expect(INTEGRATION_WORKERS).toBe(4);
     expect(integration.maxWorkers).toBe(INTEGRATION_WORKERS);
+  });
+
+  it("takes the test lock in the integration project only, before its database setup (WS-203)", () => {
+    expect(project("integration").globalSetup).toEqual([
+      "./vitest.machine-lock.global.ts",
+      "./vitest.integration.global.ts",
+    ]);
+    for (const name of ["unit", "ui", "mcp"]) {
+      expect(project(name).globalSetup, name).toBeUndefined();
+    }
   });
 
   it("pnpm test:unit runs both unit projects", () => {

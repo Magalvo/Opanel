@@ -315,6 +315,7 @@ operations (doc 0006), are done.
 | [WI-195](work-items/WI-195-release-workflow.md)                 | The release workflow and the published image                      | [WS-195](work-specs/WS-195-release-workflow.md)                 |
 | [WI-196](work-items/WI-196-releasing.md)                        | Releasing a release                                               | [WS-196](work-specs/WS-196-releasing.md)                        |
 | [WI-197](work-items/WI-197-release-first-publish.md)            | The release workflow's first publish                              | [WS-197](work-specs/WS-197-release-first-publish.md)            |
+| [WI-198](work-items/WI-198-board-card-overflow.md)              | Board cards stay inside their column                              | [WS-198](work-specs/WS-198-board-card-overflow.md)              |
 | [WI-199](work-items/WI-199-project-settings-one-save.md)        | Project settings save with one button                             | [WS-199](work-specs/WS-199-project-settings-one-save.md)        |
 | [WI-200](work-items/WI-200-board-done-recent.md)                | A Done column shows its recent tasks                              | [WS-200](work-specs/WS-200-board-done-recent.md)                |
 | [WI-201](work-items/WI-201-project-list-tab.md)                 | The project's list stays inside the project                       | [WS-201](work-specs/WS-201-project-list-tab.md)                 |

@@ -48,7 +48,8 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
-          globalSetup: ["./vitest.integration.global.ts"],
+          // The test lock first, so its teardown runs after the databases are dropped (WS-203).
+          globalSetup: ["./vitest.machine-lock.global.ts", "./vitest.integration.global.ts"],
           setupFiles: ["./vitest.integration.setup.ts"],
           include: [integrationTests],
           maxWorkers: INTEGRATION_WORKERS,

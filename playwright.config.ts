@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { takeTestLock } from "./scripts/machine-lock";
 import {
   assertPortFree,
   E2E_APP_DATABASE_URL,
@@ -12,9 +13,11 @@ import {
 
 const isCI = Boolean(process.env.CI);
 
-// Stop at once when another run already listens on this port (WS-095). Workers load this
-// config again and inherit the marker, so only the main process checks.
+// Wait while another worktree's run holds the test lock (WS-203), then stop at once when
+// another run already listens on this port (WS-095): checked after the wait, so not stale.
+// Workers load this config again and inherit the marker, so only the main process does it.
 if (process.env.OPANEL_E2E_PORT_CHECKED === undefined) {
+  await takeTestLock("playwright");
   await assertPortFree(E2E_PORT, "E2E_PORT");
   process.env.OPANEL_E2E_PORT_CHECKED = "1";
 }
