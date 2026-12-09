@@ -26,8 +26,12 @@ import {
 
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
+import { useSettingsFormId, useSettingsPart } from "./settings-form";
 
-/** Name and description, archive and unarchive (WS-036 section 5). */
+/**
+ * Name and description, archive and unarchive (WS-036 section 5). Name and description save
+ * with the page's one Save (WS-199); archive and unarchive act at once.
+ */
 export function DetailsSection({ announce }: Readonly<{ announce: (message: string) => void }>) {
   const id = useId();
   const { t } = useInterfaceLanguage();
@@ -37,8 +41,9 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
   const [description, setDescription] = useState(project.description);
   const [version, setVersion] = useState(project.version);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const formId = useSettingsFormId();
 
   // Archiving swaps "Archive project" for "Unarchive project" and back. When the swap comes
   // from this page, the focus moves to the button that replaced the one used, instead of
@@ -83,38 +88,56 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
     setVersion(current.version);
   }
 
-  async function save(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!projectNameSchema.safeParse(name).success) {
-      setNameError(
-        name.trim() === "" ? t("projects.field.nameRequired") : t("projects.field.nameTooLong"),
-      );
-      return;
-    }
-    setNameError(null);
-    setPending(true);
-    try {
-      show(
-        await callApi(updateProjectContract, {
-          params: { projectId: project.key },
-          body: { name, description, version },
-        }),
-      );
-      announce(t("projects.settings.saved"));
-    } catch (failure) {
-      const current = conflictCurrent(updateProjectContract, failure);
-      if (current !== null) {
-        show(current);
-        announce(t("projects.settings.conflict"));
-      } else if (failure instanceof ApiFailure && failure.code === "project_archived") {
-        announce(t("projects.archivedProblem"));
-      } else {
-        announce(t("projects.settings.saveFailed"));
-      }
-    } finally {
-      setPending(false);
-    }
-  }
+  // Saved by the page's one Save (WS-199); an archived project registers nothing.
+  useSettingsPart(
+    archived
+      ? null
+      : {
+          name: "details",
+          dirty,
+          version,
+          check() {
+            if (projectNameSchema.safeParse(name).success) {
+              setNameError(null);
+              return true;
+            }
+            setNameError(
+              name.trim() === ""
+                ? t("projects.field.nameRequired")
+                : t("projects.field.nameTooLong"),
+            );
+            nameInput.current?.focus();
+            return false;
+          },
+          async save(on) {
+            try {
+              const current = await callApi(updateProjectContract, {
+                params: { projectId: project.key },
+                body: { name, description, version: on },
+              });
+              show(current);
+              return { ok: true, version: current.version };
+            } catch (failure) {
+              const current = conflictCurrent(updateProjectContract, failure);
+              if (current !== null) {
+                show(current);
+                return { ok: false, message: t("projects.settings.conflict") };
+              }
+              if (failure instanceof ApiFailure && failure.code === "project_archived") {
+                return { ok: false, message: t("projects.archivedProblem") };
+              }
+              return { ok: false, message: t("projects.settings.saveFailed") };
+            }
+          },
+          discard() {
+            setKeepEdits(false);
+            setNameError(null);
+            setName(project.name);
+            setDescription(project.description);
+            setVersion(project.version);
+          },
+        },
+  );
 
   async function archive(to: boolean) {
     try {
@@ -145,13 +168,16 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
       <h2 id={`${id}-heading`} className="text-lg font-semibold">
         {t("projects.settings.details.title")}
       </h2>
-      <form onSubmit={(event) => void save(event)} className="grid gap-4" noValidate>
+      <div className="grid gap-4">
         <div className="grid gap-1.5">
           <label htmlFor={`${id}-name`} className="text-sm font-medium">
             {t("projects.field.name")}
           </label>
           <Input
+            ref={nameInput}
             id={`${id}-name`}
+            // Enter in the name saves the page, as it saved the Details form (WS-199).
+            form={formId}
             value={name}
             disabled={archived}
             onChange={(event) => {
@@ -185,9 +211,6 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={archived || pending}>
-            {t("projects.save")}
-          </Button>
           {archived ? (
             <Button
               ref={unarchiveButton}
@@ -210,7 +233,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
             </Button>
           )}
         </div>
-      </form>
+      </div>
       <AlertDialog open={confirmingArchive} onOpenChange={setConfirmingArchive}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
