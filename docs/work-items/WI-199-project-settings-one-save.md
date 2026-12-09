@@ -1,6 +1,6 @@
 # WI-199 — Project settings save with one button
 
-- Status: Proposed
+- Status: Approved (with WS-199, by the owner on 2026-12-09)
 - Work-track: none (a small change; WI-036, WI-092 and WS-036 are the context)
 - Depends on: none
 - Work-spec: [WS-199](../work-specs/WS-199-project-settings-one-save.md)

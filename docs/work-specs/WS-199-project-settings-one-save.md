@@ -1,6 +1,6 @@
 # WS-199 — Project settings save with one button
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-09, with WI-199 and questions 1 and 2 as recommended: no warning on leaving, the bar sticky at the bottom)
 - Work-item: [WI-199](../work-items/WI-199-project-settings-one-save.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md); work-specs
   [WS-036](WS-036-projects-pages.md) (section 5), [WS-049](WS-049-live-detail-epics-settings.md)
