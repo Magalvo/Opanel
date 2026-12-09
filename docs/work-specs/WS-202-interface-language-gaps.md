@@ -1,6 +1,6 @@
 # WS-202 — The last English left in a Portuguese interface
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-09, with WI-202 and questions 1 and 2 as recommended: the drafted Portuguese, the shadcn components changed)
 - Work-item: [WI-202](../work-items/WI-202-interface-language-gaps.md)
 - Canonical docs: [0010](../canonical/0010-interface-language.md); work-track
   [WT-22](../work-tracks/WT-22-interface-language.md); work-specs

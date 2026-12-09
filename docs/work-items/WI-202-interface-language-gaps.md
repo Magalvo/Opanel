@@ -1,6 +1,6 @@
 # WI-202 — The last English left in a Portuguese interface
 
-- Status: Proposed
+- Status: Approved (with WS-202, by the owner on 2026-12-09)
 - Work-track: none (a small change after WT-22; doc 0010 is the context)
 - Depends on: none
 - Work-spec: [WS-202](../work-specs/WS-202-interface-language-gaps.md)
