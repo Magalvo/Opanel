@@ -106,7 +106,8 @@ implements it. The owner approved all of them as proposed on 2026-11-13.
     position, then task position, with a keyset cursor on those two values and the id.
     ~~The board loads every page.~~ (changed 2026-12-09 by WS-200) The board loads every
     page of its columns that are not Done, and the last 50 tasks of each Done column, more
-    on request (WS-200); `order=reverse` reads the same order from its end. Soft-deleted tasks are excluded, except with
+    on request (WS-200); with sprints on, every page, as the active sprint bounds the board
+    (owner, 2026-12-09). `order=reverse` reads the same order from its end. Soft-deleted tasks are excluded, except with
     `deleted=true`, which needs `tasks:delete_any`.
 12. **Soft delete**: `deleted_at` and `deleted_by`. Members (`tasks:delete_own`) may delete
     tasks they reported; Managers and Admins (`tasks:delete_any`) any task, and they restore
