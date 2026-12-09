@@ -342,13 +342,20 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    size limits, storage quotas and what happens to files when they are removed. This
    improves everyday triage and needs a scope update before implementation because
    attachments are outside v1.
-4. **Medium — Connect a personal agent as a member's assistant.** Let members connect
+4. **High — Review first-time agent setup and documentation.** Follow the setup from a
+   fresh environment for both the API and MCP paths, from prerequisites and agent creation
+   through role, scope and project selection, token setup and a first successful connection
+   check. Fix gaps in the [agent guide](agents.md) and [MCP guide](mcp.md), including how
+   to recover from common setup failures. Consider a setup wizard if the review shows
+   that guided steps would remove recurring blockers. Prioritize this before expanding
+   agent capabilities because it affects anyone connecting an agent for the first time.
+5. **Medium — Connect a personal agent as a member's assistant.** Let members connect
    their own external agent to see tasks assigned to them and manage tasks on their
    behalf. Scope and revoke its access per member and record the agent as the actor for
    changes it makes. This supports a core Symdeck workflow and needs a clear delegation
    model before members can use it. See [agent identity](canonical/0001-ai-qa-agents-and-triage.md)
    and the [MCP server](canonical/0005-mcp-server.md).
-5. **Medium — Add a Manager Agent role and expand the MCP tools.** Let human Managers and
+6. **Medium — Add a Manager Agent role and expand the MCP tools.** Let human Managers and
    Admins set up a Manager Agent and delegate most of the management actions available to
    their own role, within the agent's granted permissions and project access. Add MCP tools
    for the permitted operations, such as managing projects, boards and planning. Exclude
@@ -356,7 +363,10 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    operations explicitly and audit changes under the agent's identity. See
    [agent permissions](canonical/0001-ai-qa-agents-and-triage.md) and the
    [MCP server](canonical/0005-mcp-server.md).
-6. **Low — Show who has a board open.** Display the avatars of members who currently
+7. **Medium — Hide and show board columns.** Let people hide selected columns to focus
+   on their work and provide a clear way to show them again. Treat this as a display
+   preference that keeps the board structure and task statuses intact.
+8. **Low — Show who has a board open.** Display the avatars of members who currently
    have that board open, with one avatar per member across tabs and stale presence cleared
    after disconnects. This helps people coordinate while keeping core board work usable
    on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
