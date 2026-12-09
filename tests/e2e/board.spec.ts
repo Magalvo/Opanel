@@ -483,6 +483,9 @@ test("at phone width the board scrolls inside its region, not the page", async (
   expect(await board.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
 });
 
+/** Layout boxes are fractional: an edge may pass another by rounding alone. */
+const ROUNDING = 0.5;
+
 /** The left and right edges of each element `locator` matches, in page pixels. */
 async function edges(locator: Locator): Promise<{ left: number; right: number }[]> {
   return locator.evaluateAll((elements) =>
@@ -493,17 +496,33 @@ async function edges(locator: Locator): Promise<{ left: number; right: number }[
   );
 }
 
+/** Whether any text of the element spills past its own box. */
+async function spills(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => element.scrollWidth > element.clientWidth);
+}
+
 // WS-198 tests 1 to 4: one long unbroken word must not widen a column's cards.
 test("a long unbroken word wraps inside its card, which stays inside its column", async ({
   page,
 }) => {
-  await signInAs(page, "manager");
+  // A Manager whose name is one word of 100 characters, the longest allowed.
+  const id = crypto.randomUUID().slice(0, 8);
+  const email = `board-long-${id}@example.com`;
+  const personName = `Person_${"y".repeat(85)}${id}`;
+  await seedAccount({ email, password, role: "manager", name: personName });
+  expect(
+    (
+      await page.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
+    ).status(),
+  ).toBe(200);
+  const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+
   const key = uniqueKey();
   expect(
     (await page.request.post("/api/v1/projects", { headers, data: { key, name: key } })).status(),
   ).toBe(201);
   const word = "Equipment_DB_".repeat(10).slice(0, 120);
-  const teamName = `Team_${"x".repeat(87)}${crypto.randomUUID().slice(0, 8)}`;
+  const teamName = `Team_${"x".repeat(87)}${id}`;
   const team = await page.request.post("/api/v1/teams", { headers, data: { name: teamName } });
   expect(team.status()).toBe(201);
   const teamId = ((await team.json()) as { id: string }).id;
@@ -513,7 +532,12 @@ test("a long unbroken word wraps inside its card, which stays inside its column"
   await createTask(page, key, "Short", todo.id);
   const assigned = await page.request.post(`/api/v1/projects/${key}/tasks`, {
     headers,
-    data: { title: "Assigned", columnId: inProgress.id, assigneeTeamId: teamId },
+    data: {
+      title: "Assigned",
+      columnId: inProgress.id,
+      assigneeTeamId: teamId,
+      assigneeAccountId: me.id,
+    },
   });
   expect(assigned.status()).toBe(201);
 
@@ -532,24 +556,31 @@ test("a long unbroken word wraps inside its card, which stays inside its column"
   const cards = column(page, "To do").getByRole("listitem").locator(":scope > div");
   await expect(cards).toHaveCount(2);
   for (const card of await edges(cards)) {
-    expect(card.left).toBeGreaterThanOrEqual(first.left);
-    expect(card.right).toBeLessThanOrEqual(first.right + 0.5);
+    expect(card.left).toBeGreaterThanOrEqual(first.left - ROUNDING);
+    expect(card.right).toBeLessThanOrEqual(first.right + ROUNDING);
   }
 
   // 2: the long title wraps within the column, and nothing of it spills.
   const title = column(page, "To do").locator("[data-title]", { hasText: word.slice(0, 20) });
   const [titleEdges] = await edges(title);
-  expect(titleEdges?.right).toBeLessThanOrEqual(first.right + 0.5);
-  expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(titleEdges?.right).toBeLessThanOrEqual(first.right + ROUNDING);
+  expect(await spills(title)).toBe(false);
 
   // 3: no card of the first column reaches into the second.
   for (const card of await edges(cards)) {
     expect(card.right).toBeLessThanOrEqual(second.left);
   }
 
-  // 4: a long team name wraps the same way.
-  const teamCards = column(page, "In progress").getByRole("listitem").locator(":scope > div");
-  for (const card of await edges(teamCards)) {
-    expect(card.right).toBeLessThanOrEqual(second.right + 0.5);
+  // 4: a long team name and a long assignee name wrap the same way.
+  const teamCard = column(page, "In progress").getByRole("listitem").locator(":scope > div");
+  const [teamCardEdges] = await edges(teamCard);
+  expect(teamCardEdges?.left).toBeGreaterThanOrEqual(second.left - ROUNDING);
+  expect(teamCardEdges?.right).toBeLessThanOrEqual(second.right + ROUNDING);
+  for (const name of [teamName, personName]) {
+    const text = teamCard.getByText(name, { exact: true });
+    await expect(text).toBeVisible();
+    expect(await spills(text)).toBe(false);
+    const [nameEdges] = await edges(text);
+    expect(nameEdges?.right).toBeLessThanOrEqual(second.right + ROUNDING);
   }
 });

@@ -1,7 +1,7 @@
 # WS-198 — Board cards stay inside their column
 
-- Status: Approved (approved by the owner on 2026-12-09, with WI-198 and the risk as
-  recommended: `wrap-anywhere` is accepted)
+- Status: Done (approved by the owner on 2026-12-09, with WI-198 and the risk as
+  recommended: `wrap-anywhere` is accepted; done on 2026-12-09)
 - Work-item: [WI-198](../work-items/WI-198-board-card-overflow.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md) (the board)
 
@@ -80,6 +80,48 @@ Tests 1 to 3 run on the same seeded board. Each is run red on the old code first
 
 ## Deviations
 
+The source changes are exactly those above. The tests differ from the test plan's wording
+in five places, none of which changes behaviour, scope or an existing test:
+
+1. **Test 1** compares the column's width with that of an empty column ("Done"), not with
+   288px: the app's root font size makes `w-72` 252px at the test viewport, and the point
+   is that content does not change the width.
+2. **Test 2** checks the title element, not the card: its right edge against the column's,
+   and `scrollWidth <= clientWidth` on the title. On the card the check passed on the old
+   code (the card grew with its title), so it could not fail.
+3. **Test 3** checks that no card of the first column reaches past the second column's
+   left edge. As planned, the columns' own edges never overlapped (each is a fixed
+   `w-72`), so the planned test passed on the old code; the cards are what covered the
+   next column.
+4. **Test 4** covers the assignee too, as criterion 4 asks: the task is assigned to the
+   signed-in Manager, whose name is one 100-character word, and to a team whose name is
+   one 100-character word. Both names must be visible, not spill, and stay in the column.
+5. **Test 5** creates its own task in its own project, with a 200-character word (the
+   longest title allowed): a 120-character word fits the backlog list at the test
+   viewport, so the test passed on the old code. It checks the row against the list and
+   the title against the row.
+
 ## Implementation record
 
+- **Reproduced first:** tests 1 to 3 and 5 ran red on the old code (commit 028ecc9): the
+  first card's right edge at 1054px in a column ending at 497px; the backlog title's right
+  edge at 1691px in a row ending at 917px. Test 4's checks, extended after `/code-review`,
+  were run alone on the old source files (the three reverted, checks 1 to 3 skipped in a
+  scratch copy): the long name's right edge at 1032px in a column ending at 760px.
+- **Red:** commit 028ecc9, 2 failing tests (board and backlog).
+- **Existing tests changed:** none.
+- **Quality gate**, by commit:
+  - 26aef19: `check` passed, `test` passed (300 files, 4 173 tests), and `test:e2e` had
+    184 passed and 1 failed. The failure was "a second person's open backlog and board
+    follow, with no reload", and it was `read ECONNRESET` on a request to the test
+    server, not an assertion. That test passed again when run on its own, together with
+    the WS-198 tests (5 passed).
+  - The final commit: see the pull request.
+
 ## Follow-ups
+
+- The column heading (`board-column.tsx`, `h2 ... break-words`) and about ten other
+  `break-words` uses (for example `home-dashboard.tsx`) have the same flaw: a long word
+  there still widens its box. Read only, not run.
+- The backlog's own list (`backlog.tsx`, `ol.grid`) has no `grid-cols-1`; test 5 would
+  catch a regression there. Read only.

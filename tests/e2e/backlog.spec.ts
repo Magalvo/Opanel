@@ -266,9 +266,11 @@ test("a long unbroken word wraps inside its backlog row", async ({ browser }) =>
   await expect(title).toHaveText(word);
   const right = (locator: Locator) =>
     locator.evaluate((element) => element.getBoundingClientRect().right);
+  // Layout boxes are fractional: an edge may pass another by rounding alone.
+  const rounding = 0.5;
   const list = await right(backlog(member));
-  expect(await right(row)).toBeLessThanOrEqual(list + 0.5);
-  expect(await right(title)).toBeLessThanOrEqual((await right(row)) + 0.5);
+  expect(await right(row)).toBeLessThanOrEqual(list + rounding);
+  expect(await right(title)).toBeLessThanOrEqual((await right(row)) + rounding);
   expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await member.context().close();
 });
