@@ -52,9 +52,7 @@ function keys(page: Page): Promise<string[]> {
     .allInnerTexts();
 }
 
-test("a Member lists tasks across projects, a project's List shows only its own, and a key opens the task", async ({
-  browser,
-}) => {
+test("a Member lists tasks across projects, and a key opens the task", async ({ browser }) => {
   const manager = await person(browser, "manager");
   const first = await project(manager, [
     ["Board task", {}],
@@ -76,20 +74,63 @@ test("a Member lists tasks across projects, a project's List shows only its own,
   const backlogRow = member.getByRole("row").filter({ hasText: "Backlog task" });
   await expect(backlogRow.getByRole("cell").nth(3)).toHaveText("Backlog");
 
-  await member.goto(`/projects/${second}`);
-  await member
-    .getByRole("navigation", { name: "Project" })
-    .getByRole("link", { name: "List" })
-    .click();
-  await expect(member).toHaveURL(new RegExp(`/tasks\\?projectId=${second}$`));
+  // `/tasks` with `projectId` is unchanged: a key opens the task's own page (WS-201).
+  await member.goto(`/tasks?projectId=${second}`);
   await expect.poll(() => keys(member)).toEqual([`${second}-1`]);
-
   await member.getByRole("link", { name: `${second}-1`, exact: true }).click();
   await expect(member).toHaveURL(new RegExp(`/projects/${second}/tasks/${second}-1$`));
   await expect(member.getByRole("heading", { name: "Other project task" })).toBeVisible();
+  await expect(member.getByRole("dialog")).toHaveCount(0);
   await member.goBack();
   await expect(member).toHaveURL(new RegExp(`/tasks\\?projectId=${second}$`));
   await expect.poll(() => keys(member)).toEqual([`${second}-1`]);
+});
+
+// WS-201 tests 5 and 6: the project's own list, inside the project.
+test("a project's List stays under its tabs, opens a task as a dialog, and Board returns to the board", async ({
+  browser,
+}) => {
+  const manager = await person(browser, "manager");
+  const key = await project(manager, [
+    ["Urgent list task", { priority: "urgent" }],
+    ["Calm list task", { priority: "low" }],
+  ]);
+  await project(manager, [["Another project's task", {}]]);
+
+  const member = await person(browser, "member");
+  await member.goto(`/projects/${key}`);
+  const tabs = member.getByRole("navigation", { name: "Project" });
+  await tabs.getByRole("link", { name: "List" }).click();
+
+  await expect(member).toHaveURL(new RegExp(`/projects/${key}/list$`));
+  await expect(member.getByRole("heading", { level: 1, name: key })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(async () => (await keys(member)).sort()).toEqual([`${key}-1`, `${key}-2`]);
+  const bar = member.getByRole("search", { name: "Filter tasks" });
+  await expect(bar.getByRole("button", { name: "Project", exact: true })).toHaveCount(0);
+
+  await bar.getByRole("button", { name: "Priority", exact: true }).click();
+  await member.getByRole("menuitemcheckbox", { name: "Urgent" }).click();
+  await member.keyboard.press("Escape");
+  await expect(member).toHaveURL(new RegExp(`/projects/${key}/list\\?priority=urgent$`));
+  await expect.poll(() => keys(member)).toEqual([`${key}-1`]);
+
+  await member.getByRole("link", { name: `${key}-1`, exact: true }).click();
+  await expect(member).toHaveURL(new RegExp(`/projects/${key}/tasks/${key}-1$`));
+  const dialog = member.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Urgent list task" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+
+  await member.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(member).toHaveURL(new RegExp(`/projects/${key}/list\\?priority=urgent$`));
+  await expect.poll(() => keys(member)).toEqual([`${key}-1`]);
+  await expect(bar.getByRole("button", { name: "Remove Priority: Urgent" })).toBeVisible();
+
+  await tabs.getByRole("link", { name: "Board" }).click();
+  await expect(member).toHaveURL(new RegExp(`/projects/${key}$`));
+  await expect(tabs.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
+  await expect(member.getByRole("table", { name: "Tasks" })).toHaveCount(0);
 });
 
 test("a filtered and sorted list is in the URL, and the link shows the same rows", async ({
