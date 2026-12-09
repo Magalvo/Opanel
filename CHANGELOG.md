@@ -143,6 +143,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A Portuguese interface has no English left: the sidebar toggle, the close button of every
+  dialog and sheet, half a story point ("0,5") on the board and the task list, and new
+  not-found and error pages, which follow your interface language (WI-202).
 - Cursors refuse impossible dates, and name cursors fit the longest name (WI-051, WI-081,
   WI-121).
 - A set password is never reported as a failure, and an account has one unused link at a

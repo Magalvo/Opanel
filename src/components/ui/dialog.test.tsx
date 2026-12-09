@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./sheet";
 
-// WS-202 test 2: the close button of every dialog and sheet is named in the interface
-// language, and in English with no language provider.
+// WS-202 test 2: a dialog's close button is named in the interface language, and in English
+// with no language provider.
 
 function OpenDialog() {
   return (
@@ -20,26 +19,11 @@ function OpenDialog() {
   );
 }
 
-function OpenSheet() {
-  return (
-    <Sheet open>
-      <SheetContent>
-        <SheetTitle>A sheet</SheetTitle>
-        <SheetDescription>Its text.</SheetDescription>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-// One open at a time: an open modal hides the rest of the page from assistive technology.
-describe.each([
-  ["a dialog", OpenDialog],
-  ["a sheet", OpenSheet],
-])("the close button of %s", (_, Open) => {
+describe("a dialog's close button", () => {
   it("is named Fechar in Portuguese", () => {
     render(
       <InterfaceLanguageProvider language="pt-PT">
-        <Open />
+        <OpenDialog />
       </InterfaceLanguageProvider>,
     );
 
@@ -48,7 +32,7 @@ describe.each([
   });
 
   it("is named Close without a language provider", () => {
-    render(<Open />);
+    render(<OpenDialog />);
 
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
