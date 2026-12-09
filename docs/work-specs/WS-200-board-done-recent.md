@@ -243,3 +243,26 @@ t.position desc, t.id desc`. Reverse: 61 ms first page (cold), 35 ms after a cur
    column position) could use `tasks_column_position_idx` with no migration. Proposed: a
    small work-item that drops the column position from the sort key when one column is
    read, and checks the plan again.
+
+From `/retro` on 2026-12-09, most severe first. None was run.
+
+2. **Nothing says who reads the board's snapshot** (navigation; `BoardSnapshot.board`,
+   `src/components/board/board-sync.ts`). This item changed what the board holds, and the
+   spec's "who else reads the board" missed the sprint completion counts, which read it;
+   only `/code-review` found them. Proposed: a comment on `BoardSnapshot.board` naming its
+   readers (`completionCounts`, the filter's match count, the card menu's moves) and
+   pointing to WT-03 decision 11.
+3. **The full suite fails on timeouts while other sessions share the machine** (automated
+   checks). One `pnpm test` here had 49 failures: 43 timeouts and others in files this item
+   did not touch, all green alone. The e2e lock in the shared notes is a convention, not a
+   tool. Proposed: a script that reruns a run's failed files alone and reports only what
+   fails twice, and the e2e lock as a repo script that `pnpm test:e2e` takes.
+4. **The `EXPLAIN` check took a scratch test** (tool economy). The SQL is built inside
+   `listTasks`, so seeing its plan meant a throwaway integration test with a proxied
+   `execute`. Proposed: an `explainingDb()` beside `recordingDb()`
+   (`src/server/services/recording-db-testing.ts`) that keeps each query's plan, for any
+   spec that asks for a plan.
+5. **jsdom draws 50 sortable cards in over 5 s on a loaded machine** (coding standards,
+   judgement). The `Board` tests first drew 50 cards a column and timed out. Proposed rule
+   for `CODING_STANDARDS.md` (tests): a UI test draws the fewest items that show the
+   behaviour; a count such as 50 is tested at the module that owns it.
