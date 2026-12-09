@@ -157,3 +157,21 @@ Spec axis: no missing or wrong behaviour. Standards axis: no hard-rule breach. F
    the signed-in person's interface language.
 
 ## Follow-ups
+
+From `/retro` (2026-12-09), for the environment, most severe first:
+
+1. **Automated checks / information access: load-induced timeouts.** With four worktrees
+   building at once, a full `pnpm test` failed 30 to 40 tests in files this item did not
+   touch, all on Vitest's 5 s timeout, and every one passed when its file ran alone. Each
+   session reruns by hand. Proposal: a `pnpm test:rerun-failed` script that reruns only the
+   failed files, one at a time, and reports which failed twice.
+2. **Tool economy: `pnpm check` under load.** Lint took about 20 minutes on the shared
+   machine. Proposal: a `pnpm lint:changed` (ESLint on the files changed since
+   `origin/main`) for the inner loop, with `pnpm check` kept for the final gate.
+3. **Navigation: `/code-review` against a stale `main`.** In a worktree, local `main` lags
+   `origin/main` by many commits, so `git log main..HEAD` listed unrelated history.
+   Proposal: the skill's step 1 fetches and reviews against `origin/<fixed point>` when the
+   fixed point is a branch.
+4. **Spec accuracy: the filter bar.** The work-spec planned a change to
+   `task-filter-bar.tsx` that the bar did not need (deviation 1). No change proposed; the
+   bar's `projects` prop comment already says it.
