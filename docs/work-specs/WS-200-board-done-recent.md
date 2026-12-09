@@ -172,6 +172,53 @@ today. Additive; no new version.
 
 ## Deviations
 
+- **The load is in parallel where it can be** (section 4). A Done column's window needs its
+  id, so the columns and the open columns' tasks are read together, and each Done window
+  starts as soon as the columns answer. The tasks are still read in 2 requests (test 9).
+- **The count reads "50+ tasks"** ("50+ tarefas"), the existing "{count} tasks" with a
+  `+`, so the header reads as before (section 5).
+- **A column read that brings none of the tasks that asked for it is not applied** (section
+  6). A task moved among a Done column's earlier tasks reads the window with one more, and
+  that one more would be an earlier task no one asked for; while earlier tasks are left,
+  such a read only takes the moved tasks out of other columns. A `task.updated` (which
+  never moves a task) for a Done task the board does not load reads nothing at all. A
+  column read of a Done column asks for no fewer than 50.
+- **Show earlier tasks** keeps its cursor and its button when its answer is overtaken by a
+  column read or a load, lands during a drag or a move, or fails: the person can ask again.
+- **The port stops on a short page**, whatever its cursor says (the API never sends both).
+- **Names.** The port's `allTasks` is `openTasks` and `listAllTasks` is gone (no other
+  caller; `symdeck_get_board` reads the API itself). The board cursor carries `r: true` when
+  read in reverse; a cursor without it is a board-order cursor, so cursors given out before
+  stay valid. `TaskListQuery` keeps `order` optional for callers in the app.
+- **Test sizes.** The `Board` tests (test 5) use a few cards per window: jsdom takes over 5 s
+  to draw 50 sortable cards on a loaded machine. The 50 is counted at the `createBoardSync`
+  and port seams and in the e2e test. `seedTasks` (e2e) takes a `category`.
+
 ## Implementation record
 
+- **WT-03 first:** decision 11 and risk 5 changed in `5b6089c`, before any code.
+- **Red, then green, by seam:** the service (tests 1 to 3, and the sprint rule in
+  `task-sprints.integration.test.ts`): 3 failing, then `7acd2f4`. The port and
+  `createBoardSync` (tests 4, 6 to 8, and 5's sync half): 86 failing (the renamed load),
+  then `56a72ca`. `Board` (test 5): 3 failing, then `a398011`. e2e (test 9): `568d605`.
+- **Existing tests changed:** the board's fake-API tests answer the load as two requests
+  (`onBoardTasks` in `test-data.ts`), one count of task reads goes from 2 to 4 (two
+  requests per load), the failed-move reload of a Done column reads its window, and
+  `tasks.test.ts` expects the parsed query's `order: "board"`.
+- **`EXPLAIN`** (`explain (analyze)` on the real query, 3 columns of 1 000 tasks each,
+  `columnId` of Done, `limit=50`): **the plan sorts**, in both orders, as it did before this
+  item. `Seq Scan on tasks t` (1 000 rows kept, 2 000 filtered), the sub-task aggregate per
+  row, then `Sort … top-N heapsort` on `coalesce(c.position, '~') collate "C" desc,
+t.position desc, t.id desc`. Reverse: 61 ms first page (cold), 35 ms after a cursor;
+  board order: 39 ms. `tasks_column_position_idx` is not used in either direction, as the
+  sort key is an expression on the joined column. Raised to the owner (follow-up 1); no
+  index is added here (a migration, outside this spec).
+
 ## Follow-ups
+
+1. **For the owner: the board listing sorts every task of the column it reads** (`listTasks`,
+   `src/server/services/tasks.ts`; the `EXPLAIN` above). Not new: the board order sorts the
+   same way today. With `columnId`, ordering by `t.position, t.id` alone (one column, one
+   column position) could use `tasks_column_position_idx` with no migration. Proposed: a
+   small work-item that drops the column position from the sort key when one column is
+   read, and checks the plan again.

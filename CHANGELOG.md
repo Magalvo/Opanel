@@ -16,6 +16,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A Done column on the board loads only its last 50 tasks, says "50+ tasks" while earlier
+  ones are left, and shows them on request with "Show earlier tasks"; live updates and drag
+  and drop work as before. `GET /api/v1/projects/{projectId}/tasks` takes `order=reverse`
+  to read the board order from its end (WI-200).
 - The interface-language catalog is complete: every English sentence has European
   Portuguese, one journey shows the language across sign-in, the profile, project columns
   and people, and the leftover English label maps are gone (WI-190).
