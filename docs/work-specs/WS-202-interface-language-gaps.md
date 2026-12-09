@@ -1,6 +1,6 @@
 # WS-202 — The last English left in a Portuguese interface
 
-- Status: Approved (approved by the owner on 2026-12-09, with WI-202 and questions 1 and 2 as recommended: the drafted Portuguese, the shadcn components changed)
+- Status: Done (approved by the owner on 2026-12-09, with WI-202 and questions 1 and 2 as recommended: the drafted Portuguese, the shadcn components changed; done on 2026-12-09)
 - Work-item: [WI-202](../work-items/WI-202-interface-language-gaps.md)
 - Canonical docs: [0010](../canonical/0010-interface-language.md); work-track
   [WT-22](../work-tracks/WT-22-interface-language.md); work-specs
@@ -160,4 +160,72 @@ None.
 
 ## Implementation record
 
+- **Red:** before `3e8ef29`, in the working tree (red and green share that commit): tests 1
+  to 4 run, 6 failing for the right reason (no Portuguese name, `formatPoints` taking no
+  language, "0.5" in a Portuguese card and row) and the two page tests failing on the
+  missing `error.tsx` and `not-found.tsx`. The e2e journey (tests 5 and 6) was written after
+  the green commit; its first runs failed on what deviations 6 and 7 record, and on a test
+  address that was not a not-found page (a valid unknown project key).
+- **Existing tests changed:** one. `tests/e2e/projects.spec.ts` (a Viewer on the settings
+  page) looked for Next's default heading "This page could not be found."; it now looks
+  for this item's "Page not found". The board card and the task list's English "0.5" tests
+  (WS-139) still pass unchanged, so the English form stays covered on rendered rows.
+- **Quality gate**, 2026-12-09, with WI-199, WI-200 and WI-201 testing on the same machine:
+  - `pnpm check` on `553c199`: passed (lint and format failed on `3e8ef29`, a void arrow in
+    `error.tsx` and Prettier on `shell.ts`, fixed in `553c199`).
+  - `pnpm test` on `553c199`: 4173 passed, 13 failed in 8 files, every one a 5 s timeout
+    in code this item does not touch. Rerun alone: the 5 UI files (387 tests) passed; the 2
+    integration files passed with `--no-file-parallelism` (72 tests); `docs-index.test.ts`
+    passed with `--testTimeout=60000` (13 tests).
+  - `pnpm test:e2e` on `4618033`: 156 passed, 29 failed. One was this item's:
+    `projects.spec.ts` expected Next's default not-found heading (changed above). The other
+    28 were 30 s timeouts, drag-and-drop and live-sync waits in code this item does not
+    touch, with the other sessions' tests on the machine. `--last-failed`: 17 passed, 14
+    failed. Those 14 files with `--workers=1`: `accept-link`, `priority-due-date` and
+    `board` 13 passed; `accessibility`, `backlog`, `links-flow`, `planning-flow`,
+    `sprints-flow`, `sprints-ui` and `projects` 62 passed. Every e2e test passed.
+
+### Review (`/code-review` against `origin/main`)
+
+Spec axis: no missing requirement and no scope creep; deviations 1 to 7 judged sound.
+Answered:
+
+- _The error page has no e2e (its `<html lang>`, the signed-out case)._ Test plan 4 asks
+  only for a unit test; the language comes from the root layout's provider, which tests 5
+  and 6 prove on a real page. Recorded as a follow-up.
+- _`min-h-svh` inside the app shell._ The root `error.tsx` wraps the `(app)` layout, so the
+  error page replaces the shell rather than sitting in it: the full height is right.
+- _English "0.5" only through `formatPoints`._ The WS-139 card and list tests still check
+  it on a rendered card and row.
+
+Standards axis:
+
+- _No `CHANGELOG.md` line._ Fixed in `4618033`.
+- _The sheet's test sat in `dialog.test.tsx`._ Fixed in `4618033`: `sheet.test.tsx`.
+- _Grouping (doc 0010 section 8 leaves it out of scope)._ Story points are at most 999.5,
+  under any grouping threshold; section 4 chose `Intl.NumberFormat`, as the task page does.
+- _`formatPoints` duplicates `formatCount` and the task page's own `Intl.NumberFormat`._
+  The task page and activity are outside this item's files; a shared number formatter is
+  a follow-up.
+- _`language: string`, not `InterfaceLanguage`._ Kept: every formatter of `@/lib/i18n`
+  (`formatCalendarDate`, `formatTimestamp`) takes `language: string`.
+- _`generateMetadata` beside the React `<title>`._ Kept: it is the page's metadata for an
+  unmatched address, where Next writes the head itself; the `<title>` covers the
+  `notFound()` case (deviation 7).
+- _Repeated e2e set-up calls._ As in the other language specs; a shared seeding helper
+  would be a repository-wide change.
+- _`onClick={() => { retry(); }}`._ Kept: the lint rule asks for braces, and `retry` takes
+  no event.
+
 ## Follow-ups
+
+- The card's spoken name still writes the number in the English form: a Portuguese screen
+  reader hears "0.5 pontos de história" (`storyPointsName` fills `{count}` with
+  `String(points)`). The visible "0,5" is fixed; the name needs the number formatted in the
+  catalog's placeholder, a translator or `taskMeta.storyPoints` change.
+- An e2e of the error page in Portuguese (a page that throws), for its `<html lang>`.
+- One shared number formatter for story points and counts (`formatPoints`,
+  `epic-progress.tsx`'s `formatCount`, the task page's and the activity's
+  `Intl.NumberFormat`).
+- Section 1's WT-22 follow-ups (sprints sentences, field help, mobile sidebar) are answered:
+  the index commit after this item marks them so in `docs/README.md`.

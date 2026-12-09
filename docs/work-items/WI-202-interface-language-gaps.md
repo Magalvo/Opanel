@@ -1,6 +1,6 @@
 # WI-202 — The last English left in a Portuguese interface
 
-- Status: Approved (with WS-202, by the owner on 2026-12-09)
+- Status: Done (with WS-202, approved by the owner on 2026-12-09; done on 2026-12-09)
 - Work-track: none (a small change after WT-22; doc 0010 is the context)
 - Depends on: none
 - Work-spec: [WS-202](../work-specs/WS-202-interface-language-gaps.md)
@@ -16,15 +16,15 @@ lists what was checked, including the WT-22 follow-ups that are no longer gaps.
 
 ## Acceptance criteria
 
-- [ ] The sidebar's toggle and rail, and the close button of every dialog and sheet, are
+- [x] The sidebar's toggle and rail, and the close button of every dialog and sheet, are
       named in the interface language; without a language provider they stay English.
-- [ ] Story points read "0,5" on the board card and the task list in Portuguese, as on the
+- [x] Story points read "0,5" on the board card and the task list in Portuguese, as on the
       task page, and "0.5" in English.
-- [ ] A wrong address shows a not-found page, and a page that fails shows an error page
+- [x] A wrong address shows a not-found page, and a page that fails shows an error page
       with "Try again", both in the interface language (the browser's when signed out),
       with a matching `<html lang>`.
-- [ ] Every new English sentence has a European Portuguese one (the catalog comparison).
-- [ ] Each criterion is covered by a test written first; the full quality gate passes.
+- [x] Every new English sentence has a European Portuguese one (the catalog comparison).
+- [x] Each criterion is covered by a test written first; the full quality gate passes.
 
 ## Notes
 
