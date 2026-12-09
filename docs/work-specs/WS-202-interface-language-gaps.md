@@ -229,3 +229,35 @@ Standards axis:
   `Intl.NumberFormat`).
 - Section 1's WT-22 follow-ups (sprints sentences, field help, mobile sidebar) are answered:
   the index commit after this item marks them so in `docs/README.md`.
+
+### From `/retro` (2026-12-09)
+
+1. **A session started by another cannot finish its definition of done.** AGENTS.md
+   section 7 asks the building session to run `/retro`, and the coordinator's brief asked
+   for `/implement` and `/retro`, but both skills carry `disable-model-invocation: true`.
+   The session followed `implement` by hand and the owner had to type `/retro`. Proposal:
+   make `retro` model-invocable (the flag in `SKILL.md` and `agents/openai.yaml`,
+   `docs/agents/skills.md`), or have the coordinator start a session with the literal
+   `/implement WI-NNN` and run `/retro` itself.
+2. **Machine contention, evidence for WI-203.** With three other worktrees testing, the
+   gate cost five extra runs (about 45 minutes): `pnpm test` 13 timeouts, `pnpm test:e2e`
+   28 load failures and 14 on `--last-failed`, all green alone or with `--workers=1`; `pnpm
+check` took 13 minutes (lint 680 s). An `e2e-lock.md` in the shared notes folder,
+   written and deleted by hand, held the e2e runs apart, and WI-200 had to ask whether it
+   was stale. WS-203 can take it up: a lock with the holder and a start time, released on
+   exit.
+3. **A Next gotcha no doc records.** The root `not-found.tsx`'s `generateMetadata` titles
+   only an address no route matches; a `notFound()` thrown in a segment keeps that
+   segment's title (deviation 7). A project key that is valid but unknown is the project
+   frame's message, not `notFound()`. Proposal: one line each in canonical doc 0010 (page
+   titles) and on the project layout's comment, which already says the second.
+4. **A work-spec drafted catalog sentences elided** ("This address leads nowhere. …"), so
+   the owner approved a sentence never written out. Proposal: the work-spec template asks
+   for every new catalog sentence in full, in both languages.
+5. **Tests that read replaced text.** `projects.spec.ts` asserted Next's default not-found
+   heading, found only by the 18-minute e2e run. Proposal: a work-spec that replaces visible
+   text lists, under Risks, the tests that read the old text (a `grep` of `tests/` and
+   `src/`).
+6. **The changelog after a release candidate.** "Unreleased" repeats the whole
+   `1.0.0-rc.1` section by design (doc 0007 section 5), so an edit anchored on "### Fixed"
+   matched twice. Proposal: a one-line HTML comment under "## Unreleased" saying so.
