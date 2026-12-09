@@ -130,6 +130,23 @@ None.
 
 ## Deviations
 
+1. **`retry`, not `reset`** (section 5, test 4). Next 16.4's `error.js` reference
+   (`node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/error.md`) gives
+   the error component a `retry()` that fetches and renders the segment again, and
+   recommends it over `reset()`, which only renders again. "Try again" after a server error
+   needs the fetch, so the button calls `retry`; the test checks that.
+2. **`shell.sidebar.toggle` already existed** (section 2): `app-sidebar.tsx` passed it as the
+   trigger's `aria-label` since WI-181. The components now read it themselves; the key is
+   unchanged.
+3. **The not-found sentence, completed.** Section 2 drafted only its first sentence ("…").
+   The second reads "Check it, or start again from the home page." / "Verifique-o ou
+   recomece a partir da página inicial."
+4. **`task-card.tsx`** also takes `language` from `useInterfaceLanguage()`, beside `t`, for
+   the `formatPoints` call: one more changed line in a file WI-200 also edits.
+5. **A not-found unit test** (`src/app/not-found.test.tsx`) beside the e2e: the page and its
+   title in both languages, with `getTranslator` mocked, as the projects pages' title test
+   does.
+
 ## Implementation record
 
 ## Follow-ups
