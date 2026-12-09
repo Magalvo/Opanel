@@ -366,7 +366,12 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
 7. **Medium — Hide and show board columns.** Let people hide selected columns to focus
    on their work and provide a clear way to show them again. Treat this as a display
    preference that keeps the board structure and task statuses intact.
-8. **Low — Show who has a board open.** Display the avatars of members who currently
+8. **Medium — Redesign the sign-in page and Home dashboard.** Review the experience from
+   signing in to finding the next action on Home. Improve the sign-in form's layout,
+   accessibility and error feedback. Build on the existing
+   [personal dashboard](work-items/WI-173-home-dashboard.md) to make assigned work and
+   common actions easier to find. Review both screens on mobile and desktop.
+9. **Low — Show who has a board open.** Display the avatars of members who currently
    have that board open, with one avatar per member across tabs and stale presence cleared
    after disconnects. This helps people coordinate while keeping core board work usable
    on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
