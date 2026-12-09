@@ -17,6 +17,14 @@ export const shell = {
     "shell.account.menu": "Account menu, {initials}",
     "shell.account.profile": "Profile",
     "shell.account.signOut": "Sign out",
+    // The close button of every dialog and sheet, and the not-found and error pages (WI-202).
+    "shell.close": "Close",
+    "shell.notFound.title": "Page not found",
+    "shell.notFound.text":
+      "This address leads nowhere. Check it, or start again from the home page.",
+    "shell.notFound.home": "Go to the home page",
+    "shell.error.title": "Something went wrong",
+    "shell.error.retry": "Try again",
   },
   "pt-PT": {
     "shell.nav.label": "Principal",
@@ -35,5 +43,12 @@ export const shell = {
     "shell.account.menu": "Menu da conta, {initials}",
     "shell.account.profile": "Perfil",
     "shell.account.signOut": "Terminar sessão",
+    "shell.close": "Fechar",
+    "shell.notFound.title": "Página não encontrada",
+    "shell.notFound.text":
+      "Este endereço não leva a lado nenhum. Verifique-o ou recomece a partir da página inicial.",
+    "shell.notFound.home": "Ir para a página inicial",
+    "shell.error.title": "Algo correu mal",
+    "shell.error.retry": "Tentar novamente",
   },
 } as const;

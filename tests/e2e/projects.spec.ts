@@ -193,7 +193,7 @@ test("a Viewer sees projects but no New project, no Settings, and not the settin
   // the settings page refuses (the project layout comes first), so Next.js marks it
   // noindex instead (WS-036, "Deviations").
   await page.goto(`/projects/${key}/settings`);
-  await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Details" })).toHaveCount(0);
 });

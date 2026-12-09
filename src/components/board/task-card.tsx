@@ -82,7 +82,7 @@ export function CardBody({
   handle,
   done = false,
 }: Readonly<{ task: TaskSummary; linked?: boolean; handle?: ReactNode; done?: boolean }>) {
-  const { t } = useInterfaceLanguage();
+  const { language, t } = useInterfaceLanguage();
   const Icon = TYPE_ICONS[task.type];
   const person = assigneeName(t, task);
   const today = useToday();
@@ -154,7 +154,7 @@ export function CardBody({
             className="inline-flex items-center gap-1 tabular-nums"
           >
             <GaugeIcon aria-hidden="true" className="size-3 shrink-0" />
-            <span aria-hidden="true">{formatPoints(task.storyPoints)}</span>
+            <span aria-hidden="true">{formatPoints(language, task.storyPoints)}</span>
           </span>
         )}
         {/* A sub-task's parent and a parent's progress (WS-135 section 4). */}

@@ -143,6 +143,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A Portuguese interface has no English left: the sidebar toggle, the close button of every
+  dialog and sheet, half a story point ("0,5") on the board and the task list, and new
+  not-found and error pages, which follow your interface language (WI-202).
 - A task whose title holds a long word without spaces no longer widens its board column
   over the next one: the word wraps inside its card, on the board and in the backlog
   (WI-198).

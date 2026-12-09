@@ -257,4 +257,10 @@ describe("a card in Português (WS-182)", () => {
       screen.getByText(`Prazo: ${formatCalendarDate("pt-PT", "2026-11-23")}`),
     ).toBeInTheDocument();
   });
+
+  it("writes half a point as 0,5, as the task page does (WS-202 test 3)", () => {
+    renderPt(<CardBody task={task(1, todo.id, { storyPoints: 0.5 })} />);
+
+    expect(screen.getByLabelText(/pontos de história$/)).toHaveTextContent(/^0,5$/);
+  });
 });
