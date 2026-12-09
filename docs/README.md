@@ -319,6 +319,7 @@ operations (doc 0006), are done.
 | [WI-200](work-items/WI-200-board-done-recent.md)                | A Done column shows its recent tasks                              | [WS-200](work-specs/WS-200-board-done-recent.md)                |
 | [WI-201](work-items/WI-201-project-list-tab.md)                 | The project's list stays inside the project                       | [WS-201](work-specs/WS-201-project-list-tab.md)                 |
 | [WI-202](work-items/WI-202-interface-language-gaps.md)          | The last English left in a Portuguese interface                   | [WS-202](work-specs/WS-202-interface-language-gaps.md)          |
+| [WI-203](work-items/WI-203-one-gate-run-per-machine.md)         | One test run at a time per machine                                | [WS-203](work-specs/WS-203-one-gate-run-per-machine.md)         |
 
 ## Follow-ups
 
