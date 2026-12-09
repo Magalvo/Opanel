@@ -182,8 +182,214 @@ function status() {
   return screen.getByRole("status");
 }
 
+/** The page's one Save, in the bar under its sections (WS-199). */
+function saveButton(name = "Save") {
+  return screen.getByRole("button", { name });
+}
+
+function discardButton(name = "Discard changes") {
+  return screen.getByRole("button", { name });
+}
+
 beforeEach(() => {
   installFetch();
+});
+
+describe("ProjectSettings: one Save bar (WS-199)", () => {
+  const chosen: TriageSettings = {
+    triageTeamId: qa.id,
+    rules: { frontend: web.id, api: platform.id, backend: null },
+    version: 3,
+  };
+
+  function nameField() {
+    return within(section("Details")).getByLabelText("Name");
+  }
+
+  it("shows one Save and Discard, none in Details or Triage, enabled only while something is unsaved (test 1)", async () => {
+    const user = await renderSettings();
+
+    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    expect(within(section("Details")).queryByRole("button", { name: "Save" })).toBeNull();
+    expect(within(section("Triage")).queryByRole("button", { name: "Save" })).toBeNull();
+    expect(saveButton()).toBeDisabled();
+    expect(discardButton()).toBeDisabled();
+
+    await user.type(nameField(), "2");
+    expect(saveButton()).toBeEnabled();
+    expect(discardButton()).toBeEnabled();
+
+    await user.type(nameField(), "{Backspace}");
+    expect(saveButton()).toBeDisabled();
+
+    await user.selectOptions(triageSelect("API"), "Platform");
+    expect(saveButton()).toBeEnabled();
+    expect(discardButton()).toBeEnabled();
+  });
+
+  it("sends only the details on the project's version when only the name changed, on Enter too (test 2)", async () => {
+    on("PATCH /api/v1/projects/OPA", json({ ...opa, name: "Opanel 2", version: 4 }));
+    const user = await renderSettings();
+
+    await user.type(nameField(), " 2{Enter}");
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Saved.");
+    });
+    expect(calls("PATCH")).toHaveLength(1);
+    expect(calls("PATCH")[0]?.[0]).toBe("/api/v1/projects/OPA");
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({
+      name: "Opanel 2",
+      description: "The *tracker*.",
+      version: 3,
+    });
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("saves the details, then the triage on the version the details answered (test 3)", async () => {
+    const user = await renderSettings({ triage: chosen });
+    on("PATCH /api/v1/projects/OPA", json({ ...opa, name: "Opanel 2", version: 4 }));
+    on(PATCH_TRIAGE, json({ ...chosen, rules: { ...chosen.rules, backend: web.id }, version: 5 }));
+    on(PROJECT, json({ ...opa, name: "Opanel 2", version: 5 }));
+
+    await user.selectOptions(triageSelect("Backend"), "Web");
+    await user.type(nameField(), " 2");
+    await user.click(saveButton());
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Saved.");
+    });
+    expect(calls("PATCH").map(([url]) => url)).toEqual([
+      "/api/v1/projects/OPA",
+      "/api/v1/projects/OPA/triage",
+    ]);
+    expect(bodyOf(calls("PATCH")[0]?.[1])).toMatchObject({ version: 3 });
+    expect(bodyOf(calls("PATCH")[1]?.[1])).toEqual({
+      triageTeamId: qa.id,
+      rules: { frontend: web.id, api: platform.id, backend: web.id },
+      version: 4,
+    });
+    expect(triageSelect("Backend")).toHaveValue(web.id);
+    await waitFor(() => {
+      expect(saveButton()).toBeDisabled();
+    });
+  });
+
+  it("sends nothing for a name the browser refuses and puts the focus on it, with its message (test 4)", async () => {
+    const user = await renderSettings();
+
+    await user.selectOptions(triageSelect("API"), "Platform");
+    await user.clear(nameField());
+    await user.click(saveButton());
+
+    expect(within(section("Details")).getByText("Enter a name.")).toBeInTheDocument();
+    expect(nameField()).toHaveFocus();
+    expect(nameField()).toHaveAttribute("aria-invalid", "true");
+    expect(calls("PATCH")).toHaveLength(0);
+  });
+
+  it("says Details saved and why Triage was not, keeping the triage choices (test 5)", async () => {
+    const user = await renderSettings();
+    on("PATCH /api/v1/projects/OPA", json({ ...opa, name: "Opanel 2", version: 4 }));
+    on(
+      PATCH_TRIAGE,
+      problem(400, "invalid_request", [{ path: "rules.api", message: "There is no such team." }]),
+    );
+
+    await user.type(nameField(), " 2");
+    await user.selectOptions(triageSelect("API"), "Platform");
+    on(TEAMS, json({ items: [web, qa], nextCursor: null }));
+    await user.click(saveButton());
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent(
+        "Details saved. Triage was not saved: A team you chose no longer exists. The list of teams was refreshed.",
+      );
+    });
+    expect(bodyOf(calls("PATCH")[1]?.[1])).toMatchObject({ version: 4 });
+    expect(triageSelect("API")).toHaveValue(platform.id);
+    expect(nameField()).toHaveValue("Opanel 2");
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it("sends no triage after a version conflict on Details, and shows the current details (test 6)", async () => {
+    const theirs = { ...opa, name: "Their name", description: "Theirs", version: 5 };
+    const user = await renderSettings();
+    on(
+      "PATCH /api/v1/projects/OPA",
+      json(
+        {
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          code: "version_conflict",
+          detail: "Changed.",
+          requestId: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
+          current: theirs,
+        },
+        409,
+      ),
+    );
+
+    await user.type(nameField(), " mine");
+    await user.selectOptions(triageSelect("API"), "Platform");
+    await user.click(saveButton());
+
+    expect(await within(section("Details")).findByDisplayValue("Their name")).toBeVisible();
+    expect(status()).toHaveTextContent(
+      "Someone else changed this project. Their version is shown; make your change again.",
+    );
+    expect(calls("PATCH")).toHaveLength(1);
+    expect(triageSelect("API")).toHaveValue(platform.id);
+  });
+
+  it("saves only the details for someone without teams:manage, the triage read-only (test 7)", async () => {
+    on("PATCH /api/v1/projects/OPA", json({ ...opa, name: "Opanel 2", version: 4 }));
+    const user = await renderSettings({ canManageTriage: false, triage: chosen });
+
+    for (const name of ["Triage team", "Frontend", "API", "Backend"]) {
+      expect(triageSelect(name)).toBeDisabled();
+    }
+    await user.type(nameField(), " 2");
+    await user.click(saveButton());
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Saved.");
+    });
+    expect(calls("PATCH").map(([url]) => url)).toEqual(["/api/v1/projects/OPA"]);
+  });
+
+  it("puts both sections back on Discard changes (test 8)", async () => {
+    const user = await renderSettings({ triage: chosen });
+
+    await user.type(nameField(), " 2");
+    await user.type(within(section("Details")).getByLabelText("Description"), " More.");
+    await user.selectOptions(triageSelect("Triage team"), "No team");
+    await user.click(discardButton());
+
+    expect(nameField()).toHaveValue("Opanel");
+    expect(within(section("Details")).getByLabelText("Description")).toHaveValue("The *tracker*.");
+    expect(triageSelect("Triage team")).toHaveValue(qa.id);
+    expect(saveButton()).toBeDisabled();
+    expect(discardButton()).toBeDisabled();
+    expect(calls("PATCH")).toHaveLength(0);
+  });
+
+  it("shows no Save or Discard on an archived project, and Unarchive still works (test 9)", async () => {
+    const archived = { ...opa, archivedAt: "2026-11-16T10:00:00.000Z" };
+    on("POST /api/v1/projects/OPA/unarchive", json({ ...opa, version: 5 }));
+    const user = await renderSettings({ project: archived });
+
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard changes" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Unarchive project" }));
+
+    await vi.waitFor(() => {
+      expect(status()).toHaveTextContent("OPA was unarchived.");
+    });
+    expect(saveButton()).toBeDisabled();
+  });
 });
 
 describe("ProjectSettings: details", () => {
@@ -196,7 +402,7 @@ describe("ProjectSettings: details", () => {
 
     await user.clear(within(details).getByLabelText("Name"));
     await user.type(within(details).getByLabelText("Name"), "Opanel 2");
-    await user.click(within(details).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
 
     expect(await screen.findByRole("heading", { level: 1, name: "Opanel 2" })).toBeVisible();
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({
@@ -228,7 +434,7 @@ describe("ProjectSettings: details", () => {
     const details = section("Details");
 
     await user.type(within(details).getByLabelText("Name"), " mine");
-    await user.click(within(details).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
 
     expect(await within(details).findByDisplayValue("Their name")).toBeVisible();
     expect(within(details).getByLabelText("Description")).toHaveValue("Theirs");
@@ -242,7 +448,7 @@ describe("ProjectSettings: details", () => {
     const details = section("Details");
 
     await user.clear(within(details).getByLabelText("Name"));
-    await user.click(within(details).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
 
     expect(within(details).getByText("Enter a name.")).toBeInTheDocument();
     expect(calls("PATCH")).toHaveLength(0);
@@ -262,7 +468,7 @@ describe("ProjectSettings: details", () => {
     expect(status()).toHaveTextContent("OPA was archived.");
     expect(screen.getByText("This project is archived, so it is read-only.")).toBeVisible();
     expect(within(section("Details")).getByLabelText("Name")).toBeDisabled();
-    expect(within(section("Details")).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Delete Done" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Restore OPA-3" })).toBeDisabled();
@@ -611,7 +817,7 @@ describe("ProjectSettings: live (WS-049 section 5)", () => {
     expect(within(section("Details")).getByLabelText("Description")).toHaveValue(
       "The *tracker*. Mine.",
     );
-    await user.click(within(section("Details")).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
     expect(bodyOf(calls("PATCH")[0]?.[1])).toMatchObject({ version: 3 });
   });
 
@@ -694,7 +900,7 @@ describe("ProjectSettings: triage (WS-092)", () => {
   }
 
   function save() {
-    return within(section("Triage")).getByRole("button", { name: "Save" });
+    return saveButton();
   }
 
   it("shows the hint and a select per layer, each set from the settings", async () => {
@@ -774,7 +980,7 @@ describe("ProjectSettings: triage (WS-092)", () => {
     const details = section("Details");
     await user.clear(within(details).getByLabelText("Description"));
     await user.type(within(details).getByLabelText("Description"), "New.");
-    await user.click(within(details).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
 
     await waitFor(() => {
       expect(calls("PATCH")).toHaveLength(2);
@@ -798,6 +1004,9 @@ describe("ProjectSettings: triage (WS-092)", () => {
     );
 
     on(PATCH_TRIAGE, json({ ...chosen, version: 7 }));
+    // The current settings shown are not a change: Save waits for one (WS-199).
+    expect(save()).toBeDisabled();
+    await user.selectOptions(triageSelect("Backend"), "QA");
     await user.click(save());
     await waitFor(() => {
       expect(calls("PATCH")).toHaveLength(2);
@@ -863,7 +1072,7 @@ describe("ProjectSettings: triage (WS-092)", () => {
     for (const name of ["Triage team", "Frontend", "API", "Backend"]) {
       expect(triageSelect(name)).toBeDisabled();
     }
-    expect(save()).toBeDisabled();
+    expect(within(section("Triage")).queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it.each([TRIAGE, TEAMS])("says when %s fails to load, and retries", async (failing) => {
@@ -1315,7 +1524,7 @@ describe("ProjectSettings: field help (WS-151)", () => {
 
     await user.click(within(section("Triage")).getByRole("button", { name: "About triage team" }));
     await user.selectOptions(triageSelect("Triage team"), "QA");
-    await user.click(within(section("Triage")).getByRole("button", { name: "Save" }));
+    await user.click(saveButton());
 
     await waitFor(() => {
       expect(calls("PATCH")).toHaveLength(1);
@@ -1364,7 +1573,7 @@ describe("ProjectSettings in Portuguese", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Opanel" })).toBeVisible();
     expect(within(details).getByLabelText("Nome")).toHaveValue("Opanel");
     expect(within(details).getByLabelText("Descrição")).toHaveValue("The *tracker*.");
-    expect(within(details).getByRole("button", { name: "Guardar" })).toBeVisible();
+    expect(saveButton("Guardar")).toBeVisible();
 
     await user.click(within(details).getByRole("button", { name: "Arquivar projeto" }));
     const confirm = screen.getByRole("alertdialog", { name: "Arquivar OPA?" });
@@ -1389,11 +1598,11 @@ describe("ProjectSettings in Portuguese", () => {
     const details = regionPt("Detalhes");
 
     await user.clear(within(details).getByLabelText("Nome"));
-    await user.click(within(details).getByRole("button", { name: "Guardar" }));
+    await user.click(saveButton("Guardar"));
     expect(within(details).getByText("Introduza um nome.")).toBeInTheDocument();
 
     await user.type(within(details).getByLabelText("Nome"), "Opanel 2");
-    await user.click(within(details).getByRole("button", { name: "Guardar" }));
+    await user.click(saveButton("Guardar"));
 
     await vi.waitFor(() => {
       expect(status()).toHaveTextContent("O projeto está arquivado.");
@@ -1422,7 +1631,7 @@ describe("ProjectSettings in Portuguese", () => {
     const details = regionPt("Detalhes");
 
     await user.type(within(details).getByLabelText("Nome"), " mine");
-    await user.click(within(details).getByRole("button", { name: "Guardar" }));
+    await user.click(saveButton("Guardar"));
 
     expect(await within(details).findByDisplayValue("Their name")).toBeVisible();
     expect(status()).toHaveTextContent(
@@ -1513,7 +1722,9 @@ describe("ProjectSettings in Portuguese", () => {
     const select = within(triage).getByLabelText<HTMLSelectElement>("Equipa de triagem");
     expect(within(select).getByRole("option", { name: "Nenhuma equipa" })).toBeInTheDocument();
     expect(within(select).getByRole("option", { name: "Web" })).toBeInTheDocument();
-    expect(within(triage).getByRole("button", { name: "Guardar" })).toBeVisible();
+    expect(within(triage).queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(saveButton("Guardar")).toBeVisible();
+    expect(discardButton("Descartar alterações")).toBeVisible();
 
     const tasks = regionPt("Tarefas eliminadas");
     expect(
