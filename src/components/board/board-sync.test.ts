@@ -60,21 +60,40 @@ function setup() {
   return { fake, sync, announce, onArchived, board };
 }
 
-/** Answers the pending load: the columns, then every task. */
+/**
+ * Answers the pending load: the columns, the tasks of the columns that are not Done, then
+ * each Done column's window, whole unless `earlier` gives its cursor (WS-200).
+ */
 async function answerLoad(
   fake: FakeBoardPort,
   tasks: TaskSummary[] = [t1, t2, t3],
   columns: Column[] = [todo, doing, done],
+  earlier: Readonly<Record<string, string>> = {},
 ) {
+  const doneIds = new Set(columns.filter((item) => item.category === "done").map((c) => c.id));
   await fake.answer("columns", columns);
-  await fake.answer("allTasks", tasks);
+  await fake.answer(
+    "openTasks",
+    tasks.filter((item) => !doneIds.has(item.columnId ?? "")),
+  );
+  for (const columnId of doneIds) {
+    await fake.answer(["columnWindow", columnId], {
+      tasks: tasks.filter((item) => item.columnId === columnId),
+      earlier: earlier[columnId] ?? null,
+    });
+  }
 }
 
 /** Fails the pending load: the columns answer, every task fails. */
 async function failLoad(fake: FakeBoardPort) {
   await fake.answer("columns", [todo, doing, done]);
-  await fake.fail("allTasks", failure(500, "internal_error"));
+  await fake.fail("openTasks", failure(500, "internal_error"));
+  // The Done column's window was asked for with the columns; it answers too late to count.
+  await fake.answer(["columnWindow", done.id], { tasks: [], earlier: null });
 }
+
+/** The first load's calls (WS-200): the columns, the open tasks, then each Done window. */
+const LOAD_CALLS = ["columns", "openTasks", `columnWindow ${done.id}`];
 
 /** A module whose stream opened and whose first load landed. */
 async function ready(tasks?: TaskSummary[]) {
@@ -457,7 +476,7 @@ describe("boardSync: other people's changes (WS-048 section 4)", () => {
     sync.event(event("project.changed", PROJECT_ID, 3));
     await settle();
 
-    expect(fake.calls()).toEqual(["columns", "allTasks"]);
+    expect(fake.calls()).toEqual(LOAD_CALLS);
   });
 
   it("does nothing for comments and epics, which a card does not show", async () => {
@@ -467,7 +486,7 @@ describe("boardSync: other people's changes (WS-048 section 4)", () => {
     sync.event(event("epic.changed", "99999999-9999-4999-8999-999999999999", 2));
     await settle();
 
-    expect(fake.calls()).toEqual(["columns", "allTasks"]);
+    expect(fake.calls()).toEqual(LOAD_CALLS);
   });
 
   describe("label.changed (WS-108)", () => {
@@ -489,7 +508,7 @@ describe("boardSync: other people's changes (WS-048 section 4)", () => {
       expect(labelsOf(board())).toEqual([[defect], [defect]]);
       expect(fake.count("labels")).toBe(1);
       expect(fake.count("columns")).toBe(1);
-      expect(fake.count("allTasks")).toBe(1);
+      expect(fake.count("openTasks")).toBe(1);
     });
 
     it("waits while a drag is in progress", async () => {
@@ -916,7 +935,8 @@ describe("boardSync: orderings untested before WT-18 (decision 7)", () => {
 
     await fake.answer(["move", t2.id], full(elsewhere));
     expect(fake.count("columns")).toBe(1);
-    await fake.fail(["columnTasks", done.id], failure(500, "internal_error"));
+    // A Done column is read by its window (WS-200).
+    await fake.fail(["columnWindow", done.id], failure(500, "internal_error"));
     await drop;
 
     expect(sync.getSnapshot().moving).toBe(false);
@@ -952,7 +972,7 @@ describe("boardSync: orderings untested before WT-18 (decision 7)", () => {
 
     expect(sync.getSnapshot().board).toBe(before.board);
     expect(listener).not.toHaveBeenCalled();
-    expect(fake.calls()).toEqual(["columns", "allTasks"]);
+    expect(fake.calls()).toEqual(LOAD_CALLS);
   });
 
   it("changes nothing and asks nothing more once detached during a move", async () => {
@@ -967,7 +987,7 @@ describe("boardSync: orderings untested before WT-18 (decision 7)", () => {
 
     expect(listener).not.toHaveBeenCalled();
     expect(announce).not.toHaveBeenCalled();
-    expect(fake.calls()).toEqual(["columns", "allTasks", `move ${t2.id}`]);
+    expect(fake.calls()).toEqual([...LOAD_CALLS, `move ${t2.id}`]);
   });
 
   it("reads a task again when its read returns during a hold with another event queued", async () => {
@@ -1006,5 +1026,139 @@ describe("boardSync: its snapshots", () => {
     await settle();
     expect(sync.getSnapshot()).toBe(second);
     expect(listener).toHaveBeenCalledOnce();
+  });
+});
+
+describe("boardSync: a Done column shows its recent tasks (WS-200)", () => {
+  // Numbered past t1 to t3, so no Done task shares their ids.
+  const d = (n: number) => task(100 + n, done.id);
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => d(from + index));
+
+  /** A board whose Done column shows its last 50 tasks of 100, with earlier ones to load. */
+  async function recent() {
+    const mounted = setup();
+    mounted.sync.opened();
+    await answerLoad(mounted.fake, [t1, t2, t3, ...range(51, 100)], undefined, {
+      [done.id]: "before-51",
+    });
+    return mounted;
+  }
+
+  it("loads the open columns whole and each Done column's last 50 (test 4)", async () => {
+    const { fake, sync, board } = await recent();
+
+    expect(fake.calls()).toEqual(LOAD_CALLS);
+    expect(fake.argsOf(["columnWindow", done.id])).toEqual([done.id, 50]);
+    expect(keys(board(), todo.id)).toEqual(["OPA-1", "OPA-2"]);
+    expect(keys(board(), done.id)).toHaveLength(50);
+    expect(keys(board(), done.id)[0]).toBe(d(51).key);
+    expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
+  });
+
+  it("shows the 50 before above the cards shown, until none are left (test 5)", async () => {
+    const { fake, sync, board } = await recent();
+
+    const shown = sync.showEarlier(done.id);
+    expect(fake.argsOf(["columnWindow", done.id])).toEqual([done.id, 50, "before-51"]);
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 50), earlier: null });
+    await shown;
+
+    expect(keys(board(), done.id)).toEqual(range(1, 100).map((item) => item.key));
+    expect(sync.getSnapshot().earlier).toEqual({});
+  });
+
+  it("shows a task moved into Done at its end, hiding none shown (test 6)", async () => {
+    const { fake, sync, board } = await recent();
+    const moved = { ...t1, columnId: done.id, version: 2 };
+
+    sync.event(event("task.moved", t1.id, 2));
+    await fake.answer(["task", t1.id], full(moved));
+    expect(fake.argsOf(["columnWindow", done.id])).toEqual([done.id, 51]);
+    await fake.answer(["columnWindow", done.id], {
+      tasks: [...range(51, 100), moved],
+      earlier: "before-51",
+    });
+
+    expect(keys(board(), done.id)).toEqual([...range(51, 100), moved].map((item) => item.key));
+    expect(keys(board(), todo.id)).toEqual(["OPA-2"]);
+    expect(consistent(board())).toBe(true);
+  });
+
+  it("changes nothing for a change to a Done task it does not show (test 6)", async () => {
+    const { fake, sync, board } = await recent();
+    const before = board();
+
+    sync.event(event("task.updated", d(10).id, 2));
+    await fake.answer(["task", d(10).id], full({ ...d(10), title: "Renamed", version: 2 }));
+
+    expect(board()).toBe(before);
+    expect(fake.count("columnWindow")).toBe(1);
+  });
+
+  it("changes nothing when a task moved among the earlier Done tasks (test 6)", async () => {
+    const { fake, sync, board } = await recent();
+    const before = board();
+
+    sync.event(event("task.moved", d(10).id, 2));
+    await fake.answer(["task", d(10).id], full({ ...d(10), version: 2 }));
+    await fake.answer(["columnWindow", done.id], {
+      tasks: range(50, 100),
+      earlier: "before-50",
+    });
+
+    expect(keys(board(), done.id)).toEqual(keys(before, done.id));
+    expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
+  });
+
+  it("reads a Done column again with as many tasks as it shows (test 7)", async () => {
+    const { fake, sync, board } = await recent();
+    const first = sync.showEarlier(done.id);
+    await fake.answer(["columnWindow", done.id], { tasks: range(21, 50), earlier: "before-21" });
+    await first;
+    const second = sync.showEarlier(done.id);
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 20), earlier: null });
+    await second;
+    expect(keys(board(), done.id)).toHaveLength(100);
+
+    // Someone moved a shown Done task within the column: read the 100 shown, not 50.
+    const moved = { ...d(60), version: 2 };
+    sync.event(event("task.moved", moved.id, 2));
+    await fake.answer(["task", moved.id], full(moved));
+    expect(fake.argsOf(["columnWindow", done.id])).toEqual([done.id, 100]);
+    const reordered = [moved, ...range(1, 100).filter((item) => item.id !== moved.id)];
+    await fake.answer(["columnWindow", done.id], { tasks: reordered, earlier: null });
+
+    expect(keys(board(), done.id)).toEqual(reordered.map((item) => item.key));
+  });
+
+  it("sends a drag into Done above its first shown card as before that card (test 8)", async () => {
+    const { fake, sync, board } = await recent();
+
+    const drop = sync.drop(t2.id, done.id, 0);
+
+    expect(fake.argsOf("move")).toEqual([
+      t2.id,
+      { columnId: done.id, beforeTaskId: d(51).id, version: 4 },
+    ]);
+    await fake.answer(["move", t2.id], full({ ...t2, columnId: done.id, version: 5 }));
+    await drop;
+    expect(keys(board(), done.id).slice(0, 2)).toEqual(["OPA-2", d(51).key]);
+    expect(fake.count("columnWindow")).toBe(1);
+  });
+
+  it("goes back to the last 50 of each Done column on a full load", async () => {
+    const { fake, sync, board } = await recent();
+    const shown = sync.showEarlier(done.id);
+    await fake.answer(["columnWindow", done.id], { tasks: range(1, 50), earlier: null });
+    await shown;
+
+    sync.event(event("column.changed", doing.id, 2));
+    await answerLoad(fake, [t1, t2, t3, ...range(51, 100)], undefined, {
+      [done.id]: "before-51",
+    });
+
+    expect(keys(board(), done.id)).toHaveLength(50);
+    expect(sync.getSnapshot().earlier).toEqual({ [done.id]: "before-51" });
   });
 });

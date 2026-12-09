@@ -14,9 +14,12 @@ import {
   COLUMNS,
   doing,
   done,
+  doneWindow,
   full,
   json,
+  onBoardTasks,
   opa,
+  OPEN_TASKS,
   page,
   PROJECT,
   PROJECT_ID,
@@ -77,7 +80,7 @@ beforeEach(() => {
   FakeSource.autoOpen = true;
   vi.stubGlobal("EventSource", FakeSource);
   on(COLUMNS, page([todo, doing, done]));
-  on(TASKS, page([t1, t2, t3]));
+  onBoardTasks([t1, t2, t3]);
 });
 
 describe("Board: showing", () => {
@@ -142,14 +145,11 @@ describe("Board: showing", () => {
   });
 
   it("shows a bug's severity as a named badge and its count above 1 (WS-091)", async () => {
-    on(
-      TASKS,
-      page([
-        task(1, todo.id, { type: "bug", severity: "high", occurrences: 3 }),
-        task(2, todo.id, { type: "bug", severity: "low", occurrences: 1 }),
-        task(3, todo.id, { type: "bug" }),
-      ]),
-    );
+    onBoardTasks([
+      task(1, todo.id, { type: "bug", severity: "high", occurrences: 3 }),
+      task(2, todo.id, { type: "bug", severity: "low", occurrences: 1 }),
+      task(3, todo.id, { type: "bug" }),
+    ]);
     await renderBoard();
 
     const [first, second, third] = within(columnRegion("To do")).getAllByRole("listitem");
@@ -167,7 +167,7 @@ describe("Board: showing", () => {
   });
 
   it("explains a failure to load, and retries", async () => {
-    on(TASKS, problem(500, "internal_error"));
+    on(OPEN_TASKS, problem(500, "internal_error"));
     on(PROJECT, json(opa));
     const user = userEvent.setup();
     render(
@@ -177,7 +177,7 @@ describe("Board: showing", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the board.");
-    on(TASKS, page([t1]));
+    onBoardTasks([t1]);
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("Write the board")).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe("Board: live (WS-048 section 6)", () => {
 
   it("shows a bug's new count when it is reported again (WS-091)", async () => {
     const bug = task(2, todo.id, { type: "bug", severity: "high", occurrences: 2 });
-    on(TASKS, page([t1, bug]));
+    onBoardTasks([t1, bug]);
     await renderBoard();
     expect(within(columnRegion("To do")).getAllByRole("listitem")[1]).toHaveTextContent(
       "2 reports",
@@ -446,7 +446,7 @@ describe("Board: overdue (WS-110)", () => {
   it("marks a past-due card outside a done column, not in one, and follows a live move", async () => {
     const late = task(4, todo.id, { title: "Late", dueDate: "2026-11-20" });
     const finished = task(5, done.id, { title: "Finished", dueDate: "2026-11-20" });
-    on(TASKS, page([late, finished]));
+    onBoardTasks([late, finished]);
     await renderBoard();
 
     expect(within(columnRegion("To do")).getByRole("listitem")).toHaveTextContent(
@@ -459,7 +459,7 @@ describe("Board: overdue (WS-110)", () => {
 
     const moved = { ...late, columnId: done.id, version: 2 };
     on(`GET /api/v1/tasks/${late.id}`, json(full(moved)));
-    on(`${TASKS}&columnId=${done.id}`, page([finished, moved]));
+    on(doneWindow(done.id), page([moved, finished]));
     act(() => {
       FakeSource.latest().send("task.moved", {
         id: crypto.randomUUID(),
@@ -589,10 +589,11 @@ describe("Board: moving without dragging (WS-111 section 1)", () => {
         "Someone else changed OPA-1. The board was refreshed.",
       );
     });
-    // Loaded once on opening, once after the failure.
+    // Loaded once on opening, once after the failure: the open columns' tasks and the Done
+    // column's last ones each time (WS-200).
     expect(
       calls("GET").filter(([url]) => url.startsWith("/api/v1/projects/OPA/tasks")),
-    ).toHaveLength(2);
+    ).toHaveLength(4);
   });
 
   it("disables the menus while a move is saved (test 10)", async () => {
@@ -654,7 +655,7 @@ describe("Board: filtered (WS-120 test 6)", () => {
 
   it("moves a card among the cards shown, with a shown card as its anchor", async () => {
     const t4 = task(4, todo.id, { title: "Another bug", type: "bug" });
-    on(TASKS, page([t1, t2, t4, t3]));
+    onBoardTasks([t1, t2, t4, t3]);
     navigation.search = new URLSearchParams("type=bug");
     on(BUGS, page([t2, t4]));
     on(`POST /api/v1/tasks/${t4.id}/move`, json(full({ ...t4, version: 2 })));
@@ -719,7 +720,7 @@ describe("Board: field help (WS-151)", () => {
 // WS-182 test 1: the board in the reader's interface language; stored text stays stored.
 describe("Board: in Português (WS-182)", () => {
   it("writes its own copy in Portuguese and keeps the stored column names, titles and order", async () => {
-    on(TASKS, page([t1, t2, t3]));
+    onBoardTasks([t1, t2, t3]);
     await renderBoard({ language: "pt-PT" });
 
     const board = screen.getByRole("region", { name: "Quadro" });
@@ -765,7 +766,7 @@ describe("Board: in Português (WS-182)", () => {
   });
 
   it("says it is loading, and why it could not load, in Portuguese", async () => {
-    on(TASKS, problem(500, "internal_error"));
+    on(OPEN_TASKS, problem(500, "internal_error"));
     on(PROJECT, json(opa));
     render(
       <InterfaceLanguageProvider language="pt-PT">

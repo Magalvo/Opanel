@@ -19,6 +19,7 @@ import {
   removeTask,
   replaceColumn,
   replaceInPlace,
+  uniqueTasks,
   withLabels,
   withProgress,
 } from "./live";
@@ -28,17 +29,31 @@ export { MAX_HELD } from "@/components/live-sync/live-sync";
 
 export type BoardPhase = LivePhase;
 
-/** The six calls the board makes to the API (WT-18 decision 3). */
+/** How many of a Done column's last tasks the board loads first, and loads more by (WS-200). */
+export const DONE_WINDOW = 50;
+
+/** A column's last tasks in board order, and the cursor of those before them, if any. */
+export interface ColumnWindow {
+  readonly tasks: TaskSummary[];
+  readonly earlier: string | null;
+}
+
+/** The calls the board makes to the API (WT-18 decision 3, WS-200). */
 export interface BoardPort extends LivePort {
   columns(): Promise<Column[]>;
-  allTasks(): Promise<TaskSummary[]>;
+  /** Every task of the columns that are not Done. */
+  openTasks(): Promise<TaskSummary[]>;
   columnTasks(columnId: string): Promise<TaskSummary[]>;
+  /** A column's last `size` tasks, or the `size` before `cursor`. */
+  columnWindow(columnId: string, size: number, cursor?: string): Promise<ColumnWindow>;
 }
 
 /** What the board's page shows. */
 export interface BoardSnapshot extends LiveSnapshot {
   readonly columns: Column[];
   readonly board: Board;
+  /** The cursor of each Done column's earlier tasks, while some are not loaded (WS-200). */
+  readonly earlier: Readonly<Record<string, string>>;
 }
 
 /** What the board tells its page: why a move failed, and that the project is archived. */
@@ -47,9 +62,22 @@ export type BoardPage = LivePage;
 export interface BoardSync extends LiveSync<BoardSnapshot> {
   drop: (taskId: string, columnId: string, index: number) => Promise<void>;
   added: (task: Task) => void;
+  /** Loads the tasks before those a Done column shows, above them (WS-200 section 5). */
+  showEarlier: (columnId: string) => Promise<void>;
 }
 
-type BoardState = Pick<BoardSnapshot, "columns" | "board">;
+type BoardState = Pick<BoardSnapshot, "columns" | "board" | "earlier">;
+
+/** `earlier` with a column's cursor set, or taken out when it has none. */
+function withEarlier(
+  earlier: Readonly<Record<string, string>>,
+  columnId: string,
+  cursor: string | null,
+): Readonly<Record<string, string>> {
+  if ((earlier[columnId] ?? null) === cursor) return earlier;
+  const others = Object.entries(earlier).filter(([id]) => id !== columnId);
+  return Object.fromEntries(cursor === null ? others : [...others, [columnId, cursor]]);
+}
 
 /**
  * The board's state and its live sync (WS-037, WS-048, WS-082, WS-113, WS-123, WS-162):
@@ -67,19 +95,44 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
   const columnReads = new Map<string, { again: boolean; triggers: Map<string, number> }>();
   // Column reads that came back during a drag or a move: read again once it ends (section 4).
   const staleColumns = new Map<string, Map<string, number>>();
+  // The Done columns whose earlier tasks are being read (WS-200 section 5).
+  const earlierReads = new Set<string>();
 
   const { core, sync } = createLiveSync<BoardState, BoardState>({
     port,
     page,
     noun: "board",
-    initial: { columns: [], board: {} },
+    initial: { columns: [], board: {}, earlier: {} },
     view: (live) => ({
+      // The columns that are not Done whole, and each Done column's last tasks, read once
+      // its columns are known (WS-200 section 4).
       fetch: async () => {
-        const [columns, tasks] = await Promise.all([port.columns(), port.allTasks()]);
-        return { columns, board: groupByColumn(columns, tasks) };
+        const columnsRead = port.columns();
+        const windowsRead = columnsRead.then((columns) =>
+          Promise.all(
+            columns
+              .filter((column) => column.category === "done")
+              .map(async (column) => {
+                const window = await port.columnWindow(column.id, DONE_WINDOW);
+                return [column.id, window] as const;
+              }),
+          ),
+        );
+        const [columns, open, windows] = await Promise.all([
+          columnsRead,
+          port.openTasks(),
+          windowsRead,
+        ]);
+        let earlier: Readonly<Record<string, string>> = {};
+        for (const [columnId, window] of windows) {
+          earlier = withEarlier(earlier, columnId, window.earlier);
+        }
+        // A task moved into Done during the load can be listed twice (WS-123 section 5).
+        const tasks = uniqueTasks([...open, ...windows.flatMap(([, window]) => window.tasks)]);
+        return { columns, board: groupByColumn(columns, tasks), earlier };
       },
-      loaded: ({ columns, board }) => {
-        setBoard(board, { phase: "ready" }, { columns });
+      loaded: ({ columns, board, earlier }) => {
+        setBoard(board, { phase: "ready" }, { columns, earlier });
       },
       heldVersion: (taskId) => heldVersion(current(), taskId),
       placeTask: (task, ordered) => placeTask(task, { ordered }),
@@ -109,6 +162,31 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
 
   function current(): Board {
     return core.state().board;
+  }
+
+  /** Whether the board shows a column's last tasks only, as it does every Done column. */
+  function isDone(columnId: string): boolean {
+    return core
+      .state()
+      .columns.some((column) => column.id === columnId && column.category === "done");
+  }
+
+  /**
+   * What a column read brings (WS-200 section 6): a column that is not Done whole; a Done
+   * column's last tasks, as many as it shows and one more for each task that asked for the
+   * read and is not shown there, and never fewer than the first load.
+   */
+  async function readTasks(
+    columnId: string,
+    triggers: ReadonlyMap<string, number>,
+  ): Promise<ColumnWindow & { window: boolean }> {
+    if (!isDone(columnId)) {
+      return { tasks: await port.columnTasks(columnId), earlier: null, window: false };
+    }
+    const shown = new Set((current()[columnId] ?? []).map((item) => item.id));
+    const newcomers = [...triggers.keys()].filter((id) => !shown.has(id)).length;
+    const size = Math.max(shown.size + newcomers, DONE_WINDOW);
+    return { ...(await port.columnWindow(columnId, size)), window: true };
   }
 
   /** Every change to the board passes here, so each changed column's epoch moves on. */
@@ -146,7 +224,7 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
         state.again = false;
         const epoch = epochs.get(columnId) ?? 0;
         const generation = core.generation();
-        const tasks = await port.columnTasks(columnId);
+        const read = await readTasks(columnId, state.triggers);
         if (!core.isAttached()) return;
         if (!own && core.isHeld()) {
           const stale = staleColumns.get(columnId) ?? new Map<string, number>();
@@ -161,7 +239,18 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
           const heldNow = heldVersion(next, id);
           if (heldNow !== null && heldNow <= version) next = removeTask(next, id);
         }
-        setBoard(replaceColumn(next, columnId, tasks));
+        // The tasks that asked are among a Done column's earlier ones, not loaded: the
+        // column keeps what it shows (WS-200 section 6).
+        const readIds = new Set(read.tasks.map((item) => item.id));
+        if (read.earlier !== null && ![...state.triggers.keys()].some((id) => readIds.has(id))) {
+          setBoard(next);
+          return;
+        }
+        setBoard(
+          replaceColumn(next, columnId, read.tasks),
+          {},
+          read.window ? { earlier: withEarlier(core.state().earlier, columnId, read.earlier) } : {},
+        );
         return;
       }
     } finally {
@@ -192,7 +281,38 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
       setBoard(inPlace);
       return;
     }
+    // A change that moved nothing, to a Done task the board does not load: nothing to show
+    // (WS-200 section 6).
+    const unloaded = core.state().earlier[columnId] !== undefined;
+    if (!ordered && unloaded && placeOf(current(), task.id) === null) return;
     await readColumn(columnId, new Map([[task.id, task.version]]), own);
+  }
+
+  /**
+   * Loads the tasks before those a Done column shows and puts them above (WS-200 section 5),
+   * one read per column at a time. An answer that a column read or a load overtook, or that
+   * lands during a drag or a move, is dropped: the column keeps its cursor, so it can be
+   * asked for again. A failure changes nothing.
+   */
+  async function showEarlier(columnId: string) {
+    const cursor = core.state().earlier[columnId];
+    if (cursor === undefined || earlierReads.has(columnId)) return;
+    earlierReads.add(columnId);
+    try {
+      const window = await port.columnWindow(columnId, DONE_WINDOW, cursor);
+      if (!core.isAttached() || core.isHeld() || core.state().earlier[columnId] !== cursor) return;
+      const before = current();
+      const tasks = window.tasks.filter((item) => placeOf(before, item.id) === null);
+      setBoard(
+        { ...before, [columnId]: [...tasks, ...(before[columnId] ?? [])] },
+        {},
+        { earlier: withEarlier(core.state().earlier, columnId, window.earlier) },
+      );
+    } catch {
+      // The button stays, to try again.
+    } finally {
+      earlierReads.delete(columnId);
+    }
   }
 
   /**
@@ -236,5 +356,5 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
     });
   }
 
-  return { ...sync, drop, added };
+  return { ...sync, drop, added, showEarlier };
 }

@@ -8,11 +8,12 @@ import {
   done,
   full,
   json,
+  onBoardTasks,
   opa,
+  OPEN_TASKS,
   page,
   PROJECT,
   task,
-  TASKS,
   todo,
 } from "@/components/board/test-data";
 import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
@@ -130,7 +131,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 5, 12, 0));
   on(COLUMNS, page([todo, doing, done]));
-  on(TASKS, page([t1, t7, t3, t5, t2, t4, t6]));
+  onBoardTasks([t1, t7, t3, t5, t2, t4, t6]);
 });
 
 afterEach(() => {
@@ -185,7 +186,7 @@ describe("Board with sprints: the header (WS-144 section 7, test 8)", () => {
 
 describe("Board with sprints: no active sprint (WS-144 section 7, test 9)", () => {
   it("shows an empty state linking to the backlog, and no columns", async () => {
-    on(TASKS, page([]));
+    onBoardTasks([]);
     await renderBoard({ open: [s5, s6] });
 
     expect(await screen.findByText("No sprint is active.")).toBeVisible();
@@ -231,7 +232,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
     async (reads) => {
       const { user, dialog } = await openComplete();
       const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
-      on(TASKS, page([]));
+      onBoardTasks([]);
       if (reads === "separate") {
         await changeOpen([s5, s6]);
         expect(await screen.findByText("No sprint is active.")).toBeVisible();
@@ -287,7 +288,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
     const { user, dialog } = await openComplete();
     const release = hold(OPEN_SPRINTS);
     on(`POST ${completePath}`, problem(409, "sprint_not_active"));
-    on(TASKS, page([]));
+    onBoardTasks([]);
     await changeOpen([s5, started], started.id, 2);
 
     await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
@@ -304,7 +305,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
       const answer = hold(`POST ${completePath}`);
       await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
       expect(calls("POST").map(([url]) => url)).toEqual([completePath]);
-      on(TASKS, page([]));
+      onBoardTasks([]);
       if (eventFirst) {
         await changeOpen([s5, started], started.id, 2);
         expect(await screen.findByText("Active sprint: Sprint 6", { exact: true })).toBeVisible();
@@ -355,13 +356,13 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
 
   it("waits for the full board reload to settle before sending counts (WS-149)", async () => {
     const { user, dialog } = await openComplete();
-    const release = hold(TASKS);
-    const reads = calls("GET").filter(([url]) => url === TASKS.slice(4)).length;
+    const release = hold(OPEN_TASKS);
+    const reads = calls("GET").filter(([url]) => url === OPEN_TASKS.slice(4)).length;
     act(() => {
       FakeSource.latest().open();
     });
     await waitFor(() => {
-      expect(calls("GET").filter(([url]) => url === TASKS.slice(4))).toHaveLength(reads + 1);
+      expect(calls("GET").filter(([url]) => url === OPEN_TASKS.slice(4))).toHaveLength(reads + 1);
     });
     const submit = within(dialog).getByRole("button", { name: "Complete sprint" });
     expect(submit).toBeDisabled();
@@ -456,7 +457,7 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
     );
     const { user, dialog } = await openComplete();
     on(OPEN_SPRINTS, page([s5, s6]));
-    on(TASKS, page([]));
+    onBoardTasks([]);
 
     await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
 
@@ -512,9 +513,9 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
   it("explains that the sprint is no longer active, and reads the board again", async () => {
     on(`POST /api/v1/sprints/${s4.id}/complete`, problem(409, "sprint_not_active"));
     const { user, dialog } = await openComplete();
-    const reads = calls("GET").filter(([url]) => url === TASKS.slice(4)).length;
+    const reads = calls("GET").filter(([url]) => url === OPEN_TASKS.slice(4)).length;
     on(OPEN_SPRINTS, page([s5, s6]));
-    on(TASKS, page([]));
+    onBoardTasks([]);
 
     await user.click(within(dialog).getByRole("button", { name: "Complete sprint" }));
 
@@ -522,7 +523,9 @@ describe("Board with sprints: completing (WS-144 section 8, test 10)", () => {
       expect(messages()).toHaveTextContent("This sprint is no longer active.");
     });
     await waitFor(() => {
-      expect(calls("GET").filter(([url]) => url === TASKS.slice(4)).length).toBeGreaterThan(reads);
+      expect(calls("GET").filter(([url]) => url === OPEN_TASKS.slice(4)).length).toBeGreaterThan(
+        reads,
+      );
     });
     expect(await screen.findByText("No sprint is active.")).toBeVisible();
   });
@@ -546,7 +549,7 @@ describe("Board with sprints: live (WS-144 section 9, test 12)", () => {
   it("reads the header again on sprint.changed", async () => {
     await renderWithHeader();
     on(OPEN_SPRINTS, page([{ ...s4, goal: "A new goal", version: 4 }, s5, s6]));
-    const reads = calls("GET").filter(([url]) => url === TASKS.slice(4)).length;
+    const reads = calls("GET").filter(([url]) => url === OPEN_TASKS.slice(4)).length;
 
     act(() => {
       FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 4));
@@ -556,16 +559,16 @@ describe("Board with sprints: live (WS-144 section 9, test 12)", () => {
       expect(header()).toHaveTextContent("A new goal");
     });
     // The same sprint is active: the board is not read again.
-    expect(calls("GET").filter(([url]) => url === TASKS.slice(4))).toHaveLength(reads);
+    expect(calls("GET").filter(([url]) => url === OPEN_TASKS.slice(4))).toHaveLength(reads);
   });
 
   it("reads the whole board again when another sprint starts", async () => {
-    on(TASKS, page([]));
+    onBoardTasks([]);
     await renderBoard({ open: [s5, s6] });
     await screen.findByText("No sprint is active.");
     const started = { ...s5, state: "active" as const, version: 2 };
     on(OPEN_SPRINTS, page([started, s6]));
-    on(TASKS, page([task(9, todo.id, { title: "Started work", sprint: refOf(started) })]));
+    onBoardTasks([task(9, todo.id, { title: "Started work", sprint: refOf(started) })]);
 
     act(() => {
       FakeSource.latest().send("sprint.changed", sprintChanged(s5.id, 2));
@@ -578,7 +581,7 @@ describe("Board with sprints: live (WS-144 section 9, test 12)", () => {
   it("reads the board again when someone completes the sprint", async () => {
     await renderWithHeader();
     on(OPEN_SPRINTS, page([s5, s6]));
-    on(TASKS, page([]));
+    onBoardTasks([]);
 
     act(() => {
       FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 4));
@@ -611,7 +614,7 @@ describe("Board with sprints: in Português (WS-188)", () => {
   });
 
   it("says that no sprint is active, with the way to the backlog, in Portuguese", async () => {
-    on(TASKS, page([]));
+    onBoardTasks([]);
     await renderBoard({ open: [s5, s6], language: "pt-PT" });
 
     expect(await screen.findByText("Nenhum sprint está ativo.")).toBeVisible();
@@ -650,7 +653,7 @@ describe("Board with sprints: in Português (WS-188)", () => {
       "Novo sprint…",
     ]);
     on(OPEN_SPRINTS, page([s5, s6]));
-    on(TASKS, page([]));
+    onBoardTasks([]);
     await user.click(within(dialog).getByRole("button", { name: "Concluir sprint" }));
 
     await waitFor(() => {
@@ -756,7 +759,7 @@ describe("Board with sprints: a change in the gap (WS-148 section 2, test 10)", 
 
   function startSprint5() {
     on(OPEN_SPRINTS, page([started, s6]));
-    on(TASKS, page([task(9, todo.id, { title: "Started work", sprint: refOf(started) })]));
+    onBoardTasks([task(9, todo.id, { title: "Started work", sprint: refOf(started) })]);
   }
 
   it("shows the sprint that was started over its own tasks", async () => {
@@ -775,7 +778,7 @@ describe("Board with sprints: a change in the gap (WS-148 section 2, test 10)", 
     await inGap();
     expect(screen.queryByText("No sprint is active.")).not.toBeInTheDocument();
     on(OPEN_SPRINTS, page([s5, s6]));
-    on(TASKS, page([]));
+    onBoardTasks([]);
     open();
     await pass(0);
     expect(screen.getByText("No sprint is active.")).toBeVisible();
@@ -783,7 +786,7 @@ describe("Board with sprints: a change in the gap (WS-148 section 2, test 10)", 
   });
 
   it("no longer says it when one was started", async () => {
-    on(TASKS, page([]));
+    onBoardTasks([]);
     await inGap(sprints, [s5, s6]);
     expect(screen.getByText("No sprint is active.")).toBeVisible();
     startSprint5();
@@ -856,7 +859,7 @@ describe("Board with sprints: during a drag (WS-148 section 6, test 11)", () => 
       await pass(50);
       expect(screen.getByText(`Picked up ${t1.key}.`)).toBeInTheDocument();
       on(OPEN_SPRINTS, page([s5, s6]));
-      on(TASKS, page([]));
+      onBoardTasks([]);
       act(() => {
         FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 4));
       });
