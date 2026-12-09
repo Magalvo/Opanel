@@ -273,3 +273,16 @@ From `/retro` on 2026-12-09, most severe first. None was run.
    judgement). The `Board` tests first drew 50 cards a column and timed out. Proposed rule
    for `CODING_STANDARDS.md` (tests): a UI test draws the fewest items that show the
    behaviour; a count such as 50 is tested at the module that owns it.
+
+From a second `/retro` on 2026-12-09, after the gate. None was run.
+
+6. **Rerunning failed integration files together fails them again** (automated checks;
+   refines 3). The final `pnpm test` failed 100 tests in 25 files; the 25 run again
+   together still failed 11, on timeouts, deadlocks (`40P01`) and a dropped connection,
+   and those passed one file at a time (`--no-file-parallelism`). The integration project's
+   own 4 workers (`INTEGRATION_WORKERS`, `vitest.config.ts`) deadlock one another too.
+   Proposed: the rerun script of 3 runs integration files with `--no-file-parallelism`.
+7. **A deadlock in a test's clean-up fails the test** (automated checks). The deletes from
+   `columns` and from `projects` deadlocked against other files' writes. Proposed:
+   the integration clean-up (`vitest.integration.setup.ts` and its helpers) retries on
+   `40P01`, or takes its table locks in one fixed order.
