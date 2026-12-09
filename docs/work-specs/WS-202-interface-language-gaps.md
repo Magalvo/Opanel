@@ -146,6 +146,17 @@ None.
 5. **A not-found unit test** (`src/app/not-found.test.tsx`) beside the e2e: the page and its
    title in both languages, with `getTranslator` mocked, as the projects pages' title test
    does.
+6. **No tooltip on a real page** (test 6). The app's shell renders `SidebarTrigger` (named
+   in Portuguese by `aria-label` since WI-181, with an English hidden span under it) and no
+   `SidebarRail`, whose `title` is the only tooltip. The e2e checks the trigger's name and
+   its hidden text, and that no "Toggle sidebar" is left on the page; the rail's name and
+   tooltip are test 1's.
+7. **The not-found title, twice.** `generateMetadata` titles the page of an address no
+   route matches, but a `notFound()` inside the app (the project layout, for a segment
+   that is not a project key) keeps that segment's metadata ("Symdeck"): the e2e showed it.
+   The page also renders a React `<title>`, which wins in both cases. Test 5 checks both
+   addresses, with a 404 status. A valid key the API does not know is not a not-found
+   page: the project frame reports it, as before.
 
 ## Implementation record
 

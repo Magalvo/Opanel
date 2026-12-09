@@ -19,6 +19,9 @@ export default async function NotFound() {
   const { t } = await getTranslator();
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-sm flex-col justify-center gap-6 p-6">
+      {/* A `notFound()` inside the app keeps its segment's metadata, not this file's: the
+          title is also set here, which React places in the head. */}
+      <title>{t("shell.notFound.title")}</title>
       <div className="grid gap-1">
         <h1 className="text-xl font-semibold">{t("shell.notFound.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("shell.notFound.text")}</p>
