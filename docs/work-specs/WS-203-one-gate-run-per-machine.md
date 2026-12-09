@@ -140,6 +140,22 @@ None changes behaviour, scope or an existing test. Choices the text left open:
   was stopped.
 - **Existing tests changed:** none; one test added to `scripts/vitest-config.test.ts`.
 - **Quality gate**, commit `6605655`: `pnpm check` passed (typecheck 121 s, format 399 s,
-  lint 483 s: the machine was loaded).
+  lint 483 s: the machine was loaded). `pnpm test` failed under load: 67 of 4,184 tests in
+  16 files (integration, ui and two `scripts` files, none touched here), 42 of them "Test
+  timed out in 5000ms". The coordinator reported other worktrees (gracious-euclid,
+  modest-cori, amazing-ptolemy on Vitest, trusting-dhawan on Playwright) running at the same
+  time, without this lock. Not counted as a result: the run is repeated on a quiet machine.
+  The lock file was gone after the run, as it should be.
+- **Review** (`/code-review` against `origin/main`), fixed in `5bff132`, test-first (5 new
+  tests failed, then passed): a race in the stale takeover (two waiters could both take
+  over, or one delete the other's new lock), now a guard file with a re-read; the lock
+  released on `SIGINT` before the runner's own shutdown, now on exit when the runner
+  handles the signal; Windows `EPERM`/`EBUSY` while a file is being deleted, now waited
+  out; an exit handler that could throw; listeners left behind across Vitest watch
+  re-runs; the Playwright port check now runs after the wait. Answered, not changed: the
+  missing `CHANGELOG.md` line (question 3: none); `SIGTERM` and console close (`SIGHUP`)
+  are not delivered on Windows, and the next run takes the lock over as stale; a real
+  `SIGINT` to a child cannot be sent on Windows, so the re-raise is tested through the
+  injected `raise`.
 
 ## Follow-ups
