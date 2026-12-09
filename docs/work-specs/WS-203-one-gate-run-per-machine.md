@@ -1,6 +1,7 @@
 # WS-203 — One test run at a time per machine
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-09, with WI-203 and questions 1 to 3
+  as recommended: filtered runs wait too, one lock per clone, no changelog line)
 - Work-item: [WI-203](../work-items/WI-203-one-gate-run-per-machine.md)
 - Canonical docs: [0009](../canonical/0009-development-environment.md) (sections 3 and 4)
 

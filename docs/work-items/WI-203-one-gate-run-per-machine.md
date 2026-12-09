@@ -1,6 +1,6 @@
 # WI-203 — One test run at a time per machine
 
-- Status: Proposed
+- Status: Approved (approved with WS-203 by the owner on 2026-12-09)
 - Work-track: none (a small change)
 - Depends on: none
 - Work-spec: [WS-203](../work-specs/WS-203-one-gate-run-per-machine.md)
