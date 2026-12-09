@@ -222,3 +222,24 @@ instead; none is deleted (hard rule 3), each is listed in the implementation rec
   while editing" about it.
 - Leaving the page with unsaved changes (risk 1): a `beforeunload` prompt and a guard on
   the frame's links, its own small item, as recommended.
+
+From the retro (`/retro`, this session), by severity:
+
+- **`CHANGELOG.md`'s "Unreleased" repeats all of 1.0.0-rc.1** (automated checks). Lines
+  9 to 173 are the rc.1 section again, so this item's line sits among entries already
+  released, and an exact-text edit there matches twice. Proposal: empty "Unreleased" of
+  what rc.1 shipped, and have the changelog test (`prepareChangelog`'s, WI-196) fail when
+  a line under "Unreleased" also appears under a released version.
+- **The full `pnpm test` fails on timeouts while another worktree runs e2e** (tool
+  economy). With WI-202's full e2e suite running, about 126 tests in 14 untouched files
+  hit the 5 s limit, and each had to be found and rerun alone by hand. Proposal: a
+  `pnpm test:rerun-failed` that reads Vitest's JSON report and reruns only the failed
+  files serially, plus the e2e lock (today a note in the sessions' shared folder) as a
+  repo script both suites check.
+- **`/code-review` against `main` reviewed 381 files** (navigation). The local `main` in
+  a worktree lags `origin/main`; the first diff took in a month of merged work. Proposal:
+  the skill fetches and reviews against `origin/<base>` by default.
+- **The work-spec named the triage endpoint `PUT`; it is `PATCH`** (coding standards).
+  Caught while building, recorded as a deviation. Proposal: `/to-spec` names each
+  endpoint as its contract in `src/lib/schemas/` does (method and path), and
+  `/code-review`'s spec axis checks the methods a work-spec quotes.
