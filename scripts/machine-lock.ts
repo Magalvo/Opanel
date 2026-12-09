@@ -2,11 +2,14 @@
 // container and the CPU; a run that uses the database waits while another holds this lock.
 // Node.js built-ins only.
 import { execFileSync } from "node:child_process";
-import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
 /** The lock file's name, in the clone's common git directory. */
 export const LOCK_FILE_NAME = "symdeck-test.lock";
+
+/** A takeover guard older than this was left by a process that died mid-takeover. */
+const GUARD_STALE_MS = 10_000;
 
 export interface LockOwner {
   pid: number;
@@ -32,13 +35,26 @@ export interface Lock {
   release: () => void;
 }
 
+function errnoCode(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException).code;
+}
+
+/**
+ * Windows answers EPERM or EBUSY while a file is being deleted and another process still
+ * has it open: the file is about to go, so look again.
+ */
+function isBusy(error: unknown): boolean {
+  const code = errnoCode(error);
+  return code === "EPERM" || code === "EBUSY";
+}
+
 /** A process that may have ended: ESRCH means gone, EPERM means alive but not ours. */
 function pidIsAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
+    return errnoCode(error) === "EPERM";
   }
 }
 
@@ -66,46 +82,82 @@ function isHolder(value: unknown): value is LockHolder {
   );
 }
 
-type Read = { kind: "gone" } | { kind: "unreadable" } | { kind: "held"; holder: LockHolder };
+/** The lock file as one read saw it; `text` lets a takeover check that nothing changed. */
+type LockFileState =
+  | { kind: "gone" }
+  | { kind: "busy" }
+  | { kind: "unreadable"; text: string }
+  | { kind: "held"; holder: LockHolder; text: string };
 
-function readHolder(lockPath: string): Read {
+function readLockFile(lockPath: string): LockFileState {
   let text: string;
   try {
     text = readFileSync(lockPath, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { kind: "gone" };
+    if (errnoCode(error) === "ENOENT") return { kind: "gone" };
+    if (isBusy(error)) return { kind: "busy" };
     throw error;
   }
   try {
     const value: unknown = JSON.parse(text);
-    return isHolder(value) ? { kind: "held", holder: value } : { kind: "unreadable" };
+    return isHolder(value) ? { kind: "held", holder: value, text } : { kind: "unreadable", text };
   } catch {
-    return { kind: "unreadable" };
+    return { kind: "unreadable", text };
   }
 }
 
-/** Creates the file only when none exists; false when another holds it. */
-function tryCreate(lockPath: string, holder: LockHolder): boolean {
+/** Creates the file only when none exists; false when it exists or is being deleted. */
+function createExclusive(path: string, text: string): boolean {
   let fd: number;
   try {
-    fd = openSync(lockPath, "wx");
+    fd = openSync(path, "wx");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    if (errnoCode(error) === "EEXIST" || isBusy(error)) return false;
     throw error;
   }
   try {
-    writeSync(fd, `${JSON.stringify(holder, null, 2)}\n`);
+    writeSync(fd, text);
   } finally {
     closeSync(fd);
   }
   return true;
 }
 
-function removeIfExists(lockPath: string): void {
+function removeIfExists(path: string): void {
   try {
-    unlinkSync(lockPath);
+    unlinkSync(path);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if (errnoCode(error) !== "ENOENT") throw error;
+  }
+}
+
+/**
+ * Removes a stale lock, only while the file still reads `seenText`. A guard file makes the
+ * check and the removal one step: two waiters that saw the same dead holder never both take
+ * over, and neither deletes a lock the other has just created.
+ */
+function removeStale(
+  lockPath: string,
+  seenText: string,
+  now: Date,
+): "removed" | "changed" | "busy" {
+  const guard = `${lockPath}.takeover`;
+  if (!createExclusive(guard, String(process.pid))) {
+    try {
+      if (now.getTime() - statSync(guard).mtimeMs > GUARD_STALE_MS) removeIfExists(guard);
+    } catch (error) {
+      if (errnoCode(error) !== "ENOENT" && !isBusy(error)) throw error;
+    }
+    return "busy";
+  }
+  try {
+    const current = readLockFile(lockPath);
+    if (current.kind === "busy") return "busy";
+    if (current.kind === "gone" || current.text !== seenText) return "changed";
+    removeIfExists(lockPath);
+    return "removed";
+  } finally {
+    removeIfExists(guard);
   }
 }
 
@@ -121,11 +173,11 @@ function describeHolder(holder: LockHolder): string {
 export async function acquire(lockPath: string, owner: LockOwner, deps: LockDeps): Promise<Lock> {
   const startedWaiting = deps.now();
   let announced = false;
-  let unreadableBefore = false;
+  let unreadableBefore: string | undefined;
 
   for (;;) {
     const holder: LockHolder = { ...owner, startedAt: deps.now().toISOString() };
-    if (tryCreate(lockPath, holder)) {
+    if (createExclusive(lockPath, `${JSON.stringify(holder, null, 2)}\n`)) {
       if (announced) {
         const seconds = Math.round((deps.now().getTime() - startedWaiting.getTime()) / 1000);
         deps.log(`Test lock taken after waiting ${String(seconds)} s.`);
@@ -133,34 +185,38 @@ export async function acquire(lockPath: string, owner: LockOwner, deps: LockDeps
       return lockFor(lockPath, owner.pid);
     }
 
-    const read = readHolder(lockPath);
-    if (read.kind === "gone") continue;
-
-    if (read.kind === "unreadable") {
-      if (unreadableBefore) {
-        removeIfExists(lockPath);
-        deps.log(`Took over a stale test lock: ${lockPath} could not be read.`);
-        unreadableBefore = false;
-        continue;
-      }
-      // Maybe being written this instant: look again after one poll.
-      unreadableBefore = true;
+    const state = readLockFile(lockPath);
+    if (state.kind === "gone") continue;
+    if (state.kind === "busy") {
       await deps.sleep(deps.pollMs);
       continue;
     }
-    unreadableBefore = false;
 
-    const { holder: current } = read;
-    if (current.pid === owner.pid) return lockFor(lockPath, owner.pid);
-    if (!deps.isAlive(current.pid)) {
-      removeIfExists(lockPath);
-      deps.log(`Took over a stale test lock left by ${describeHolder(current)}.`);
+    let stale: string | undefined;
+    if (state.kind === "unreadable") {
+      if (unreadableBefore !== state.text) {
+        // Maybe being written this instant: look again after one poll.
+        unreadableBefore = state.text;
+        await deps.sleep(deps.pollMs);
+        continue;
+      }
+      stale = `${lockPath} could not be read`;
+    } else {
+      if (state.holder.pid === owner.pid) return lockFor(lockPath, owner.pid);
+      if (!deps.isAlive(state.holder.pid)) stale = `left by ${describeHolder(state.holder)}`;
+    }
+    unreadableBefore = undefined;
+
+    if (stale !== undefined) {
+      const outcome = removeStale(lockPath, state.text, deps.now());
+      if (outcome === "removed") deps.log(`Took over a stale test lock ${stale}.`);
+      if (outcome === "busy") await deps.sleep(deps.pollMs);
       continue;
     }
 
-    if (!announced) {
+    if (!announced && state.kind === "held") {
       deps.log(
-        `Waiting for the test lock: held by ${describeHolder(current)}. ` +
+        `Waiting for the test lock: held by ${describeHolder(state.holder)}. ` +
           "Set SYMDECK_TEST_LOCK=off to run anyway.",
       );
       announced = true;
@@ -172,35 +228,57 @@ export async function acquire(lockPath: string, owner: LockOwner, deps: LockDeps
 function lockFor(lockPath: string, pid: number): Lock {
   return {
     release: () => {
-      const read = readHolder(lockPath);
-      if (read.kind === "held" && read.holder.pid === pid) removeIfExists(lockPath);
+      const state = readLockFile(lockPath);
+      if (state.kind === "held" && state.holder.pid === pid) removeIfExists(lockPath);
     },
   };
 }
 
+type ExitEvent = "exit" | "SIGINT" | "SIGTERM";
+
 /** The process events `releaseOnExit` listens to. */
 export interface ExitEvents {
-  on: (event: "exit" | "SIGINT" | "SIGTERM", listener: () => void) => unknown;
-  removeListener: (event: "SIGINT" | "SIGTERM", listener: () => void) => unknown;
-  listenerCount: (event: "SIGINT" | "SIGTERM") => number;
+  on: (event: ExitEvent, listener: () => void) => unknown;
+  removeListener: (event: ExitEvent, listener: () => void) => unknown;
+  listenerCount: (event: ExitEvent) => number;
 }
 
 /**
- * Releases the lock when the process exits or is interrupted. On a signal no one else
- * handles, the signal is raised again so the process still ends as it would have.
+ * Releases the lock when the process exits. On `SIGINT` or `SIGTERM` the runner's own
+ * handler, when it has one, shuts down first (web server, databases), and the lock goes on
+ * exit; on a signal nothing else handles, the lock goes and the signal is raised again, so
+ * the process ends as it would have. Returns a function that removes the listeners.
  */
-export function releaseOnExit(lock: Lock, proc: ExitEvents = process): void {
-  proc.on("exit", lock.release);
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    const onSignal = () => {
+export function releaseOnExit(
+  lock: Lock,
+  proc: ExitEvents = process,
+  raise: (signal: "SIGINT" | "SIGTERM") => void = (signal) => {
+    process.kill(process.pid, signal);
+  },
+): () => void {
+  const onExit = () => {
+    try {
       lock.release();
-      if (proc.listenerCount(signal) === 1 && proc === process) {
-        proc.removeListener(signal, onSignal);
-        process.kill(process.pid, signal);
-      }
-    };
-    proc.on(signal, onSignal);
-  }
+    } catch {
+      // An exit handler must not throw; a lock left behind is taken over as stale.
+    }
+  };
+  const onSignal = (signal: "SIGINT" | "SIGTERM") => () => {
+    if (proc.listenerCount(signal) > 1) return;
+    detach();
+    onExit();
+    raise(signal);
+  };
+  const listeners = [
+    ["exit", onExit],
+    ["SIGINT", onSignal("SIGINT")],
+    ["SIGTERM", onSignal("SIGTERM")],
+  ] as const;
+  const detach = () => {
+    for (const [event, listener] of listeners) proc.removeListener(event, listener);
+  };
+  for (const [event, listener] of listeners) proc.on(event, listener);
+  return detach;
 }
 
 /** False in CI and when `SYMDECK_TEST_LOCK=off`. */
@@ -208,8 +286,8 @@ export function lockEnabled(env: Readonly<Record<string, string | undefined>>): 
   return !env.CI && env.SYMDECK_TEST_LOCK !== "off";
 }
 
-/** The clone's common git directory, shared by all its worktrees, and this worktree. */
-function gitPaths(): { commonDir: string; worktree: string } {
+/** The clone's lock, in its common git directory, which all its worktrees share. */
+function cloneLock(): { lockPath: string; worktree: string } {
   const [commonDir, worktree] = execFileSync(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"],
@@ -220,33 +298,41 @@ function gitPaths(): { commonDir: string; worktree: string } {
   if (commonDir === undefined || worktree === undefined) {
     throw new Error("git rev-parse did not print the git directory and worktree.");
   }
-  return { commonDir, worktree };
+  return { lockPath: join(commonDir, LOCK_FILE_NAME), worktree };
 }
 
 export interface TakeTestLockOptions {
   env?: Readonly<Record<string, string | undefined>>;
-  /** Defaults to `symdeck-test.lock` in the clone's common git directory. */
+  /** Another lock than the clone's, with this checkout's folder as the worktree. */
   lockPath?: string;
   deps?: LockDeps;
 }
 
 /**
  * Takes this clone's test lock for the rest of the process, unless it is off (CI,
- * `SYMDECK_TEST_LOCK=off`). `runner` names the command, before its arguments.
+ * `SYMDECK_TEST_LOCK=off`). `runner` names the command, before its arguments. Releasing
+ * the returned lock also removes its exit listeners.
  */
 export async function takeTestLock(
   runner: string,
   options: TakeTestLockOptions = {},
 ): Promise<Lock | undefined> {
   if (!lockEnabled(options.env ?? process.env)) return undefined;
-  const paths = options.lockPath === undefined ? gitPaths() : undefined;
-  const lockPath = options.lockPath ?? join(paths?.commonDir ?? "", LOCK_FILE_NAME);
+  const { lockPath, worktree } =
+    options.lockPath === undefined
+      ? cloneLock()
+      : { lockPath: options.lockPath, worktree: process.cwd() };
   const owner: LockOwner = {
     pid: process.pid,
-    worktree: paths?.worktree ?? process.cwd(),
+    worktree,
     command: [runner, ...process.argv.slice(2)].join(" "),
   };
   const lock = await acquire(lockPath, owner, options.deps ?? defaultLockDeps());
-  releaseOnExit(lock);
-  return lock;
+  const detach = releaseOnExit(lock);
+  return {
+    release: () => {
+      detach();
+      lock.release();
+    },
+  };
 }

@@ -1,5 +1,13 @@
 import { EventEmitter } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -138,17 +146,81 @@ describe("machine lock (WS-203)", () => {
     expect(JSON.parse(readFileSync(lockPath, "utf8"))).toEqual(other);
   });
 
-  it("releases on exit, SIGINT and SIGTERM", async () => {
-    for (const event of ["exit", "SIGINT", "SIGTERM"] as const) {
+  it("never deletes a lock another waiter took over in the meantime", async () => {
+    const dead = { ...holder, pid: 333, startedAt: "2026-12-08T18:00:00.000Z" };
+    const rival = { ...holder, pid: 666, startedAt: START.toISOString() };
+    writeHolder(lockPath, dead);
+    // Between this run reading the dead holder and acting on it, a rival takes it over.
+    const { deps, printed } = fakeDeps(
+      (pid) => {
+        if (pid === 333) writeHolder(lockPath, rival);
+        return pid !== 333;
+      },
+      (slept) => {
+        if (slept === 1) unlinkSync(lockPath);
+      },
+    );
+
+    await acquire(lockPath, holder, deps);
+
+    expect(printed[0]).toMatch(/^Waiting for the test lock: held by PID 666/);
+    expect(printed.join("\n")).not.toContain("Took over");
+    expect(JSON.parse(readFileSync(lockPath, "utf8"))).toMatchObject({ pid: 111 });
+  });
+
+  describe("releaseOnExit", () => {
+    async function held() {
       const { deps } = fakeDeps(() => true);
       const lock = await acquire(lockPath, holder, deps);
       const proc = new EventEmitter();
-
-      releaseOnExit(lock, proc);
-      proc.emit(event);
-
-      expect(existsSync(lockPath), event).toBe(false);
+      const raised: string[] = [];
+      const detach = releaseOnExit(lock, proc, (signal) => raised.push(signal));
+      return { proc, raised, detach };
     }
+
+    it("releases on exit", async () => {
+      const { proc } = await held();
+      proc.emit("exit");
+      expect(existsSync(lockPath)).toBe(false);
+    });
+
+    it("on a signal nothing else handles, releases and raises it again", async () => {
+      for (const signal of ["SIGINT", "SIGTERM"] as const) {
+        const { proc, raised } = await held();
+        proc.emit(signal);
+        expect(existsSync(lockPath), signal).toBe(false);
+        expect(raised).toEqual([signal]);
+      }
+    });
+
+    it("on a signal the runner handles, keeps the lock until the runner exits", async () => {
+      const { proc, raised } = await held();
+      // The runner's own handler: it shuts down (web server, databases) and then exits.
+      proc.on("SIGINT", () => raised.push("runner"));
+
+      proc.emit("SIGINT");
+      expect(existsSync(lockPath)).toBe(true);
+      expect(raised).toEqual(["runner"]);
+
+      proc.emit("exit");
+      expect(existsSync(lockPath)).toBe(false);
+    });
+
+    it("never throws from the exit handler", async () => {
+      const { proc } = await held();
+      // Reading a directory fails with EISDIR: any error but "no such file" will do.
+      unlinkSync(lockPath);
+      mkdirSync(lockPath);
+      expect(() => proc.emit("exit")).not.toThrow();
+    });
+
+    it("detaching removes its listeners", async () => {
+      const { proc, detach } = await held();
+      detach();
+      for (const event of ["exit", "SIGINT", "SIGTERM"]) {
+        expect(proc.listenerCount(event), event).toBe(0);
+      }
+    });
   });
 
   it("is off in CI and with SYMDECK_TEST_LOCK=off, and on otherwise", () => {

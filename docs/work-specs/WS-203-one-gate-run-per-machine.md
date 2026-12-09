@@ -100,6 +100,46 @@ None.
 
 ## Deviations
 
+None changes behaviour, scope or an existing test. Choices the text left open:
+
+- **The Vitest `globalSetup` is a file of its own**, `vitest.machine-lock.global.ts`, listed
+  before `vitest.integration.global.ts`. Vitest runs teardowns in reverse order, so the lock
+  is released after the worker databases are dropped.
+- **An unreadable lock file** (empty or not the expected JSON) is read again after one
+  poll, in case it is being written that instant, and is then taken over as stale, with a
+  message. The text did not cover it; a process that dies between creating and writing the
+  file would otherwise block every run.
+- **A file that names this process's own PID** counts as held by this process.
+- **Messages go to stderr** (`console.warn`): the lint rule allows only `warn` and
+  `error`, and a runner's own output stays clean.
+- **Release on a signal** re-raises the signal only when no other handler is listening,
+  so Playwright's and Vitest's own `SIGINT` handling is unchanged. A process killed outright
+  (Windows `TerminateProcess`, `SIGKILL`) runs no handler; the next run then finds a dead
+  PID and takes the lock over (test 6 checks this).
+- **The two-process test** is `scripts/machine-lock.process.test.ts`, with its child in
+  `scripts/machine-lock.fixture.ts` (`node --import tsx`). It runs in the `unit` project,
+  where every `scripts/**/*.test.ts` runs; it uses a temporary path, not the clone's lock.
+- **One test added to an existing file**: `scripts/vitest-config.test.ts` checks that the
+  integration project, and only it, has the lock's `globalSetup`, first. Nothing in it was
+  changed.
+
 ## Implementation record
+
+- **Branch.** The session's branch took the approved docs by merging
+  `origin/claude/wi-203-one-gate-run-per-machine` (the asked-for `git reset --hard` was
+  refused by the session's permissions); `main` (`aa37b42`) was already in it.
+- **Red.** `scripts/machine-lock.test.ts` and `scripts/machine-lock.process.test.ts` were
+  written first and run with no `scripts/machine-lock.ts`: 2 files, 2 failures (the unit
+  file could not import the module; the process test's children exited without taking the
+  lock, and timed out at 60 s).
+- **Green.** Then `scripts/machine-lock.ts`: 10 tests pass in 3.6 s.
+- **Wiring, by hand** (the seam the tests miss). While `pnpm test` held the lock (the file
+  named PID 8296, `vitest run`, this worktree), `playwright test --list` from the same
+  worktree printed `Waiting for the test lock: held by PID 8296 in ... (vitest run), since
+2026-12-09T17:13:54.140Z. Set SYMDECK_TEST_LOCK=off to run anyway.` and waited until it
+  was stopped.
+- **Existing tests changed:** none; one test added to `scripts/vitest-config.test.ts`.
+- **Quality gate**, commit `6605655`: `pnpm check` passed (typecheck 121 s, format 399 s,
+  lint 483 s: the machine was loaded).
 
 ## Follow-ups
