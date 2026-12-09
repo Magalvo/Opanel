@@ -1,6 +1,6 @@
 # WS-199 — Project settings save with one button
 
-- Status: Approved (approved by the owner on 2026-12-09, with WI-199 and questions 1 and 2 as recommended: no warning on leaving, the bar sticky at the bottom)
+- Status: Done (done on 2026-12-09; approved by the owner on 2026-12-09, with WI-199 and questions 1 and 2 as recommended: no warning on leaving, the bar sticky at the bottom)
 - Work-item: [WI-199](../work-items/WI-199-project-settings-one-save.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md); work-specs
   [WS-036](WS-036-projects-pages.md) (section 5), [WS-049](WS-049-live-detail-epics-settings.md)
@@ -211,9 +211,17 @@ instead; none is deleted (hard rule 3), each is listed in the implementation rec
   - _Fields stay editable while saving_ — kept, as the lists' dialogs; no criterion asks
     otherwise.
   - _Duplicated failure mapping in the two sections_ — predates this item; left.
-- **Gate:** `pnpm check`: typecheck and format passed; see below for lint, `pnpm test`
-  and `pnpm test:e2e`. Under the load of three other sessions, `projects-page.test.tsx`
-  (not changed here) timed out in a combined run and passed alone, 15 of 15.
+- **Gate** (three other sessions sharing the machine and the test database):
+  - `pnpm check`: typecheck, format and lint passed (lint alone; within `check` it ran
+    past the shell's time limit).
+  - `pnpm test`: 4061 passed and 126 failed, every failure a 5 s timeout in 14 files not
+    changed here (13 integration files, `setup-form.test.tsx`, `docs-index.test.ts`)
+    while another worktree ran the full e2e suite. Rerun once it ended: 13 files passed
+    together (372 tests), and `docs-index.test.ts` passed alone, 13 of 13.
+    `projects-page.test.tsx` timed out once earlier and passed alone, 15 of 15.
+  - `pnpm test:e2e` (holding the sessions' e2e lock): 176 passed and 8 failed (in
+    accessibility, backlog, bugs and links-flow, none in `projects.spec.ts`); the 8,
+    rerun with `--last-failed`, passed, 10 of 10 with the setup projects.
 
 ## Follow-ups
 

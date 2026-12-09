@@ -1,6 +1,6 @@
 # WI-199 — Project settings save with one button
 
-- Status: Approved (with WS-199, by the owner on 2026-12-09)
+- Status: Done (approved with WS-199 by the owner on 2026-12-09; done on 2026-12-09)
 - Work-track: none (a small change; WI-036, WI-092 and WS-036 are the context)
 - Depends on: none
 - Work-spec: [WS-199](../work-specs/WS-199-project-settings-one-save.md)
@@ -19,20 +19,20 @@ what failed. Columns, sprints and labels keep their own dialogs (owner decision,
 
 ## Acceptance criteria
 
-- [ ] The settings page has one Save, with Discard changes, in a bar under its sections;
+- [x] The settings page has one Save, with Discard changes, in a bar under its sections;
       Details and Triage have no Save of their own, and both are enabled only while
       something is unsaved. An archived project shows no Save.
-- [ ] Save sends only the sections that changed, Details before Triage, each on the
+- [x] Save sends only the sections that changed, Details before Triage, each on the
       project version the previous answer gave, so saving both never conflicts with
       itself; then it says "Saved.".
-- [ ] A name the browser refuses sends nothing and puts the focus on the name, with its
+- [x] A name the browser refuses sends nothing and puts the focus on the name, with its
       message.
-- [ ] When a later section fails after an earlier one saved, the bar says which was saved
+- [x] When a later section fails after an earlier one saved, the bar says which was saved
       and why the other was not, and the failed section keeps its choices (on a version
       conflict it shows the current values, as today).
-- [ ] A person without `teams:manage` saves the details only; Triage stays read-only for
+- [x] A person without `teams:manage` saves the details only; Triage stays read-only for
       them and is never sent.
-- [ ] Each criterion is covered by a test written first; the full quality gate passes.
+- [x] Each criterion is covered by a test written first; the full quality gate passes.
 
 ## Notes
 
