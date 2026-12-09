@@ -322,4 +322,10 @@ describe("TaskListTable in Portuguese (WS-183 test 4)", () => {
     await user.click(within(table).getByRole("button", { name: "Ordenar por Prioridade" }));
     expect(onSort).toHaveBeenCalledWith("priority");
   });
+
+  it("writes half a point as 0,5 in the Points column (WS-202 test 3)", () => {
+    renderPortuguese([item(1, todo, { storyPoints: 0.5 }), item(2, todo, { storyPoints: 3 })]);
+
+    expect(bodyRows().map((row) => cells(row)[8])).toEqual(["0,5", "3"]);
+  });
 });

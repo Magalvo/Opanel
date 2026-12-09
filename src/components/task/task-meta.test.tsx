@@ -4,7 +4,17 @@ import { describe, expect, it } from "vitest";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { formatCalendarDate, translate } from "@/lib/i18n";
 
-import { DueDateText, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
+import { DueDateText, formatPoints, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
+
+// WS-202 test 3: story points as a number of the interface language.
+describe("formatPoints", () => {
+  it("writes the half as 0,5 in Portuguese and 0.5 in English, whole points plainly", () => {
+    expect(formatPoints("pt-PT", 0.5)).toBe("0,5");
+    expect(formatPoints("en", 0.5)).toBe("0.5");
+    expect(formatPoints("pt-PT", 13)).toBe("13");
+    expect(formatPoints("en", 0)).toBe("0");
+  });
+});
 
 // Priority and due date as cards and the task detail show them (WS-110 section 2,
 // tests 3 and 4).

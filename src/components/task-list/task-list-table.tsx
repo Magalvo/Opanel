@@ -148,7 +148,7 @@ export function TaskListTable({
                   />
                 </td>
                 <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
-                  {item.storyPoints === null ? "" : formatPoints(item.storyPoints)}
+                  {item.storyPoints === null ? "" : formatPoints(language, item.storyPoints)}
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <time dateTime={item.updatedAt} title={formatTimestamp(language, updated)}>

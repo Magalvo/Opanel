@@ -17,7 +17,7 @@ const ROW =
 /** A row's content: what a board card shows (WS-109 section 2). */
 function Content({ task, handle }: Readonly<{ task: TaskSummary; handle?: ReactNode }>) {
   return (
-    <div className="grid min-w-0 flex-1 gap-1.5">
+    <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
       <CardBody task={task} handle={handle} />
     </div>
   );
@@ -113,7 +113,7 @@ export function SortableBacklogRow({
 export function OverlayRow({ task }: Readonly<{ task: TaskSummary }>) {
   return (
     <div className={cn(ROW, "cursor-grabbing shadow-lg")}>
-      <div className="grid min-w-0 flex-1 gap-1.5">
+      <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
         <CardBody task={task} linked={false} />
       </div>
     </div>
