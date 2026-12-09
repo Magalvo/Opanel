@@ -163,10 +163,10 @@ describe("ProjectFrame", () => {
     expect(within(nav).getByRole("link", { name: "Board" })).not.toHaveAttribute("aria-current");
   });
 
-  it("links the project's List view after Backlog, never current (WS-130)", async () => {
+  it("links the project's own List after Backlog, current on its page (WS-201 test 1)", async () => {
     on("GET /api/v1/projects/OPA", () => Response.json(opa));
     pathname = "/projects/OPA";
-    render(
+    const { rerender } = render(
       <ProjectFrame projectKey="OPA" canManageProjects={false}>
         page
       </ProjectFrame>,
@@ -174,8 +174,38 @@ describe("ProjectFrame", () => {
 
     const nav = await screen.findByRole("navigation", { name: "Project" });
     const list = within(nav).getByRole("link", { name: "List" });
-    expect(list).toHaveAttribute("href", "/tasks?projectId=OPA");
+    expect(list).toHaveAttribute("href", "/projects/OPA/list");
     expect(list).not.toHaveAttribute("aria-current");
+
+    pathname = "/projects/OPA/list";
+    rerender(
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        page
+      </ProjectFrame>,
+    );
+    expect(list).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Board" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("keeps List current while a task opened from it is shown (WS-201 test 1)", async () => {
+    on("GET /api/v1/projects/OPA", () => Response.json(opa));
+    pathname = "/projects/OPA/list";
+    const { rerender } = render(
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        page
+      </ProjectFrame>,
+    );
+    const nav = await screen.findByRole("navigation", { name: "Project" });
+
+    pathname = "/projects/OPA/tasks/OPA-12";
+    rerender(
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        page
+      </ProjectFrame>,
+    );
+    expect(within(nav).getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Board" })).not.toHaveAttribute("aria-current");
+    expect(within(nav).getByRole("link", { name: "Backlog" })).not.toHaveAttribute("aria-current");
   });
 
   it("keeps the tab of the list a task was opened from current (WS-109)", async () => {
