@@ -113,14 +113,15 @@ None. The page calls `GET /api/v1/tasks` with `projectId`, as `/tasks?projectId=
    on the board and the backlog, so `TaskList` with `projectKey` shows only Refresh in its
    top row; `/tasks` keeps its heading.
 4. **The page checks its key.** Besides the layout, `list/page.tsx` parses `projectKey`
-   with `projectKeySchema` (hard rule 4) and has its own integration test
-   (`list/page.integration.test.ts`), like the backlog's page.
+   with `projectKeySchema` (hard rule 4: it passes the key on to `TaskList`, which the
+   backlog's page does not), and has its own integration test
+   (`list/page.integration.test.ts`), as the backlog's page does.
 
 ## Implementation record
 
 - `src/components/projects/project-frame.tsx`: "List" links to `/projects/KEY/list`;
-  `lastList` is `"board" | "backlog" | "list"`, so the tab of the list a task was opened
-  from stays current.
+  `lastList`, renamed `lastView`, is `"board" | "backlog" | "list"` (one map of the three
+  task views' paths), so the tab of the view a task was opened from stays current.
 - `src/components/task-list/task-list.tsx`: optional `projectKey`. Every read (the first,
   a new filter or order, Load more, Refresh) sends `projectId=KEY`; the bar gets the
   project's key (labels, epics and sprints of that project) and no `projects`; the
@@ -137,5 +138,22 @@ None. The page calls `GET /api/v1/tasks` with `projectId`, as `/tasks?projectId=
   existing tests unchanged for test 4), `list/page.integration.test.ts`, and
   `tests/e2e/task-list.spec.ts` (tests 5 and 6; the first test now checks
   `/tasks?projectId=KEY` as before, a key opening the full page).
+
+### Code review (`/code-review` against `origin/main`)
+
+Spec axis: no missing or wrong behaviour. Standards axis: no hard-rule breach. Findings:
+
+1. CHANGELOG line and `Done` statuses missing: fixed in the pull request.
+2. Deviation 4 said "like the backlog's page", which does not parse its key: reworded.
+3. `PROJECT_LIST_KEYS` built a second time the set `BACKLOG_KEYS` already is: now it is
+   `BACKLOG_KEYS`, named for what the list reads.
+4. In the frame, `lists`/`List`/`current` overloaded "list": renamed `taskViews`,
+   `TaskView`, `isCurrent`, `lastView`.
+5. The page's comment said the layout had checked the key, then checked it: reworded.
+6. Answered, not changed: `projectKey === undefined` is tested in several places of
+   `TaskList` (possible Repeated Switches). Each is one expression on one prop, and a
+   "scope" object would be a second way to say the same prop.
+7. Answered, not changed: the "is titled List" test signs in because `getTranslator` reads
+   the signed-in person's interface language.
 
 ## Follow-ups

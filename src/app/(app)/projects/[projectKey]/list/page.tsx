@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * A project's list (WS-201): the list view (WS-130) of this one project, inside its pages.
  * Everyone signed in opens it; `GET /api/v1/tasks` applies `tasks:read` and project
- * restrictions. The layout has already checked the project key.
+ * restrictions. The layout answers a key the API does not know.
  */
 export default async function ProjectListRoute({
   params,

@@ -99,16 +99,18 @@ export function ProjectFrame({
   // board, the backlog or the list (WS-038, WS-109 section 1, WS-201 section 4). The frame
   // stays mounted across them, so it remembers the last one; a task loaded directly belongs
   // to the board.
-  const lists = { board: boardHref, backlog: backlogHref, list: listHref } as const;
-  type List = keyof typeof lists;
-  const shownList = (Object.keys(lists) as List[]).find((list) => pathname === lists[list]) ?? null;
-  const [lastList, setLastList] = useState<List>(shownList ?? "board");
-  if (shownList !== null && shownList !== lastList) setLastList(shownList);
+  const taskViews = { board: boardHref, backlog: backlogHref, list: listHref } as const;
+  type TaskView = keyof typeof taskViews;
+  const shownView =
+    (Object.keys(taskViews) as TaskView[]).find((view) => pathname === taskViews[view]) ?? null;
+  const [lastView, setLastView] = useState<TaskView>(shownView ?? "board");
+  if (shownView !== null && shownView !== lastView) setLastView(shownView);
   const onTask = pathname.startsWith(`${boardHref}/tasks/`);
-  const current = (list: List) => pathname === lists[list] || (onTask && lastList === list);
-  const onBoard = current("board");
-  const onBacklog = current("backlog");
-  const onList = current("list");
+  const isCurrent = (view: TaskView) =>
+    pathname === taskViews[view] || (onTask && lastView === view);
+  const onBoard = isCurrent("board");
+  const onBacklog = isCurrent("backlog");
+  const onList = isCurrent("list");
 
   function tabClass(current: boolean) {
     return cn(
