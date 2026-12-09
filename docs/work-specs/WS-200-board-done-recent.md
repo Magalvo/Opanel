@@ -1,6 +1,6 @@
 # WS-200 — A Done column shows its recent tasks
 
-- Status: Approved (approved by the owner on 2026-12-09, with WI-200 and the `order` API parameter and questions 1 to 4 as recommended: 50 first, "50+", board order, Done only)
+- Status: Done (approved by the owner on 2026-12-09, with WI-200 and the `order` API parameter and questions 1 to 4 as recommended: 50 first, "50+", board order, Done only)
 - Work-item: [WI-200](../work-items/WI-200-board-done-recent.md)
 - Canonical docs: [0004](../canonical/0004-api-conventions.md) (section 5, pagination),
   [0005](../canonical/0005-mcp-server.md) (`symdeck_get_board`); work-track
@@ -234,6 +234,13 @@ t.position desc, t.id desc`. Reverse: 61 ms first page (cold), 35 ms after a cur
   tasks, can show one earlier task nobody asked for (the cursor stays right); with a filter
   the count reads "N+" of the matching tasks loaded, and "{shown} of {count} tasks match"
   counts the tasks loaded, as before for every column.
+- **Quality gate** (on `4455ab8`, with `main` taken in, while three other sessions shared the
+  machine and the test database): `pnpm check` passed. `pnpm test`: 4 089 passed, 100
+  failed in 25 files, every failure a timeout, a deadlock or a dropped connection in tests
+  this item does not touch; the 25 files run again passed but for 11, and those 11 passed
+  alone (265 unit and UI tests; 172 integration tests, one file at a time). The e2e run:
+  179 passed, 5 timed out (`accessibility`, `activity-language`, `links-flow`),
+  and their 3 files passed alone (49 passed), WS-200's own e2e test included in the 179.
 
 ## Follow-ups
 
