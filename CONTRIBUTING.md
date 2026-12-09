@@ -281,11 +281,11 @@ machine (WS-054).
 
 **One test run at a time per clone** (WS-203). `pnpm test:e2e` and the Vitest integration
 project (in `pnpm test` and `pnpm test:integration`, filtered runs included) take a lock,
-`symdeck-test.lock` in the clone's common git directory, which all its worktrees share.
+`opanel-test.lock` in the clone's common git directory, which all its worktrees share.
 While another worktree's run holds it, a run prints the holder's PID, worktree, command and
 start time, waits, and starts on its own when the lock is released. A lock whose process is
 no longer running is taken over at once, and the run says so. In CI (`CI` set) there is no
-lock. `SYMDECK_TEST_LOCK=off` skips it, for a contributor who chooses to run in parallel;
+lock. `OPANEL_TEST_LOCK=off` skips it, for a contributor who chooses to run in parallel;
 it also gets past a lock whose PID Windows has given to another process.
 
 Do not weaken a check to make it pass: no `any`, no skipped or deleted tests, no

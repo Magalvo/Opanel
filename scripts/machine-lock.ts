@@ -6,7 +6,7 @@ import { closeSync, openSync, readFileSync, statSync, unlinkSync, writeSync } fr
 import { join } from "node:path";
 
 /** The lock file's name, in the clone's common git directory. */
-export const LOCK_FILE_NAME = "symdeck-test.lock";
+export const LOCK_FILE_NAME = "opanel-test.lock";
 
 /** A takeover guard older than this was left by a process that died mid-takeover. */
 const GUARD_STALE_MS = 10_000;
@@ -217,7 +217,7 @@ export async function acquire(lockPath: string, owner: LockOwner, deps: LockDeps
     if (!announced && state.kind === "held") {
       deps.log(
         `Waiting for the test lock: held by ${describeHolder(state.holder)}. ` +
-          "Set SYMDECK_TEST_LOCK=off to run anyway.",
+          "Set OPANEL_TEST_LOCK=off to run anyway.",
       );
       announced = true;
     }
@@ -281,9 +281,9 @@ export function releaseOnExit(
   return detach;
 }
 
-/** False in CI and when `SYMDECK_TEST_LOCK=off`. */
+/** False in CI and when `OPANEL_TEST_LOCK=off`. */
 export function lockEnabled(env: Readonly<Record<string, string | undefined>>): boolean {
-  return !env.CI && env.SYMDECK_TEST_LOCK !== "off";
+  return !env.CI && env.OPANEL_TEST_LOCK !== "off";
 }
 
 /** The clone's lock, in its common git directory, which all its worktrees share. */
@@ -310,7 +310,7 @@ export interface TakeTestLockOptions {
 
 /**
  * Takes this clone's test lock for the rest of the process, unless it is off (CI,
- * `SYMDECK_TEST_LOCK=off`). `runner` names the command, before its arguments. Releasing
+ * `OPANEL_TEST_LOCK=off`). `runner` names the command, before its arguments. Releasing
  * the returned lock also removes its exit listeners.
  */
 export async function takeTestLock(

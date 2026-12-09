@@ -133,11 +133,11 @@ the agent nothing.
 **One test run at a time** (WS-203). Worktrees have their own test databases and ports, but
 share the PostgreSQL container and the CPU, and runs at the same time failed unrelated tests
 (WI-198: `CONNECTION_ENDED`, timeouts, `ECONNRESET`). So `scripts/machine-lock.ts` keeps
-one lock per clone, `symdeck-test.lock` in the common git directory: Playwright's main
+one lock per clone, `opanel-test.lock` in the common git directory: Playwright's main
 process takes it before the web server starts, and the Vitest integration project in a
 `globalSetup` (the unit, ui and mcp projects use no database). A run waits while a live
 process holds it, printing the holder, takes over a lock whose process is gone, and
-releases it on exit, `SIGINT` and `SIGTERM`. CI takes none; `SYMDECK_TEST_LOCK=off` skips
+releases it on exit, `SIGINT` and `SIGTERM`. CI takes none; `OPANEL_TEST_LOCK=off` skips
 it. A second clone on the same machine does not share the lock.
 
 ## 5. Cloud sessions

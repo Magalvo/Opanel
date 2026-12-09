@@ -16,7 +16,7 @@ interface Child {
 
 function start(lockPath: string, name: string): Child {
   const child = spawn(process.execPath, ["--import", "tsx", FIXTURE, lockPath, name], {
-    env: { ...process.env, CI: "", SYMDECK_TEST_LOCK: "" },
+    env: { ...process.env, CI: "", OPANEL_TEST_LOCK: "" },
   });
   let output = "";
   const waiters: { text: string; resolve: () => void }[] = [];
@@ -63,7 +63,7 @@ describe("machine lock across processes (WS-203)", { timeout: 60_000 }, () => {
 
   beforeEach(() => {
     directory = mkdtempSync(join(tmpdir(), "machine-lock-process-"));
-    lockPath = join(directory, "symdeck-test.lock");
+    lockPath = join(directory, "opanel-test.lock");
   });
 
   afterEach(async () => {

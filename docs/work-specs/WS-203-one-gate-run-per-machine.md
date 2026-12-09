@@ -1,7 +1,8 @@
 # WS-203 — One test run at a time per machine
 
-- Status: Approved (approved by the owner on 2026-12-09, with WI-203 and questions 1 to 3
-  as recommended: filtered runs wait too, one lock per clone, no changelog line)
+- Status: Done (approved by the owner on 2026-12-09, with WI-203 and questions 1 to 3
+  as recommended: filtered runs wait too, one lock per clone, no changelog line; done on
+  2026-12-09)
 - Work-item: [WI-203](../work-items/WI-203-one-gate-run-per-machine.md)
 - Canonical docs: [0009](../canonical/0009-development-environment.md) (sections 3 and 4)
 
@@ -11,7 +12,7 @@ One small module, `scripts/machine-lock.ts`, built on Node.js built-ins:
 
 - **Where.** The lock is a file in the repository's common git directory
   (`git rev-parse --git-common-dir`), which every worktree of one clone shares:
-  `symdeck-test.lock`. A second clone of the repository on the same machine does not
+  `opanel-test.lock`. A second clone of the repository on the same machine does not
   share the lock (question 2).
 - **Taking it.** The process creates the file exclusively (`open` with `wx`). The file holds
   JSON: PID, worktree path, command, start time. If the file already exists, the process
@@ -27,7 +28,7 @@ One small module, `scripts/machine-lock.ts`, built on Node.js built-ins:
     projects use no database and do not wait.
 - **Skipping it.**
   - When `CI` is set, nothing is taken.
-  - `SYMDECK_TEST_LOCK=off` skips the wait. It is documented in `CONTRIBUTING.md` next to
+  - `OPANEL_TEST_LOCK=off` skips the wait. It is documented in `CONTRIBUTING.md` next to
     the other test variables.
 
 Canonical doc 0009 gains one paragraph in section 4: the lock, and why it exists.
@@ -40,7 +41,7 @@ Canonical doc 0009 gains one paragraph in section 4: the lock, and why it exists
 | `scripts/machine-lock.test.ts`                   | create                               |
 | `playwright.config.ts`                           | modify: take the lock                |
 | `vitest.config.ts` and its `globalSetup`         | modify: integration project takes it |
-| `CONTRIBUTING.md`                                | modify: `SYMDECK_TEST_LOCK`          |
+| `CONTRIBUTING.md`                                | modify: `OPANEL_TEST_LOCK`           |
 | `docs/canonical/0009-development-environment.md` | modify: section 4 paragraph          |
 | `CHANGELOG.md`                                   | none (development only, question 3)  |
 
@@ -77,7 +78,7 @@ None.
 | 2   | unit        | A lock held by a live PID waits, prints the holder once, and is taken when the file goes        | 1, 2             |
 | 3   | unit        | A lock held by a dead PID is taken at once, and the run says it took over a stale lock          | 3                |
 | 4   | unit        | Release removes the file only when it names this PID                                            | 4                |
-| 5   | unit        | With `CI` set, or `SYMDECK_TEST_LOCK=off`, nothing is written and nothing waits                 | 5, 6             |
+| 5   | unit        | With `CI` set, or `OPANEL_TEST_LOCK=off`, nothing is written and nothing waits                  | 5, 6             |
 | 6   | integration | Two child processes: the second waits until the first exits, including when the first is killed | 1, 4             |
 
 ## Risks and open questions
@@ -95,12 +96,19 @@ None.
 
 - **Risk.** On Windows, a PID can be reused, so a dead holder's PID may now belong to some
   other process. The lock then looks held until that process ends. The holder's printed
-  start time lets a person see that the lock is stale, and `SYMDECK_TEST_LOCK=off` gets
+  start time lets a person see that the lock is stale, and `OPANEL_TEST_LOCK=off` gets
   past it.
 
 ## Deviations
 
-None changes behaviour, scope or an existing test. Choices the text left open:
+- **The names follow canonical doc 0011 decision 6** (approved by the owner on
+  2026-12-09). The approved text named the variable `SYMDECK_TEST_LOCK` and the file
+  `symdeck-test.lock`; `scripts/living-record.test.ts` (WS-193) failed on the `SYMDECK_`
+  spelling, because machine identifiers keep the `OPANEL_` prefix. They are now
+  `OPANEL_TEST_LOCK` and `opanel-test.lock`, and the text above says so.
+
+No other deviation changes behaviour, scope or an existing test. Choices the text left
+open:
 
 - **The Vitest `globalSetup` is a file of its own**, `vitest.machine-lock.global.ts`, listed
   before `vitest.integration.global.ts`. Vitest runs teardowns in reverse order, so the lock
@@ -136,7 +144,7 @@ None changes behaviour, scope or an existing test. Choices the text left open:
 - **Wiring, by hand** (the seam the tests miss). While `pnpm test` held the lock (the file
   named PID 8296, `vitest run`, this worktree), `playwright test --list` from the same
   worktree printed `Waiting for the test lock: held by PID 8296 in ... (vitest run), since
-2026-12-09T17:13:54.140Z. Set SYMDECK_TEST_LOCK=off to run anyway.` and waited until it
+2026-12-09T17:13:54.140Z. Set OPANEL_TEST_LOCK=off to run anyway.` and waited until it
   was stopped.
 - **Existing tests changed:** none; one test added to `scripts/vitest-config.test.ts`.
 - **Quality gate**, commit `6605655`: `pnpm check` passed (typecheck 121 s, format 399 s,
@@ -146,6 +154,15 @@ None changes behaviour, scope or an existing test. Choices the text left open:
   modest-cori, amazing-ptolemy on Vitest, trusting-dhawan on Playwright) running at the same
   time, without this lock. Not counted as a result: the run is repeated on a quiet machine.
   The lock file was gone after the run, as it should be.
+- **Quality gate on a quiet machine** (the coordinator confirmed no other worktree ran
+  tests), commit `c39436f`: `pnpm test` 4,187 of 4,189 passed. The two failures:
+  `scripts/docs-index.test.ts` timed out at 5 s (the known load-sensitive test; alone with
+  `--testTimeout=60000`, 13 passed), and `scripts/living-record.test.ts` caught the
+  `SYMDECK_` spelling (the first deviation). `pnpm test:e2e` 183 passed in 7.9 min.
+- **The other order, by hand.** While that end-to-end run held the lock (PID 27400,
+  `playwright test`), `vitest run --project integration` printed `Waiting for the test
+lock: held by PID 27400 in ... (playwright test), since 2026-12-09T18:31:41.461Z` and
+  waited until it was stopped.
 - **Review** (`/code-review` against `origin/main`), fixed in `5bff132`, test-first (5 new
   tests failed, then passed): a race in the stale takeover (two waiters could both take
   over, or one delete the other's new lock), now a guard file with a re-read; the lock

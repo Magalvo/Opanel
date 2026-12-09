@@ -56,7 +56,7 @@ describe("machine lock (WS-203)", () => {
 
   beforeEach(() => {
     directory = mkdtempSync(join(tmpdir(), "machine-lock-"));
-    lockPath = join(directory, "symdeck-test.lock");
+    lockPath = join(directory, "opanel-test.lock");
   });
 
   afterEach(() => {
@@ -99,7 +99,7 @@ describe("machine lock (WS-203)", () => {
     expect(printed[0]).toContain("C:/work/wt-b");
     expect(printed[0]).toContain("vitest run");
     expect(printed[0]).toContain("2026-12-09T09:58:00.000Z");
-    expect(printed[0]).toContain("SYMDECK_TEST_LOCK=off");
+    expect(printed[0]).toContain("OPANEL_TEST_LOCK=off");
     expect(printed[1]).toBe("Test lock taken after waiting 6 s.");
     expect(JSON.parse(readFileSync(lockPath, "utf8"))).toMatchObject({ pid: 111 });
   });
@@ -223,18 +223,18 @@ describe("machine lock (WS-203)", () => {
     });
   });
 
-  it("is off in CI and with SYMDECK_TEST_LOCK=off, and on otherwise", () => {
+  it("is off in CI and with OPANEL_TEST_LOCK=off, and on otherwise", () => {
     expect(lockEnabled({ CI: "true" })).toBe(false);
-    expect(lockEnabled({ SYMDECK_TEST_LOCK: "off" })).toBe(false);
+    expect(lockEnabled({ OPANEL_TEST_LOCK: "off" })).toBe(false);
     expect(lockEnabled({})).toBe(true);
-    expect(lockEnabled({ SYMDECK_TEST_LOCK: "on" })).toBe(true);
+    expect(lockEnabled({ OPANEL_TEST_LOCK: "on" })).toBe(true);
   });
 
   it("writes nothing and waits for nothing when off", async () => {
     writeHolder(lockPath, { ...holder, pid: 555, startedAt: START.toISOString() });
     const { deps, sleeps } = fakeDeps(() => true);
 
-    for (const env of [{ CI: "1" }, { SYMDECK_TEST_LOCK: "off" }]) {
+    for (const env of [{ CI: "1" }, { OPANEL_TEST_LOCK: "off" }]) {
       await takeTestLock("vitest", { env, lockPath, deps });
     }
 
