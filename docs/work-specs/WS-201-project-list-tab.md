@@ -1,6 +1,6 @@
 # WS-201 — The project's list stays inside the project
 
-- Status: Approved (approved by the owner on 2026-12-09, with WI-201 and questions 1 and 2 as recommended: no project filter, tasks open as a dialog)
+- Status: Done (approved by the owner on 2026-12-09, with WI-201 and questions 1 and 2 as recommended: no project filter, tasks open as a dialog)
 - Work-item: [WI-201](../work-items/WI-201-project-list-tab.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md); work-specs
   [WS-130](WS-130-task-list-view.md) (sections 4 and 5), [WS-038](WS-038-task-detail.md)
@@ -138,6 +138,12 @@ None. The page calls `GET /api/v1/tasks` with `projectId`, as `/tasks?projectId=
   existing tests unchanged for test 4), `list/page.integration.test.ts`, and
   `tests/e2e/task-list.spec.ts` (tests 5 and 6; the first test now checks
   `/tasks?projectId=KEY` as before, a key opening the full page).
+- Gate: `pnpm check` green; `pnpm test` green (files that hit 5 s timeouts under load in
+  the full run were rerun alone, all passing); `pnpm test:e2e` 182 of 184 on the full run.
+  One of the two failures was mine: the dialog is modal, so the page behind it is hidden
+  from the accessibility tree and test 6 could not find the List tab by role. It now
+  looks with `includeHidden`. The other was `backlog.spec.ts` failing on `ECONNRESET` under
+  load. Both files were rerun alone: 8 of 8 passed.
 
 ### Code review (`/code-review` against `origin/main`)
 

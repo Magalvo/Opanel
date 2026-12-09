@@ -119,7 +119,12 @@ test("a project's List stays under its tabs, opens a task as a dialog, and Board
   await expect(member).toHaveURL(new RegExp(`/projects/${key}/tasks/${key}-1$`));
   const dialog = member.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Urgent list task" })).toBeVisible();
-  await expect(tabs.getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+  // The modal dialog hides the page behind it from the accessibility tree.
+  const tabsBehind = member.getByRole("navigation", { name: "Project", includeHidden: true });
+  await expect(tabsBehind.getByRole("link", { name: "List", includeHidden: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   await member.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

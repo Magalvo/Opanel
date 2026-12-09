@@ -1,6 +1,6 @@
 # WI-201 — The project's list stays inside the project
 
-- Status: Approved (with WS-201, by the owner on 2026-12-09)
+- Status: Done (approved by the owner on 2026-12-09, with WS-201)
 - Work-track: none (a small change; WI-130 and WS-130 are the context)
 - Depends on: none
 - Work-spec: [WS-201](../work-specs/WS-201-project-list-tab.md)
