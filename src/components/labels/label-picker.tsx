@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { createLabelContract, type Label, type LabelRef } from "@/lib/schemas/labels";
 
 import { LabelChip } from "./label-chip";
@@ -93,11 +94,7 @@ export function LabelPicker({
           return;
         }
       }
-      setProblem(
-        failure instanceof ApiFailure && failure.code === "too_many_labels"
-          ? "taskPage.labels.tooMany"
-          : "taskPage.labels.createFailed",
-      );
+      setProblem(problemSentenceKey(failure, { fallback: "taskPage.labels.createFailed" }));
     } finally {
       setCreating(false);
     }

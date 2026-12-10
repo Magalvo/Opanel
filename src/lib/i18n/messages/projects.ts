@@ -15,7 +15,6 @@ export const projects = {
     "projects.field.description": "Description",
     "projects.field.nameRequired": "Enter a name.",
     "projects.field.nameTooLong": "Use at most 100 characters.",
-    "projects.archivedProblem": "The project is archived.",
     "projects.list.views": "Project views",
     "projects.list.active": "Active",
     "projects.list.archived": "Archived",
@@ -31,7 +30,6 @@ export const projects = {
     "projects.new.key": "Key",
     "projects.new.keyHint": "2 to 10 letters and digits, starting with a letter. It never changes.",
     "projects.new.keyRule": "Use 2 to 10 letters and digits, starting with a letter.",
-    "projects.new.keyTaken": "Another project has this key.",
     "projects.new.descriptionTooLong": "Use at most 10 000 characters.",
     "projects.new.failed": "Something went wrong. Please try again.",
     "projects.new.submit": "Create project",
@@ -92,7 +90,6 @@ export const projects = {
     "projects.settings.columns.deleteConfirm": "Delete {name}?",
     "projects.settings.columns.deleteExplain": "Only an empty column can be deleted.",
     "projects.settings.columns.doneCounts": "Tasks in a Done column count as finished.",
-    "projects.settings.columns.lastDone": "A project needs at least one Done column.",
     "projects.settings.columns.notEmpty": "Move or delete its tasks first.",
     "projects.settings.columns.conflict":
       "Someone else changed the columns. The list was refreshed.",
@@ -129,8 +126,6 @@ export const projects = {
     "projects.settings.labels.colour": "Colour",
     "projects.settings.labels.edit": "Edit {name}",
     "projects.settings.labels.remove": "Delete {name}",
-    "projects.settings.labels.nameTaken": "Another label has this name.",
-    "projects.settings.labels.tooMany": "This project already has 200 labels.",
     "projects.settings.labels.conflict": "Someone else changed this label. The list was refreshed.",
     "projects.settings.labels.saveFailed": "Could not save the label. Try again.",
     "projects.settings.labels.deleteFailed": "Could not delete the label. Try again.",
@@ -190,7 +185,6 @@ export const projects = {
     "projects.field.description": "Descrição",
     "projects.field.nameRequired": "Introduza um nome.",
     "projects.field.nameTooLong": "Use no máximo 100 carateres.",
-    "projects.archivedProblem": "O projeto está arquivado.",
     "projects.list.views": "Vistas de projetos",
     "projects.list.active": "Ativos",
     "projects.list.archived": "Arquivados",
@@ -206,7 +200,6 @@ export const projects = {
     "projects.new.key": "Chave",
     "projects.new.keyHint": "2 a 10 letras e algarismos, a começar por uma letra. Nunca muda.",
     "projects.new.keyRule": "Use 2 a 10 letras e algarismos, a começar por uma letra.",
-    "projects.new.keyTaken": "Outro projeto já tem esta chave.",
     "projects.new.descriptionTooLong": "Use no máximo 10 000 carateres.",
     "projects.new.failed": "Ocorreu um erro. Tente novamente.",
     "projects.new.submit": "Criar projeto",
@@ -272,8 +265,6 @@ export const projects = {
     "projects.settings.columns.deleteExplain": "Só é possível eliminar uma coluna vazia.",
     "projects.settings.columns.doneCounts":
       "As tarefas numa coluna da categoria Concluído contam como terminadas.",
-    "projects.settings.columns.lastDone":
-      "Um projeto precisa de pelo menos uma coluna da categoria Concluído.",
     "projects.settings.columns.notEmpty": "Mova ou elimine primeiro as tarefas desta coluna.",
     "projects.settings.columns.conflict":
       "Outra pessoa alterou as colunas. A lista foi atualizada.",
@@ -311,8 +302,6 @@ export const projects = {
     "projects.settings.labels.colour": "Cor",
     "projects.settings.labels.edit": "Editar {name}",
     "projects.settings.labels.remove": "Eliminar {name}",
-    "projects.settings.labels.nameTaken": "Outra etiqueta já tem este nome.",
-    "projects.settings.labels.tooMany": "Este projeto já tem 200 etiquetas.",
     "projects.settings.labels.conflict":
       "Outra pessoa alterou esta etiqueta. A lista foi atualizada.",
     "projects.settings.labels.saveFailed": "Não foi possível guardar a etiqueta. Tente novamente.",

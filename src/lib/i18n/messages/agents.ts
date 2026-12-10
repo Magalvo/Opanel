@@ -29,7 +29,6 @@ export const agents = {
     "agents.field.roleInvalid": "Choose a role.",
     "agents.field.scopesInvalid": "Choose scopes this role allows.",
     "agents.field.projectMissing": "Names a project that does not exist.",
-    "agents.field.nameTaken": "Another agent already has this name.",
     "agents.field.check": "Please check the details and try again.",
     "agents.field.failed": "Something went wrong. Please try again.",
     "agents.field.projectsFailed": "Could not load the projects. Close and try again.",
@@ -121,8 +120,6 @@ export const agents = {
     "agents.token.expiresAfter": "Expires after",
     "agents.token.neverHint": "A token that never expires is valid until it is revoked.",
     "agents.token.submit": "Create token",
-    "agents.token.tooMany": "This agent already has 10 usable tokens. Revoke one first.",
-    "agents.token.disabled": "This agent is disabled. Re-enable it first.",
     "agents.token.failed": "Could not create the token. Try again.",
     "agents.token.shownTitle": "Copy the token now",
     "agents.token.shownDescription":
@@ -162,7 +159,6 @@ export const agents = {
     "agents.field.roleInvalid": "Escolha uma função.",
     "agents.field.scopesInvalid": "Escolha âmbitos que esta função permite.",
     "agents.field.projectMissing": "Indica um projeto que não existe.",
-    "agents.field.nameTaken": "Já existe um agente com este nome.",
     "agents.field.check": "Verifique os dados e tente novamente.",
     "agents.field.failed": "Algo correu mal. Tente novamente.",
     "agents.field.projectsFailed":
@@ -255,8 +251,6 @@ export const agents = {
     "agents.token.expiresAfter": "Expira ao fim de",
     "agents.token.neverHint": "Um token sem validade é válido até ser revogado.",
     "agents.token.submit": "Criar token",
-    "agents.token.tooMany": "Este agente já tem 10 tokens utilizáveis. Revogue um primeiro.",
-    "agents.token.disabled": "Este agente está desativado. Reative-o primeiro.",
     "agents.token.failed": "Não foi possível criar o token. Tente novamente.",
     "agents.token.shownTitle": "Copie o token agora",
     "agents.token.shownDescription":

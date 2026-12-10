@@ -20,6 +20,7 @@ import {
 import { usePagedList } from "@/hooks/use-paged-list";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import { formatCalendarDate, type MessageKey } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { type Epic, type EpicPage, listEpicsContract } from "@/lib/schemas/epics";
 import { getProjectContract } from "@/lib/schemas/projects";
 
@@ -180,16 +181,15 @@ export function EpicsPage({
     },
   });
 
-  function failed(failure: unknown, fallback: string) {
+  function failed(failure: unknown, fallback: MessageKey) {
+    // The project was archived meanwhile: the page reads it again to turn read-only.
     if (failure instanceof ApiFailure && failure.code === "project_archived") {
-      setMessage(t("epics.problem.projectArchived"));
       callApi(getProjectContract, { params: { projectId: projectKey } }).then(
         setProject,
         () => undefined,
       );
-      return;
     }
-    setMessage(fallback);
+    setMessage(problemSentence(failure, t, { fallback }));
   }
 
   function changed(epic: Epic, text: string) {

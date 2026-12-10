@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ApiFailure } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { createTeamRequestSchema } from "@/lib/schemas/teams";
 
 /**
@@ -60,12 +61,13 @@ export function TeamNameDialog({
       setOpen(false);
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === "team_name_taken") {
-        setError("teams.field.nameTaken");
+        // Said at the name field.
+        setError("problems.team_name_taken");
       } else if (failure instanceof ApiFailure && failure.status === 400) {
         setError(name.trim() === "" ? "teams.field.nameRequired" : "teams.field.nameTooLong");
         setFormError("teams.field.check");
       } else {
-        setFormError("teams.field.failed");
+        setFormError(problemSentenceKey(failure, { fallback: "teams.field.failed" }));
       }
     } finally {
       setPending(false);

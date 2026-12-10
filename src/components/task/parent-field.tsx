@@ -33,7 +33,7 @@ interface ParentFieldProps {
   setBusy: (busy: boolean) => void;
   onSaved: (task: Task, message: string) => void;
   onConflict: (current: Task) => void;
-  onFailure: (failure: unknown, fallback: string) => void;
+  onFailure: (failure: unknown, fallback: MessageKey) => void;
 }
 
 /**
@@ -83,7 +83,7 @@ export function ParentField({
     } catch (failure) {
       if (parentRefused(failure)) return "taskPage.problem.parentRefused";
       const current = conflictCurrent(updateTaskContract, failure);
-      if (current === null) onFailure(failure, t("taskPage.failed.parent"));
+      if (current === null) onFailure(failure, "taskPage.failed.parent");
       else onConflict(current);
       return "";
     } finally {

@@ -13,8 +13,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiFailure, callApi } from "@/lib/api-client";
+import { callApi } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import type { Person } from "@/lib/schemas/people";
 import { addTeamMemberContract, type Team } from "@/lib/schemas/teams";
 
@@ -76,11 +77,13 @@ export function AddMemberDialog({
       setOpen(false);
       onAdded(updated, person);
     } catch (failure) {
-      setError(
-        failure instanceof ApiFailure && failure.code === "account_inactive"
-          ? { key: "teams.add.inactive", name: person.name }
-          : { key: "teams.add.failed", name: person.name },
-      );
+      setError({
+        key: problemSentenceKey(failure, {
+          fallback: "teams.add.failed",
+          overrides: { account_inactive: "teams.add.inactive" },
+        }),
+        name: person.name,
+      });
     } finally {
       setPending(false);
     }

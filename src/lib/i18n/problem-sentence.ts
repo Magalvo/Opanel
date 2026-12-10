@@ -15,7 +15,7 @@ export interface ProblemSentenceOptions {
   /** The page's own sentence for the codes whose wording differs on it. */
   overrides?: Readonly<Partial<Record<ProblemCode, MessageKey>>>;
   /** The values of the page's sentences; the defaults have no places. */
-  values?: MessageValues;
+  values?: MessageValues | undefined;
 }
 
 /** The default sentence of each Problem code: `problems.<code>`, one per code. */
@@ -33,10 +33,6 @@ export function problemSentenceKey(
 }
 
 /** The sentence for `failure` in the language of `t`. */
-export function problemSentence(
-  failure: unknown,
-  t: T,
-  options: ProblemSentenceOptions,
-): string {
+export function problemSentence(failure: unknown, t: T, options: ProblemSentenceOptions): string {
   return t(problemSentenceKey(failure, options), options.values);
 }

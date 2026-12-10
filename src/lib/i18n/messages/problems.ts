@@ -96,7 +96,8 @@ const ptPT = {
     "Nenhum sprint está ativo. Inicie um a partir do backlog para pôr tarefas no quadro.",
   "problems.subtask_follows_parent":
     "Uma subtarefa fica onde está a tarefa-mãe. Mova antes a tarefa-mãe.",
-  "problems.payload_too_large": "Isto é demasiado grande para guardar. Encurte-o e tente novamente.",
+  "problems.payload_too_large":
+    "Isto é demasiado grande para guardar. Encurte-o e tente novamente.",
   "problems.unsupported_media_type":
     "O servidor não conseguiu ler este pedido. Recarregue a página e tente novamente.",
   "problems.rate_limited": "Demasiados pedidos. Aguarde um momento e tente novamente.",

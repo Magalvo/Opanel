@@ -39,7 +39,6 @@ export const signedOut = {
       "We could not confirm the setup. The administrator may already exist: try signing in.",
     "signedOut.setup.alreadyDone":
       "This installation is already set up. If you just created the administrator, sign in.",
-    "signedOut.setup.busy": "The server is busy. Try again in a moment.",
     "signedOut.setup.submit": "Create administrator",
     "signedOut.setup.pending": "Creating…",
     "signedOut.accept.title": "Choose a password",
@@ -93,7 +92,6 @@ export const signedOut = {
       "Não foi possível confirmar a configuração. O administrador pode já existir: tente iniciar sessão.",
     "signedOut.setup.alreadyDone":
       "Esta instalação já está configurada. Se acabou de criar o administrador, inicie sessão.",
-    "signedOut.setup.busy": "O servidor está ocupado. Tente novamente dentro de momentos.",
     "signedOut.setup.submit": "Criar administrador",
     "signedOut.setup.pending": "A criar…",
     "signedOut.accept.title": "Escolher uma palavra-passe",

@@ -8,6 +8,7 @@ import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { getProjectContract } from "@/lib/schemas/projects";
 import { listTeamsContract, type TeamSummary } from "@/lib/schemas/teams";
 import { getTriageContract, type TriageSettings, updateTriageContract } from "@/lib/schemas/triage";
@@ -181,14 +182,14 @@ export function TriageSection({
         show(current);
         return { ok: false, message: t("projects.settings.triage.conflict") };
       }
-      if (failure instanceof ApiFailure && failure.code === "project_archived") {
-        return { ok: false, message: t("projects.archivedProblem") };
-      }
       if (failure instanceof ApiFailure && failure.status === 400 && failure.errors.length > 0) {
         void readTeams();
         return { ok: false, message: t("projects.settings.triage.teamGone") };
       }
-      return { ok: false, message: t("projects.settings.saveFailed") };
+      return {
+        ok: false,
+        message: problemSentence(failure, t, { fallback: "projects.settings.saveFailed" }),
+      };
     }
   }
 

@@ -28,7 +28,7 @@ import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { CompleteSprintDialog } from "@/components/sprints/complete-sprint-dialog";
-import { SPRINT_NOT_ACTIVE, sprintManagementUnavailable } from "@/components/sprints/messages";
+import { sprintManagementUnavailable } from "@/components/sprints/messages";
 import { NoActiveSprint, SprintHeader, SprintsStale } from "@/components/sprints/sprint-header";
 import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
@@ -549,7 +549,7 @@ export function Board({
             );
           }}
           onArchived={() => {
-            setMessage(t("board.projectArchived"));
+            setMessage(t("problems.project_archived"));
             refreshProject();
           }}
         />
@@ -575,7 +575,7 @@ export function Board({
           }}
           onCreated={sprints.put}
           onNoLongerActive={() => {
-            setMessage(t(SPRINT_NOT_ACTIVE));
+            setMessage(t("problems.sprint_not_active"));
             void sprints.reload();
             void reload();
           }}

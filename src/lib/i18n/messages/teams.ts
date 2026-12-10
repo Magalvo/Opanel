@@ -13,7 +13,6 @@ export const teams = {
     "teams.field.name": "Name",
     "teams.field.nameRequired": "Enter a name.",
     "teams.field.nameTooLong": "Use at most 100 characters.",
-    "teams.field.nameTaken": "Another team has this name.",
     "teams.field.check": "Please check the name and try again.",
     "teams.field.failed": "Something went wrong. Please try again.",
     "teams.list.loading": "Loading teams…",
@@ -45,8 +44,6 @@ export const teams = {
     "teams.page.delete": "Delete team",
     "teams.page.deleteTitle": "Delete {name}?",
     "teams.page.deleteDescription": "Its members stay; only the team goes.",
-    "teams.page.inUse":
-      "Tasks are assigned to this team. Assign them elsewhere before deleting it.",
     "teams.page.deleteFailed": "Could not delete the team. Try again.",
     "teams.page.added": "{name} was added to {team}.",
     "teams.add.open": "Add member",
@@ -72,7 +69,6 @@ export const teams = {
     "teams.field.name": "Nome",
     "teams.field.nameRequired": "Introduza um nome.",
     "teams.field.nameTooLong": "Use no máximo 100 carateres.",
-    "teams.field.nameTaken": "Já existe uma equipa com este nome.",
     "teams.field.check": "Verifique o nome e tente novamente.",
     "teams.field.failed": "Algo correu mal. Tente novamente.",
     "teams.list.loading": "A carregar equipas…",
@@ -104,8 +100,6 @@ export const teams = {
     "teams.page.delete": "Eliminar equipa",
     "teams.page.deleteTitle": "Eliminar {name}?",
     "teams.page.deleteDescription": "Os membros ficam; só a equipa é que sai.",
-    "teams.page.inUse":
-      "Há tarefas atribuídas a esta equipa. Atribua-as a outra antes de a eliminar.",
     "teams.page.deleteFailed": "Não foi possível eliminar a equipa. Tente novamente.",
     "teams.page.added": "{name} foi adicionado a {team}.",
     "teams.add.open": "Adicionar membro",

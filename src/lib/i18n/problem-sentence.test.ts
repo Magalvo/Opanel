@@ -83,12 +83,14 @@ describe("what a page adds to the Problem sentence (WS-204)", () => {
   });
 
   it("shows the page's fallback for a failure with no code", () => {
+    expect(problemSentence(failure(null, 502), english, { fallback: "epics.saveFailed" })).toBe(
+      "Could not save the epic. Try again.",
+    );
     expect(
-      problemSentence(failure(null, 502), english, { fallback: "epics.saveFailed" }),
-    ).toBe("Could not save the epic. Try again.");
-    expect(problemSentence(new TypeError("fetch failed"), portuguese, {
-      fallback: "epics.saveFailed",
-    })).toBe("Não foi possível guardar o épico. Tente novamente.");
+      problemSentence(new TypeError("fetch failed"), portuguese, {
+        fallback: "epics.saveFailed",
+      }),
+    ).toBe("Não foi possível guardar o épico. Tente novamente.");
     expect(problemSentenceKey(undefined, { fallback: "epics.saveFailed" })).toBe(
       "epics.saveFailed",
     );
