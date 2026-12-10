@@ -14,6 +14,7 @@ import { labelChips } from "./label-chips";
 import { labelColours } from "./label-colours";
 import { markdownEditor } from "./markdown-editor";
 import { people } from "./people";
+import { problems } from "./problems";
 import { profile } from "./profile";
 import { projects } from "./projects";
 import { roles } from "./roles";
@@ -44,6 +45,7 @@ const en = {
   ...labelColours.en,
   ...markdownEditor.en,
   ...people.en,
+  ...problems.en,
   ...profile.en,
   ...projects.en,
   ...roles.en,
@@ -76,6 +78,7 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...labelColours["pt-PT"],
   ...markdownEditor["pt-PT"],
   ...people["pt-PT"],
+  ...problems["pt-PT"],
   ...profile["pt-PT"],
   ...projects["pt-PT"],
   ...roles["pt-PT"],
