@@ -1239,6 +1239,8 @@ describe("ProjectSettings: labels (WS-108)", () => {
     ["label_name_taken", "Another label has this name."],
     ["too_many_labels", "This project already has 200 labels."],
     ["project_archived", "The project is archived."],
+    // WS-204 test 4: a code the section named no sentence for reads its Problem sentence.
+    ["forbidden", "You are not allowed to do this."],
   ])("explains a refused addition (%s)", async (code, message) => {
     on("POST /api/v1/projects/OPA/labels", problem(409, code));
     const user = await renderSettings();

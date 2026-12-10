@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import {
   createSprintContract,
   listSprintsContract,
@@ -56,15 +57,6 @@ function valuesOf(sprint: Sprint): Values {
     startDate: sprint.startDate,
     endDate: sprint.endDate,
   };
-}
-
-function failureKey(failure: unknown): MessageKey {
-  const code = failure instanceof ApiFailure ? failure.code : null;
-  if (code === "project_archived") return "board.projectArchived";
-  if (code === "sprint_completed") return "sprints.failed.completed";
-  if (code === "sprints_disabled") return "sprintRules.sprints_disabled";
-  if (failure instanceof ApiFailure && failure.status === 404) return "sprints.failed.thisDeleted";
-  return "sprints.failed.save";
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -195,7 +187,15 @@ export function SprintDialog({
       if (Object.keys(atFields).length > 0) {
         setErrors(atFields);
       } else {
-        setError(failureKey(failure));
+        setError(
+          problemSentenceKey(failure, {
+            fallback: "sprints.failed.save",
+            overrides: {
+              sprint_completed: "sprints.failed.completed",
+              not_found: "sprints.failed.thisDeleted",
+            },
+          }),
+        );
       }
     } finally {
       setPending(false);

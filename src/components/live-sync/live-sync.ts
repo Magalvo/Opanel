@@ -2,9 +2,9 @@
 // its queue, the loads, one read per task and the version rule of doc 0002 section 9, with
 // no React. The board's module and the backlog's each give it a `LiveView`: how they load
 // and how a change lands in what they show.
-import { sprintRuleSentence } from "@/components/sprints/messages";
 import { ApiFailure } from "@/lib/api-client";
 import { DEFAULT_INTERFACE_LANGUAGE, type MessageKey, type T, translatorFor } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Label } from "@/lib/schemas/labels";
 import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
@@ -160,17 +160,13 @@ const MOVE_FAILED: Record<LiveNoun, Record<"conflict" | "gone" | "other", Messag
 };
 
 function moveFailure(failure: unknown, key: string, noun: LiveNoun, t: T): string {
-  // A refusal of the sprint rules reads as on the task page (WS-144 section 9).
-  const rule = sprintRuleSentence(failure, t);
-  if (rule !== null) return rule;
-  const code = failure instanceof ApiFailure ? failure.code : null;
+  // A refusal reads as on the task page (WS-144 section 9, WS-204); the view names the task.
   const sentences = MOVE_FAILED[noun];
-  if (code === "version_conflict") return t(sentences.conflict, { key });
-  if (code === "project_archived") return t("board.projectArchived");
-  if (failure instanceof ApiFailure && failure.status === 404) {
-    return t(sentences.gone, { key });
-  }
-  return t(sentences.other, { key });
+  return problemSentence(failure, t, {
+    fallback: sentences.other,
+    overrides: { version_conflict: sentences.conflict, not_found: sentences.gone },
+    values: { key },
+  });
 }
 
 function isColumnChange(item: Held): boolean {

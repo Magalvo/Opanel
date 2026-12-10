@@ -23,8 +23,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiFailure, callApi } from "@/lib/api-client";
+import { callApi } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import {
   type Column,
   createColumnContract,
@@ -33,24 +34,18 @@ import {
   moveColumnContract,
   updateColumnContract,
 } from "@/lib/schemas/columns";
+import type { ProblemCode } from "@/lib/schemas/problem";
 
 import { CATEGORY_KEYS } from "./categories";
 import { ColumnDialog, type ColumnDraft } from "./column-dialog";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 
-// The catalog's sentence for each problem code a column change can meet (WT-22 decision 7).
-const MESSAGES: Readonly<Record<string, MessageKey>> = {
-  last_done_column: "projects.settings.columns.lastDone",
+// Where a column change words a problem its own way; the rest read their Problem sentence.
+const OVERRIDES = {
   column_not_empty: "projects.settings.columns.notEmpty",
   version_conflict: "projects.settings.columns.conflict",
-  project_archived: "projects.archivedProblem",
-};
-
-function explain(failure: unknown, fallback: MessageKey): MessageKey {
-  if (!(failure instanceof ApiFailure) || failure.code === null) return fallback;
-  return MESSAGES[failure.code] ?? fallback;
-}
+} as const satisfies Partial<Record<ProblemCode, MessageKey>>;
 
 /** A project's columns in board order: add, edit, move, delete (WS-036 section 5). */
 export function ColumnsSection({
@@ -115,7 +110,7 @@ export function ColumnsSection({
       await run();
       announce(success);
     } catch (failure) {
-      announce(t(explain(failure, fallback)));
+      announce(problemSentence(failure, t, { fallback, overrides: OVERRIDES }));
     }
     await reload();
   }

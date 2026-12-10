@@ -14,12 +14,12 @@ import { labelChips } from "./label-chips";
 import { labelColours } from "./label-colours";
 import { markdownEditor } from "./markdown-editor";
 import { people } from "./people";
+import { problems } from "./problems";
 import { profile } from "./profile";
 import { projects } from "./projects";
 import { roles } from "./roles";
 import { shell } from "./shell";
 import { signedOut } from "./signed-out";
-import { sprintRules } from "./sprint-rules";
 import { sprints } from "./sprints";
 import { taskList } from "./task-list";
 import { taskMeta } from "./task-meta";
@@ -44,12 +44,12 @@ const en = {
   ...labelColours.en,
   ...markdownEditor.en,
   ...people.en,
+  ...problems.en,
   ...profile.en,
   ...projects.en,
   ...roles.en,
   ...shell.en,
   ...signedOut.en,
-  ...sprintRules.en,
   ...sprints.en,
   ...taskList.en,
   ...taskMeta.en,
@@ -76,12 +76,12 @@ const ptPT: Catalogs<MessageKey>["pt-PT"] = {
   ...labelColours["pt-PT"],
   ...markdownEditor["pt-PT"],
   ...people["pt-PT"],
+  ...problems["pt-PT"],
   ...profile["pt-PT"],
   ...projects["pt-PT"],
   ...roles["pt-PT"],
   ...shell["pt-PT"],
   ...signedOut["pt-PT"],
-  ...sprintRules["pt-PT"],
   ...sprints["pt-PT"],
   ...taskList["pt-PT"],
   ...taskMeta["pt-PT"],

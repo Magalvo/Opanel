@@ -56,7 +56,6 @@ export const epics = {
     "epics.wasReopened": "{title} was reopened.",
     "epics.conflict":
       "Someone else changed this epic. Their version is shown; make your change again.",
-    "epics.problem.projectArchived": "The project is archived.",
     "epics.saveFailed": "Could not save the epic. Try again.",
     "epics.createFailed": "Could not create the epic. Try again.",
     "epics.new.open": "New epic",
@@ -126,7 +125,6 @@ export const epics = {
     "epics.wasReopened": "{title} foi reaberto.",
     "epics.conflict":
       "Outra pessoa alterou este épico. É mostrada a versão dela; faça a sua alteração de novo.",
-    "epics.problem.projectArchived": "O projeto está arquivado.",
     "epics.saveFailed": "Não foi possível guardar o épico. Tente novamente.",
     "epics.createFailed": "Não foi possível criar o épico. Tente novamente.",
     "epics.new.open": "Novo épico",

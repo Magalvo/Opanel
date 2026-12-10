@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { createProjectContract, createProjectRequestSchema } from "@/lib/schemas/projects";
 
 type Field = "key" | "name" | "description";
@@ -66,10 +67,12 @@ export function NewProjectDialog() {
       setOpen(false);
       router.push(`/projects/${project.key}`);
     } catch (failure) {
+      const sentence = problemSentence(failure, t, { fallback: "projects.new.failed" });
+      // A key already taken is said at the key field; the rest under the form.
       if (failure instanceof ApiFailure && failure.code === "project_key_taken") {
-        setErrors({ key: t("projects.new.keyTaken") });
+        setErrors({ key: sentence });
       } else {
-        setFormError(t("projects.new.failed"));
+        setFormError(sentence);
       }
     } finally {
       setPending(false);

@@ -390,7 +390,7 @@ export function Backlog({
             setMessage(t("backlog.added", { key: task.key }));
           }}
           onArchived={() => {
-            setMessage(t("board.projectArchived"));
+            setMessage(t("problems.project_archived"));
             refreshProject();
           }}
         />

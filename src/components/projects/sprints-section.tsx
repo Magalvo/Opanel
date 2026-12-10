@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FieldHelp } from "@/components/field-help/field-help";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { boardHasTasks } from "@/components/sprints/api";
-import { SPRINT_ACTIVE, sprintManagementUnavailable } from "@/components/sprints/messages";
+import { sprintManagementUnavailable } from "@/components/sprints/messages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { updateProjectContract } from "@/lib/schemas/projects";
 
 import { useProject } from "./project-frame";
@@ -102,10 +103,10 @@ export function SprintsSection({
       } else if (current !== null) {
         setProject(current);
         announce(t("projects.settings.conflict"));
-      } else if (code === "project_archived") {
-        announce(t("projects.archivedProblem"));
       } else {
-        announce(t("projects.settings.sprints.changeFailed"));
+        announce(
+          problemSentence(failure, t, { fallback: "projects.settings.sprints.changeFailed" }),
+        );
       }
     } finally {
       setConfirmation(null);
@@ -139,7 +140,7 @@ export function SprintsSection({
       </div>
       {blocked && (
         <p role="alert" className="text-sm text-destructive">
-          {`${t(SPRINT_ACTIVE)} `}
+          {`${t("problems.sprint_active")} `}
           <Link href={`/projects/${project.key}`} className="underline underline-offset-4">
             {t("projects.settings.sprints.openBoard")}
           </Link>

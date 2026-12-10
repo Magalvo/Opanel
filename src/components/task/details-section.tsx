@@ -195,7 +195,7 @@ export interface DetailsProps {
   /** Runs a write; the detail shows its outcome. */
   onSaved: (task: Task, message: string) => void;
   onConflict: (current: Task) => void;
-  onFailure: (failure: unknown, fallback: string) => void;
+  onFailure: (failure: unknown, fallback: MessageKey) => void;
   /** A column, or `null` for the backlog (WS-109 section 5). */
   onMove: (columnId: string | null) => void;
   /** Whether the project works in sprints: the "Sprint" field shows only then (WS-143). */
@@ -475,7 +475,7 @@ function DetailsForm({
           ),
         );
       }
-      onFailure(failure, t("taskPage.failed.save"));
+      onFailure(failure, "taskPage.failed.save");
     } finally {
       setBusy(false);
     }

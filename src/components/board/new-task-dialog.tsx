@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import type { Column } from "@/lib/schemas/columns";
 import {
   createTaskContract,
@@ -96,7 +97,7 @@ export function NewTaskDialog({
       // The page's sentence, never the wire's `message` (WT-22 decision 7): the title
       // was checked as not empty before it was sent.
       if (atTitle === undefined) {
-        setError(t("board.newTask.failed"));
+        setError(problemSentence(failure, t, { fallback: "board.newTask.failed" }));
       } else {
         setTitleError(t("board.newTask.titleTooLong"));
       }

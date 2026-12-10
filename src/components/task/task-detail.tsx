@@ -8,7 +8,6 @@ import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { listOpenSprints } from "@/components/sprints/api";
-import { sprintRuleSentence } from "@/components/sprints/messages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +22,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
+import type { MessageKey, MessageValues } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import type { Page } from "@/lib/paged-list";
 import type { ActivityPage } from "@/lib/schemas/activity";
 import { type Column, listColumnsContract } from "@/lib/schemas/columns";
@@ -241,40 +242,24 @@ export function TaskDetail({
     announceTaskChanged(current);
   }
 
-  function failed(failure: unknown, fallback: string) {
-    if (failure instanceof ApiFailure) {
-      if (failure.code === "project_archived") {
-        setMessage(t("taskPage.problem.projectArchived"));
-        callApi(getProjectContract, { params: { projectId: project.key } }).then(
-          setProject,
-          () => undefined,
-        );
-        return;
-      }
-      if (failure.code === "account_inactive") {
-        setMessage(t("taskPage.problem.accountInactive"));
-        return;
-      }
-      if (failure.code === "has_subtasks") {
-        setMessage(t("taskPage.problem.hasSubtasks"));
-        return;
-      }
-      if (failure.code === "too_many_subtasks") {
-        setMessage(t("taskPage.problem.tooManySubtasks"));
-        return;
-      }
-      // The sprint rules read the same on the board and the backlog (WS-144 section 9).
-      const sentence = sprintRuleSentence(failure, t);
-      if (sentence !== null) {
-        setMessage(sentence);
-        return;
-      }
-      if (failure.status === 400) {
-        setMessage(t("taskPage.problem.invalid"));
-        return;
-      }
+  function failed(failure: unknown, fallback: MessageKey, values?: MessageValues) {
+    // The project was archived meanwhile: the page reads it again to turn read-only.
+    if (failure instanceof ApiFailure && failure.code === "project_archived") {
+      callApi(getProjectContract, { params: { projectId: project.key } }).then(
+        setProject,
+        () => undefined,
+      );
     }
-    setMessage(fallback);
+    setMessage(
+      problemSentence(failure, t, {
+        fallback,
+        overrides: {
+          has_subtasks: "taskPage.problem.hasSubtasks",
+          invalid_request: "taskPage.problem.invalid",
+        },
+        values,
+      }),
+    );
   }
 
   /**
@@ -482,7 +467,7 @@ export function TaskDetail({
       saved(moved, text);
     } catch (failure) {
       const current = conflictCurrent(moveTaskContract, failure);
-      if (current === null) failed(failure, t("taskPage.failed.move"));
+      if (current === null) failed(failure, "taskPage.failed.move");
       else conflict(current);
     } finally {
       setWriting(false);
@@ -508,7 +493,7 @@ export function TaskDetail({
       );
     } catch (failure) {
       const current = conflictCurrent(updateTaskContract, failure);
-      if (current === null) failed(failure, t("taskPage.failed.sprint"));
+      if (current === null) failed(failure, "taskPage.failed.sprint");
       else conflict(current);
     } finally {
       setWriting(false);
@@ -523,7 +508,7 @@ export function TaskDetail({
       if (mode === "dialog") router.back();
       else router.push(`/projects/${project.key}`);
     } catch (failure) {
-      failed(failure, t("taskPage.delete.failed", { key: task.key }));
+      failed(failure, "taskPage.delete.failed", { key: task.key });
     } finally {
       setWriting(false);
     }
@@ -638,7 +623,7 @@ export function TaskDetail({
                 refreshSubtasks();
               }}
               onArchived={() => {
-                setMessage(t("taskPage.problem.projectArchived"));
+                setMessage(t("problems.project_archived"));
                 callApi(getProjectContract, { params: { projectId: project.key } }).then(
                   setProject,
                   () => undefined,

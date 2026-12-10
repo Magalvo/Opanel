@@ -586,6 +586,47 @@ describe("Backlog with sprints: deleting and starting (WS-144 section 6, test 7)
       expect(messages()).toHaveTextContent("This sprint has already started.");
     });
   });
+
+  // WS-204 test 4: a code the page did not name reads its Problem sentence, not the
+  // page's generic one.
+  it("explains a refusal it names no sentence for with the Problem sentence", async () => {
+    on(`POST /api/v1/sprints/${s5.id}/start`, problem(403, "forbidden"));
+    on(`DELETE /api/v1/sprints/${s5.id}`, problem(409, "sprint_completed"));
+    const user = await renderBacklog({ open: [s5, s6] });
+
+    await user.click(within(region("Sprint 5")).getByRole("button", { name: /^Start sprint/ }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Start sprint" }),
+    );
+    await waitFor(() => {
+      expect(messages()).toHaveTextContent("You are not allowed to do this.");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sprint 5" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => {
+      // The sprint's own sentence: the default speaks of a task (WS-204 review).
+      expect(messages()).toHaveTextContent("This sprint is completed and can no longer change.");
+    });
+  });
+
+  it("explains a refusal of an edit it names no sentence for (WS-204 test 4)", async () => {
+    on(`PATCH /api/v1/sprints/${s5.id}`, problem(409, "sprint_not_planned"));
+    const user = await renderBacklog();
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sprint 5" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Sprint 5" });
+    await user.type(within(dialog).getByLabelText("Goal"), " more");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This sprint has already started.",
+    );
+  });
 });
 
 describe("Backlog with sprints: the sprint rules in words (WS-144 section 9, test 11)", () => {

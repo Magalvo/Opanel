@@ -26,6 +26,13 @@ sentence, and any extra body fields or Retry-After rule. Factories, contracts an
 derive from it.
 _Avoid_: error registry, PROBLEM_CODES list (as a separate source of truth)
 
+**Problem sentence**:
+The catalog sentence a page shows for a **Problem code**, in the reader's **Interface
+language**. Never the problem's `detail`, which stays English for agents and logs. A page
+may name its own sentence for a code where its wording differs. A failure with no code,
+and `internal_error` or `invalid_request`, read the page's own sentence for what failed.
+_Avoid_: error message, error text
+
 ## Language
 
 **Interface language**:

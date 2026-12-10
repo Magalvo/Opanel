@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { ApiFailure } from "@/lib/api-client";
 import { translatorFor } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import type { ProblemCode } from "@/lib/schemas/problem";
 
-import { sprintManagementUnavailable, sprintRuleSentence } from "./messages";
+import { sprintManagementUnavailable } from "./messages";
+
+const english = translatorFor("en");
 
 describe("sprint confirmation availability (WS-149)", () => {
   it("distinguishes archiving from losing permission", () => {
@@ -13,11 +16,14 @@ describe("sprint confirmation availability (WS-149)", () => {
   });
 });
 
+// WS-144 section 9, test 11, now through the Problem sentence (WS-204).
 describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => {
-  it("explains each of the four codes in words", () => {
-    const sentence = (code: ProblemCode) =>
-      sprintRuleSentence(new ApiFailure({ status: 409, code }));
+  const sentence = (code: ProblemCode, t = english) =>
+    problemSentence(new ApiFailure({ status: 409, code }), t, {
+      fallback: "board.moveFailed.other",
+    });
 
+  it("explains each of the four codes in words", () => {
     expect(sentence("no_active_sprint")).toBe(
       "No sprint is active. Start one from the backlog to put tasks on the board.",
     );
@@ -28,29 +34,17 @@ describe("the sentences of the sprint rules (WS-144 section 9, test 11)", () => 
     expect(sentence("sprints_disabled")).toBe("This project does not use sprints.");
   });
 
-  it("has nothing to say about any other failure", () => {
-    expect(
-      sprintRuleSentence(new ApiFailure({ status: 409, code: "version_conflict" })),
-    ).toBeNull();
-    expect(sprintRuleSentence(new Error("offline"))).toBeNull();
+  it("leaves any other failure to its own sentence", () => {
+    expect(sentence("version_conflict")).toBe(
+      "Someone changed this meanwhile. Reload to see their change.",
+    );
   });
-});
 
-// WS-184 test 9: the same sentences in the reader's language, English without one.
-describe("the sentences of the sprint rules in the interface language (WS-184)", () => {
+  // WS-184 test 9: the same sentences in the reader's language.
   it("says each refusal in Portuguese with a Portuguese translator", () => {
-    const failure = new ApiFailure({ status: 409, code: "sprints_disabled" });
-
-    expect(sprintRuleSentence(failure, translatorFor("pt-PT"))).toBe(
+    expect(sentence("sprints_disabled", translatorFor("pt-PT"))).toBe(
       "Este projeto não usa sprints.",
     );
-    expect(sprintRuleSentence(failure)).toBe("This project does not use sprints.");
-    expect(
-      sprintRuleSentence(
-        new ApiFailure({ status: 409, code: "version_conflict" }),
-        translatorFor("pt-PT"),
-      ),
-    ).toBeNull();
   });
 });
 

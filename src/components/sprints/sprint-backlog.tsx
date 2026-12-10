@@ -42,13 +42,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiFailure, callApi } from "@/lib/api-client";
-import type { MessageKey, T } from "@/lib/i18n";
+import { callApi } from "@/lib/api-client";
+import type { T } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { deleteSprintContract, type Sprint, startSprintContract } from "@/lib/schemas/sprints";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
 import { CompletedSprints } from "./completed-sprints";
-import { SPRINT_ACTIVE, SPRINT_NOT_PLANNED } from "./messages";
 import { RowMenu } from "./row-menu";
 import {
   dropInSection,
@@ -79,25 +79,6 @@ function points(t: T, language: string, tasks: readonly TaskSummary[]): string {
   const sum = tasks.reduce((total, task) => total + (task.storyPoints ?? 0), 0);
   // In the reader's number format, as the task page writes story points (WS-184).
   return t("sprints.points", { count: sum, points: new Intl.NumberFormat(language).format(sum) });
-}
-
-function startFailure(failure: unknown): MessageKey {
-  const code = failure instanceof ApiFailure ? failure.code : null;
-  if (code === "sprint_active") return SPRINT_ACTIVE;
-  if (code === "sprint_not_planned") return SPRINT_NOT_PLANNED;
-  if (code === "version_conflict") return "sprints.failed.startConflict";
-  if (code === "project_archived") return "board.projectArchived";
-  if (code === "sprints_disabled") return "sprintRules.sprints_disabled";
-  if (failure instanceof ApiFailure && failure.status === 404) return "sprints.deleted";
-  return "sprints.failed.start";
-}
-
-function deleteFailure(failure: unknown): MessageKey {
-  const code = failure instanceof ApiFailure ? failure.code : null;
-  if (code === "sprint_not_planned") return SPRINT_NOT_PLANNED;
-  if (code === "project_archived") return "board.projectArchived";
-  if (failure instanceof ApiFailure && failure.status === 404) return "sprints.deleted";
-  return "sprints.failed.delete";
 }
 
 /** An open dialog, with the element that gets the focus back when it closes. */
@@ -456,7 +437,17 @@ export function SprintBacklog({
       announce(t("sprints.started", { name: sprint.name }));
       setStarted(true);
     } catch (failure) {
-      announce(t(startFailure(failure), { name: sprint.name }));
+      announce(
+        problemSentence(failure, t, {
+          fallback: "sprints.failed.start",
+          overrides: {
+            version_conflict: "sprints.failed.startConflict",
+            not_found: "sprints.deleted",
+            sprint_completed: "sprints.failed.completed",
+          },
+          values: { name: sprint.name },
+        }),
+      );
     }
     // Its tasks went to the board: the sprints and the backlog are read again either way.
     void sprints.reload();
@@ -469,7 +460,13 @@ export function SprintBacklog({
       sprints.remove(sprint.id);
       announce(t("sprints.deleted", { name: sprint.name }));
     } catch (failure) {
-      announce(t(deleteFailure(failure), { name: sprint.name }));
+      announce(
+        problemSentence(failure, t, {
+          fallback: "sprints.failed.delete",
+          overrides: { not_found: "sprints.deleted", sprint_completed: "sprints.failed.completed" },
+          values: { name: sprint.name },
+        }),
+      );
       void sprints.reload();
     }
     // Its tasks went back to the backlog, unscheduled.

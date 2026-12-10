@@ -66,7 +66,7 @@ export function ActivitySection({
   busy: boolean;
   setBusy: (busy: boolean) => void;
   onAdded: () => void;
-  onFailure: (failure: unknown, fallback: string) => void;
+  onFailure: (failure: unknown, fallback: MessageKey) => void;
 }>) {
   const id = useId();
   const { language, t } = useInterfaceLanguage();
@@ -144,7 +144,7 @@ export function ActivitySection({
       setBody("");
       onAdded();
     } catch (failure) {
-      onFailure(failure, t("activity.addFailed"));
+      onFailure(failure, "activity.addFailed");
     } finally {
       setBusy(false);
     }

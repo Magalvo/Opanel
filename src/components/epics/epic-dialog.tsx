@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
-import { formatCalendarDate } from "@/lib/i18n";
+import { formatCalendarDate, type MessageKey } from "@/lib/i18n";
 import { type Epic, updateEpicContract, type UpdateEpicRequest } from "@/lib/schemas/epics";
 
 import {
@@ -78,7 +78,7 @@ export function EpicDialog({
   message: string;
   onClose: () => void;
   onChanged: (epic: Epic, message: string) => void;
-  onFailure: (failure: unknown, fallback: string) => void;
+  onFailure: (failure: unknown, fallback: MessageKey) => void;
 }>) {
   const { language, t } = useInterfaceLanguage();
   const [draft, setDraft] = useState<EpicDraft>(() => draftOf(epic));
@@ -123,7 +123,7 @@ export function EpicDialog({
       if (failure instanceof ApiFailure && failure.errors.length > 0) {
         setErrors(epicErrorsFrom(failure.errors));
       }
-      onFailure(failure, t("epics.saveFailed"));
+      onFailure(failure, "epics.saveFailed");
     } finally {
       setBusy(false);
     }

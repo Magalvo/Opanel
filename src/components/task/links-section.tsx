@@ -19,6 +19,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import type { MessageKey, T } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
+import type { ProblemCode } from "@/lib/schemas/problem";
 import { addTaskLinkContract, removeTaskLinkContract } from "@/lib/schemas/task-links";
 import { getTaskContract, type Task, type TaskLink, type TaskListItem } from "@/lib/schemas/tasks";
 
@@ -37,8 +39,11 @@ interface LinksSectionProps {
   onLinked: (task: Task, message: string) => void;
   /** A link this page removed, or found removed (`404`): the task read after it. */
   onRemoved: (current: Task, alreadyRemoved: boolean) => void;
-  onFailure: (failure: unknown, fallback: string) => void;
+  onFailure: (failure: unknown, fallback: MessageKey) => void;
 }
+
+/** The refusals the dialog shows itself, so another task can be chosen; the page shows the rest. */
+const REFUSED_IN_DIALOG: ReadonlySet<ProblemCode> = new Set(["link_exists", "too_many_links"]);
 
 /**
  * The catalog sentence the dialog shows for a refusal of the API, or null for the page to
@@ -46,13 +51,13 @@ interface LinksSectionProps {
  */
 function refusalOf(failure: unknown): MessageKey | null {
   if (!(failure instanceof ApiFailure)) return null;
-  if (failure.code === "link_exists") return "taskPage.problem.linkExists";
-  if (failure.code === "too_many_links") return "taskPage.problem.tooManyLinks";
+  // Any 403: this task cannot be linked to by this person, so another one can be chosen.
   if (failure.status === 403) return "taskPage.problem.cannotLink";
   if (failure.status === 400 && failure.errors.some((error) => error.path === "taskId")) {
     return "taskPage.problem.linkRefused";
   }
-  return null;
+  if (failure.code === null || !REFUSED_IN_DIALOG.has(failure.code)) return null;
+  return problemSentenceKey(failure, { fallback: "taskPage.failed.addLink" });
 }
 
 /** "Remove link: blocks API-3", as the link reads from this task. */
@@ -110,7 +115,7 @@ export function LinksSection({
       onRemoved(await callApi(getTaskContract, { params: { taskId: task.key } }), alreadyRemoved);
       focusAdd.current = true;
     } catch (failure) {
-      onFailure(failure, t("taskPage.failed.removeLink"));
+      onFailure(failure, "taskPage.failed.removeLink");
     } finally {
       setBusy(false);
     }
@@ -134,7 +139,7 @@ export function LinksSection({
       const refused = refusalOf(failure);
       if (refused !== null) return refused;
       setAdding(false);
-      onFailure(failure, t("taskPage.failed.addLink"));
+      onFailure(failure, "taskPage.failed.addLink");
       return null;
     } finally {
       setBusy(false);

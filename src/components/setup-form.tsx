@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { setupContract } from "@/lib/schemas/auth";
 
 type Field = "setupToken" | "name" | "email" | "password" | "confirmation";
@@ -101,9 +102,10 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
         setFormError(t("signedOut.setup.alreadyDone"));
       } else if (failure.status === 429) {
         // Setup has no limiter: a 429 means the server is busy hashing (WS-056).
-        setFormError(t("signedOut.setup.busy"));
+        setFormError(t("problems.server_busy"));
       } else if (failure.code === "invalid_setup_token") {
-        setErrors({ setupToken: t("signedOut.setup.tokenWrong") });
+        // Said at the setup token field.
+        setErrors({ setupToken: t("problems.invalid_setup_token") });
       } else if (failure.status === 400) {
         const next: FieldErrors = {};
         for (const error of failure.errors) {
@@ -118,7 +120,7 @@ export function SetupForm({ tokenRequired }: { tokenRequired: boolean }) {
       } else if (failure.status >= 500) {
         setFormError(t("signedOut.setup.unconfirmed"));
       } else {
-        setFormError(t("signedOut.failed"));
+        setFormError(problemSentence(failure, t, { fallback: "signedOut.failed" }));
       }
     } finally {
       setPending(false);

@@ -234,14 +234,13 @@ describe("SetupForm", () => {
       expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
     });
 
-    it("on any other 403, keeps the generic message", async () => {
+    // WS-204: another 403 reads its Problem sentence, under the form, not at the token.
+    it("on any other 403, says its Problem sentence under the form", async () => {
       fetchMock.mockResolvedValue(problem(403, { code: "forbidden" }));
 
       await fillAndSubmit(password, token);
 
-      expect(
-        await screen.findByText("Something went wrong. Please try again."),
-      ).toBeInTheDocument();
+      expect(await screen.findByText("You are not allowed to do this.")).toBeInTheDocument();
       expect(screen.queryByText("The setup token is not correct.")).not.toBeInTheDocument();
     });
   });

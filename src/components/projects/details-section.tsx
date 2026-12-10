@@ -16,7 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
+import { callApi, conflictCurrent } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import {
   archiveProjectContract,
   projectNameSchema,
@@ -123,10 +124,10 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
                 show(current);
                 return { ok: false, message: t("projects.settings.conflict") };
               }
-              if (failure instanceof ApiFailure && failure.code === "project_archived") {
-                return { ok: false, message: t("projects.archivedProblem") };
-              }
-              return { ok: false, message: t("projects.settings.saveFailed") };
+              return {
+                ok: false,
+                message: problemSentence(failure, t, { fallback: "projects.settings.saveFailed" }),
+              };
             }
           },
           discard() {

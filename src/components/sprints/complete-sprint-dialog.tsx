@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import { type MessageKey, type T, translatorFor } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import type { Column } from "@/lib/schemas/columns";
 import { type CompletedSprint, completeSprintContract, type Sprint } from "@/lib/schemas/sprints";
 
@@ -174,16 +175,22 @@ export function CompleteSprintDialog({
         onNoLongerActive();
         return;
       }
-      if (code === "version_conflict") {
-        setError({ key: "sprints.complete.conflict", name: sprint.name });
+      setError({
+        key: problemSentenceKey(failure, {
+          fallback: "sprints.complete.failed",
+          overrides: {
+            version_conflict: "sprints.complete.conflict",
+            invalid_request: "sprints.complete.targetGone",
+          },
+        }),
+        name: sprint.name,
+      });
+      // What the dialog knows is stale: the sprint, or the sprint it moves the tasks to.
+      if (
+        code === "version_conflict" ||
+        (failure instanceof ApiFailure && failure.status === 400)
+      ) {
         onStale();
-      } else if (failure instanceof ApiFailure && failure.status === 400) {
-        setError({ key: "sprints.complete.targetGone" });
-        onStale();
-      } else if (code === "project_archived") {
-        setError({ key: "board.projectArchived" });
-      } else {
-        setError({ key: "sprints.complete.failed", name: sprint.name });
       }
     } finally {
       setPending(false);
