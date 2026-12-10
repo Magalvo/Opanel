@@ -54,7 +54,10 @@ see section 6).
 
 `GET /api/v1/projects/{projectId}/events` — `text/event-stream`, authenticated like any
 other endpoint (session cookie, or an agent token with `tasks:read`), and limited to
-projects the actor may read.
+projects the actor may read. The server verifies project access at subscription, before
+sending each event and during heartbeat checks. Revoking a grant publishes a project
+notification so the stream rechecks access immediately. It ends the connection when the
+account loses access. The project page rechecks access when the connection drops.
 
 Events are small and carry identifiers, not full entities:
 

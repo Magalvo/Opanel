@@ -218,6 +218,13 @@
       "when": 1796556131813,
       "tag": "0030_interface_language",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796924449732,
+      "tag": "0031_project_visibility",
+      "breakpoints": true
     }
   ]
 }

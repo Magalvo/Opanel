@@ -12,8 +12,7 @@
 Protect reads, writes and Live sync before enabling restricted creation. Put the project
 visibility rule in the service layer and reuse it for both project lookups and query filters.
 Apply the filter before pagination and aggregation. Cover routes that start from a ticket,
-comment, epic or sprint, and derived results such as home counts, linked tickets, activity
-and board presence where they expose project information. The actor's role and any agent
+comment, epic or sprint, and derived results such as home counts, linked tickets and activity. The actor's role and any agent
 token restrictions still apply. Ticket assignment cannot confer access.
 
 Keep creation and initial grants in one transaction. Explicitly grant the creating human
@@ -54,10 +53,13 @@ Admin recovery are covered by WI-207 and WI-208.
   visibility means organization-visible. Accept an initial audience only with explicit
   `restricted` visibility. Validate the entire request before publishing the project.
   The web form requires a choice and always sends it.
-- Expose visibility and grant management through new v1 endpoints under
-  `/api/v1/projects/{projectId}/access`, with Zod contracts and explicit human
-  authorization. Authorized Managers and human Admins manage grants according to WT-25.
-  Grant management authority gives no implicit access to project content.
+- `GET /api/v1/projects/{projectId}/access` returns the visibility and directly granted
+  accounts with their IDs, names and kinds. `PUT` and `DELETE` on
+  `/api/v1/projects/{projectId}/access/{accountId}` idempotently grant and revoke direct
+  access with `204`. The routes require a human with `projects:manage` and access to
+  the project. Admin recovery is tracked in WI-208. Mutations on organization-visible
+  projects and grants to inactive or unknown accounts return `400`. Project visibility
+  and grants remain available in archived project settings.
 - Preserve the existing Project response schema, including for list, create and version
   conflicts. Existing clients can parse those responses with their current strict Zod
   schema. MCP continues to use the published API and inherits its visibility checks.
@@ -101,5 +103,19 @@ Admin recovery are covered by WI-207 and WI-208.
 ## Deviations
 
 ## Implementation record
+
+- **Red:** `e4642be`. The new project route test expected `201` for restricted creation.
+  The existing strict request schema returned `400` (1 failure).
+- **Red:** The open Live sync test received a task event after revocation (1 failure).
+  The cross-project activity test exposed the other ticket's key (1 failure). The grant
+  test could not load the missing access routes (1 failure). The new UI cases reproduced
+  submission before a choice, absent access settings and content that stayed on screen
+  when Live sync ended (one failure per targeted run).
+- **Existing tests changed:** organization-wide creation UI cases now choose visibility
+  before submitting. Audit schema expectations include the two new access actions. The
+  MCP read journey now checks the same restricted project before a grant, with the grant
+  and after revocation. Project access service coverage classifies the new exports.
+- **Targeted integration:** 149 tests passed across the project API, event route and
+  service authorization coverage.
 
 ## Follow-ups

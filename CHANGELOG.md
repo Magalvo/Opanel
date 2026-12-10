@@ -16,6 +16,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- Managers and Admins can create restricted projects with an explicit audience and manage
+  direct access grants. API and MCP operations respect project visibility, and revocation
+  closes active Live sync connections. Existing projects and legacy creation requests
+  remain organization-visible (WI-206).
 - A Done column on the board loads only its last 50 tasks, says "50+ tasks" while earlier
   ones are left, and shows them on request with "Show earlier tasks"; live updates and drag
   and drop work as before. `GET /api/v1/projects/{projectId}/tasks` takes `order=reverse`

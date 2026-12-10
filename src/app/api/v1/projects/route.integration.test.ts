@@ -1,12 +1,31 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { problemSchema } from "@/lib/schemas/problem";
+import { projectAccessSchema } from "@/lib/schemas/project-access";
 import { projectPageSchema, projectSchema } from "@/lib/schemas/projects";
-import { apiRequest, createTestAccount, signInCookie } from "@/server/auth/testing";
+import { taskListItemPageSchema, taskSchema } from "@/lib/schemas/tasks";
+import {
+  apiRequest,
+  bearerRequest,
+  createTestAccount,
+  createTestAgent,
+  createTestToken,
+  signInCookie,
+} from "@/server/auth/testing";
+import { getDb } from "@/server/db/client";
+import { auditLog } from "@/server/db/schema";
 
+import { GET as activity } from "../tasks/[taskId]/activity/route";
+import { POST as link } from "../tasks/[taskId]/links/route";
+import { GET as getTask } from "../tasks/[taskId]/route";
+import { GET as search } from "../tasks/route";
+import { DELETE as revoke, PUT as grant } from "./[projectId]/access/[accountId]/route";
+import { GET as getAccess } from "./[projectId]/access/route";
 import { POST as archive } from "./[projectId]/archive/route";
 import { GET as getOne, PATCH } from "./[projectId]/route";
+import { POST as addTask } from "./[projectId]/tasks/route";
 import { POST as unarchive } from "./[projectId]/unarchive/route";
 import { GET, POST } from "./route";
 
@@ -89,6 +108,183 @@ describe("project endpoints", () => {
     expect(projectPageSchema.parse(await list.json()).items.map((item) => item.key)).toEqual([
       "OPEN",
     ]);
+  });
+
+  it("omits restricted tickets from search and from a link in another project", async () => {
+    const cookie = await cookieFor("manager");
+    const outsiderAccount = await createTestAccount({
+      email: "viewer@example.com",
+      role: "viewer",
+    });
+    const outsider = await signInCookie("viewer@example.com");
+    async function createTicket(key: string, restricted: boolean) {
+      const created = await POST(
+        apiRequest("POST", "/api/v1/projects", {
+          cookie,
+          body: { key, name: key, visibility: restricted ? "restricted" : "organization" },
+        }),
+        undefined,
+      );
+      expect(created.status).toBe(201);
+      const added = await addTask(
+        apiRequest("POST", `/api/v1/projects/${key}/tasks`, {
+          cookie,
+          body: {
+            title: "Shared search term",
+            ...(restricted ? { assigneeAccountId: outsiderAccount.id } : {}),
+          },
+        }),
+        project(key),
+      );
+      expect(added.status).toBe(201);
+      return taskSchema.parse(await added.json());
+    }
+    const visible = await createTicket("OPEN", false);
+    const hidden = await createTicket("REST", true);
+    const visibleParams = { params: Promise.resolve({ taskId: visible.id }) };
+    const path = `/api/v1/tasks/${visible.id}`;
+    const linked = await link(
+      apiRequest("POST", `${path}/links`, {
+        cookie,
+        body: { direction: "outgoing", type: "blocks", taskId: hidden.id },
+      }),
+      visibleParams,
+    );
+    expect(linked.status).toBe(200);
+
+    const results = await search(
+      apiRequest("GET", "/api/v1/tasks?q=Shared", { cookie: outsider }),
+      undefined,
+    );
+    expect(taskListItemPageSchema.parse(await results.json()).items.map((task) => task.id)).toEqual(
+      [visible.id],
+    );
+    const read = await getTask(apiRequest("GET", path, { cookie: outsider }), visibleParams);
+    expect(taskSchema.parse(await read.json()).links).toEqual([]);
+    const history = await activity(
+      apiRequest("GET", `${path}/activity`, { cookie: outsider }),
+      visibleParams,
+    );
+    expect(history.status).toBe(200);
+    const activityBody = await history.text();
+    expect(activityBody).not.toContain(hidden.key);
+    expect(activityBody).not.toContain(hidden.id);
+  });
+
+  it("does not create a project when its initial audience contains an unknown account", async () => {
+    const cookie = await cookieFor("manager");
+    const created = await POST(
+      apiRequest("POST", "/api/v1/projects", {
+        cookie,
+        body: {
+          key: "REST",
+          name: "Restricted project",
+          visibility: "restricted",
+          directGrantAccountIds: [crypto.randomUUID()],
+        },
+      }),
+      undefined,
+    );
+    expect(created.status).toBe(400);
+    const read = await getOne(
+      apiRequest("GET", "/api/v1/projects/REST", { cookie }),
+      project("REST"),
+    );
+    expect(read.status).toBe(404);
+  });
+
+  it("applies and audits explicit grants while preserving account permissions and token limits", async () => {
+    const manager = await createTestAccount({ email: "manager@example.com", role: "manager" });
+    const managerCookie = await signInCookie("manager@example.com");
+    const viewer = await createTestAccount({ email: "viewer@example.com", role: "viewer" });
+    const viewerCookie = await signInCookie("viewer@example.com");
+    const admin = await cookieFor("admin");
+    const grantedAgent = await createTestAgent({ name: "Granted" });
+    const limitedAgent = await createTestAgent({ name: "Token limited", projectIds: [] });
+    const ungrantedAgent = await createTestAgent({ name: "Ungrant" });
+    const grantedToken = await createTestToken(grantedAgent.id);
+    const limitedToken = await createTestToken(limitedAgent.id);
+    const ungrantedToken = await createTestToken(ungrantedAgent.id);
+
+    const created = await POST(
+      apiRequest("POST", "/api/v1/projects", {
+        cookie: managerCookie,
+        body: { key: "REST", name: "Restricted project", visibility: "restricted" },
+      }),
+      undefined,
+    );
+    expect(created.status).toBe(201);
+    const target = projectSchema.parse(await created.json());
+    const accessPath = "/api/v1/projects/REST/access";
+    const getPath = "/api/v1/projects/REST";
+    const changeGrant = (method: "PUT" | "DELETE", accountId: string, cookie: string) =>
+      (method === "PUT" ? grant : revoke)(
+        apiRequest(method, `${accessPath}/${accountId}`, { cookie }),
+        { params: Promise.resolve({ projectId: target.id, accountId }) },
+      );
+
+    expect((await changeGrant("PUT", viewer.id, viewerCookie)).status).toBe(403);
+    expect(
+      (await getOne(apiRequest("GET", getPath, { cookie: admin }), project("REST"))).status,
+    ).toBe(404);
+    for (const recipient of [viewer, grantedAgent, limitedAgent]) {
+      expect((await changeGrant("PUT", recipient.id, managerCookie)).status).toBe(204);
+    }
+    expect((await changeGrant("PUT", viewer.id, managerCookie)).status).toBe(204);
+    const access = await getAccess(
+      apiRequest("GET", accessPath, { cookie: managerCookie }),
+      project("REST"),
+    );
+    expect(access.status).toBe(200);
+    const grants = projectAccessSchema.parse(await access.json());
+    expect(grants.visibility).toBe("restricted");
+    expect(grants.directGrants.map((account) => account.id)).toContain(grantedAgent.id);
+    expect(
+      (await getOne(apiRequest("GET", getPath, { cookie: viewerCookie }), project("REST"))).status,
+    ).toBe(200);
+    expect(
+      (
+        await PATCH(
+          apiRequest("PATCH", getPath, {
+            cookie: viewerCookie,
+            body: { name: "Denied", version: 1 },
+          }),
+          project("REST"),
+        )
+      ).status,
+    ).toBe(403);
+    expect((await getOne(bearerRequest(getPath, grantedToken.token), project("REST"))).status).toBe(
+      200,
+    );
+    expect((await getOne(bearerRequest(getPath, limitedToken.token), project("REST"))).status).toBe(
+      403,
+    );
+    expect(
+      (await getOne(bearerRequest(getPath, ungrantedToken.token), project("REST"))).status,
+    ).toBe(404);
+
+    expect((await changeGrant("DELETE", viewer.id, managerCookie)).status).toBe(204);
+    expect((await changeGrant("DELETE", viewer.id, managerCookie)).status).toBe(204);
+    expect(
+      (await getOne(apiRequest("GET", getPath, { cookie: viewerCookie }), project("REST"))).status,
+    ).toBe(404);
+
+    const audited = await getDb().select().from(auditLog).where(eq(auditLog.entityId, target.id));
+    expect(audited.filter((entry) => entry.action.startsWith("project.access_"))).toHaveLength(5);
+    expect(audited).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actorAccountId: manager.id,
+          action: "project.access_revoked",
+          data: { accountId: viewer.id },
+        }),
+        expect.objectContaining({
+          actorAccountId: manager.id,
+          action: "project.access_granted",
+          data: { accountId: grantedAgent.id },
+        }),
+      ]),
+    );
   });
 
   it("create, list, read by key, update, conflict, archive and unarchive", async () => {

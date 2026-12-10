@@ -145,7 +145,8 @@ search and activity), WI-137 the links of WT-09, and WI-143 the sprints of WT-10
   (hard rule 4).
 - **Least privilege.** Operators create a dedicated agent account for the assistant, with
   the narrowest role and project restriction that fits (doc 0001). The MCP server cannot
-  widen it.
+  widen it. The API also applies restricted project visibility to all MCP reads and writes.
+  The agent needs a direct grant for a restricted project even with an all-projects token.
 - **Transport security.** `https` is expected. Plain `http` is accepted, because an
   install on a private network is supported (WS-041), but the server writes a warning to
   stderr at start for any host other than `localhost`.

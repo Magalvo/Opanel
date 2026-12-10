@@ -56,6 +56,8 @@ describe("auditActionSchema", () => {
     ]);
     expect(AUDIT_ACTIONS.filter((action) => action.startsWith("project."))).toEqual([
       "project.created",
+      "project.access_granted",
+      "project.access_revoked",
       "project.updated",
       "project.triage_updated",
       "project.archived",

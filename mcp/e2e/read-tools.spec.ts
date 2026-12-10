@@ -22,7 +22,7 @@ test("an agent's assistant reads the projects, the board, the teams, the people 
   await json(
     await request.post("/api/v1/projects", {
       headers,
-      data: { key, name: `MCP project ${id}` },
+      data: { key, name: `MCP project ${id}`, visibility: "restricted" },
     }),
     201,
   );
@@ -61,6 +61,14 @@ test("an agent's assistant reads the projects, the board, the teams, the people 
       return result.structuredContent;
     };
 
+    const privateBoard = () =>
+      client.callTool({ name: "symdeck_get_board", arguments: { projectId: key } });
+    const projectGrant = `/api/v1/projects/${key}/access/${agent.agentId}`;
+    const before = await privateBoard();
+    expect(before.isError).toBe(true);
+    expect(JSON.stringify(before)).not.toContain(created.key);
+    expect((await request.put(projectGrant, { headers })).status()).toBe(204);
+
     let found = false;
     let cursor: string | undefined;
     do {
@@ -88,6 +96,10 @@ test("an agent's assistant reads the projects, the board, the teams, the people 
       await call("symdeck_get_task", { taskId: created.key }),
     );
     expect(task.task.title).toBe("Read me through MCP");
+    expect((await request.delete(projectGrant, { headers })).status()).toBe(204);
+    const after = await privateBoard();
+    expect(after.isError).toBe(true);
+    expect(JSON.stringify(after)).not.toContain(created.key);
     expect(task.comments.items.map((comment) => comment.body)).toEqual([
       "A comment for the agent.",
     ]);

@@ -26,12 +26,7 @@ import {
   type TaskType,
   type UpdateTaskRequest,
 } from "@/lib/schemas/tasks";
-import {
-  type Actor,
-  canDeleteTask,
-  requirePermission,
-  requireProjectAccess,
-} from "@/server/auth/actor";
+import { type Actor, canDeleteTask, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { taskLabels, tasks } from "@/server/db/schema";
 import {
@@ -53,7 +48,13 @@ import {
 
 import { type ProjectEventInput, publishEvent, publishEvents } from "./events";
 import { isPerson } from "./people";
-import { claimTaskNumber, findProjectRef, lockWritableProject, reachableBy } from "./projects";
+import {
+  claimTaskNumber,
+  findProjectRef,
+  lockWritableProject,
+  reachableBy,
+  requireProjectReachability,
+} from "./projects";
 import {
   lockFirstColumn,
   lockSprintContext,
@@ -550,7 +551,7 @@ export async function getTask(actor: Actor, ref: string, db: Database = getDb())
   requirePermission(actor, "tasks:read");
   const row = await findTask(db, ref);
   if (!row) throw taskNotFound();
-  requireProjectAccess(actor, row.project_id);
+  await requireProjectReachability(db, actor, row.project_id, notFound("There is no such task."));
   return withLinks(db, actor, row);
 }
 

@@ -14,6 +14,8 @@ export interface EventStreamOptions {
   hub?: EventHub;
   /** The heartbeat's credential check; by default one that extends no session (WS-124). */
   authenticate?: (request: Request) => Promise<{ actor: Actor }>;
+  /** Checks current project access. Before the first heartbeat, use the route's actor. */
+  authorizeProject?: (actor?: Actor) => Promise<void>;
   heartbeatMs?: number;
   maxStreamsPerAccount?: number;
   logError?: (message: string) => void;
@@ -54,6 +56,7 @@ export async function openEventStream({
   account,
   hub = getEventHub(),
   authenticate = checkWithoutRenewal,
+  authorizeProject,
   heartbeatMs = HEARTBEAT_MS,
   maxStreamsPerAccount = MAX_STREAMS_PER_ACCOUNT,
   logError = console.error,
@@ -66,6 +69,9 @@ export async function openEventStream({
   let finished = false;
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   let unsubscribe: (() => void) | undefined;
+  let checkedActor: Actor | undefined;
+  let delivery = Promise.resolve();
+  let pendingBytes = 0;
   const timer: { heartbeat?: ReturnType<typeof setTimeout> } = {};
 
   function finish(): void {
@@ -99,11 +105,34 @@ export async function openEventStream({
     return true;
   }
 
+  function deliver(event: ProjectEvent): void {
+    if (finished) return;
+    const chunk = frameOf(event);
+    if (!authorizeProject) {
+      write(chunk);
+      return;
+    }
+    if (pendingBytes + chunk.byteLength > (controller?.desiredSize ?? HIGH_WATER_MARK)) {
+      finish();
+      return;
+    }
+    pendingBytes += chunk.byteLength;
+    delivery = delivery.then(async () => {
+      try {
+        if (finished) return;
+        await authorizeProject(checkedActor);
+        write(chunk);
+      } catch (error) {
+        failCheck(error);
+      } finally {
+        pendingBytes -= chunk.byteLength;
+      }
+    });
+  }
+
   try {
     unsubscribe = await hub.subscribe(projectId, {
-      event(event) {
-        write(frameOf(event));
-      },
+      event: deliver,
       reset: finish,
     });
   } catch (error) {
@@ -129,23 +158,29 @@ export async function openEventStream({
     if (!finished) timer.heartbeat = setTimeout(heartbeat, heartbeatMs);
   }
 
+  function failCheck(error: unknown): void {
+    if (finished) return;
+    const status = error instanceof Error && "status" in error ? error.status : undefined;
+    if (status !== 401 && status !== 403 && status !== 404) {
+      logError(`An event stream's access check failed: ${describeError(error)}`);
+    }
+    finish();
+  }
+
   function heartbeat(): void {
     if (finished) return;
-    authenticate(request).then(
-      ({ actor }) => {
+    void authenticate(request)
+      .then(async ({ actor }) => {
         if (finished) return;
-        if (!can(actor, "tasks:read") || !canAccessProject(actor, projectId)) finish();
-        else if (write(HEARTBEAT)) scheduleHeartbeat();
-      },
-      (error: unknown) => {
-        if (finished) return;
-        // An expired or revoked session is ordinary; anything else is worth a line.
-        if (!(error instanceof Error && "status" in error && error.status === 401)) {
-          logError(`An event stream's credential check failed: ${describeError(error)}`);
+        if (!can(actor, "tasks:read") || !canAccessProject(actor, projectId)) {
+          finish();
+          return;
         }
-        finish();
-      },
-    );
+        await authorizeProject?.(actor);
+        checkedActor = actor;
+        if (write(HEARTBEAT)) scheduleHeartbeat();
+      })
+      .catch(failCheck);
   }
 
   scheduleHeartbeat();

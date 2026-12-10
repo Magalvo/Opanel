@@ -8,13 +8,13 @@ import type {
   CommentQuery,
   CreateCommentRequest,
 } from "@/lib/schemas/comments";
-import { type Actor, requirePermission, requireProjectAccess } from "@/server/auth/actor";
+import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { notFound } from "@/server/http/errors";
 import { decodeCursor, encodeCursor } from "@/server/http/pagination";
 
 import { publishEvent } from "./events";
-import { lockWritableProject } from "./projects";
+import { lockWritableProject, requireProjectReachability } from "./projects";
 import { recordTaskEvent } from "./task-events";
 import { findLiveTask } from "./tasks";
 
@@ -93,7 +93,7 @@ export async function listComments(
   requirePermission(actor, "tasks:read");
   const task = await findLiveTask(db, taskRef);
   if (!task) throw taskNotFound();
-  requireProjectAccess(actor, task.projectId);
+  await requireProjectReachability(db, actor, task.projectId, notFound("There is no such task."));
 
   const after =
     query.cursor === undefined

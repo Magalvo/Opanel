@@ -61,11 +61,21 @@ export const projectQuerySchema = paginationQuerySchema.extend({
 
 export type ProjectQuery = z.infer<typeof projectQuerySchema>;
 
+export const projectVisibilitySchema = z.enum(["organization", "restricted"]);
+
 export const createProjectRequestSchema = z
   .strictObject({
     key: projectKeySchema,
     name: projectNameSchema,
     description: projectDescriptionSchema.optional(),
+    visibility: projectVisibilitySchema.optional().meta({
+      description: "Defaults to organization-wide visibility if omitted.",
+    }),
+    directGrantAccountIds: z.array(z.uuid()).max(100).optional(),
+  })
+  .refine((body) => body.directGrantAccountIds === undefined || body.visibility === "restricted", {
+    path: ["directGrantAccountIds"],
+    message: "Initial grants require restricted visibility.",
   })
   .meta({ id: "CreateProjectRequest" });
 
