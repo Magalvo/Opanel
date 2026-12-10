@@ -1,6 +1,6 @@
 # WS-206 — Create and protect restricted projects
 
-- Status: Approved (approved by the owner on 2026-12-10 in the coordination chat, within WT-25)
+- Status: Done (approved by the owner on 2026-12-10 in the coordination chat, within WT-25)
 - Work-item: [WI-206](../work-items/WI-206-restricted-project-access.md)
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md),
@@ -138,5 +138,39 @@ Admin recovery are covered by WI-207 and WI-208.
   a grant, with the grant and after revocation.
 - **Retest:** the restricted-reference test reproduced three mismatched responses before
   the fix. After the fix, the project and events API suites passed all 14 tests.
+- **Take in `main` (WI-205 landed):** merged cleanly; `main` gained no migration, so
+  `0031_project_visibility` keeps its number, and `pnpm openapi:generate` changed nothing.
+  The full `pnpm test` then failed once: the audit schema test listed the two new actions
+  but still counted 47 actions in all. It now counts 49.
+- **Second full Playwright run:** 189 passed and two failed on the 30 s timeout: the new
+  restricted journey and `links-flow` › "a Member makes a sub-task". Both spec files passed
+  11/11 alone with two workers. A third run with a 90 s timeout failed the new journey
+  again, so it was not slowness: in a full run the projects list holds more than 50
+  projects, its first page did not show the restricted project, and the recipient's click
+  waited for a link that was never loaded. Alone, the list has fewer than 50. The journey
+  now loads every page with `showEveryProject` (WS-110) for the recipient and the outsider,
+  so the outsider's absent link is also checked against the whole list, not page one. The
+  next full run still failed the same way: the trace showed one list request, because the
+  helper's `isVisible` does not wait and ran before the first page was on screen (its other
+  caller waited for the table first). The helper now waits for the table itself.
+- **Gate record (2026-12-10, this machine, after taking in `main`):** `pnpm check` passed;
+  `pnpm test` 4355/4356, the one failure being the audit count above, which then passed;
+  `pnpm test:e2e` 188 passed and three failed in the last full run, the restricted journey
+  among the passes. The three (the projects pages' accessibility, `links-flow` › "a Member
+  makes a sub-task" and `live-board` › "a card reordered") passed alone, with their spec
+  files run twice with two workers (108 passed). That run failed only `accessibility` ›
+  "avatars" in both modes: its person is not on the first page of `/people`, the same
+  paging gap, in a page this item does not touch (also in the WS-205 record).
 
 ## Follow-ups
+
+- Retro: the audit schema test keeps a hand-written total next to the per-prefix lists, and
+  only the total caught the two new actions after the targeted runs passed. A full
+  `pnpm test` before the review would have caught it; the total could also become one exact
+  list of every action, so that a new action is named where it is counted.
+- Retro: a Playwright journey that looks for a project in `/projects` passes alone and
+  fails in the full run once the list passes 50 projects; an absence check there passes
+  for the wrong reason. `showEveryProject` sits private in `projects.spec.ts`, depended on
+  its caller waiting for the list, and the agent did not find it (nor `showEveryone`, private in `people.spec.ts`). A shared module
+  for both in `tests/e2e/`, or a `CODING_STANDARDS.md` line for list journeys, would make
+  loading every page the default.
