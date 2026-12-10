@@ -437,6 +437,39 @@ Product design decisions confirmed by the owner (2026-12-10, from PR #235):
     assigned ticket, the assistant may read its key, title and status if the owner can
     access the linked ticket's project. The read stops at that link. Descriptions,
     comments, history and further links are outside this context.
+17. **Project export content.** Include project data, settings, history and attachments
+    when available. Exclude installation credentials and sessions. Preserve internal
+    links on import. Identify links to projects outside the export without automatically
+    redirecting them to tickets that happen to have the same key at the destination.
+18. **Import identity mapping.** Preview how people and teams map to existing accounts
+    and teams at the destination. The importer can select a match or leave an unresolved
+    task assignment empty. Preserve identifiable historical attribution and create no
+    accounts automatically.
+19. **Import and export permissions.** Admins and Managers with management access to a
+    project can export it. People authorized to create projects can import. Record both
+    operations in the audit log.
+20. **Restricted project grants.** Human Admins and Managers authorized to manage a
+    project can grant access to people and teams. Leaving an authorized team removes
+    access through that team while any direct grant remains in effect. Creating a
+    project requires an explicit choice between organization-wide and restricted visibility.
+21. **Attachment limits and access.** Start with common image and document formats.
+    Default to 10 MiB per file and 1 GiB per project, with both limits configurable.
+    Show the available quota before upload. People who can read the ticket can download
+    its attachments. People who can edit it can remove attachments and free quota.
+22. **Onboarding verification paths.** Test the full setup with a REST client and with
+    Claude Code as the reference MCP client. Verify a successful first read and recovery
+    from an invalid token, insufficient permissions and incorrect configuration.
+23. **Personal assistant writes.** Allow comments, edits to working fields such as
+    description, priority and due date, and moves between columns or to the backlog
+    for directly assigned tasks. People retain task creation, reassignment and removal.
+24. **Hidden column controls.** Provide an always-available control to find hidden
+    columns and show them again in their shared board order. Keep at least one column visible.
+25. **Home dashboard priorities.** Put assigned work and deadlines first. Keep recent
+    projects and agent-reported bugs secondary. Judge the redesign by how easily people
+    find and open the next ticket they need to work on after signing in.
+26. **Board presence audience.** Show avatars only to people viewing the same board who
+    have access to its project. Let people hide their own presence. Clear their avatar
+    after the agreed grace period when they leave. Keep no visit history.
 
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
