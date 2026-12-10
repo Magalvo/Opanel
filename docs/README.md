@@ -326,6 +326,58 @@ operations (doc 0006), are done.
 
 Deferred decisions that need a work-item before they are acted on.
 
+Product proposals from the owner (2026-12-09), in suggested urgency order:
+
+1. **High — Export and import a complete project.** Give operators a portable copy of
+   a project that they can restore for recovery or import into another Symdeck install.
+   Preserve project settings, content, history and relationships, and define how imports
+   handle version compatibility and map members and teams. This is the highest priority
+   because it reduces the risk of losing project data or being unable to move it. See
+   [operations and recovery](canonical/0006-operations.md) for whole-install backups.
+2. **High — Configure project visibility.** Let each project be visible to all organization
+   members or limited to an authorized audience. Define which people or teams can be granted
+   access and enforce that visibility across project lists, search, direct links, the API
+   and MCP. This is a prerequisite for delegating broad project access to agents. See
+   [project permissions](canonical/0003-task-management.md).
+3. **High — Attach screenshots and documents to tickets.** Keep visual evidence and
+   supporting documentation with the ticket so the assignee can act on it. Define file
+   size limits, storage quotas and what happens to files when they are removed. This
+   improves everyday triage and needs a scope update before implementation because
+   attachments are outside v1.
+4. **High — Review first-time agent setup and documentation.** Follow the setup from a
+   fresh environment for both the API and MCP paths, from prerequisites and agent creation
+   through role, scope and project selection, token setup and a first successful connection
+   check. Fix gaps in the [agent guide](agents.md) and [MCP guide](mcp.md), including how
+   to recover from common setup failures. Consider a setup wizard if the review shows
+   that guided steps would remove recurring blockers. Prioritize this before expanding
+   agent capabilities because it affects anyone connecting an agent for the first time.
+5. **Medium — Connect a personal agent as a member's assistant.** Let members connect
+   their own external agent to see tasks assigned to them and manage tasks on their
+   behalf. Scope and revoke its access per member and record the agent as the actor for
+   changes it makes. This supports a core Symdeck workflow and needs a clear delegation
+   model before members can use it. See [agent identity](canonical/0001-ai-qa-agents-and-triage.md)
+   and the [MCP server](canonical/0005-mcp-server.md).
+6. **Medium — Add a Manager Agent role and expand the MCP tools.** Let human Managers and
+   Admins set up a Manager Agent and delegate most of the management actions available to
+   their own role, within the agent's granted permissions and project access. Add MCP tools
+   for the permitted operations, such as managing projects, boards and planning. Exclude
+   changes to agent settings and credentials and all user administration. Define the allowed
+   operations explicitly and audit changes under the agent's identity. See
+   [agent permissions](canonical/0001-ai-qa-agents-and-triage.md) and the
+   [MCP server](canonical/0005-mcp-server.md).
+7. **Medium — Hide and show board columns.** Let people hide selected columns to focus
+   on their work and provide a clear way to show them again. Treat this as a display
+   preference that keeps the board structure and task statuses intact.
+8. **Medium — Redesign the sign-in page and Home dashboard.** Review the experience from
+   signing in to finding the next action on Home. Improve the sign-in form's layout,
+   accessibility and error feedback. Build on the existing
+   [personal dashboard](work-items/WI-173-home-dashboard.md) to make assigned work and
+   common actions easier to find. Review both screens on mobile and desktop.
+9. **Low — Show who has a board open.** Display the avatars of members who currently
+   have that board open, with one avatar per member across tabs and stale presence cleared
+   after disconnects. This helps people coordinate while keeping core board work usable
+   on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
+
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 - **Answered by WI-065 (2026-11-18): no way back in if the only Admin lost their
