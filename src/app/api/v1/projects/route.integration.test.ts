@@ -25,6 +25,72 @@ const versionConflictSchema = problemSchema.extend({
 });
 
 describe("project endpoints", () => {
+  it("limits a restricted project to its directly granted audience", async () => {
+    const managerCookie = await cookieFor("manager");
+    const member = await createTestAccount({
+      name: "Granted member",
+      email: "granted@example.com",
+      role: "member",
+    });
+    const memberCookie = await signInCookie("granted@example.com");
+    const outsiderCookie = await cookieFor("viewer");
+
+    const open = await POST(
+      apiRequest("POST", "/api/v1/projects", {
+        cookie: managerCookie,
+        body: { key: "OPEN", name: "Organization project" },
+      }),
+      undefined,
+    );
+    expect(open.status).toBe(201);
+
+    const restricted = await POST(
+      apiRequest("POST", "/api/v1/projects", {
+        cookie: managerCookie,
+        body: {
+          key: "REST",
+          name: "Restricted project",
+          visibility: "restricted",
+          directGrantAccountIds: [member.id],
+        },
+      }),
+      undefined,
+    );
+    expect(restricted.status).toBe(201);
+    const created = projectSchema.parse(await restricted.json());
+
+    for (const cookie of [managerCookie, memberCookie]) {
+      const byId = await getOne(
+        apiRequest("GET", "/api/v1/projects/" + created.id, { cookie }),
+        project(created.id),
+      );
+      expect(byId.status).toBe(200);
+      expect(projectSchema.parse(await byId.json())).toEqual(created);
+      const list = await GET(apiRequest("GET", "/api/v1/projects", { cookie }), undefined);
+      expect(projectPageSchema.parse(await list.json()).items.map((item) => item.key)).toEqual([
+        "OPEN",
+        "REST",
+      ]);
+    }
+
+    const hidden = await getOne(
+      apiRequest("GET", "/api/v1/projects/REST", { cookie: outsiderCookie }),
+      project("REST"),
+    );
+    const unknown = await getOne(
+      apiRequest("GET", "/api/v1/projects/MISSING", { cookie: outsiderCookie }),
+      project("MISSING"),
+    );
+    expect(hidden.status).toBe(unknown.status);
+    const list = await GET(
+      apiRequest("GET", "/api/v1/projects", { cookie: outsiderCookie }),
+      undefined,
+    );
+    expect(projectPageSchema.parse(await list.json()).items.map((item) => item.key)).toEqual([
+      "OPEN",
+    ]);
+  });
+
   it("create, list, read by key, update, conflict, archive and unarchive", async () => {
     const cookie = await cookieFor("manager");
 

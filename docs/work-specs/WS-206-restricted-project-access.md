@@ -1,0 +1,105 @@
+# WS-206 — Create and protect restricted projects
+
+- Status: Approved (approved by the owner on 2026-12-10 in the coordination chat, within WT-25)
+- Work-item: [WI-206](../work-items/WI-206-restricted-project-access.md)
+- Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
+- Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md),
+  [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md),
+  [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
+
+## Approach
+
+Protect reads, writes and Live sync before enabling restricted creation. Put the project
+visibility rule in the service layer and reuse it for both project lookups and query filters.
+Apply the filter before pagination and aggregation. Cover routes that start from a ticket,
+comment, epic or sprint, and derived results such as home counts, linked tickets, activity
+and board presence where they expose project information. The actor's role and any agent
+token restrictions still apply. Ticket assignment cannot confer access.
+
+Keep creation and initial grants in one transaction. Explicitly grant the creating human
+access during restricted creation and audit that grant along with any selected recipients.
+Serialize grant changes with project writes that rely on them. Record the acting account
+for each effective grant or revocation in the Audit log.
+
+Use the same access rule at Live sync subscription, during heartbeat checks and before
+delivering events. A committed revocation must prevent subsequent project events from
+reaching an open stream. Use the existing cross-process notification path to prompt the
+stream to recheck access after revocation, with the heartbeat as a fallback for idle streams.
+Stop the subscription when access is lost.
+
+## Files
+
+| Path                                                         | Change                                                                        |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `src/server/db/schema/` and `src/server/db/migrations/`      | Add visibility and direct grants.                                             |
+| `src/server/services/`                                       | Apply the access rule, manage grants and record audit entries.                |
+| `src/server/http/event-stream.ts`                            | Recheck access for open subscriptions.                                        |
+| `src/lib/schemas/`, `src/lib/openapi/` and `src/app/api/v1/` | Define and serve the approved contract, then regenerate OpenAPI.              |
+| `src/components/projects/` and project navigation            | Add explicit creation choice and grant management, and respect denied access. |
+| Existing integration and Playwright journeys, including MCP  | Verify the behavior at the agreed public interfaces.                          |
+| Canonical docs and `CHANGELOG.md`                            | Record the new access behavior and v1 compatibility.                          |
+
+## Data model changes
+
+Add non-null `projects.visibility` constrained to `organization` or `restricted`,
+with `organization` as the default for existing rows and legacy creation. Add
+`project_direct_grants` keyed by `(project_id, account_id)` with foreign keys to
+projects and accounts. Generate a Drizzle migration for the change. Team grants and
+Admin recovery are covered by WI-207 and WI-208.
+
+## API contract
+
+- `POST /api/v1/projects` keeps `projects:manage` and the existing 201 response.
+  Add optional `visibility` and `directGrantAccountIds` request fields. Omitted
+  visibility means organization-visible. Accept an initial audience only with explicit
+  `restricted` visibility. Validate the entire request before publishing the project.
+  The web form requires a choice and always sends it.
+- Expose visibility and grant management through new v1 endpoints under
+  `/api/v1/projects/{projectId}/access`, with Zod contracts and explicit human
+  authorization. Authorized Managers and human Admins manage grants according to WT-25.
+  Grant management authority gives no implicit access to project content.
+- Preserve the existing Project response schema, including for list, create and version
+  conflicts. Existing clients can parse those responses with their current strict Zod
+  schema. MCP continues to use the published API and inherits its visibility checks.
+
+## Seams
+
+- Versioned API operations against real PostgreSQL fixtures verify role and project
+  reachability through requests, responses and Audit log entries.
+- The project, search and MCP journeys verify what users and agents can discover or
+  open through existing entry points.
+- The Live sync journey opens an event stream, observes an allowed event, revokes the
+  grant and checks that the connection ends and receives no subsequent project event.
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                                                                                                                            | Covers criterion                      |
+| --- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | Integration | Compare allowed and denied actors for direct reads and writes, discovery, search, pagination, derived and cross-project data using restricted fixtures. Check organization-visible regressions. | Visibility and public operations      |
+| 2   | Integration | Verify creation and initial grants are atomic. Verify legacy requests and response parsing, invalid audience rejection and audit attribution.                                                   | Creation, compatibility and Audit log |
+| 3   | Integration | Verify role limits and the effect of grant removal. Check that assigning a ticket to an account does not make the project accessible.                                                           | Role limits and revocation            |
+| 4   | Integration | Use the public events route and grant management to verify revocation with an open connection, including a project write immediately after revoke.                                              | Live sync revocation                  |
+| 5   | E2E         | Use existing project, search, direct navigation, MCP and Live sync journeys to verify allowed and denied actors.                                                                                | User and agent entry points           |
+
+## Decisions approved by the owner
+
+- Existing `POST /api/v1/projects` requests keep their organization-visible behavior
+  and response. Accept optional visibility and initial direct grants. The web form
+  requires an explicit choice.
+- Authorized grant managers may make audited direct grants to agent accounts. An
+  agent must also meet the existing token project limits and scopes.
+
+## Risks and open questions
+
+- Project keys are globally unique. A duplicate-key response for an otherwise valid
+  create still exposes key availability to callers with `projects:manage`; it should
+  carry no project details. This preserves the existing v1 uniqueness behavior.
+- Canonical doc 0003 describes organization-wide visibility as universal for humans.
+  Update that text when shipping the approved change, along with the agent access and
+  Live sync descriptions where relevant.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
