@@ -34,6 +34,7 @@ import { measureDroppable } from "@/components/board/measure";
 import { placeOf } from "@/components/board/moves";
 import { fullIndex } from "@/components/filters/task-filter";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import type { ShownSprints } from "@/components/live-sync/open-sprints";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -67,7 +68,6 @@ import {
 import { SprintDialog } from "./sprint-dialog";
 import { SprintDates, SprintGoal, SprintHeader, SprintsStale } from "./sprint-header";
 import { DeleteSprintDialog, StartSprintDialog } from "./start-sprint-dialog";
-import type { useOpenSprints } from "./use-open-sprints";
 
 /** Drop targets measured as on the board, rounded to whole layout units (WS-098). */
 const MEASURING = {
@@ -217,7 +217,7 @@ export function SprintBacklog({
   writable: boolean;
   /** Whether sprints may be managed: `sprints:manage` on a project that is not archived. */
   manageable: boolean;
-  sprints: ReturnType<typeof useOpenSprints>;
+  sprints: ShownSprints;
   announce: (message: string) => void;
   addButton: RefObject<HTMLButtonElement | null>;
   onAdd: (opener: HTMLButtonElement) => void;
@@ -225,8 +225,9 @@ export function SprintBacklog({
   const { language, t } = useInterfaceLanguage();
   const dndId = useId();
   const { tasks: allTasks, columns, moving, sending, place, moveToBoard, reload } = backlog;
-  const { hold: holdBacklog } = backlog;
-  const { planned, active, refresh, hold: holdSprints } = sprints;
+  // The backlog's one hold holds its events and what is read of the sprints (WS-205).
+  const { hold } = backlog;
+  const { planned, active, refresh } = sprints;
 
   const full = useMemo(() => groupSections(allTasks, planned), [allTasks, planned]);
   const visible = useMemo(() => groupSections(tasks, planned), [tasks, planned]);
@@ -262,17 +263,12 @@ export function SprintBacklog({
     setPreviewState(next);
   }
 
-  /** Holds the events and what is read of the sprints while a row is dragged. */
-  function hold(on: boolean) {
-    holdBacklog(on);
-    holdSprints(on);
-  }
   // A list that goes away during a drag never ends it.
   useEffect(
     () => () => {
-      holdSprints(false);
+      hold(false);
     },
-    [holdSprints, writable],
+    [hold, writable],
   );
 
   const sensors = useSensors(

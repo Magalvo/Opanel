@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
+import { shownSprints } from "@/components/live-sync/open-sprints";
 import { useLiveSync } from "@/components/live-sync/use-live-sync";
 
 import { boardPort } from "./api";
@@ -19,8 +20,8 @@ function makeSync(projectKey: string) {
 
 /**
  * The board's state, live (WS-037, WS-048): the adapter of its live-sync module (WS-162),
- * which holds every rule. The wiring to React, the stream, the task page and the timers is
- * the hooks' shared `useLiveSync` (WS-163).
+ * which holds every rule, its open sprints included (WS-205). The wiring to React, the
+ * stream, the task page and the timers is the hooks' shared `useLiveSync` (WS-163).
  */
 export function useBoard({
   sprints = false,
@@ -30,7 +31,10 @@ export function useBoard({
   announce: (message: string) => void;
   onArchived: () => void;
   fallbackMs?: number;
-  /** The project has sprints: its Done columns load whole (WS-200, owner on 2026-12-09). */
+  /**
+   * The project has sprints: the board follows its open sprints, and its Done columns load
+   * whole (WS-200, owner on 2026-12-09).
+   */
   sprints?: boolean;
 }) {
   const { sync, snapshot, live } = useLiveSync<BoardSnapshot, BoardSync>({
@@ -39,10 +43,15 @@ export function useBoard({
   });
   // Set before the first load, which a timer starts after the effects (useLiveSync).
   useEffect(() => {
-    sync.setSprints(sprints);
+    sync.sprints.setEnabled(sprints);
   }, [sync, sprints]);
+  const shown = useMemo(
+    () => shownSprints(snapshot.sprints, sync.sprints),
+    [snapshot.sprints, sync.sprints],
+  );
   return {
     ...snapshot,
+    sprints: shown,
     live,
     reload: sync.reload,
     added: sync.added,

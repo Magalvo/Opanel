@@ -10,7 +10,14 @@ import {
   type LiveSync,
   summaryOf,
 } from "@/components/live-sync/live-sync";
+import {
+  createOpenSprints,
+  NO_OPEN_SPRINTS,
+  type OpenSprintsCommands,
+  type OpenSprintsView,
+} from "@/components/live-sync/open-sprints";
 import type { Column } from "@/lib/schemas/columns";
+import type { Sprint } from "@/lib/schemas/sprints";
 import type { Task, TaskSummary } from "@/lib/schemas/tasks";
 
 import {
@@ -46,6 +53,8 @@ export interface BoardPort extends LivePort {
   columnTasks(columnId: string): Promise<TaskSummary[]>;
   /** A column's last `size` tasks, or the `size` before `cursor`. */
   columnWindow(columnId: string, size: number, cursor?: string): Promise<ColumnWindow>;
+  /** The active and planned sprints (WS-205). */
+  openSprints(): Promise<Sprint[]>;
 }
 
 /** What the board's page shows. */
@@ -54,6 +63,8 @@ export interface BoardSnapshot extends LiveSnapshot {
   readonly board: Board;
   /** The cursor of each Done column's earlier tasks, while some are not loaded (WS-200). */
   readonly earlier: Readonly<Record<string, string>>;
+  /** The open sprints, a part of the board's Live sync (WS-205). */
+  readonly sprints: OpenSprintsView;
 }
 
 /** What the board tells its page: why a move failed, and that the project is archived. */
@@ -64,8 +75,11 @@ export interface BoardSync extends LiveSync<BoardSnapshot> {
   added: (task: Task) => void;
   /** Loads the tasks before those a Done column shows, above them (WS-200 section 5). */
   showEarlier: (columnId: string) => Promise<EarlierShown>;
-  /** Whether the project has sprints: its Done columns then load whole (owner, 2026-12-09). */
-  setSprints: (on: boolean) => void;
+  /**
+   * The open sprints. `setEnabled` says whether the project has sprints: its Done columns then
+   * load whole (owner, 2026-12-09), and once the board has loaded it loads again.
+   */
+  sprints: OpenSprintsCommands;
 }
 
 /**
@@ -74,7 +88,8 @@ export interface BoardSync extends LiveSync<BoardSnapshot> {
  */
 export type EarlierShown = "more" | "all" | "none";
 
-type BoardState = Pick<BoardSnapshot, "columns" | "board" | "earlier">;
+type BoardState = Pick<BoardSnapshot, "columns" | "board" | "earlier" | "sprints">;
+type BoardLoaded = Pick<BoardSnapshot, "columns" | "board" | "earlier">;
 
 /** `earlier` with a column's cursor set, or taken out when it has none. */
 function withEarlier(
@@ -108,12 +123,22 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
   // Whether the project has sprints: then the board shows every Done task, as the active
   // sprint bounds it (WS-200 section 7, owner on 2026-12-09).
   const sprints = { on: false };
+  // The open sprints, read with the board and under its hold (WS-205).
+  const openSprints = createOpenSprints({
+    read: () => port.openSprints(),
+    current: () => core.state().sprints,
+    show: (view) => {
+      core.publish({}, { sprints: view });
+    },
+    reloadView: () => void core.reload(),
+  });
 
-  const { core, sync } = createLiveSync<BoardState, BoardState>({
+  const { core, sync, part } = createLiveSync<BoardState, BoardLoaded>({
     port,
     page,
     noun: "board",
-    initial: { columns: [], board: {}, earlier: {} },
+    initial: { columns: [], board: {}, earlier: {}, sprints: NO_OPEN_SPRINTS },
+    part: openSprints.reader,
     view: (live) => ({
       // The columns that are not Done whole, and each Done column's last tasks, read once
       // its columns are known (WS-200 section 4).
@@ -380,10 +405,20 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
     });
   }
 
-  /** Says whether the project has sprints; the next load follows it. */
-  function setSprints(on: boolean) {
+  /**
+   * Says whether the project has sprints. A change once the board has loaded loads it again,
+   * as a start or a completion does (WS-144 section 9); before, the first load follows it.
+   */
+  function setEnabled(on: boolean) {
     sprints.on = on;
+    if (part.setEnabled(on) && core.started()) void core.reload();
   }
 
-  return { ...sync, drop, added, showEarlier, setSprints };
+  return {
+    ...sync,
+    drop,
+    added,
+    showEarlier,
+    sprints: { ...openSprints.commands(part), setEnabled },
+  };
 }

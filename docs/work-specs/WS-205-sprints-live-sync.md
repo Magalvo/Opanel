@@ -124,6 +124,89 @@ Rows 1 to 5, 7 and 8 together are the counterparts of every test in
 
 ## Deviations
 
+1. **Turned on after a fallback load, the sprints are read at once.** The hook started its
+   own 3 s timer when sprints were turned on without the stream; the module has no timer of
+   its own (decision 2), so it reads at once when the view has had its first trigger (an
+   open, a fallback or a reconnect), and waits for that trigger otherwise. Only a page
+   whose stream never opened sees a difference, and the board loads itself at once on the
+   same change. Test: "turned on after the view's fallback load, reads at once".
+2. **Turning sprints on or off during a drag drops what the drag held, not the hold.** The
+   hook's hold went with the rest; with one hold (decision 2), a drag still in progress
+   keeps holding the answers read after the change, which apply at its end.
+3. **The part has its own file and one more command.** The read machinery is
+   `src/components/live-sync/part.ts`, which the core creates and drives (the refactor the
+   risks foresaw); the commands are `{ put, remove, reload, refresh, setEnabled }`:
+   `refresh` stays because the sprint backlog asks for one read when tasks name sprints it
+   does not know (WS-148 section 4).
+4. **`setEnabled` merges with the board's `setSprints`** (settled test-first): on the
+   board it also sets whether Done columns load whole, and once the board has loaded it
+   loads it again, which `board.tsx` did in an effect of its own; the backlog does not
+   load on that change, as before.
+5. **The pages' "a list that goes away during a drag never ends it" cleanup now ends the
+   one hold** instead of the sprints' only, and the core ignores the end of a drag once
+   detached, so an unmount asks nothing more.
+6. **The one-hold and active-sprint cases for the board and the backlog** are in
+   `open-sprints.test.ts` (rows 6, 8 and 9, each run on both views where the plan says
+   so), not added to `board-sync.test.ts` and `backlog-sync.test.ts`; `board-sync.test.ts`
+   changed only where it called `setSprints` and where its call list now includes the
+   sprints' read.
+
 ## Implementation record
+
+- `live-sync/part.ts` (new): a part's reads: first trigger, one read at a time with one
+  more for reasons during it, the one-second limit, answers and failures held until no
+  hold is on, turned on and off, nothing more once detached.
+- `live-sync/open-sprints.ts` (new): the sprints' part: merge by version and by the page's
+  clock, `put` and `remove`, the error and stale states, the view loaded when the active
+  sprint changes; `shownSprints` derives `active` and `planned` for the pages.
+- `live-sync/live-sync.ts`: `createLiveSync` takes a `part`, feeds it the same `opened`,
+  `fallback`, `reconnected` and events, releases it at the end of a drag and of a move,
+  and exposes `started` to the views. `use-live-sync.ts` is unchanged: one listener and
+  one fallback timer already serve both.
+- `board-sync.ts`, `backlog-sync.ts`, their ports (`livePort` adds `openSprints`), fakes and
+  hooks: `sprints` in the snapshot and the sync; `useBoard` and `useBacklog` take
+  `sprints` and return the shown sprints.
+- `board.tsx`, `backlog.tsx`, `sprint-backlog.tsx`: `useOpenSprints`, the second hold and
+  `onActiveChanged` are gone. `use-open-sprints.ts` and its test are deleted.
+- Doc 0002 section 9 gains rule 10; `CHANGELOG.md` one line.
+
+Counterparts of `use-open-sprints.test.tsx` (old → new, in `open-sprints.test.ts`):
+
+| Old test                                                                       | New test                                                                                                                |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| waits for the stream to open                                                   | waits for the view's opened                                                                                             |
+| is made after the fallback time without it, once                               | is made at the view's fallback, once                                                                                    |
+| shows a change made between the fallback read and the first open               | shows a change made between the fallback read and the first open, and loads the view                                    |
+| reads again at every later open                                                | reads again at every reconnect                                                                                          |
+| reads after %s (task events)                                                   | reads after %s                                                                                                          |
+| reads after column.changed (deviation 2)                                       | reads after column.changed, at most once a second (deviation 2)                                                         |
+| does not read after %s                                                         | does not read after %s                                                                                                  |
+| reads at most twice for 200 events at once                                     | reads at most twice for 200 events at once, the sprint's own %s them                                                    |
+| makes no read without an event                                                 | makes no read without an event                                                                                          |
+| reads at once on sprint.changed, also within a second                          | reads at once on sprint.changed, also within a second of another read                                                   |
+| under a minute of steady moves and slow reads                                  | under a minute of steady moves and slow reads, reads at most once a second and shows each answer                        |
+| with sprints off, never reads                                                  | with sprints off, never reads                                                                                           |
+| drops everything when off, and reads as the first time when on                 | drops everything when off, and reads as the first time when on                                                          |
+| drops what a drag was holding, and reports nothing for it                      | drops what a drag was holding, and reports nothing for it                                                               |
+| reports nothing for a list that ends its drag as it goes away with the sprints | drops what a drag was holding, and reports nothing for it (the module has no list; the end of the drag is the same)     |
+| turned on without the stream, waits for the fallback time                      | turned on before the view's first load, waits for its fallback; turned on after the view's fallback load, reads at once |
+| asks nothing more once unmounted                                               | asks nothing more once detached                                                                                         |
+| makes one more read for the reasons that arrive during one                     | makes one more read for the reasons that arrive during one                                                              |
+| makes one more for a task event during a read, a second after it began         | makes one more for a task event during a read, a second after it began                                                  |
+| at the same version shows the progress of the read asked last                  | at the same version shows the progress of the read asked last                                                           |
+| put during a read / put of a new sprint during a read / remove during a read   | the same three names                                                                                                    |
+| an older version replaces nothing, by put / by a read                          | the same two names                                                                                                      |
+| put at the version already held changes nothing (deviation 3)                  | the same name                                                                                                           |
+| put of a sprint not held asks for one read (deviation 4) / held asks for none  | the same two names                                                                                                      |
+| a deleted sprint does not come back / a completed sprint leaves at once        | the same two names                                                                                                      |
+| calls onActiveChanged once per change of the active sprint                     | on the board, another active sprint, or none, loads it once per change; on the backlog, likewise                        |
+| is the error when it is the first, until one succeeds                          | the same name                                                                                                           |
+| keeps the sprints and is reported when it is a later one                       | keeps the sprints and marks them stale when it is a later one, until one succeeds                                       |
+| applies what was read at its end, and only then reports a change               | applies what was read at the drag's end, and only then loads the view                                                   |
+| reports a failure only at its end, over the answer read before it              | shows a failure only at the drag's end, over the answer read before it                                                  |
+
+New: "holds them while a move is saved, too", "loads the board again when turned on or off
+once it has loaded, not before", the one-trigger test for both views, and "the board's
+hold is the sprints' hold".
 
 ## Follow-ups

@@ -1233,13 +1233,14 @@ describe("boardSync: with sprints, a Done column loads whole (WS-200 section 7, 
 
   it("loads every task of the Done column, with no earlier tasks to show", async () => {
     const { fake, sync, board } = setup();
-    sync.setSprints(true);
+    sync.sprints.setEnabled(true);
     sync.opened();
     await fake.answer("columns", [todo, doing, done]);
     await fake.answer("openTasks", [t1, t2, t3]);
     await fake.answer(["columnTasks", done.id], range(1, 120));
 
-    expect(fake.calls()).toEqual(["columns", "openTasks", `columnTasks ${done.id}`]);
+    // The open sprints are read with the board (WS-205).
+    expect(fake.calls()).toEqual(["columns", "openTasks", "openSprints", `columnTasks ${done.id}`]);
     expect(fake.count("columnWindow")).toBe(0);
     expect(keys(board(), done.id)).toHaveLength(120);
     expect(sync.getSnapshot().earlier).toEqual({});
@@ -1247,7 +1248,7 @@ describe("boardSync: with sprints, a Done column loads whole (WS-200 section 7, 
 
   it("reads the Done column whole when a task moves into it", async () => {
     const { fake, sync, board } = setup();
-    sync.setSprints(true);
+    sync.sprints.setEnabled(true);
     sync.opened();
     await fake.answer("columns", [todo, doing, done]);
     await fake.answer("openTasks", [t1, t2, t3]);
