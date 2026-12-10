@@ -109,6 +109,42 @@ Risks:
 
 ## Deviations
 
+- Test plan row 1: the avatars journey run once alone passed (2 of 2), as the kept database
+  then held fewer than 50 accounts. The red run repeats it instead
+  (`--repeat-each=30`, 60 runs), each run adding one account. No change of behaviour or
+  scope.
+
 ## Implementation record
 
+- **Reproduced first:** on `4cc8a6b` (no test change), `playwright test
+tests/e2e/accessibility.spec.ts -g "avatars" --repeat-each=30`: 19 failed, 43 passed.
+  14 failed at the person's row on `/people` (`accessibility.spec.ts:865`, element not
+  found): the paging failure. The other 5 are not about paging: 3 at the board card's
+  avatar (line 879) with the board still "Loading the board…" after 5 seconds, and 2 test
+  timeouts (30 seconds). See "Follow-ups".
+- **Red:** the existing avatars journey, unchanged, is the failing test (above); no new test.
+- **Green:** `171e94a`, the same 60-run command: 62 passed (60 plus the two setup
+  projects), none failed, none flaky. `people.spec.ts` and `projects.spec.ts` alone:
+  14 passed.
+- **Existing tests changed:** `people.spec.ts` (three journeys) and `projects.spec.ts` (the
+  Viewer journey) import the helpers instead of keeping private copies; their steps are
+  unchanged. `accessibility.spec.ts` › "avatars have no accessibility violations" loads
+  every page of `/people` before it looks for its person.
+- **Quality gate:** on `171e94a`: `pnpm check` passed (typecheck, lint, format:check);
+  `pnpm test` passed (310 files, 4346 tests); `pnpm test:e2e`: 189 passed, 1 failed:
+  `live-board.spec.ts:96` ("a card moved in one browser moves in the other"), its 2-second
+  poll at line 111. That is the known load failure in the index's follow-ups (WI-128, WI-158
+  era), in code this item does not touch; `live-board.spec.ts` alone with
+  `--repeat-each=3` failed 2 of 24 the same way. Both avatars journeys passed in the full
+  run.
+
 ## Follow-ups
+
+1. **The board's first load took more than 5 seconds** (read and run, not fixed). In the red
+   run, 3 avatars runs failed at the board card's avatar with the board still "Loading the
+   board…", and 2 hit the 30-second test timeout, while two workers repeated one journey.
+   The green run of the same command (60 runs) did not see it. Likely the same load as the
+   known `live-board.spec.ts` failures; worth a look with a trace if it returns.
+2. **The Portuguese `reveal` copies** in `interface-language-exit.spec.ts` and
+   `people-teams-agents-language.spec.ts` stay private (question 1). A shared
+   `reveal(page, target, label)` in `tests/e2e/paged-lists.ts` would leave one paging module.
