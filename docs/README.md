@@ -28,6 +28,10 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
+- **Also next:** WT-25 (project visibility and access, approved on 2026-12-10). Start
+  with WI-206. WI-207 and WI-208 follow it. WI-209 (WT-26) also depends on WI-206.
+- **Also next:** WT-27 (agent onboarding through REST and MCP, approved on 2026-12-10).
+  WI-214 (REST) and WI-215 (Claude Code MCP) can start independently, one item per session.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
