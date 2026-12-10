@@ -189,8 +189,10 @@ tooManySubtasks, linkExists, tooManyLinks}`, `taskPage.labels.tooMany`,
   re-read share a shape, not a rule, and stay inline; `problemSentence` is kept beside
   `problemSentenceKey` (Deviations).
 - **Quality gate:** `fb88a37`: `pnpm check` and `pnpm test` passed; `test:e2e` was stopped
-  to take in the review fixes and `main`. The run on the branch with `main` taken in is in
-  the pull request.
+  to take in the review fixes and `main`. `c317754` (`main` taken in): `pnpm check` passed,
+  `pnpm test` 4339/4339, `pnpm test:e2e` 189/190: `live-board.spec.ts` "a card moved in
+  one browser moves in the other" missed its 2 s poll after a successful move (no refusal
+  on that path); alone with `--repeat-each 3` the file passed 26/26.
 
 ## Follow-ups
 
@@ -199,3 +201,10 @@ tooManySubtasks, linkExists, tooManyLinks}`, `taskPage.labels.tooMany`,
   `agents/agent-detail.tsx`, `task-list/task-list.tsx`, `projects/project-frame.tsx`,
   `sign-in-form.tsx`): moving them to
   `problemSentence` would show e.g. `forbidden` or `rate_limited` in words. Read, not run.
+- Retro: a spec that changes which sentence a page shows should list, before approval,
+  the existing tests whose sentence changes (a dry run of the defaults against the page
+  tests). Here 8 surfaced only at the gate, and one needed an owner decision mid-build.
+  Proposed for the work-spec template's Risks section. Not run.
+- Retro: `live-board.spec.ts` "a card moved in one browser…" waits 2 s for the other
+  browser's event; under a full gate run it missed once. A longer poll, or WI-199's gate
+  lock, would make it reliable. Run: failed once in the gate, passed 3/3 alone.
