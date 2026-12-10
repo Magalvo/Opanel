@@ -1,6 +1,6 @@
 # WS-204 — A problem reads the same on every page
 
-- Status: Approved (approved by the owner on 2026-12-10)
+- Status: Done
 - Work-item: WI-204
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
   (decisions 3, 6, 11 and 19), [0004 API conventions](../canonical/0004-api-conventions.md)
@@ -136,9 +136,16 @@ None. The problem body is unchanged: `detail` stays English (doc 0010 decision 3
   module needs `ApiFailure` from the browser's API client, and server code imports
   `@/lib/i18n`, which should not pull the client in. `src/lib/i18n/index.ts` is unchanged.
 - **Status checks became codes.** Where a page tested `status === 404` for a sentence it
-  now overrides `not_found` (live sync, the sprint backlog and dialog), and the sentence
-  for a 403 when linking is an override of `forbidden`. A 404 with no problem body now
-  reads the page's fallback.
+  now overrides `not_found` (live sync, the sprint backlog and dialog). Likewise the
+  complete-sprint dialog overrides `invalid_request` and the task page `invalid_request`
+  where both tested `status === 400`. A 404 or 400 with no problem body now reads the
+  page's fallback; the API always sends one, so only a broken answer meets this. The
+  complete-sprint dialog still re-reads its sprints on any 400 (a reaction, unchanged). The
+  link dialog keeps its status check: any 403 stays in the dialog as "You cannot link to
+  that task."
+- **`sprint_completed` on a sprint** (review): its default speaks of a task (the sprint
+  rule's sentence, decision 4), so starting and deleting a sprint override it with
+  `sprints.failed.completed`, as the sprint dialog does.
 - **Kept page keys** whose wording is not the default's (so not duplicates):
   `taskPage.problem.hasSubtasks`, `projects.settings.columns.notEmpty`,
   `projects.settings.columns.conflict`, `sprints.failed.completed`,
@@ -171,7 +178,19 @@ tooManySubtasks, linkExists, tooManyLinks}`, `taskPage.labels.tooMany`,
     reads "You are not allowed to do this." (risk 1, the intended change).
   - `src/components/projects/project-settings.test.tsx` "explains a refused addition"
     gained a `forbidden` case (test 4).
-- **Quality gate:** see the pull request for each run by commit.
+- **Test plan 3** needed no new test: the board, backlog, epics, task page and project
+  settings tests already asserted "The project is archived." / "O projeto está
+  arquivado.", the exact wording of `problems.project_archived`, and stay green unchanged
+  after their keys were deleted, so they now check the one key.
+- **Code review** (`/code-review` against `origin/main`): fixed `sprint_completed` on
+  sprint start and delete (a task's sentence), restored the link dialog's 403 reaction,
+  renamed `PAGE_FALLBACK_CODES`; recorded the 400 narrowing above. Answered, not changed:
+  the two settings sections and two pages with the same `problemSentence` call or project
+  re-read share a shape, not a rule, and stay inline; `problemSentence` is kept beside
+  `problemSentenceKey` (Deviations).
+- **Quality gate:** `fb88a37`: `pnpm check` and `pnpm test` passed; `test:e2e` was stopped
+  to take in the review fixes and `main`. The run on the branch with `main` taken in is in
+  the pull request.
 
 ## Follow-ups
 

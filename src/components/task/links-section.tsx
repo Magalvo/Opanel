@@ -43,11 +43,7 @@ interface LinksSectionProps {
 }
 
 /** The refusals the dialog shows itself, so another task can be chosen; the page shows the rest. */
-const REFUSED_IN_DIALOG: ReadonlySet<ProblemCode> = new Set([
-  "link_exists",
-  "too_many_links",
-  "forbidden",
-]);
+const REFUSED_IN_DIALOG: ReadonlySet<ProblemCode> = new Set(["link_exists", "too_many_links"]);
 
 /**
  * The catalog sentence the dialog shows for a refusal of the API, or null for the page to
@@ -55,14 +51,13 @@ const REFUSED_IN_DIALOG: ReadonlySet<ProblemCode> = new Set([
  */
 function refusalOf(failure: unknown): MessageKey | null {
   if (!(failure instanceof ApiFailure)) return null;
+  // Any 403: this task cannot be linked to by this person, so another one can be chosen.
+  if (failure.status === 403) return "taskPage.problem.cannotLink";
   if (failure.status === 400 && failure.errors.some((error) => error.path === "taskId")) {
     return "taskPage.problem.linkRefused";
   }
   if (failure.code === null || !REFUSED_IN_DIALOG.has(failure.code)) return null;
-  return problemSentenceKey(failure, {
-    fallback: "taskPage.failed.addLink",
-    overrides: { forbidden: "taskPage.problem.cannotLink" },
-  });
+  return problemSentenceKey(failure, { fallback: "taskPage.failed.addLink" });
 }
 
 /** "Remove link: blocks API-3", as the link reads from this task. */

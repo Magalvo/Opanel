@@ -443,6 +443,7 @@ export function SprintBacklog({
           overrides: {
             version_conflict: "sprints.failed.startConflict",
             not_found: "sprints.deleted",
+            sprint_completed: "sprints.failed.completed",
           },
           values: { name: sprint.name },
         }),
@@ -462,7 +463,7 @@ export function SprintBacklog({
       announce(
         problemSentence(failure, t, {
           fallback: "sprints.failed.delete",
-          overrides: { not_found: "sprints.deleted" },
+          overrides: { not_found: "sprints.deleted", sprint_completed: "sprints.failed.completed" },
           values: { name: sprint.name },
         }),
       );

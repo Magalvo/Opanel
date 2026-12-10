@@ -608,7 +608,8 @@ describe("Backlog with sprints: deleting and starting (WS-144 section 6, test 7)
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
     await waitFor(() => {
-      expect(messages()).toHaveTextContent("This task belongs to a completed sprint's record.");
+      // The sprint's own sentence: the default speaks of a task (WS-204 review).
+      expect(messages()).toHaveTextContent("This sprint is completed and can no longer change.");
     });
   });
 
