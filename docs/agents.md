@@ -91,12 +91,12 @@ From nothing to one project read, in order. Each step says what a good answer lo
 
 **Prerequisites.** A running Symdeck install and its address (`http://localhost:3000` in
 development; `https://symdeck.example.com` below), an Admin account on it, and at least one
-project: a restricted agent is given its projects when it is created, so they must exist
-first. You need `curl` or any HTTP client.
+project to read: a restricted agent also needs one to be given, though its projects can be
+changed later with **Edit**. You need `curl` or any HTTP client.
 
 1. **Create the agent** (an Admin, on **Agents**, **New agent**). Choose `qa_agent` to read
    and file bugs, `worker_agent` to also create and edit tasks. Keep `projects:read`: without
-   it the agent cannot see a project, not even one of its own. Choose **Only these projects**
+   it the agent cannot list or read projects, though it can still read their tasks. Choose **Only these projects**
    and tick the ones it works on, or **All projects**.
 2. **Create its token** on the agent's page, as in [Getting a token](#getting-a-token). Copy
    it at once: it is shown once.
@@ -131,7 +131,7 @@ Read `GET /api/v1/me` first: if it answers `200`, the token is good, and `permis
 | `403 forbidden` on a project          | The project is not in the agent's `projectIds`, or `projects:read` is missing from `permissions`                                                  | Compare with `GET /api/v1/me`; an Admin edits the agent's projects or scopes, which takes effect at once                                                |
 | `200` with an empty `items` list      | The install has no project the agent reaches                                                                                                      | Create a project, or add one to the agent's projects                                                                                                    |
 | `307` to `/sign-in`, or an HTML page  | The path lacks `/api/v1`: it reached the web app, not the API                                                                                     | Start every path with `/api/v1`                                                                                                                         |
-| `429 rate_limited` with a valid token | Too many failed tokens from your address this minute                                                                                              | Wait the `Retry-After` seconds                                                                                                                          |
+| `429 rate_limited` with a valid token | Too many failed tokens from your address this minute, when the install trusts a client-address header                                             | Wait the `Retry-After` seconds                                                                                                                          |
 | Connection refused                    | Symdeck is not running at that address                                                                                                            | Check the address and that the app is up: `GET /api/v1/health` answers without a token                                                                  |
 
 ## Errors and limits
@@ -154,8 +154,8 @@ problem; the response's `X-Request-Id` header carries the same value.
 | `429`  | `too_many_streams`  | Close a stream; wait the `Retry-After` seconds                            |
 | `500`  | `internal_error`    | Retry later; report the `requestId`                                       |
 
-- **`401` never says why.** An unknown, expired or revoked token, and a disabled agent, all
-  get the same answer.
+- **`401` never says why.** A missing or malformed `Authorization` header, an unknown,
+  expired or revoked token, and a disabled agent, all get the same answer.
 - **A token that keeps failing slows its address down.** When the install trusts a
   client-address header, an address may fail token authentication 30 times a minute; its
   further token requests that minute get `429 rate_limited`, even with a valid token. Fix

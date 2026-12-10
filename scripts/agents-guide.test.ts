@@ -345,11 +345,13 @@ describe("docs/agents.md, the first read (WS-214)", () => {
     }
   });
 
-  it("covers the rehearsed causes of a failed first read", () => {
-    const text = firstRead().replace(/\s+/g, " ");
-    expect(text).toMatch(/Bearer /);
-    expect(text).toMatch(/\/api\/v1/);
-    expect(text).toMatch(/sign-in/i);
+  it("covers the rehearsed causes of a failed first read in its table", () => {
+    const rows = firstRead()
+      .split("\n")
+      .filter((line) => line.startsWith("| "));
+    const row = (start: string) => rows.find((line) => line.startsWith(`| ${start}`)) ?? "";
+    expect(row("`401 unauthenticated`")).toContain("`Bearer `");
+    expect(row("`307`")).toMatch(/sign-in.*`\/api\/v1`/);
   });
 
   it("shows no token but a placeholder, nor does its work-spec (WS-214)", () => {
