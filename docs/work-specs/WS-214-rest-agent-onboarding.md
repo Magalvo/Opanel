@@ -132,7 +132,7 @@ Findings for the guide:
   ran, because this checkout's test databases held another branch's migration (`42701`,
   `interface_language`). After `pnpm test:db:drop` it passed, 310 files and 4343 tests.
   `pnpm test:e2e` passed, 190 tests. After the review fixes (`fbf9374c`), the guide check (30
-  tests), Prettier and ESLint on the changed files passed. `main` has since gained `92d77db7` (#249, index only); it is taken in and the gate run again before the pull request merges.
+  tests), Prettier and ESLint on the changed files passed. `main` has since gained `92d77db7` (#249, index only); taken in by `8db5fd60`, on which the full gate passed: `pnpm check`, `pnpm test` (310 files, 4343 tests) and `pnpm test:e2e` (190 tests).
 
 ### Rehearsal 2: the repaired guide (2026-12-10)
 
