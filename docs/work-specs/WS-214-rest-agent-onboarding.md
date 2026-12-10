@@ -31,13 +31,13 @@ scopes, `GET /api/v1/me` and the error codes, but in reference order, not as one
 
 ## Files
 
-| Path                                             | Change |
-| ------------------------------------------------ | ------ |
-| `docs/agents.md`                                 | modify |
-| `scripts/agents-guide.test.ts`                   | modify |
+| Path                                              | Change |
+| ------------------------------------------------- | ------ |
+| `docs/agents.md`                                  | modify |
+| `scripts/agents-guide.test.ts`                    | modify |
 | `docs/work-specs/WS-214-rest-agent-onboarding.md` | create |
 | `docs/work-items/WI-214-rest-agent-onboarding.md` | modify |
-| `CHANGELOG.md`                                   | modify |
+| `CHANGELOG.md`                                    | modify |
 
 ## Data model changes
 
@@ -75,6 +75,11 @@ None. The guide describes existing operations only.
   operations guide and is named in the prerequisites, not rehearsed here.
 - A finding that needs a code change (for example an unclear error answer) is out of scope: it
   becomes a follow-up, and the evidence says so.
+- **`CHANGELOG.md`, a disagreement for the owner (hard rule 11).** `AGENTS.md` section 8 says a
+  work-item's pull request adds its line; `CONTRIBUTING.md` says docs-only changes add none, and
+  this item changes only docs and their check. No line is added until the owner decides.
+  Recommendation: follow `CONTRIBUTING.md` (no line) and make `AGENTS.md` section 8 name the
+  exception.
 
 ## Deviations
 
@@ -87,23 +92,23 @@ for the first Admin, projects SHOP and OPS, then the agent "QA bot" (`qa_agent`,
 default scopes, only SHOP) and a 30-day token, both through the Agents page. A `curl` client
 held only the token, as `$OPANEL_AGENT_TOKEN`.
 
-| #   | Request                                                             | Answer                           |
-| --- | ------------------------------------------------------------------- | -------------------------------- |
-| 1   | `GET /api/v1/me`, as the guide shows                                | `200`, the agent, its scopes     |
-| 2   | `GET /api/v1/projects?limit=100`                                    | `200`, SHOP only                 |
-| 3   | `GET /api/v1/projects/SHOP` (by key)                                | `200`                            |
-| 4   | `GET /api/v1/projects/SHOP/tasks`                                   | `200`, empty                     |
-| 5   | `GET /api/v1/projects/OPS`, a project not the agent's               | `403 forbidden`                  |
-| 6   | `GET /api/v1/me` with a wrong token                                 | `401 unauthenticated`            |
-| 7   | `GET /api/v1/me` without `Bearer `                                  | `401 unauthenticated`            |
-| 8   | `GET /api/v1/me` with no `Authorization` header                     | `401 unauthenticated`            |
-| 9   | trailing space after the token                                      | `200`                            |
-| 10  | `bearer` in lower case                                              | `200`                            |
-| 11  | `GET /me`, the `/api/v1` prefix left out                            | `307` to `/sign-in?next=%2Fme`   |
-| 12  | `GET /api/v1/me` after removing `projects:read`                     | `200`, the scope gone from the list |
-| 13  | `GET /api/v1/projects` without `projects:read`                      | `403 forbidden`                  |
-| 14  | `GET /api/v1/projects/SHOP` without `projects:read`                 | `403 forbidden`                  |
-| 15  | `GET /api/v1/projects/SHOP/tasks` without `projects:read`           | `200` (`tasks:read` is enough)   |
+| #   | Request                                                   | Answer                              |
+| --- | --------------------------------------------------------- | ----------------------------------- |
+| 1   | `GET /api/v1/me`, as the guide shows                      | `200`, the agent, its scopes        |
+| 2   | `GET /api/v1/projects?limit=100`                          | `200`, SHOP only                    |
+| 3   | `GET /api/v1/projects/SHOP` (by key)                      | `200`                               |
+| 4   | `GET /api/v1/projects/SHOP/tasks`                         | `200`, empty                        |
+| 5   | `GET /api/v1/projects/OPS`, a project not the agent's     | `403 forbidden`                     |
+| 6   | `GET /api/v1/me` with a wrong token                       | `401 unauthenticated`               |
+| 7   | `GET /api/v1/me` without `Bearer `                        | `401 unauthenticated`               |
+| 8   | `GET /api/v1/me` with no `Authorization` header           | `401 unauthenticated`               |
+| 9   | trailing space after the token                            | `200`                               |
+| 10  | `bearer` in lower case                                    | `200`                               |
+| 11  | `GET /me`, the `/api/v1` prefix left out                  | `307` to `/sign-in?next=%2Fme`      |
+| 12  | `GET /api/v1/me` after removing `projects:read`           | `200`, the scope gone from the list |
+| 13  | `GET /api/v1/projects` without `projects:read`            | `403 forbidden`                     |
+| 14  | `GET /api/v1/projects/SHOP` without `projects:read`       | `403 forbidden`                     |
+| 15  | `GET /api/v1/projects/SHOP/tasks` without `projects:read` | `200` (`tasks:read` is enough)      |
 
 Findings for the guide:
 
@@ -118,7 +123,36 @@ Findings for the guide:
 5. **A project read takes a key.** `/api/v1/projects/SHOP` works; the guide only shows
    `{projectId}`.
 
-Still to do: write the tests (test plan 1–4, red first), repair `docs/agents.md` from these
-findings, run rehearsal 2 on the repaired guide, then the quality gate.
+- **Red:** `57a7560c`, four of the new guide-check tests failing (the section missing); test 4
+  passed on the old guide, as it should: no real token was ever in it.
+- **Existing tests changed:** `scripts/agents-guide.test.ts`, "has the sections of WS-078, in
+  order": `SECTIONS` gains "Your first read".
+
+### Rehearsal 2: the repaired guide (2026-12-10)
+
+The same install and agent, following "Your first read" and its failure table:
+
+| Step or row                              | Done                                                      | Answer                    |
+| ---------------------------------------- | --------------------------------------------------------- | ------------------------- |
+| Step 4, `GET /api/v1/me`                 | As written                                                | `200`, as described       |
+| Step 5, `GET /api/v1/projects`           | As written                                                | `200`, SHOP               |
+| `403 forbidden`, a scope missing         | `projects:read` removed, then restored on the Agents page | `403`, then `200` at once |
+| `403 forbidden`, not the agent's project | `GET /api/v1/projects/OPS`; `/me` shows only SHOP         | `403`, explained by `/me` |
+| `401 unauthenticated`, a token cut short | The first 40 characters only, then the whole token        | `401`, then `200`         |
+| `307` to `/sign-in`                      | `GET /projects`                                           | `307`, as described       |
+| Connection refused                       | A port with nothing on it; `GET /api/v1/health`           | refused; health `200`     |
+| `200` with an empty `items` list         | Not rehearsed: the install already had projects           | —                         |
+| `429 rate_limited` after failed tokens   | Not rehearsed: needs a trusted client-address header      | —                         |
+
+### The REST evidence for the wizard decision (track exit)
+
+- **Every step worked from the guide once it was repaired**; no step needed live help or a code
+  change.
+- **What stopped a newcomer was documentation, not the product:** the missing prerequisites, and
+  `401` and `403` each having several causes behind one answer. `GET /api/v1/me` is enough to
+  tell them apart, and the guide now says to use it first.
+- **Remaining rough edge:** a path without `/api/v1` answers a redirect to the sign-in page, not
+  a problem-details body. Documented; changing it is out of scope.
+- **Recommendation for the owner:** the REST route alone gives no reason for a setup wizard.
 
 ## Follow-ups
