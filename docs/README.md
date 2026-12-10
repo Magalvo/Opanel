@@ -402,6 +402,24 @@ Product design decisions confirmed by the owner (2026-12-10, from PR #235):
    find and open an assigned task on Home.
 7. **Board presence.** Show one avatar per person while they have a visible tab or window
    with that board open and connected. Allow a short grace period for reconnection.
+8. **Personal assistant ownership.** Members, Managers and Admins can connect and disconnect
+   their own external agent and manage its credential. The assistant has a separate account
+   tied to the person who configured it. Its account is the actor in task history and the
+   audit log.
+9. **Personal assistant task scope.** The assistant can read and manage tasks assigned
+   directly to its owner in projects that person can access. A team-only assignment does
+   not qualify, and access to a task ends when it is reassigned away from the owner.
+   Any additional read context is a separate decision.
+10. **Manager Agent authority.** A Manager or Admin can set up a Manager Agent tied to
+    their account. The agent can act only in explicitly granted projects the owner can
+    still access, within its granted permissions and the owner's current role. Losing
+    project access or being demoted removes the corresponding authority immediately,
+    including for an existing token.
+11. **Manager Agent boundary.** MCP management operations cover work and configuration
+    in authorized projects. User administration, agent settings and credentials,
+    organization settings, and grants of project access remain human operations.
+    This includes changes to project visibility and team membership changes that would
+    grant project access. The exact MCP operation list is a separate decision.
 
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
