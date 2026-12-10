@@ -1,6 +1,6 @@
 # WT-27 — Agent onboarding through REST and MCP
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-10)
 - Priority: High (4 of 9)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 4 and 22 in the [index](../README.md#follow-ups)

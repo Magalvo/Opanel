@@ -1,6 +1,6 @@
 # WT-25 — Project visibility and access
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-10)
 - Priority: High (2 of 9)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 2, 20 and 29 in the [index](../README.md#follow-ups)

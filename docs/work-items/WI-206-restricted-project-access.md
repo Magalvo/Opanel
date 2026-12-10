@@ -1,6 +1,6 @@
 # WI-206 — Create and protect restricted projects
 
-- Status: Proposed
+- Status: Approved (with WT-25)
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Depends on: none
 - Work-spec: WS-206 (during implementation)

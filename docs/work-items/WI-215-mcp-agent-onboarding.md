@@ -1,6 +1,6 @@
 # WI-215 — Verify and document Claude Code MCP setup
 
-- Status: Proposed
+- Status: Approved (with WT-27)
 - Work-track: [WT-27](../work-tracks/WT-27-agent-onboarding.md)
 - Depends on: none
 - Work-spec: WS-215 (during implementation)
