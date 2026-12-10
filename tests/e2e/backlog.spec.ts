@@ -244,3 +244,33 @@ test("a second person's open backlog and board follow, with no reload", async ({
     ).toBe(true);
   }
 });
+
+// WS-198 test 5: a long unbroken word wraps inside its backlog row.
+test("a long unbroken word wraps inside its backlog row", async ({ browser }) => {
+  const key = await project(browser);
+  const member = await person(browser, "member");
+  // The longest title allowed, wider than the backlog at the test's viewport.
+  const word = "Equipment_DB_".repeat(16).slice(0, 200);
+  expect(
+    (
+      await member.request.post(`/api/v1/projects/${key}/tasks`, {
+        headers,
+        data: { title: word, columnId: null },
+      })
+    ).status(),
+  ).toBe(201);
+
+  await openBacklog(member, key);
+  const row = backlog(member).getByRole("listitem").first().locator(":scope > div");
+  const title = row.locator("[data-title]");
+  await expect(title).toHaveText(word);
+  const right = (locator: Locator) =>
+    locator.evaluate((element) => element.getBoundingClientRect().right);
+  // Layout boxes are fractional: an edge may pass another by rounding alone.
+  const rounding = 0.5;
+  const list = await right(backlog(member));
+  expect(await right(row)).toBeLessThanOrEqual(list + rounding);
+  expect(await right(title)).toBeLessThanOrEqual((await right(row)) + rounding);
+  expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await member.context().close();
+});

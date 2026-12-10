@@ -67,7 +67,7 @@ export function taskHref(key: string) {
 }
 
 const CARD =
-  "grid gap-1.5 rounded-lg border bg-card p-3 text-left text-sm text-card-foreground shadow-xs";
+  "grid grid-cols-1 gap-1.5 rounded-lg border bg-card p-3 text-left text-sm text-card-foreground shadow-xs";
 
 /**
  * The content of a card: key, title, priority (WS-110), type, a bug's severity and report
@@ -82,7 +82,7 @@ export function CardBody({
   handle,
   done = false,
 }: Readonly<{ task: TaskSummary; linked?: boolean; handle?: ReactNode; done?: boolean }>) {
-  const { t } = useInterfaceLanguage();
+  const { language, t } = useInterfaceLanguage();
   const Icon = TYPE_ICONS[task.type];
   const person = assigneeName(t, task);
   const today = useToday();
@@ -98,12 +98,12 @@ export function CardBody({
           data-title
           // A link is natively draggable; the card's own drag must win.
           draggable={false}
-          className="break-words underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="wrap-anywhere underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {task.title}
         </Link>
       ) : (
-        <span data-title className="break-words">
+        <span data-title className="wrap-anywhere">
           {task.title}
         </span>
       )}
@@ -136,13 +136,13 @@ export function CardBody({
         {task.assignee !== null && person !== null && (
           <span className="inline-flex min-w-0 items-center gap-1">
             <AccountAvatar accountId={task.assignee.id} name={task.assignee.name} />
-            <span className="break-words">{person}</span>
+            <span className="wrap-anywhere">{person}</span>
           </span>
         )}
         {task.assigneeTeam !== null && (
           <span className="inline-flex min-w-0 items-center gap-1">
             <UsersIcon aria-hidden="true" className="size-3 shrink-0" />
-            <span className="break-words">{task.assigneeTeam.name}</span>
+            <span className="wrap-anywhere">{task.assigneeTeam.name}</span>
           </span>
         )}
         <DueDateText dueDate={task.dueDate} overdue={isOverdue(task.dueDate, done, today)} />
@@ -154,7 +154,7 @@ export function CardBody({
             className="inline-flex items-center gap-1 tabular-nums"
           >
             <GaugeIcon aria-hidden="true" className="size-3 shrink-0" />
-            <span aria-hidden="true">{formatPoints(task.storyPoints)}</span>
+            <span aria-hidden="true">{formatPoints(language, task.storyPoints)}</span>
           </span>
         )}
         {/* A sub-task's parent and a parent's progress (WS-135 section 4). */}

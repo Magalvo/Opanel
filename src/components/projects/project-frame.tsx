@@ -94,17 +94,23 @@ export function ProjectFrame({
   const backlogHref = `/projects/${projectKey}/backlog` as const;
   const settingsHref = `/projects/${projectKey}/settings` as const;
   const epicsHref = `/projects/${projectKey}/epics` as const;
+  const listHref = `/projects/${projectKey}/list` as const;
   // A task, as a dialog or as its own page, belongs to the list it was opened from: the
-  // board or the backlog (WS-038, WS-109 section 1). The frame stays mounted across them,
-  // so it remembers the last one; a task loaded directly belongs to the board.
-  const [lastList, setLastList] = useState<"board" | "backlog">(
-    pathname === backlogHref ? "backlog" : "board",
-  );
-  const shownList = pathname === boardHref ? "board" : pathname === backlogHref ? "backlog" : null;
-  if (shownList !== null && shownList !== lastList) setLastList(shownList);
+  // board, the backlog or the list (WS-038, WS-109 section 1, WS-201 section 4). The frame
+  // stays mounted across them, so it remembers the last one; a task loaded directly belongs
+  // to the board.
+  const taskViews = { board: boardHref, backlog: backlogHref, list: listHref } as const;
+  type TaskView = keyof typeof taskViews;
+  const shownView =
+    (Object.keys(taskViews) as TaskView[]).find((view) => pathname === taskViews[view]) ?? null;
+  const [lastView, setLastView] = useState<TaskView>(shownView ?? "board");
+  if (shownView !== null && shownView !== lastView) setLastView(shownView);
   const onTask = pathname.startsWith(`${boardHref}/tasks/`);
-  const onBoard = pathname === boardHref || (onTask && lastList === "board");
-  const onBacklog = pathname === backlogHref || (onTask && lastList === "backlog");
+  const isCurrent = (view: TaskView) =>
+    pathname === taskViews[view] || (onTask && lastView === view);
+  const onBoard = isCurrent("board");
+  const onBacklog = isCurrent("backlog");
+  const onList = isCurrent("list");
 
   function tabClass(current: boolean) {
     return cn(
@@ -173,9 +179,12 @@ export function ProjectFrame({
               >
                 {t("projects.frame.backlog")}
               </Link>
-              {/* The list across projects, for this project (WS-130): it leaves the project's
-                  pages, so it is never the current tab. */}
-              <Link href={`/tasks?projectId=${project.key}`} className={tabClass(false)}>
+              {/* The project's own list, inside the project (WS-201). */}
+              <Link
+                href={listHref}
+                aria-current={onList ? "page" : undefined}
+                className={tabClass(onList)}
+              >
                 {t("projects.frame.list")}
               </Link>
               <Link

@@ -24,6 +24,9 @@ export const board = {
     "board.added": "{key} was added to {column}.",
     "board.addedToSprint": "{key} was added to {sprint}, {column}.",
     "board.column.tasks": { one: "{count} task", other: "{count} tasks" },
+    // A Done column with earlier tasks not loaded (WS-200).
+    "board.column.tasksMore": "{count}+ tasks",
+    "board.column.showEarlier": "Show earlier tasks",
     "board.column.add": "Add task",
     "board.column.empty": "No tasks",
     "board.column.noMatch": "No matching tasks",
@@ -88,6 +91,8 @@ export const board = {
     "board.added": "{key} foi adicionada a {column}.",
     "board.addedToSprint": "{key} foi adicionada a {sprint}, {column}.",
     "board.column.tasks": { one: "{count} tarefa", other: "{count} tarefas" },
+    "board.column.tasksMore": "{count}+ tarefas",
+    "board.column.showEarlier": "Mostrar tarefas anteriores",
     "board.column.add": "Adicionar tarefa",
     "board.column.empty": "Sem tarefas",
     "board.column.noMatch": "Nenhuma tarefa corresponde",

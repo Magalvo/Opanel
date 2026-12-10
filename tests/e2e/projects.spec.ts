@@ -56,7 +56,7 @@ test("a Manager creates a project, edits it and its columns, and archives it", a
 
   const details = page.getByRole("region", { name: "Details" });
   await details.getByLabel("Description").fill("What we build.");
-  await details.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Saved.");
 
   await page.getByRole("button", { name: "Add column" }).click();
@@ -130,7 +130,7 @@ test("a Manager sets the triage team and a layer's team in the settings (WS-092)
   const triage = page.getByRole("region", { name: "Triage" });
   await triage.getByLabel("Triage team").selectOption({ label: `Triage ${key}` });
   await triage.getByLabel("Frontend").selectOption({ label: `Web ${key}` });
-  await triage.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Saved.");
 
   await page.reload();
@@ -143,6 +143,37 @@ test("a Manager sets the triage team and a layer's team in the settings (WS-092)
     triageTeamId: teamIds[`Triage ${key}`],
     rules: { frontend: teamIds[`Web ${key}`], api: null, backend: null },
   });
+});
+
+test("a Manager changes the name and the API layer's team, and one Save stores both (WS-199)", async ({
+  page,
+}) => {
+  await signInAs(page, "manager");
+  const key = uniqueKey();
+  await createProjectThroughApi(page, key);
+  const created = await page.request.post("/api/v1/teams", {
+    headers,
+    data: { name: `Platform ${key}` },
+  });
+  expect(created.status()).toBe(201);
+  const platformId = ((await created.json()) as { id: string }).id;
+
+  await page.goto(`/projects/${key}/settings`);
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toBeDisabled();
+  await page.getByRole("region", { name: "Details" }).getByLabel("Name").fill(`Renamed ${key}`);
+  await page
+    .getByRole("region", { name: "Triage" })
+    .getByLabel("API")
+    .selectOption({ label: `Platform ${key}` });
+  await save.click();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  await expect(save).toBeDisabled();
+
+  const project = await page.request.get(`/api/v1/projects/${key}`);
+  expect(await project.json()).toMatchObject({ name: `Renamed ${key}` });
+  const triage = await page.request.get(`/api/v1/projects/${key}/triage`);
+  expect(await triage.json()).toMatchObject({ rules: { api: platformId } });
 });
 
 /**
@@ -193,7 +224,7 @@ test("a Viewer sees projects but no New project, no Settings, and not the settin
   // the settings page refuses (the project layout comes first), so Next.js marks it
   // noindex instead (WS-036, "Deviations").
   await page.goto(`/projects/${key}/settings`);
-  await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Details" })).toHaveCount(0);
 });

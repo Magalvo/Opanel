@@ -264,10 +264,20 @@ export const taskListQuerySchema = paginationQuerySchema
           "`true` lists only deleted tasks, and needs the `tasks:delete_any` permission (Managers " +
           "and Admins).",
       }),
+    order: z
+      .enum(["board", "reverse"])
+      .default("board")
+      .meta({
+        description:
+          "`reverse` lists the same tasks from the end of the board order, so a page with " +
+          "`columnId` gives a column's last tasks. A cursor belongs to the order it was read in.",
+      }),
   })
   .refine(dueInOrder, DUE_ORDER);
 
-export type TaskListQuery = z.infer<typeof taskListQuerySchema>;
+/** The board listing's query; `order` may be left out by callers in the app (WS-200). */
+export type TaskListQuery = Omit<z.infer<typeof taskListQuerySchema>, "order"> &
+  Partial<Pick<z.infer<typeof taskListQuerySchema>, "order">>;
 
 /** The backlog's query (WS-101): a page and the filters (WS-116), no column. */
 export const backlogQuerySchema = paginationQuerySchema
@@ -538,7 +548,7 @@ export const listTasksContract = {
     "pagination. Items leave out the description. Tasks in the backlog are not on the " +
     "board and are listed only with `deleted=true`, after every column's. In a project with " +
     "sprints, the board lists the active sprint's tasks only, and nothing when none is " +
-    "active. " +
+    "active. `order=reverse` reads the same order from its end. " +
     FILTERS_DESCRIPTION,
   access: READ,
   request: { params: projectParamsSchema, query: taskListQuerySchema },

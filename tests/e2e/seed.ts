@@ -71,11 +71,13 @@ export async function sessionExpiry(email: string): Promise<Date> {
  * Adds `count` tasks to a project directly in the database, spread evenly over its columns
  * in board order, numbered after its existing tasks and reported by `reporterEmail`
  * (WS-037 section 8: a large board). Returns the keys of the last task of each column.
+ * With `category`, every task goes to the project's columns of that category (WS-200).
  */
 export async function seedTasks(input: {
   projectKey: string;
   count: number;
   reporterEmail: string;
+  category?: "todo" | "in_progress" | "done";
 }): Promise<string[]> {
   const client = postgres(E2E_DATABASE_URL, { onnotice: () => undefined, max: 1 });
   try {
@@ -87,7 +89,9 @@ export async function seedTasks(input: {
         select id from accounts where email = ${input.reporterEmail}`;
       if (!project || !reporter) throw new Error("no such project or reporter");
       const columns = await sql<{ id: string }[]>`
-        select id from columns where project_id = ${project.id} order by position`;
+        select id from columns where project_id = ${project.id}
+          ${input.category === undefined ? sql`` : sql`and category = ${input.category}`}
+        order by position`;
       const perColumn = Math.ceil(input.count / columns.length);
       const last: string[] = [];
       let number = project.next;

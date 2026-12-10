@@ -7,7 +7,19 @@ import { ApiFailure } from "@/lib/api-client";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 
 import { boardPort } from "./api";
-import { COLUMNS, doing, done, full, json, LABELS, page, task, TASKS, todo } from "./test-data";
+import {
+  COLUMNS,
+  doing,
+  done,
+  full,
+  json,
+  LABELS,
+  OPEN_TASKS,
+  page,
+  task,
+  TASKS,
+  todo,
+} from "./test-data";
 
 const t1 = task(1, todo.id);
 const t2 = task(2, todo.id, { version: 4 });
@@ -24,32 +36,80 @@ beforeEach(() => {
 });
 
 describe("boardPort: loading", () => {
-  it("follows nextCursor until it is null", async () => {
-    on(TASKS, page([t1], "c1"));
-    on(`${TASKS}&cursor=c1`, page([t2], "c 2"));
-    on(`${TASKS}&cursor=c%202`, page([t3]));
+  it("loads the columns that are not Done by category, following nextCursor until it is null (WS-200 test 4)", async () => {
+    on(OPEN_TASKS, page([t1], "c1"));
+    on(`${OPEN_TASKS}&cursor=c1`, page([t2], "c 2"));
+    on(`${OPEN_TASKS}&cursor=c%202`, page([t3]));
 
-    expect(keys(await boardPort("OPA").allTasks())).toEqual(["OPA-1", "OPA-2", "OPA-3"]);
+    expect(keys(await boardPort("OPA").openTasks())).toEqual(["OPA-1", "OPA-2", "OPA-3"]);
+  });
+});
+
+describe("boardPort: a Done column's window (WS-200)", () => {
+  /** Done tasks `from` to `to`, in board order. */
+  const doneTasks = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => task(from + index, done.id));
+  /** The same, as the API lists them read from the end. */
+  const reversed = (from: number, to: number) => doneTasks(from, to).reverse();
+  const DONE_PAGE = (limit: number) =>
+    `GET /api/v1/projects/OPA/tasks?limit=${String(limit)}&columnId=${done.id}&order=reverse`;
+
+  it("reads one reverse page of 50 and shows it in board order, with its cursor (test 4)", async () => {
+    on(DONE_PAGE(50), page(reversed(51, 100), "earlier"));
+
+    const window = await boardPort("OPA").columnWindow(done.id, 50);
+
+    expect(keys(window.tasks)).toEqual(keys(doneTasks(51, 100)));
+    expect(window.earlier).toBe("earlier");
+    expect(calls("GET")).toHaveLength(1);
+  });
+
+  it("reads pages until it has the size asked for, and says when none are left (test 7)", async () => {
+    on(DONE_PAGE(100), page(reversed(21, 120), "c1"));
+    on(`${DONE_PAGE(20)}&cursor=c1`, page(reversed(1, 20)));
+
+    const window = await boardPort("OPA").columnWindow(done.id, 120);
+
+    expect(keys(window.tasks)).toEqual(keys(doneTasks(1, 120)));
+    expect(window.earlier).toBeNull();
+  });
+
+  it("stops when the column has fewer tasks than asked for", async () => {
+    on(DONE_PAGE(50), page(reversed(1, 3)));
+
+    const window = await boardPort("OPA").columnWindow(done.id, 50);
+
+    expect(keys(window.tasks)).toEqual(["OPA-1", "OPA-2", "OPA-3"]);
+    expect(window.earlier).toBeNull();
+  });
+
+  it("reads the tasks before a cursor for Show earlier tasks (test 5)", async () => {
+    on(`${DONE_PAGE(50)}&cursor=earlier`, page(reversed(1, 50), "older"));
+
+    const window = await boardPort("OPA").columnWindow(done.id, 50, "earlier");
+
+    expect(keys(window.tasks)).toEqual(keys(doneTasks(1, 50)));
+    expect(window.earlier).toBe("older");
   });
 });
 
 describe("boardPort: the newest state wins (WS-123)", () => {
   it("shows a task listed twice during the load once, where its newest version is (test 8)", async () => {
     const t1Done = { ...t1, columnId: done.id, version: 2 };
-    on(TASKS, page([t1, t2], "c1"));
-    on(`${TASKS}&cursor=c1`, page([t3, t1Done]));
+    on(OPEN_TASKS, page([t1, t2], "c1"));
+    on(`${OPEN_TASKS}&cursor=c1`, page([t3, t1Done]));
 
-    const tasks = await boardPort("OPA").allTasks();
+    const tasks = await boardPort("OPA").openTasks();
 
     expect(keys(tasks)).toEqual(["OPA-2", "OPA-3", "OPA-1"]);
     expect(tasks[2]).toMatchObject({ columnId: done.id, version: 2 });
   });
 
   it("keeps the later of two equal versions listed during the load (test 8)", async () => {
-    on(TASKS, page([t1, t2], "c1"));
-    on(`${TASKS}&cursor=c1`, page([t3, { ...t1, columnId: done.id }]));
+    on(OPEN_TASKS, page([t1, t2], "c1"));
+    on(`${OPEN_TASKS}&cursor=c1`, page([t3, { ...t1, columnId: done.id }]));
 
-    const tasks = await boardPort("OPA").allTasks();
+    const tasks = await boardPort("OPA").openTasks();
 
     expect(keys(tasks)).toEqual(["OPA-2", "OPA-3", "OPA-1"]);
     expect(tasks[2]).toMatchObject({ columnId: done.id });

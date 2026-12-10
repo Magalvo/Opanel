@@ -16,6 +16,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A Done column on the board loads only its last 50 tasks, says "50+ tasks" while earlier
+  ones are left, and shows them on request with "Show earlier tasks"; live updates and drag
+  and drop work as before. `GET /api/v1/projects/{projectId}/tasks` takes `order=reverse`
+  to read the board order from its end (WI-200).
 - The interface-language catalog is complete: every English sentence has European
   Portuguese, one journey shows the language across sign-in, the profile, project columns
   and people, and the leftover English label maps are gone (WI-190).
@@ -91,6 +95,12 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- A project's List tab opens the project's own list, `/projects/KEY/list`, under its name
+  and tabs: the same filters and order as the list across projects without the Project
+  menu, and a task opens as a dialog over it; `/tasks` stays for every project (WI-201).
+- A project's settings page has one Save, with Discard changes, in a bar at the bottom:
+  it saves the details and the triage teams that changed, in turn, and says what was
+  saved or why not; columns, sprints and labels keep their own dialogs (WI-199).
 - The guides, the canonical docs and the license name Symdeck, and so do their example
   hostnames; commands keep the `opanel` database, roles, Compose projects and the
   `OPANEL_` variables, so an existing install is unchanged (WI-193).
@@ -143,6 +153,12 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A Portuguese interface has no English left: the sidebar toggle, the close button of every
+  dialog and sheet, half a story point ("0,5") on the board and the task list, and new
+  not-found and error pages, which follow your interface language (WI-202).
+- A task whose title holds a long word without spaces no longer widens its board column
+  over the next one: the word wraps inside its card, on the board and in the backlog
+  (WI-198).
 - Cursors refuse impossible dates, and name cursors fit the longest name (WI-051, WI-081,
   WI-121).
 - A set password is never reported as a failure, and an account has one unused link at a

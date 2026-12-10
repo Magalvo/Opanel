@@ -39,7 +39,7 @@ import type { Column } from "@/lib/schemas/columns";
 import { getProjectContract } from "@/lib/schemas/projects";
 import type { Sprint } from "@/lib/schemas/sprints";
 
-import { SortableColumn, StaticColumn } from "./board-column";
+import { type ShowEarlier, SortableColumn, StaticColumn } from "./board-column";
 import { boardCollision } from "./collision";
 import { measureDroppable } from "./measure";
 import {
@@ -109,10 +109,13 @@ export function Board({
     added,
     drop,
     hold: holdBoard,
+    earlier,
+    showEarlier,
   } = useBoard({
     projectKey,
     announce: setMessage,
     onArchived: refreshProject,
+    sprints: project.sprintsEnabled,
   });
 
   // The active sprint (WS-144 sections 7 and 9). A start or a completion changes which tasks
@@ -184,6 +187,10 @@ export function Board({
     }
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [board]);
+  /** A Done column's "Show earlier tasks", while earlier tasks are not loaded (WS-200). */
+  function earlierOf(columnId: string): ShowEarlier {
+    return earlier[columnId] === undefined ? null : () => showEarlier(columnId);
+  }
   const count = (state: BoardState) =>
     Object.values(state).reduce((total, tasks) => total + tasks.length, 0);
 
@@ -492,6 +499,7 @@ export function Board({
                   column={column}
                   tasks={shown[column.id] ?? []}
                   filtered={filtered}
+                  onShowEarlier={earlierOf(column.id)}
                   dragDisabled={moving}
                   onAdd={(opener) => {
                     setAdding({ column, opener });
@@ -515,6 +523,7 @@ export function Board({
                 column={column}
                 tasks={shown[column.id] ?? []}
                 filtered={filtered}
+                onShowEarlier={earlierOf(column.id)}
               />
             ))
           )}
