@@ -470,6 +470,24 @@ Product design decisions confirmed by the owner (2026-12-10, from PR #235):
 26. **Board presence audience.** Show avatars only to people viewing the same board who
     have access to its project. Let people hide their own presence. Clear their avatar
     after the agreed grace period when they leave. Keep no visit history.
+27. **Import validation and failure.** Validate the file version, contents and storage
+    limits before asking for confirmation. Make the project available only after the
+    entire import succeeds. Report failures so the person can fix them and retry
+    without leaving an incomplete project.
+28. **Imported project visibility and grants.** A project restricted at the source
+    starts restricted at the destination. The importer explicitly confirms who gets
+    access. Mapping an account or team for assignment or history never grants access.
+29. **Admin recovery for restricted projects.** An Admin can recover management of
+    access grants when a project loses its last authorized Manager. An Admin needs
+    an explicit, audited grant to read the project's tickets, attachments or other content.
+30. **Attachments on trashed tickets.** Trashing a ticket preserves its attachments
+    and their storage usage counts toward the project quota. Restoring the ticket
+    makes those attachments available again. Explicit attachment removal frees quota,
+    and restoring the ticket does not recover the removed attachment.
+31. **Agent suspension after owner deactivation.** Deactivating a person immediately
+    suspends their personal assistants and Manager Agents, including calls with
+    existing tokens. Reactivating the person requires an explicit reactivation of
+    each agent so its projects and permissions can be reviewed first.
 
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
