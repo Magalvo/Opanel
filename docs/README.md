@@ -109,6 +109,15 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-21](work-tracks/WT-21-dev-environment.md)                   | One-command development environment                     |
 | [WT-22](work-tracks/WT-22-interface-language.md)                | Interface language                                      |
 | [WT-23](work-tracks/WT-23-product-name.md)                      | The product is named Symdeck                            |
+| [WT-24](work-tracks/WT-24-project-portability.md)               | Project export and import                               |
+| [WT-25](work-tracks/WT-25-project-visibility.md)                | Project visibility and access                           |
+| [WT-26](work-tracks/WT-26-ticket-attachments.md)                | Attachments on tickets                                  |
+| [WT-27](work-tracks/WT-27-agent-onboarding.md)                  | Agent onboarding through REST and MCP                   |
+| [WT-28](work-tracks/WT-28-personal-assistants.md)               | Personal assistants for assigned work                   |
+| [WT-29](work-tracks/WT-29-manager-agents.md)                    | Manager Agents and MCP management                       |
+| [WT-30](work-tracks/WT-30-hidden-board-columns.md)              | Personal board column visibility                        |
+| [WT-31](work-tracks/WT-31-sign-in-home-ux.md)                   | Redesign sign-in and Home                               |
+| [WT-32](work-tracks/WT-32-board-presence.md)                    | Presence on boards                                      |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -323,6 +332,31 @@ operations (doc 0006), are done.
 | [WI-203](work-items/WI-203-one-gate-run-per-machine.md)         | One test run at a time per machine                                | [WS-203](work-specs/WS-203-one-gate-run-per-machine.md)         |
 | [WI-204](work-items/WI-204-problem-sentence.md)                 | A problem reads the same on every page                            | [WS-204](work-specs/WS-204-problem-sentence.md)                 |
 | [WI-205](work-items/WI-205-sprints-live-sync.md)                | The open sprints follow the board's Live sync                     | [WS-205](work-specs/WS-205-sprints-live-sync.md)                |
+| [WI-206](work-items/WI-206-restricted-project-access.md)        | Create and protect restricted projects                            | [WS-206](work-specs/WS-206-restricted-project-access.md)        |
+| [WI-207](work-items/WI-207-project-team-grants.md)              | Grant restricted project access through teams                     | [WS-207](work-specs/WS-207-project-team-grants.md)              |
+| [WI-208](work-items/WI-208-recover-project-grants.md)           | Recover management of project grants                              | [WS-208](work-specs/WS-208-recover-project-grants.md)           |
+| [WI-209](work-items/WI-209-upload-ticket-attachments.md)        | Upload and download ticket attachments                            | [WS-209](work-specs/WS-209-upload-ticket-attachments.md)        |
+| [WI-210](work-items/WI-210-remove-and-restore-attachments.md)   | Remove attachments and preserve files through ticket restore      | [WS-210](work-specs/WS-210-remove-and-restore-attachments.md)   |
+| [WI-211](work-items/WI-211-export-project.md)                   | Export a complete project                                         | [WS-211](work-specs/WS-211-export-project.md)                   |
+| [WI-212](work-items/WI-212-preview-project-import.md)           | Preview a project import                                          | [WS-212](work-specs/WS-212-preview-project-import.md)           |
+| [WI-213](work-items/WI-213-import-project.md)                   | Import a complete project                                         | [WS-213](work-specs/WS-213-import-project.md)                   |
+| [WI-214](work-items/WI-214-rest-agent-onboarding.md)            | Verify and document REST agent setup                              | [WS-214](work-specs/WS-214-rest-agent-onboarding.md)            |
+| [WI-215](work-items/WI-215-mcp-agent-onboarding.md)             | Verify and document Claude Code MCP setup                         | [WS-215](work-specs/WS-215-mcp-agent-onboarding.md)             |
+| [WI-216](work-items/WI-216-connect-personal-assistant.md)       | Connect a personal assistant and read assigned tasks              | [WS-216](work-specs/WS-216-connect-personal-assistant.md)       |
+| [WI-217](work-items/WI-217-assistant-planning-context.md)       | Read planning context for assigned work                           | [WS-217](work-specs/WS-217-assistant-planning-context.md)       |
+| [WI-218](work-items/WI-218-assistant-linked-ticket-summary.md)  | Read summaries of directly linked tickets                         | [WS-218](work-specs/WS-218-assistant-linked-ticket-summary.md)  |
+| [WI-219](work-items/WI-219-assistant-update-assigned-tasks.md)  | Update directly assigned tasks as an assistant                    | [WS-219](work-specs/WS-219-assistant-update-assigned-tasks.md)  |
+| [WI-220](work-items/WI-220-configure-manager-agent.md)          | Configure a Manager Agent and delegate project settings           | [WS-220](work-specs/WS-220-configure-manager-agent.md)          |
+| [WI-221](work-items/WI-221-manager-agent-columns.md)            | Configure project columns through MCP                             | [WS-221](work-specs/WS-221-manager-agent-columns.md)            |
+| [WI-222](work-items/WI-222-manager-agent-epics-labels.md)       | Manage epics and labels through MCP                               | [WS-222](work-specs/WS-222-manager-agent-epics-labels.md)       |
+| [WI-223](work-items/WI-223-manager-agent-sprints.md)            | Manage sprints through MCP                                        | [WS-223](work-specs/WS-223-manager-agent-sprints.md)            |
+| [WI-224](work-items/WI-224-manager-agent-triage.md)             | Manage project triage through MCP                                 | [WS-224](work-specs/WS-224-manager-agent-triage.md)             |
+| [WI-225](work-items/WI-225-manager-agent-project-lifecycle.md)  | Archive and reactivate projects through MCP                       | [WS-225](work-specs/WS-225-manager-agent-project-lifecycle.md)  |
+| [WI-226](work-items/WI-226-manager-agent-ticket-trash.md)       | Trash and restore tickets through MCP                             | [WS-226](work-specs/WS-226-manager-agent-ticket-trash.md)       |
+| [WI-227](work-items/WI-227-hide-board-columns.md)               | Hide and show board columns                                       | [WS-227](work-specs/WS-227-hide-board-columns.md)               |
+| [WI-228](work-items/WI-228-redesign-sign-in.md)                 | Improve the sign-in experience                                    | [WS-228](work-specs/WS-228-redesign-sign-in.md)                 |
+| [WI-229](work-items/WI-229-redesign-home-dashboard.md)          | Prioritize assigned work on Home                                  | [WS-229](work-specs/WS-229-redesign-home-dashboard.md)          |
+| [WI-230](work-items/WI-230-show-board-presence.md)              | Show who is viewing the board                                     | [WS-230](work-specs/WS-230-show-board-presence.md)              |
 
 ## Follow-ups
 
