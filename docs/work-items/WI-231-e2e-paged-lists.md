@@ -1,6 +1,6 @@
 # WI-231 — Journeys load every page of a paged list
 
-- Status: Proposed
+- Status: In progress (approved with WS-231 by the owner on 2026-12-10)
 - Work-track: none (a small change)
 - Depends on: none
 - Work-spec: [WS-231](../work-specs/WS-231-e2e-paged-lists.md)

@@ -1,6 +1,8 @@
 # WS-231 — Journeys load every page of a paged list
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-10, with WI-231 and questions 1 to 3
+  as recommended: the Portuguese `reveal` copies stay, a `CODING_STANDARDS.md` line, no
+  changelog line)
 - Work-item: [WI-231](../work-items/WI-231-e2e-paged-lists.md)
 - Canonical docs: none (test code only)
 
