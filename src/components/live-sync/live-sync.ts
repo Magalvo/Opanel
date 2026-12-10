@@ -9,6 +9,7 @@ import type { ProjectEvent } from "@/lib/schemas/events";
 import type { Label } from "@/lib/schemas/labels";
 import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
 
+import { createPart, type PartControl, type PartReader } from "./part";
 import { isNewer } from "./version";
 
 export type LivePhase = "loading" | "error" | "ready";
@@ -106,6 +107,8 @@ export interface LiveCore<State> {
   isHeld: () => boolean;
   /** The load generation: one more for every load and every drag or move that began. */
   generation: () => number;
+  /** Whether the view's first load has started. */
+  started: () => boolean;
   load: () => Promise<void>;
   reload: () => Promise<void>;
   announce: (message: string) => void;
@@ -180,6 +183,9 @@ function isColumnChange(item: Held): boolean {
  * latest applied, and none over a drag or a move: a reload asked for during either waits
  * until it ends. A task is read once at a time, and its read is applied only when no hold
  * is on and it is newer than what the view shows.
+ *
+ * The view's `part` (WS-205) is read on its own at the same open, fallback and reconnect,
+ * hears the same events before the hold queues them, and its answers wait for the same hold.
  */
 export function createLiveSync<State extends object, Loaded>({
   port,
@@ -187,13 +193,15 @@ export function createLiveSync<State extends object, Loaded>({
   noun,
   initial,
   view: makeView,
+  part: partReader,
 }: {
   port: LivePort;
   page: LivePage;
   noun: LiveNoun;
   initial: State;
   view: (core: LiveCore<State>) => LiveView<Loaded>;
-}): { core: LiveCore<State>; sync: LiveSync<LiveSnapshot & State> } {
+  part: PartReader;
+}): { core: LiveCore<State>; sync: LiveSync<LiveSnapshot & State>; part: PartControl } {
   let page = firstPage;
   let base: LiveSnapshot = { phase: "loading", reloading: false, moving: false };
   let own: State = initial;
@@ -316,6 +324,8 @@ export function createLiveSync<State extends object, Loaded>({
    * the view loads once the drag or the move has ended (WS-082).
    */
   function supersede() {
+    // The part's answers wait for the same hold (WS-205).
+    part.held();
     loader.generation++;
     if (loader.running) {
       loader.again = false;
@@ -437,8 +447,8 @@ export function createLiveSync<State extends object, Loaded>({
       // Neither a card nor a row shows comments or epics.
       case "comment.created":
       case "epic.changed":
-      // The pages read their sprints again, and their view after a start or a completion
-      // (WS-144 section 9); a task's change comes by its own event.
+      // The view's part reads the sprints again, and the view loads after a start or a
+      // completion (WS-144 section 9, WS-205); a task's change comes by its own event.
       case "sprint.changed":
         return;
     }
@@ -515,6 +525,7 @@ export function createLiveSync<State extends object, Loaded>({
     isAttached,
     isHeld,
     generation: () => loader.generation,
+    started: () => loader.started,
     load,
     reload,
     announce: (message) => {
@@ -546,11 +557,13 @@ export function createLiveSync<State extends object, Loaded>({
         if (isAttached()) {
           publish({ moving: false }, end);
           flush();
+          part.release();
         }
       }
     },
   };
   const view = makeView(core);
+  const part = createPart(partReader, { isHeld, isAttached });
 
   const sync: LiveSync<LiveSnapshot & State> = {
     getSnapshot: () => snapshot,
@@ -560,18 +573,31 @@ export function createLiveSync<State extends object, Loaded>({
         listeners.delete(listener);
       };
     },
-    opened: () => void reload(),
+    opened: () => {
+      void reload();
+      part.opened();
+    },
     fallback: () => {
       if (!loader.started) void reload();
+      part.fallback();
     },
-    reconnected: () => void reload(),
+    reconnected: () => {
+      void reload();
+      part.opened();
+    },
+    // The part hears an event at once; only its answers wait for the hold.
     event: (event) => {
+      part.event(event);
       receive({ kind: "event", event });
     },
     hold: (on) => {
       if (on) supersede();
       held.dragging = on;
-      if (!on) flush();
+      // Detached, a drag that ends asks nothing more.
+      if (!on && isAttached()) {
+        flush();
+        part.release();
+      }
     },
     taskChanged: (task) => {
       receive({ kind: "changed", task });
@@ -588,7 +614,8 @@ export function createLiveSync<State extends object, Loaded>({
     },
     detach: () => {
       life.attached = false;
+      part.detach();
     },
   };
-  return { core, sync };
+  return { core, sync, part: part.control };
 }

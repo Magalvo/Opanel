@@ -161,9 +161,9 @@ Decided with the owner on 2026-11-12:
 How an open board, and the backlog, follow the stream (WT-18). The rules both share live
 in one core with no React (`src/components/live-sync/live-sync.ts`); the board's module
 (`src/components/board/board-sync.ts`) adds its column reads, the backlog's
-(`src/components/backlog/backlog-sync.ts`) its placement of rows. Each module's tests
-check the rules at its commands and its API port; the hooks only wire the stream, the
-timers and the task page to them (`useLiveSync`).
+(`src/components/backlog/backlog-sync.ts`) its placement of rows, and both their open
+sprints (rule 10). Each module's tests check the rules at its commands and its API port;
+the hooks only wire the stream, the timers and the task page to them (`useLiveSync`).
 
 1. **The first load waits for the stream.** The board loads once the stream is open, or
    after 3 s without it, and loads again when it opens after that fallback load. Every
@@ -199,3 +199,17 @@ timers and the task page to them (`useLiveSync`).
    changed is replaced in its row, and a task that arrived or may have moved within it
    loads the whole backlog, which rules 2 and 4 protect. A `column.changed` reads the
    columns only, and is held like any event.
+10. **The open sprints are a part of the view** (WS-148, WS-205). On a project with
+    sprints, the board and the backlog each read their active and planned sprints as a
+    **part**: a piece of the view's snapshot read on its own
+    (`src/components/live-sync/part.ts`, the sprints' rules in `open-sprints.ts`), so a
+    failed sprint read never makes the view an error. The part is read at the view's
+    open, fallback and reconnect (rule 1), at once on `sprint.changed`, and at most once a
+    second after task events and `column.changed`, one read at a time with one more when a
+    reason arrived during it. It hears events as they arrive; only its answers wait for the
+    view's one hold (rule 2), a drag or a move being saved. An answer never shows an older
+    version of a sprint than the one shown, nor undoes a sprint the page created, changed
+    or deleted after the read was asked. A read that finds another active sprint, or none,
+    loads the whole view. A failed first read is the sprints' error; a failed later one
+    keeps them and marks them as possibly old. Turning sprints on or off drops all of it,
+    and reads at once if the view has had its first trigger; the board then loads again.
