@@ -33,6 +33,9 @@ pagination, problem-details errors with stable codes, versioning.
 - **Integration** (Vitest): services and route handlers against a **real PostgreSQL**
   database. The database is never mocked.
 - **E2E** (Playwright): critical user and agent flows through the running app.
+- A journey that looks for a row of a paged list, or checks that a row is absent, first
+  loads every page with `tests/e2e/paged-lists.ts`: the end-to-end database keeps every row
+  a run makes.
 - Unit and integration tests are colocated as `*.test.ts(x)` next to the code under test.
 - Tests sit at the seams the work-track or work-spec agreed, and check behaviour through
   the public interface, not internals (`/tdd`).
