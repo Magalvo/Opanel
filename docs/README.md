@@ -409,7 +409,6 @@ Product design decisions confirmed by the owner (2026-12-10, from PR #235):
 9. **Personal assistant task scope.** The assistant can read and manage tasks assigned
    directly to its owner in projects that person can access. A team-only assignment does
    not qualify, and access to a task ends when it is reassigned away from the owner.
-   Any additional read context is a separate decision.
 10. **Manager Agent authority.** A Manager or Admin can set up a Manager Agent tied to
     their account. The agent can act only in explicitly granted projects the owner can
     still access, within its granted permissions and the owner's current role. Losing
@@ -419,7 +418,25 @@ Product design decisions confirmed by the owner (2026-12-10, from PR #235):
     in authorized projects. User administration, agent settings and credentials,
     organization settings, and grants of project access remain human operations.
     This includes changes to project visibility and team membership changes that would
-    grant project access. The exact MCP operation list is a separate decision.
+    grant project access.
+12. **Manager Agent MCP operations.** Keep the existing tools for reading and working on
+    tickets. With explicit permissions in granted projects, add operations to edit
+    operational project settings, configure columns, manage epics and labels, create,
+    start and complete sprints, and update project triage rules. A triage rule may use
+    an existing team. Team membership and project visibility remain human operations.
+13. **Project lifecycle.** Keep project creation human-only. An agent may archive or
+    reactivate an already granted project with a separate permission for those operations.
+14. **Ticket removal and restoration.** With a separate permission, the Manager Agent may
+    move tickets to the trash and restore them, with both operations recorded in task
+    history. Permanent deletion is outside MCP.
+15. **Personal assistant planning context.** In addition to assigned tickets and their
+    comments and history, the assistant may read the names and states of columns, epics,
+    sprints and labels in those projects. This does not grant access to the full board
+    or backlog ticket lists.
+16. **Personal assistant linked-ticket context.** For a ticket directly linked to an
+    assigned ticket, the assistant may read its key, title and status if the owner can
+    access the linked ticket's project. The read stops at that link. Descriptions,
+    comments, history and further links are outside this context.
 
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
