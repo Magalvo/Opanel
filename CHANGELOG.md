@@ -99,6 +99,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- The open sprints on the board and the backlog follow the view's own live sync: one stream
+  listener, one first load and one hold per view, and a sprint started or completed elsewhere
+  reloads the view by itself. What you see does not change; a sprint's progress that lands
+  while your own move is being saved now waits for it, as the tasks do (WI-205).
 - A refusal of the API reads the same sentence on every page, in the interface language:
   an archived project, a name already taken or a sprint rule no longer has a wording per
   page, and a refusal a page did not expect (such as "You are not allowed to do this.")
