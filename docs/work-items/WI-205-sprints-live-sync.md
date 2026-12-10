@@ -1,6 +1,6 @@
 # WI-205 — The open sprints follow the board's Live sync
 
-- Status: Approved (with WS-205, approved by the owner on 2026-12-10)
+- Status: Done
 - Work-track: none (a small change after WT-18, which left the sprints out of scope)
 - Depends on: none
 - Work-spec: [WS-205](../work-specs/WS-205-sprints-live-sync.md)
@@ -17,23 +17,23 @@ sprint changes. What a person sees does not change.
 
 ## Acceptance criteria
 
-- [ ] On the board and the backlog of a project with sprints, the open sprints are read at
+- [x] On the board and the backlog of a project with sprints, the open sprints are read at
       the triggers of the view's own first load (the stream opening, or the fallback time
       without it) and at every reconnect, with no timer or stream listener of their own.
-- [ ] A drag, or a move being saved, holds what is read of the sprints through the view's
+- [x] A drag, or a move being saved, holds what is read of the sprints through the view's
       one hold; the pages no longer hold the sprints themselves.
-- [ ] The rules of WS-148 still hold: a read at once on `sprint.changed`; at most one a
+- [x] The rules of WS-148 still hold: a read at once on `sprint.changed`; at most one a
       second after task and column events; one read at a time, and one more when a reason
       arrived during it; a sprint this page created, changed or deleted is not undone by a
       read asked before; an older version replaces nothing; a failed first read is the
       error, and a failed later one keeps the sprints and marks them as possibly old.
-- [ ] When a read finds another active sprint, or none, the view loads itself again, with
+- [x] When a read finds another active sprint, or none, the view loads itself again, with
       no callback from the page.
-- [ ] Turning sprints on or off while the page is open behaves as opening it, and drops
+- [x] Turning sprints on or off while the page is open behaves as opening it, and drops
       what a drag was holding.
-- [ ] `use-open-sprints.ts` and its test are removed; each of its tests has a counterpart
+- [x] `use-open-sprints.ts` and its test are removed; each of its tests has a counterpart
       at the Live sync module's seam, listed in WS-205.
-- [ ] The quality gate passes.
+- [x] The quality gate passes.
 
 ## Notes
 

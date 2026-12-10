@@ -1,6 +1,6 @@
 # WS-205 — The open sprints follow the board's Live sync
 
-- Status: Approved (approved by the owner on 2026-12-10)
+- Status: Done
 - Work-item: WI-205
 - Canonical docs: [0002 real-time sync](../canonical/0002-realtime-sync.md) (sections 4 and
   9), [WT-18](../work-tracks/WT-18-live-sync.md) (decisions 5 and 9, out of scope)
@@ -237,3 +237,14 @@ once it has loaded, not before", the one-trigger test for both views, and "the b
 hold is the sprints' hold".
 
 ## Follow-ups
+
+- `src/server/services/bug-reports.integration.test.ts` › "reads the reports behind a task
+  newest first, each as sent" failed once in the full `pnpm test` while another Vitest run
+  overlapped it, and passed 3/3 alone: two reports created in the same millisecond may
+  tie on the newest-first order. Not touched by this item; worth a look at its order's tie
+  break.
+
+Gate record (2026-12-10, this machine): `pnpm check` passed; `pnpm test` 4346/4346 passed;
+`pnpm test:e2e` 182 passed and 8 failed in one full run under load (30 s timeouts, among
+them avatars, bug detail and links specs this item does not touch); the six spec files
+holding all eight then passed 57/57 with two workers.
