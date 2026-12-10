@@ -35,7 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
-import type { MessageKey } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import {
   createLabelContract,
   deleteLabelContract,
@@ -49,18 +49,6 @@ import {
 
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
-
-// The catalog's sentence for each problem code a label change can meet (WT-22 decision 7).
-const MESSAGES: Readonly<Record<string, MessageKey>> = {
-  label_name_taken: "projects.settings.labels.nameTaken",
-  too_many_labels: "projects.settings.labels.tooMany",
-  project_archived: "projects.archivedProblem",
-};
-
-function explain(failure: unknown, fallback: MessageKey): MessageKey {
-  if (!(failure instanceof ApiFailure) || failure.code === null) return fallback;
-  return MESSAGES[failure.code] ?? fallback;
-}
 
 interface LabelDraft {
   name: string;
@@ -140,7 +128,7 @@ export function LabelsSection({
         await reload();
         return null;
       }
-      return t(explain(failure, "projects.settings.labels.saveFailed"));
+      return problemSentence(failure, t, { fallback: "projects.settings.labels.saveFailed" });
     }
   }
 
@@ -149,7 +137,7 @@ export function LabelsSection({
       await callApi(deleteLabelContract, { params: { labelId: label.id } });
       announce(t("projects.settings.labels.deleted", { name: label.name }));
     } catch (failure) {
-      announce(t(explain(failure, "projects.settings.labels.deleteFailed")));
+      announce(problemSentence(failure, t, { fallback: "projects.settings.labels.deleteFailed" }));
     }
     await reload();
   }

@@ -45,16 +45,6 @@ export const EXPIRY_KEY: Readonly<Record<(typeof EXPIRY_OPTIONS)[number]["value"
   never: "agents.expiry.never",
 };
 
-const TOKEN_FAILURE: Readonly<Record<string, MessageKey>> = {
-  too_many_tokens: "agents.token.tooMany",
-  agent_disabled: "agents.token.disabled",
-};
-
-/** The catalog sentence for a token-creation failure, or the generic one. */
-export function tokenFailureKey(code: string | null): MessageKey {
-  return (code === null ? undefined : TOKEN_FAILURE[code]) ?? "agents.token.failed";
-}
-
 /** A moment in the interface language, or `never` when there is none. */
 export function formatTimestampOrNever(
   language: string,

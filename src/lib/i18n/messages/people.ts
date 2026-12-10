@@ -26,8 +26,6 @@ export const people = {
     "people.action.resetLink": "Create reset link",
     "people.action.revoke": "Revoke invitation",
     "people.action.deactivate": "Deactivate",
-    "people.lastAdmin":
-      "This is the only active administrator, so they cannot be demoted or deactivated.",
     "people.roleChanged": "{name}'s role is now {role}. They were signed out.",
     "people.roleChangeFailed": "Could not change the role. Try again.",
     "people.reactivated": "{name} was reactivated.",
@@ -108,8 +106,6 @@ export const people = {
     "people.action.resetLink": "Criar ligação de reposição",
     "people.action.revoke": "Revogar convite",
     "people.action.deactivate": "Desativar",
-    "people.lastAdmin":
-      "Este é o único administrador ativo, por isso não pode ser despromovido nem desativado.",
     "people.roleChanged": "A função de {name} passou a {role}. A sessão foi terminada.",
     "people.roleChangeFailed": "Não foi possível mudar a função. Tente novamente.",
     "people.reactivated": "{name} foi reativado.",

@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
 import { createEpicContract, type CreateEpicRequest, type Epic } from "@/lib/schemas/epics";
 
 import {
@@ -34,7 +35,7 @@ export function NewEpicDialog({
 }: Readonly<{
   projectKey: string;
   onCreated: (epic: Epic) => void;
-  onFailure: (failure: unknown, fallback: string) => void;
+  onFailure: (failure: unknown, fallback: MessageKey) => void;
 }>) {
   const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
@@ -65,7 +66,7 @@ export function NewEpicDialog({
         return;
       }
       if (failure instanceof ApiFailure && failure.code === "project_archived") setOpen(false);
-      onFailure(failure, t("epics.createFailed"));
+      onFailure(failure, "epics.createFailed");
     } finally {
       setPending(false);
     }

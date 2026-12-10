@@ -48,13 +48,8 @@ export const taskPage = {
     "taskPage.failed.search": "Could not search. Try again.",
     "taskPage.failed.searchPeople": "Could not search people. Try again.",
 
-    "taskPage.problem.projectArchived": "The project is archived.",
-    "taskPage.problem.accountInactive": "This person is deactivated and cannot be assigned.",
     "taskPage.problem.hasSubtasks": "Delete or detach its sub-tasks first.",
-    "taskPage.problem.tooManySubtasks": "That task already has 100 sub-tasks.",
     "taskPage.problem.invalid": "Some fields need attention.",
-    "taskPage.problem.linkExists": "That link exists already.",
-    "taskPage.problem.tooManyLinks": "One of the tasks already has 100 links.",
     "taskPage.problem.cannotLink": "You cannot link to that task.",
     "taskPage.problem.linkRefused": "That task cannot be linked. Choose another.",
     "taskPage.problem.parentRefused": "That task cannot be the parent. Choose another.",
@@ -125,7 +120,6 @@ export const taskPage = {
     "taskPage.labels.find": "Find a label",
     "taskPage.labels.noMatch": "No labels match.",
     "taskPage.labels.create": 'Create label "{name}"',
-    "taskPage.labels.tooMany": "This project already has 200 labels.",
     "taskPage.labels.createFailed": "Could not create the label. Try again.",
 
     "taskPage.parent.subtaskOf": "Sub-task of",
@@ -250,13 +244,8 @@ export const taskPage = {
     "taskPage.failed.search": "Não foi possível procurar. Tente novamente.",
     "taskPage.failed.searchPeople": "Não foi possível procurar pessoas. Tente novamente.",
 
-    "taskPage.problem.projectArchived": "O projeto está arquivado.",
-    "taskPage.problem.accountInactive": "Esta pessoa está desativada e não pode ser atribuída.",
     "taskPage.problem.hasSubtasks": "Elimine ou desligue primeiro as subtarefas.",
-    "taskPage.problem.tooManySubtasks": "Essa tarefa já tem 100 subtarefas.",
     "taskPage.problem.invalid": "Alguns campos precisam de atenção.",
-    "taskPage.problem.linkExists": "Essa ligação já existe.",
-    "taskPage.problem.tooManyLinks": "Uma das tarefas já tem 100 ligações.",
     "taskPage.problem.cannotLink": "Não pode ligar a essa tarefa.",
     "taskPage.problem.linkRefused": "Essa tarefa não pode ser ligada. Escolha outra.",
     "taskPage.problem.parentRefused": "Essa tarefa não pode ser a tarefa-mãe. Escolha outra.",
@@ -327,7 +316,6 @@ export const taskPage = {
     "taskPage.labels.find": "Procurar uma etiqueta",
     "taskPage.labels.noMatch": "Nenhuma etiqueta corresponde.",
     "taskPage.labels.create": "Criar a etiqueta «{name}»",
-    "taskPage.labels.tooMany": "Este projeto já tem 200 etiquetas.",
     "taskPage.labels.createFailed": "Não foi possível criar a etiqueta. Tente novamente.",
 
     "taskPage.parent.subtaskOf": "Subtarefa de",

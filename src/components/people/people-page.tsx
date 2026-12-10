@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { ApiFailure, callApi } from "@/lib/api-client";
-import type { T } from "@/lib/i18n";
+import type { MessageKey, T } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import {
   type AccountPage,
   listAccountsContract,
@@ -144,10 +145,8 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
     }
   }
 
-  function failure(error: unknown, fallback: string) {
-    setMessage(
-      error instanceof ApiFailure && error.code === "last_admin" ? t("people.lastAdmin") : fallback,
-    );
+  function failure(error: unknown, fallback: MessageKey) {
+    setMessage(problemSentence(error, t, { fallback }));
   }
 
   async function changeRole(person: ManagedAccount, role: ManagedAccount["role"]) {
@@ -160,7 +159,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
       setMessage(t("people.roleChanged", { name: person.name, role: t(ROLE_KEY[role]) }));
       leaveIfSelf(person);
     } catch (error) {
-      failure(error, t("people.roleChangeFailed"));
+      failure(error, "people.roleChangeFailed");
     }
   }
 
@@ -179,7 +178,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
       );
       if (!active) leaveIfSelf(person);
     } catch (error) {
-      failure(error, active ? t("people.reactivateFailed") : t("people.deactivateFailed"));
+      failure(error, active ? "people.reactivateFailed" : "people.deactivateFailed");
     }
   }
 

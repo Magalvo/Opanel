@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import type { Person } from "@/lib/schemas/people";
 import {
   deleteTeamContract,
@@ -111,11 +112,7 @@ export function TeamPage({
       await callApi(deleteTeamContract, { params: { teamId: current.id } });
       router.push("/teams");
     } catch (failure) {
-      setMessage(
-        failure instanceof ApiFailure && failure.code === "team_in_use"
-          ? t("teams.page.inUse")
-          : t("teams.page.deleteFailed"),
-      );
+      setMessage(problemSentence(failure, t, { fallback: "teams.page.deleteFailed" }));
     }
   }
 

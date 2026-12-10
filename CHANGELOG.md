@@ -95,6 +95,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- A refusal of the API reads the same sentence on every page, in the interface language:
+  an archived project, a name already taken or a sprint rule no longer has a wording per
+  page, and a refusal a page did not expect (such as "You are not allowed to do this.")
+  is said in words instead of a generic "Could not save" (WI-204).
 - A project's List tab opens the project's own list, `/projects/KEY/list`, under its name
   and tabs: the same filters and order as the list across projects without the Project
   menu, and a task opens as a dialog over it; `/tasks` stays for every project (WI-201).

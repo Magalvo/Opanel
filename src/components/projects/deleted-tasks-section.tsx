@@ -12,8 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiFailure, callApi } from "@/lib/api-client";
+import { callApi } from "@/lib/api-client";
 import { formatTimestamp } from "@/lib/i18n";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { listColumnsContract } from "@/lib/schemas/columns";
 import {
   listTasksContract,
@@ -144,9 +145,10 @@ export function DeletedTasksSection({
       );
     } catch (failure) {
       announce(
-        failure instanceof ApiFailure && failure.code === "project_archived"
-          ? t("projects.archivedProblem")
-          : t("projects.settings.deleted.restoreFailed", { key: task.key }),
+        problemSentence(failure, t, {
+          fallback: "projects.settings.deleted.restoreFailed",
+          values: { key: task.key },
+        }),
       );
     }
   }

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import {
   type Agent,
@@ -183,7 +184,8 @@ export function AgentFormDialog({
       onSaved(saved);
     } catch (error) {
       if (error instanceof ApiFailure && error.code === "agent_name_taken") {
-        setErrors({ name: "agents.field.nameTaken" });
+        // Said at the name field.
+        setErrors({ name: "problems.agent_name_taken" });
       } else if (error instanceof ApiFailure && error.status === 400) {
         const next: Partial<Record<Field, MessageKey>> = {};
         for (const fieldError of error.errors) {
@@ -193,7 +195,7 @@ export function AgentFormDialog({
         setErrors(next);
         if (Object.keys(next).length === 0) setFormError("agents.field.check");
       } else {
-        setFormError("agents.field.failed");
+        setFormError(problemSentenceKey(error, { fallback: "agents.field.failed" }));
       }
     } finally {
       setPending(false);

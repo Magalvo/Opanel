@@ -15,11 +15,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ApiFailure, callApi } from "@/lib/api-client";
+import { callApi } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { createApiTokenContract } from "@/lib/schemas/agents";
 
-import { EXPIRY_KEY, EXPIRY_OPTIONS, tokenFailureKey } from "./labels";
+import { EXPIRY_KEY, EXPIRY_OPTIONS } from "./labels";
 
 type Expiry = (typeof EXPIRY_OPTIONS)[number]["value"];
 
@@ -75,8 +76,7 @@ export function TokenDialog({
       setShown(created.token);
       onCreated();
     } catch (error) {
-      const code = error instanceof ApiFailure ? error.code : null;
-      setFormError(tokenFailureKey(code));
+      setFormError(problemSentenceKey(error, { fallback: "agents.token.failed" }));
     } finally {
       setPending(false);
     }
