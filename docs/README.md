@@ -379,6 +379,117 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    after disconnects. This helps people coordinate while keeping core board work usable
    on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
 
+Product design decisions confirmed by the owner (2026-12-10, from PR #235):
+
+1. **Project import.** Every import creates a new project for recovery or migration.
+   If the key already exists at the destination, ask for a different key and preserve
+   the relationships between imported tickets. Recovering a whole installation follows
+   the existing [operations procedure](canonical/0006-operations.md#8-backup-restore-and-retention).
+2. **Project visibility.** Projects can be visible across the organization or restricted.
+   Keep existing projects organization-visible. A restricted project requires an access
+   grant, and the account's role still determines which operations it may perform.
+   Assigning a ticket does not grant access to its project. This revisits the rule in
+   [canonical doc 0003](canonical/0003-task-management.md#3-roles-and-permissions).
+3. **Attachments.** Start with screenshots and documents uploaded through the web UI by
+   people who can edit the ticket. Validate storage limits and who can read the files.
+   Agent uploads are a separate decision. This revisits the v1 scope in [AGENTS.md](../AGENTS.md).
+4. **Agent onboarding.** Rehearse the API and MCP paths on a fresh install until the person
+   can verify the agent's identity and read an authorized project. Fix documentation gaps
+   and use the observed blockers to decide whether to build a setup wizard.
+5. **Hidden board columns.** Save the preference per person and board. The person can show
+   the column again. The shared board structure, ticket statuses and other views are unaffected.
+6. **Sign-in and Home redesign.** Start with the journey from opening Symdeck to finding
+   the next piece of work. Check whether people can sign in or recover from an error and
+   find and open an assigned task on Home.
+7. **Board presence.** Show one avatar per person while they have a visible tab or window
+   with that board open and connected. Allow a short grace period for reconnection.
+8. **Personal assistant ownership.** Members, Managers and Admins can connect and disconnect
+   their own external agent and manage its credential. The assistant has a separate account
+   tied to the person who configured it. Its account is the actor in task history and the
+   audit log.
+9. **Personal assistant task scope.** The assistant can read and manage tasks assigned
+   directly to its owner in projects that person can access. A team-only assignment does
+   not qualify, and access to a task ends when it is reassigned away from the owner.
+10. **Manager Agent authority.** A Manager or Admin can set up a Manager Agent tied to
+    their account. The agent can act only in explicitly granted projects the owner can
+    still access, within its granted permissions and the owner's current role. Losing
+    project access or being demoted removes the corresponding authority immediately,
+    including for an existing token.
+11. **Manager Agent boundary.** MCP management operations cover work and configuration
+    in authorized projects. User administration, agent settings and credentials,
+    organization settings, and grants of project access remain human operations.
+    This includes changes to project visibility and team membership changes that would
+    grant project access.
+12. **Manager Agent MCP operations.** Keep the existing tools for reading and working on
+    tickets. With explicit permissions in granted projects, add operations to edit
+    operational project settings, configure columns, manage epics and labels, create,
+    start and complete sprints, and update project triage rules. A triage rule may use
+    an existing team. Team membership and project visibility remain human operations.
+13. **Project lifecycle.** Keep project creation human-only. An agent may archive or
+    reactivate an already granted project with a separate permission for those operations.
+14. **Ticket removal and restoration.** With a separate permission, the Manager Agent may
+    move tickets to the trash and restore them, with both operations recorded in task
+    history. Permanent deletion is outside MCP.
+15. **Personal assistant planning context.** In addition to assigned tickets and their
+    comments and history, the assistant may read the names and states of columns, epics,
+    sprints and labels in those projects. This does not grant access to the full board
+    or backlog ticket lists.
+16. **Personal assistant linked-ticket context.** For a ticket directly linked to an
+    assigned ticket, the assistant may read its key, title and status if the owner can
+    access the linked ticket's project. The read stops at that link. Descriptions,
+    comments, history and further links are outside this context.
+17. **Project export content.** Include project data, settings, history and attachments
+    when available. Exclude installation credentials and sessions. Preserve internal
+    links on import. Identify links to projects outside the export without automatically
+    redirecting them to tickets that happen to have the same key at the destination.
+18. **Import identity mapping.** Preview how people and teams map to existing accounts
+    and teams at the destination. The importer can select a match or leave an unresolved
+    task assignment empty. Preserve identifiable historical attribution and create no
+    accounts automatically.
+19. **Import and export permissions.** Admins and Managers with management access to a
+    project can export it. People authorized to create projects can import. Record both
+    operations in the audit log.
+20. **Restricted project grants.** Human Admins and Managers authorized to manage a
+    project can grant access to people and teams. Leaving an authorized team removes
+    access through that team while any direct grant remains in effect. Creating a
+    project requires an explicit choice between organization-wide and restricted visibility.
+21. **Attachment limits and access.** Start with common image and document formats.
+    Default to 10 MiB per file and 1 GiB per project, with both limits configurable.
+    Show the available quota before upload. People who can read the ticket can download
+    its attachments. People who can edit it can remove attachments and free quota.
+22. **Onboarding verification paths.** Test the full setup with a REST client and with
+    Claude Code as the reference MCP client. Verify a successful first read and recovery
+    from an invalid token, insufficient permissions and incorrect configuration.
+23. **Personal assistant writes.** Allow comments, edits to working fields such as
+    description, priority and due date, and moves between columns or to the backlog
+    for directly assigned tasks. People retain task creation, reassignment and removal.
+24. **Hidden column controls.** Provide an always-available control to find hidden
+    columns and show them again in their shared board order. Keep at least one column visible.
+25. **Home dashboard priorities.** Put assigned work and deadlines first. Keep recent
+    projects and agent-reported bugs secondary. Judge the redesign by how easily people
+    find and open the next ticket they need to work on after signing in.
+26. **Board presence audience.** Show avatars only to people viewing the same board who
+    have access to its project. Let people hide their own presence. Clear their avatar
+    after the agreed grace period when they leave. Keep no visit history.
+27. **Import validation and failure.** Validate the file version, contents and storage
+    limits before asking for confirmation. Make the project available only after the
+    entire import succeeds. Report failures so the person can fix them and retry
+    without leaving an incomplete project.
+28. **Imported project visibility and grants.** A project restricted at the source
+    starts restricted at the destination. The importer explicitly confirms who gets
+    access. Mapping an account or team for assignment or history never grants access.
+29. **Admin recovery for restricted projects.** An Admin can recover management of
+    access grants when a project loses its last authorized Manager. An Admin needs
+    an explicit, audited grant to read the project's tickets, attachments or other content.
+30. **Attachments on trashed tickets.** Trashing a ticket preserves its attachments
+    and their storage usage counts toward the project quota. Restoring the ticket
+    makes those attachments available again. Explicit attachment removal frees quota,
+    and restoring the ticket does not recover the removed attachment.
+31. **Agent suspension after owner deactivation.** Deactivating a person immediately
+    suspends their personal assistants and Manager Agents, including calls with
+    existing tokens. Reactivating the person requires an explicit reactivation of
+    each agent so its projects and permissions can be reviewed first.
+
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 - **Answered by WI-065 (2026-11-18): no way back in if the only Admin lost their

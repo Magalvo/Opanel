@@ -40,7 +40,28 @@ The language of the copy Symdeck writes for a person to read. Each person has th
 It is not the language of text people write, and not the language of the API.
 _Avoid_: i18n, locale, UI language, translation
 
+## Agents
+
+**Personal assistant**:
+An external agent with its own account linked to a Member, Manager or Admin. It works
+on tasks assigned directly to that person within projects they can access.
+
+**Manager Agent**:
+An agent linked to a Manager or Admin and delegated management permissions for specific
+projects. Its authority is bounded by the projects and permissions its owner still holds.
+
+## Projects
+
+**Project visibility**:
+Whether a project is open to signed-in people across the organization or requires an
+explicit access grant. Within a project a person can access, their role determines
+which operations they can perform.
+
 ## Boards
+
+**Board presence**:
+A person has a board open and visible, with a connection to that board. Each person is
+shown once, even if they have the board open in more than one visible tab or window.
 
 **Live sync**:
 An open board or backlog following the changes other people and agents make, as they
