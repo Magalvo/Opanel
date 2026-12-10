@@ -1,6 +1,6 @@
 # WS-204 — A problem reads the same on every page
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-10)
 - Work-item: WI-204
 - Canonical docs: [0010 interface language](../canonical/0010-interface-language.md)
   (decisions 3, 6, 11 and 19), [0004 API conventions](../canonical/0004-api-conventions.md)

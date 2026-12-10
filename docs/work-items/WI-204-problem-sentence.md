@@ -1,6 +1,6 @@
 # WI-204 — A problem reads the same on every page
 
-- Status: Proposed
+- Status: Approved (with WS-204, approved by the owner on 2026-12-10)
 - Work-track: none (a small change after WT-22; doc 0010 decision 11 is the context)
 - Depends on: none
 - Work-spec: [WS-204](../work-specs/WS-204-problem-sentence.md)
