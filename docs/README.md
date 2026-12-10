@@ -322,6 +322,7 @@ operations (doc 0006), are done.
 | [WI-202](work-items/WI-202-interface-language-gaps.md)          | The last English left in a Portuguese interface                   | [WS-202](work-specs/WS-202-interface-language-gaps.md)          |
 | [WI-203](work-items/WI-203-one-gate-run-per-machine.md)         | One test run at a time per machine                                | [WS-203](work-specs/WS-203-one-gate-run-per-machine.md)         |
 | [WI-204](work-items/WI-204-problem-sentence.md)                 | A problem reads the same on every page                            | [WS-204](work-specs/WS-204-problem-sentence.md)                 |
+| [WI-205](work-items/WI-205-sprints-live-sync.md)                | The open sprints follow the board's Live sync                     | [WS-205](work-specs/WS-205-sprints-live-sync.md)                |
 
 ## Follow-ups
 
