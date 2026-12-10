@@ -1,6 +1,6 @@
 # WI-214 — Verify and document REST agent setup
 
-- Status: Proposed
+- Status: Approved (with WT-27, approved by the owner on 2026-12-10)
 - Work-track: [WT-27](../work-tracks/WT-27-agent-onboarding.md)
 - Depends on: none
 - Work-spec: WS-214 (during implementation)

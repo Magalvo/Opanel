@@ -1,6 +1,6 @@
 # WI-207 — Grant restricted project access through teams
 
-- Status: Proposed
+- Status: Approved (with WT-25, approved by the owner on 2026-12-10)
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Depends on: [WI-206](../work-items/WI-206-restricted-project-access.md)
 - Work-spec: WS-207 (during implementation)
