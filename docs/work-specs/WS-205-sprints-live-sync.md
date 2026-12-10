@@ -1,6 +1,6 @@
 # WS-205 — The open sprints follow the board's Live sync
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-10)
 - Work-item: WI-205
 - Canonical docs: [0002 real-time sync](../canonical/0002-realtime-sync.md) (sections 4 and
   9), [WT-18](../work-tracks/WT-18-live-sync.md) (decisions 5 and 9, out of scope)

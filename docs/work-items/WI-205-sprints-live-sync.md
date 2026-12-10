@@ -1,6 +1,6 @@
 # WI-205 — The open sprints follow the board's Live sync
 
-- Status: Proposed
+- Status: Approved (with WS-205, approved by the owner on 2026-12-10)
 - Work-track: none (a small change after WT-18, which left the sprints out of scope)
 - Depends on: none
 - Work-spec: [WS-205](../work-specs/WS-205-sprints-live-sync.md)
