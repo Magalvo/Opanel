@@ -18,6 +18,13 @@ export interface ProblemSentenceOptions {
   values?: MessageValues | undefined;
 }
 
+/**
+ * Codes that tell the person nothing the page's own sentence does not, which also names what
+ * they were doing: they read the fallback unless the page names a sentence for them (owner,
+ * 2026-12-10, WS-204 Deviations). Their `problems.*` sentences stay in the catalog.
+ */
+const SAYS_NOTHING_MORE: ReadonlySet<ProblemCode> = new Set(["internal_error", "invalid_request"]);
+
 /** The default sentence of each Problem code: `problems.<code>`, one per code. */
 function defaultKey(code: ProblemCode): MessageKey {
   return `problems.${code}`;
@@ -29,7 +36,9 @@ export function problemSentenceKey(
   { fallback, overrides }: Omit<ProblemSentenceOptions, "values">,
 ): MessageKey {
   if (!(failure instanceof ApiFailure) || failure.code === null) return fallback;
-  return overrides?.[failure.code] ?? defaultKey(failure.code);
+  const own = overrides?.[failure.code];
+  if (own !== undefined) return own;
+  return SAYS_NOTHING_MORE.has(failure.code) ? fallback : defaultKey(failure.code);
 }
 
 /** The sentence for `failure` in the language of `t`. */

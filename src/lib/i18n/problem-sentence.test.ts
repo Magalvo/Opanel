@@ -17,21 +17,43 @@ function failure(code: (typeof PROBLEM_CODES)[number] | null, status = 409): Api
 // WS-204 test 1: every Problem code has its Problem sentence in both languages.
 describe("the Problem sentence of every Problem code (WS-204)", () => {
   it.each(PROBLEM_CODES)("says %s in English and European Portuguese", (code) => {
-    const key = problemSentenceKey(failure(code), { fallback: "board.moveFailed.other" });
+    const key = `problems.${code}` as const;
 
-    expect(key).toBe(`problems.${code}`);
     expect(catalogs.en[key]).toBeTypeOf("string");
     expect(catalogs["pt-PT"][key]).toBeTypeOf("string");
     expect(catalogs["pt-PT"][key]).not.toBe(catalogs.en[key]);
-    const sentence = problemSentence(failure(code), english, {
-      fallback: "board.moveFailed.other",
-    });
-    expect(sentence).not.toContain("problems.");
-    expect(sentence).not.toMatch(/\{\w+\}/);
-    expect(
-      problemSentence(failure(code), portuguese, { fallback: "board.moveFailed.other" }),
-    ).not.toMatch(/\{\w+\}/);
+    expect(english(key)).not.toMatch(/\{\w+\}/);
+    expect(portuguese(key)).not.toMatch(/\{\w+\}/);
   });
+
+  it.each(PROBLEM_CODES.filter((code) => !["internal_error", "invalid_request"].includes(code)))(
+    "shows %s's sentence on a page that names none",
+    (code) => {
+      expect(problemSentenceKey(failure(code), { fallback: "board.moveFailed.other" })).toBe(
+        `problems.${code}`,
+      );
+    },
+  );
+
+  // Owner, 2026-12-10 (WS-204 Deviations): these two say nothing the page's own sentence
+  // does not, so they read it, as a failure with no code does.
+  it.each(["internal_error", "invalid_request"] as const)(
+    "shows the page's fallback for %s, unless the page names a sentence for it",
+    (code) => {
+      expect(
+        problemSentence(failure(code, 500), english, {
+          fallback: "board.moveFailed.other",
+          values: { key: "OPA-2" },
+        }),
+      ).toBe("Could not move OPA-2. The board was refreshed.");
+      expect(
+        problemSentenceKey(failure(code, 500), {
+          fallback: "board.moveFailed.other",
+          overrides: { [code]: "sprints.complete.targetGone" },
+        }),
+      ).toBe("sprints.complete.targetGone");
+    },
+  );
 
   it("reads an archived project the same everywhere", () => {
     expect(
