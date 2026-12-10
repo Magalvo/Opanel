@@ -1,8 +1,8 @@
 # WS-231 — Journeys load every page of a paged list
 
-- Status: Approved (approved by the owner on 2026-12-10, with WI-231 and questions 1 to 3
-  as recommended: the Portuguese `reveal` copies stay, a `CODING_STANDARDS.md` line, no
-  changelog line)
+- Status: Done (approved by the owner on 2026-12-10, with WI-231 and questions 1 to 3 as
+  recommended: the Portuguese `reveal` copies stay, a `CODING_STANDARDS.md` line, no
+  changelog line; done on 2026-12-10)
 - Work-item: [WI-231](../work-items/WI-231-e2e-paged-lists.md)
 - Canonical docs: none (test code only)
 
@@ -48,6 +48,7 @@ and `projects-language.spec.ts` checks only the list's chrome. The two Portugues
 
 > A journey that looks for a row of a paged list, or checks that a row is absent, first
 > loads every page with `tests/e2e/paged-lists.ts`: the end-to-end database is never emptied.
+> The Portuguese journeys page with their own `reveal` until the row shows (WS-231).
 
 ## Files
 
@@ -113,6 +114,20 @@ Risks:
   then held fewer than 50 accounts. The red run repeats it instead
   (`--repeat-each=30`, 60 runs), each run adding one account. No change of behaviour or
   scope.
+- The `CODING_STANDARDS.md` line gained a second sentence, naming the Portuguese `reveal`
+  copies that question 1 keeps, so that `/code-review` does not flag them (found by the
+  review below). It follows the owner's answer to question 1; no new decision.
+
+### Review (`/code-review` against `main`)
+
+- Standards: no hard violation. Fixed: the new standards line contradicted the `reveal`
+  copies question 1 keeps, and its wording had drifted from the approved line (deviation
+  above). Answered judgement calls: `showEveryProject` and `showEveryone` only pass a path
+  to `loadEveryPage` (Middle Man): kept, as the spec names them and journeys read better;
+  `listPath` is a bare URL prefix (Primitive Obsession): unchanged from the old copies.
+- Spec: nothing missing, no scope creep. Notes kept as they are: `getByRole("table")`
+  relies on each list page showing one table (true today, strict mode would say so); the
+  response predicate matches any page of the list, as the old copies did.
 
 ## Implementation record
 
@@ -148,3 +163,8 @@ tests/e2e/accessibility.spec.ts -g "avatars" --repeat-each=30`: 19 failed, 43 pa
 2. **The Portuguese `reveal` copies** in `interface-language-exit.spec.ts` and
    `people-teams-agents-language.spec.ts` stay private (question 1). A shared
    `reveal(page, target, label)` in `tests/e2e/paged-lists.ts` would leave one paging module.
+3. **Retro: a check instead of the standards line** (proposal, not built). Clicking "Load
+   more" or "Carregar mais" in a spec file is mechanical to find: a test in
+   `scripts/` could fail when a file in `tests/e2e/` other than `paged-lists.ts` clicks
+   it, with an allow-list for the journeys that test "Load more" itself
+   (`people.spec.ts`, WS-080). That would catch a new private copy before review does.
