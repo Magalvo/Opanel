@@ -1,4 +1,5 @@
 // Test data shared by the board's tests (WS-037).
+import { on } from "@/components/fake-api";
 import type { Column } from "@/lib/schemas/columns";
 import type { Label } from "@/lib/schemas/labels";
 import type { Project } from "@/lib/schemas/projects";
@@ -79,6 +80,23 @@ export function full(summary: TaskSummary, extra: Partial<Task> = {}): Task {
 export const PROJECT = "GET /api/v1/projects/OPA";
 export const COLUMNS = "GET /api/v1/projects/OPA/columns";
 export const TASKS = "GET /api/v1/projects/OPA/tasks?limit=100";
+/** The board's load of its columns that are not Done (WS-200). */
+export const OPEN_TASKS = `${TASKS}&category=todo&category=in_progress`;
+/** The first load of a Done column: its last 50 tasks (WS-200). */
+export const doneWindow = (columnId: string) =>
+  `GET /api/v1/projects/OPA/tasks?limit=50&columnId=${columnId}&order=reverse`;
+
+/**
+ * Answers the board's load of `tasks` (WS-200): the tasks of the columns that are not Done,
+ * and the Done column's, read from its end, with `earlier` as the cursor of those before.
+ * A project with sprints reads its Done column whole, in board order (owner, 2026-12-09).
+ */
+export function onBoardTasks(tasks: readonly TaskSummary[], earlier: string | null = null) {
+  const finished = tasks.filter((item) => item.columnId === done.id);
+  on(OPEN_TASKS, page(tasks.filter((item) => item.columnId !== done.id)));
+  on(doneWindow(done.id), page([...finished].reverse(), earlier));
+  on(`${TASKS}&columnId=${done.id}`, page(finished));
+}
 
 export function json(body: unknown, status = 200) {
   return () => Response.json(body, { status });

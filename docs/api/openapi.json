@@ -4625,7 +4625,7 @@
     "/api/v1/projects/{projectId}/tasks": {
       "get": {
         "summary": "List a project's tasks",
-        "description": "Tasks in board order: by column, then by their place in the column, with keyset pagination. Items leave out the description. Tasks in the backlog are not on the board and are listed only with `deleted=true`, after every column's. In a project with sprints, the board lists the active sprint's tasks only, and nothing when none is active. Filters only leave tasks out: a repeated parameter keeps tasks matching any of its values, and different parameters must all hold. A column, label or epic of another project is a `400`.\n\nRequires the `tasks:read` permission.",
+        "description": "Tasks in board order: by column, then by their place in the column, with keyset pagination. Items leave out the description. Tasks in the backlog are not on the board and are listed only with `deleted=true`, after every column's. In a project with sprints, the board lists the active sprint's tasks only, and nothing when none is active. `order=reverse` reads the same order from its end. Filters only leave tasks out: a repeated parameter keeps tasks matching any of its values, and different parameters must all hold. A column, label or epic of another project is a `400`.\n\nRequires the `tasks:read` permission.",
         "x-opanel-permission": "tasks:read",
         "security": [
           {
@@ -5158,6 +5158,20 @@
               ]
             },
             "description": "`true` lists only deleted tasks, and needs the `tasks:delete_any` permission (Managers and Admins)."
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "default": "board",
+              "description": "`reverse` lists the same tasks from the end of the board order, so a page with `columnId` gives a column's last tasks. A cursor belongs to the order it was read in.",
+              "type": "string",
+              "enum": [
+                "board",
+                "reverse"
+              ]
+            },
+            "description": "`reverse` lists the same tasks from the end of the board order, so a page with `columnId` gives a column's last tasks. A cursor belongs to the order it was read in."
           }
         ],
         "responses": {

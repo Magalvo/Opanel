@@ -95,6 +95,9 @@ describe("the board list (WS-141 test 11)", () => {
 
     const page = await listTasks(s.mia, "OPA", board());
     expect(page.items.map((task) => task.key)).toEqual([inSprint.key]);
+    // Read from its end, the board keeps the same rule (WS-200 test 2).
+    const reverse = await listTasks(s.mia, "OPA", board({ order: "reverse" }));
+    expect(reverse.items.map((task) => task.key)).toEqual([inSprint.key]);
   });
 
   it("lists nothing when no sprint is active", async () => {

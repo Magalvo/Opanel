@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { useLiveSync } from "@/components/live-sync/use-live-sync";
 
 import { boardPort } from "./api";
@@ -20,16 +22,25 @@ function makeSync(projectKey: string) {
  * which holds every rule. The wiring to React, the stream, the task page and the timers is
  * the hooks' shared `useLiveSync` (WS-163).
  */
-export function useBoard(options: {
+export function useBoard({
+  sprints = false,
+  ...options
+}: {
   projectKey: string;
   announce: (message: string) => void;
   onArchived: () => void;
   fallbackMs?: number;
+  /** The project has sprints: its Done columns load whole (WS-200, owner on 2026-12-09). */
+  sprints?: boolean;
 }) {
   const { sync, snapshot, live } = useLiveSync<BoardSnapshot, BoardSync>({
     ...options,
     make: makeSync,
   });
+  // Set before the first load, which a timer starts after the effects (useLiveSync).
+  useEffect(() => {
+    sync.setSprints(sprints);
+  }, [sync, sprints]);
   return {
     ...snapshot,
     live,
@@ -37,5 +48,6 @@ export function useBoard(options: {
     added: sync.added,
     drop: sync.drop,
     hold: sync.hold,
+    showEarlier: sync.showEarlier,
   };
 }

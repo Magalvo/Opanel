@@ -2,8 +2,8 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { PlusIcon } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { ChevronUpIcon, PlusIcon } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { CATEGORY_KEYS } from "@/components/projects/categories";
@@ -13,6 +13,7 @@ import type { Column } from "@/lib/schemas/columns";
 import type { TaskSummary } from "@/lib/schemas/tasks";
 import { cn } from "@/lib/utils";
 
+import type { EarlierShown } from "./board-sync";
 import { columnDroppableId, type MenuMove } from "./moves";
 import { SortableCard, StaticCard } from "./task-card";
 
@@ -23,19 +24,64 @@ const CATEGORY_ACCENTS: Record<Column["category"], { border: string; dot: string
   done: { border: "border-t-success", dot: "bg-success" },
 };
 
+/**
+ * A Done column's earlier tasks not loaded (WS-200 section 5): `onShowEarlier` loads them
+ * above the cards shown; `null` when every task is loaded.
+ */
+export type ShowEarlier = (() => Promise<EarlierShown>) | null;
+
+/**
+ * "Show earlier tasks" above a Done column's cards (WS-200 section 5). The focus stays on
+ * it while earlier tasks are left, and moves to the first card's title when its click
+ * showed the last of them.
+ */
+function EarlierButton({
+  onShowEarlier,
+  onLast,
+}: Readonly<{ onShowEarlier: ShowEarlier; onLast: () => void }>) {
+  const { t } = useInterfaceLanguage();
+  if (onShowEarlier === null) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="justify-start"
+      onClick={() => {
+        void onShowEarlier().then((shown) => {
+          if (shown === "all") onLast();
+        });
+      }}
+    >
+      <ChevronUpIcon aria-hidden="true" />
+      {t("board.column.showEarlier")}
+    </Button>
+  );
+}
+
 function ColumnFrame({
   column,
   tasks,
   onAdd,
+  onShowEarlier,
   children,
 }: Readonly<{
   column: Column;
   tasks: readonly TaskSummary[];
   onAdd: ((opener: HTMLButtonElement) => void) | null;
+  /** While earlier tasks are not loaded (WS-200), the count says so. */
+  onShowEarlier: ShowEarlier;
   children: ReactNode;
 }>) {
   const id = useId();
   const { t } = useInterfaceLanguage();
+  const more = onShowEarlier !== null;
+  const cards = useRef<HTMLDivElement>(null);
+  // How many times the last earlier tasks were shown: each moves the focus to the first card.
+  const [shownAll, setShownAll] = useState(0);
+  useEffect(() => {
+    if (shownAll === 0) return;
+    cards.current?.querySelector<HTMLElement>("a[data-title]")?.focus();
+  }, [shownAll]);
   return (
     <section
       aria-labelledby={`${id}-heading`}
@@ -55,10 +101,18 @@ function ColumnFrame({
         </h2>
         <Badge variant="outline">{t(CATEGORY_KEYS[column.category])}</Badge>
         <span className="ml-auto text-xs text-muted-foreground">
-          {t("board.column.tasks", { count: tasks.length })}
+          {more
+            ? t("board.column.tasksMore", { count: tasks.length })
+            : t("board.column.tasks", { count: tasks.length })}
         </span>
       </header>
-      {children}
+      <EarlierButton
+        onShowEarlier={onShowEarlier}
+        onLast={() => {
+          setShownAll((count) => count + 1);
+        }}
+      />
+      <div ref={cards}>{children}</div>
       {onAdd !== null && (
         <Button
           variant="ghost"
@@ -90,9 +144,15 @@ export function StaticColumn({
   column,
   tasks,
   filtered = false,
-}: Readonly<{ column: Column; tasks: readonly TaskSummary[]; filtered?: boolean }>) {
+  onShowEarlier = null,
+}: Readonly<{
+  column: Column;
+  tasks: readonly TaskSummary[];
+  filtered?: boolean;
+  onShowEarlier?: ShowEarlier;
+}>) {
   return (
-    <ColumnFrame column={column} tasks={tasks} onAdd={null}>
+    <ColumnFrame column={column} tasks={tasks} onAdd={null} onShowEarlier={onShowEarlier}>
       {tasks.length === 0 ? (
         <NoTasks filtered={filtered} />
       ) : (
@@ -115,11 +175,13 @@ export function SortableColumn({
   movesOf,
   onMove,
   filtered = false,
+  onShowEarlier = null,
 }: Readonly<{
   column: Column;
   tasks: readonly TaskSummary[];
   /** A filter hides some of the column's tasks (WS-120). */
   filtered?: boolean;
+  onShowEarlier?: ShowEarlier;
   dragDisabled: boolean;
   onAdd: (opener: HTMLButtonElement) => void;
   /** The moves each card's menu offers (WS-111 section 2). */
@@ -128,7 +190,7 @@ export function SortableColumn({
 }>) {
   const { setNodeRef } = useDroppable({ id: columnDroppableId(column.id) });
   return (
-    <ColumnFrame column={column} tasks={tasks} onAdd={onAdd}>
+    <ColumnFrame column={column} tasks={tasks} onAdd={onAdd} onShowEarlier={onShowEarlier}>
       <SortableContext
         id={column.id}
         items={tasks.map((task) => task.id)}

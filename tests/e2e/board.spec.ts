@@ -483,6 +483,54 @@ test("at phone width the board scrolls inside its region, not the page", async (
   expect(await board.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
 });
 
+test("a Done column shows its last 50 tasks, the rest on request, and a drag into it stays put (WS-200)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const key = await projectByManager(page);
+  const email = await signInAs(page, "member");
+  await seedTasks({ projectKey: key, count: 120, reporterEmail: email, category: "done" });
+  await createTask(page, key, "Mover");
+  const taskReads: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(`/api/v1/projects/${key}/tasks`)) taskReads.push(request.url());
+  });
+
+  await page.goto(`/projects/${key}`);
+  const done = column(page, "Done");
+  await expect(done).toContainText("50+ tasks");
+  const titles = () => titlesIn(page, "Done");
+  const seeded = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => `Seeded task ${String(from + index)}`);
+  expect(await titles()).toEqual(seeded(71, 120));
+  // The columns that are not Done, and the Done column's last 50.
+  expect(taskReads).toHaveLength(2);
+
+  // Dropped above the first card shown, the task lands right before it.
+  const response = moved(page);
+  await drag(
+    page,
+    column(page, "To do").getByRole("button", { name: /Mover/ }),
+    done.getByRole("button", { name: /Seeded task 71(?![0-9])/ }),
+  );
+  expect((await response).status()).toBe(200);
+  await expect.poll(titles).toEqual(["Mover", ...seeded(71, 120)]);
+
+  // After a reload it is one of the earlier tasks, still where it was dropped.
+  await page.reload();
+  await expect(done).toContainText("50+ tasks");
+  expect(await titles()).toEqual(seeded(71, 120));
+  const earlier = done.getByRole("button", { name: "Show earlier tasks" });
+  await earlier.click();
+  await expect(done).toContainText("100+ tasks");
+  expect(await titles()).toEqual([...seeded(22, 70), "Mover", ...seeded(71, 120)]);
+  await expect(earlier).toBeFocused();
+  await earlier.click();
+  await expect(done).toContainText("121 tasks");
+  await expect(earlier).toHaveCount(0);
+  expect(await titles()).toEqual([...seeded(1, 70), "Mover", ...seeded(71, 120)]);
+});
+
 /** Layout boxes are fractional: an edge may pass another by rounding alone. */
 const ROUNDING = 0.5;
 

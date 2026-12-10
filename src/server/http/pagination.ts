@@ -88,28 +88,40 @@ export function decodeNameCursor(value: string): NameCursor {
 
 /**
  * Where a page in board order ended (WS-030): the last task's column position, its own
- * position and its id. Positions compare byte by byte (WT-03 amendment A2).
+ * position and its id. Positions compare byte by byte (WT-03 amendment A2). A page read
+ * from the end of the board order (WS-200) says so with `r`; a cursor of the board order
+ * has none, so cursors given out before it still read.
  */
 export interface BoardCursor {
   columnPosition: string;
   position: string;
   id: string;
+  reverse?: boolean;
 }
 
 const boardCursorSchema = z.strictObject({
   c: z.string().min(1).max(2000),
   p: z.string().min(1).max(2000),
   i: z.uuid(),
+  r: z.literal(true).optional(),
 });
 
 export function encodeBoardCursor(cursor: BoardCursor): string {
   return Buffer.from(
-    JSON.stringify({ c: cursor.columnPosition, p: cursor.position, i: cursor.id }),
+    JSON.stringify({
+      c: cursor.columnPosition,
+      p: cursor.position,
+      i: cursor.id,
+      ...(cursor.reverse === true ? { r: true } : {}),
+    }),
   ).toString("base64url");
 }
 
-/** Throws `400` naming the field `cursor` if the value is not a board cursor of this API. */
-export function decodeBoardCursor(value: string): BoardCursor {
+/**
+ * Throws `400` naming the field `cursor` if the value is not a board cursor of this API, or
+ * one read in the other order (WS-200).
+ */
+export function decodeBoardCursor(value: string, reverse = false): BoardCursor {
   const invalid = invalidRequest([{ path: "cursor", message: "Invalid cursor." }]);
   let parsed: unknown;
   try {
@@ -118,10 +130,15 @@ export function decodeBoardCursor(value: string): BoardCursor {
     throw invalid;
   }
   const result = boardCursorSchema.safeParse(parsed);
-  if (!result.success) {
+  if (!result.success || (result.data.r === true) !== reverse) {
     throw invalid;
   }
-  return { columnPosition: result.data.c, position: result.data.p, id: result.data.i };
+  return {
+    columnPosition: result.data.c,
+    position: result.data.p,
+    id: result.data.i,
+    ...(reverse ? { reverse } : {}),
+  };
 }
 
 /**

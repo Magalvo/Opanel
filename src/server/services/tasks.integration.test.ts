@@ -2,7 +2,8 @@ import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { AGENT_SCOPES } from "@/lib/schemas/permissions";
-import { agentActor } from "@/server/auth/actor";
+import type { TaskListQuery } from "@/lib/schemas/tasks";
+import { type Actor, agentActor } from "@/server/auth/actor";
 import { createTestAccount, createTestAgent, testActor } from "@/server/auth/testing";
 import { getDb } from "@/server/db/client";
 import { accounts, taskEvents, tasks } from "@/server/db/schema";
@@ -235,6 +236,106 @@ describe("listTasks", () => {
       (await failure(listTasks(actor, "OPA", { limit: 50, columnId: [webColumn?.id ?? ""] })))
         .status,
     ).toBe(400);
+  });
+});
+
+describe("listTasks in reverse (WS-200)", () => {
+  /** Every page of a query, joined, following the cursors. */
+  async function everyTitle(
+    actor: Actor,
+    query: Omit<TaskListQuery, "limit" | "order">,
+    order: "board" | "reverse",
+    limit = 2,
+  ): Promise<string[]> {
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await listTasks(actor, "OPA", {
+        ...query,
+        limit,
+        order,
+        ...(cursor ? { cursor } : {}),
+      });
+      seen.push(...page.items.map((task) => task.title));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor !== undefined);
+    return seen;
+  }
+
+  it("lists a column's last tasks, last first, and its cursor gives the ones before (test 1)", async () => {
+    const { actor, columns } = await setup();
+    const [todo, , done] = columns;
+    for (const title of ["D1", "D2", "D3", "D4", "D5"]) {
+      await createTask(actor, "OPA", { title, columnId: done?.id ?? "" });
+    }
+    await createTask(actor, "OPA", { title: "T1", columnId: todo?.id ?? "" });
+
+    const first = await listTasks(actor, "OPA", {
+      limit: 2,
+      columnId: [done?.id ?? ""],
+      order: "reverse",
+    });
+    expect(first.items.map((task) => task.title)).toEqual(["D5", "D4"]);
+    const second = await listTasks(actor, "OPA", {
+      limit: 2,
+      columnId: [done?.id ?? ""],
+      order: "reverse",
+      cursor: first.nextCursor ?? "",
+    });
+    expect(second.items.map((task) => task.title)).toEqual(["D3", "D2"]);
+
+    // Across columns, the whole board order read from its end.
+    expect(await everyTitle(actor, {}, "reverse")).toEqual(
+      (await everyTitle(actor, {}, "board")).reverse(),
+    );
+  });
+
+  it("keeps every filter and the soft-delete rule of the board listing (test 2)", async () => {
+    const { actor, managerActor, columns } = await setup();
+    const [todo, progress, done] = columns;
+    for (const [index, column] of [0, 1, 2, 2, 0, 1, 2].entries()) {
+      await createTask(actor, "OPA", {
+        title: `T${String(index)}`,
+        columnId: columns[column]?.id ?? "",
+        ...(index % 2 === 0 ? { priority: "high" as const } : {}),
+      });
+    }
+    await deleteTask(managerActor, "OPA-4");
+    await moveColumn(managerActor, done?.id ?? "", { afterColumnId: null, version: 1 });
+
+    const queries: Omit<TaskListQuery, "limit" | "order">[] = [
+      {},
+      { category: ["todo", "in_progress"] },
+      { columnId: [todo?.id ?? "", progress?.id ?? ""] },
+      { priority: ["high"] },
+    ];
+    for (const query of queries) {
+      expect(await everyTitle(actor, query, "reverse")).toEqual(
+        (await everyTitle(actor, query, "board")).reverse(),
+      );
+    }
+    expect(await everyTitle(actor, {}, "board")).not.toContain("T3");
+    expect(await everyTitle(managerActor, { deleted: "true" }, "reverse")).toEqual(["T3"]);
+  });
+
+  it("refuses a cursor read in the other order, naming the field cursor (test 3)", async () => {
+    const { actor, columns } = await setup();
+    for (const title of ["A", "B", "C"]) {
+      await createTask(actor, "OPA", { title, columnId: columns[0]?.id ?? "" });
+    }
+    const forward = await listTasks(actor, "OPA", { limit: 1, order: "board" });
+    const backward = await listTasks(actor, "OPA", { limit: 1, order: "reverse" });
+
+    for (const [cursor, order] of [
+      [forward.nextCursor, "reverse"],
+      [backward.nextCursor, "board"],
+    ] as const) {
+      const error = await failure(
+        listTasks(actor, "OPA", { limit: 1, order, cursor: cursor ?? "" }),
+      );
+      expect(error.status).toBe(400);
+      expect(error.errors).toEqual([{ path: "cursor", message: "Invalid cursor." }]);
+    }
   });
 });
 

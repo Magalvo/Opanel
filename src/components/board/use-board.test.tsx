@@ -13,11 +13,11 @@ import {
   done,
   full,
   json,
+  onBoardTasks,
   opa,
   page,
   PROJECT_ID,
   task,
-  TASKS,
   todo,
 } from "./test-data";
 import { useBoard } from "./use-board";
@@ -89,7 +89,7 @@ beforeEach(() => {
   FakeSource.all = [];
   vi.stubGlobal("EventSource", FakeSource);
   on(COLUMNS, page([todo, doing, done]));
-  on(TASKS, page([t1, t2, t3]));
+  onBoardTasks([t1, t2, t3]);
 });
 
 describe("useBoard: changes made in the task detail (WS-038 section 4)", () => {
