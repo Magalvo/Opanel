@@ -25,6 +25,8 @@ owner on 2026-12-10:
    Problem code, keyed `Record<ProblemCode, MessageKey>`, so a code added to
    `PROBLEM_CATALOGUE` fails typecheck until it has a sentence. It includes the codes a
    page rarely meets (`setup_token_not_configured`, `rate_limited`, `internal_error`).
+   Two codes are not chosen by default: `internal_error` and `invalid_request` read the
+   page's fallback (decision 5, Deviations); their sentences stay in the area.
 3. **Per-call overrides.** A page passes a partial map of codes to its own keys where its
    wording differs, such as starting vs. deleting a sprint.
 4. **One key per problem.** The duplicate keys are replaced by `problems.<code>` and
@@ -33,8 +35,9 @@ owner on 2026-12-10:
    `problems.sprints_disabled`, and `sprint-rules.ts` is removed. Sprint sentences for
    states the client finds itself (`SUBTASK_STAYS`, `sprintManagementUnavailable`) stay.
 5. **The page supplies the fallback.** With no problem code (the network failed, or the
-   answer had no body), the page's own fallback sentence is shown: it names what the
-   person was doing, which the module cannot know.
+   answer had no body), or with `internal_error` or `invalid_request` that the page names
+   no sentence for, the page's own fallback sentence is shown: it names what the person
+   was doing, which the module cannot know, and those two codes add nothing to it.
 6. **No values in defaults.** A default sentence is complete on its own. A page that needs
    a value (live sync's conflict sentence with `{key}`, a sprint's `{name}`) overrides that
    code and passes the values.
@@ -115,6 +118,65 @@ None. The problem body is unchanged: `detail` stays English (doc 0010 decision 3
 
 ## Deviations
 
+- **`internal_error` and `invalid_request` read the page's fallback** (owner, 2026-12-10,
+  option A, asked before it was made). Built as written, their defaults replaced the
+  pages' sentences in 7 existing tests: a failed board move said "Something went wrong on
+  the server. Try again." instead of "Could not move OPA-2. The board was refreshed.", and
+  a refused drop said "Check the fields" where there are none. Now `problemSentenceKey`
+  gives the fallback for these two unless the page overrides them (the task page and the
+  complete-sprint dialog do, for `invalid_request`). Their `problems.*` sentences stay, so
+  the area is still exhaustive. Decisions 2 and 5 above are corrected.
+- **The shape at the seam.** Two functions: `problemSentence(failure, t, options)` gives
+  the string, and `problemSentenceKey(failure, options)` the catalog key, for pages that
+  keep a key in state so an error already shown follows a switch of language (the sprint
+  dialogs, agent and team forms, label picker). The defaults are `problems.${code}`, typed
+  `MessageKey`; the area is `satisfies Record<\`problems.${ProblemCode}\`, string>` in both
+  languages, which gives the typecheck guarantee of decision 2.
+- **Not exported from `@/lib/i18n`.** Pages import `@/lib/i18n/problem-sentence`: the
+  module needs `ApiFailure` from the browser's API client, and server code imports
+  `@/lib/i18n`, which should not pull the client in. `src/lib/i18n/index.ts` is unchanged.
+- **Status checks became codes.** Where a page tested `status === 404` for a sentence it
+  now overrides `not_found` (live sync, the sprint backlog and dialog), and the sentence
+  for a 403 when linking is an override of `forbidden`. A 404 with no problem body now
+  reads the page's fallback.
+- **Kept page keys** whose wording is not the default's (so not duplicates):
+  `taskPage.problem.hasSubtasks`, `projects.settings.columns.notEmpty`,
+  `projects.settings.columns.conflict`, `sprints.failed.completed`,
+  `sprints.failed.startConflict`, `teams.add.inactive`, `signedOut.setup.tokenWrong` (a
+  field validation sentence, decision 7).
+- **Also moved:** `board.tsx` and `backlog.tsx` (their archived sentence and
+  `SPRINT_NOT_ACTIVE` now read `problems.*`), and the `onFailure` props of the task page's
+  sections and the epic dialogs take a fallback key instead of a sentence.
+
 ## Implementation record
 
+- **Red:** `6a3d634` holds the module with its test (the test file failed to import before
+  the module existed). The three WS-204 test 4 cases (sprint backlog start/delete, sprint
+  edit, label addition with `forbidden`) failed on the old code before the move (3 failed);
+  option A's two cases failed before `e93a93b` (2 failed).
+- **Keys deleted (23):** `board.projectArchived`, `epics.problem.projectArchived`,
+  `projects.archivedProblem`, `taskPage.problem.{projectArchived, accountInactive,
+  tooManySubtasks, linkExists, tooManyLinks}`, `taskPage.labels.tooMany`,
+  `projects.settings.columns.lastDone`, `projects.settings.labels.{nameTaken, tooMany}`,
+  `projects.new.keyTaken`, `agents.field.nameTaken`, `agents.token.{tooMany, disabled}`,
+  `people.lastAdmin`, `teams.field.nameTaken`, `teams.page.inUse`,
+  `sprints.{activeSprint, notPlanned, notActive}`, `signedOut.setup.busy`; and the four
+  `sprintRules.*` with `sprint-rules.ts`.
+- **Existing tests changed:**
+  - `src/components/sprints/messages.test.ts`: the `sprintRuleSentence` cases now go
+    through `problemSentence`, with the same sentences in both languages; "has nothing to
+    say about any other failure" became "leaves any other failure to its own sentence".
+  - `src/components/setup-form.test.tsx` "on any other 403, keeps the generic message"
+    became "on any other 403, says its Problem sentence under the form": a `forbidden`
+    reads "You are not allowed to do this." (risk 1, the intended change).
+  - `src/components/projects/project-settings.test.tsx` "explains a refused addition"
+    gained a `forbidden` case (test 4).
+- **Quality gate:** see the pull request for each run by commit.
+
 ## Follow-ups
+
+- Pages outside this item's file list still show only their own sentence for any failure
+  (`accept-form.tsx`, `people/invite-dialog.tsx`, `profile/profile-page.tsx`,
+  `agents/agent-detail.tsx`, `task-list/task-list.tsx`, `projects/project-frame.tsx`,
+  `sign-in-form.tsx`): moving them to
+  `problemSentence` would show e.g. `forbidden` or `rate_limited` in words. Read, not run.
