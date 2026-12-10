@@ -1,0 +1,112 @@
+# WS-231 — Journeys load every page of a paged list
+
+- Status: Proposed
+- Work-item: [WI-231](../work-items/WI-231-e2e-paged-lists.md)
+- Canonical docs: none (test code only)
+
+## Approach
+
+The end-to-end database is migrated, never emptied (`tests/e2e/prepare.ts`), and every
+journey adds accounts and projects. `/projects` and `/people` list 50 rows a page, oldest or
+by name first, so a row a journey just made is often on a later page. Two journeys already
+page through: `showEveryProject` (private in `projects.spec.ts`, WS-110) and `showEveryone`
+(private in `people.spec.ts`, WS-048 and WS-049). The avatars journey in
+`accessibility.spec.ts` (WS-171) does not, so it fails once `/people` has more than 50 rows.
+
+One new module, `tests/e2e/paged-lists.ts`:
+
+- **`showEveryProject(page)`** and **`showEveryone(page)`**, the two names callers use today.
+  Both call one private `loadEveryPage(page, path)` with `"/api/v1/projects?"` or
+  `"/api/v1/accounts?"`.
+- **`loadEveryPage`** first waits for the list: `expect(page.getByRole("table")).toBeVisible()`.
+  Both pages render their rows in one table. `isVisible` does not wait, so without this
+  step a call made before the first page is on screen sees no "Load more" and returns at
+  once: the failure the WS-206 retro traced. Then it keeps today's loop: while "Load more"
+  is visible, click it, wait for the list response of that path, and wait until no disabled
+  "Load more" is left, so a second click never asks for the same page again.
+- The module's doc comment says why it exists: the kept database, pages of 50, and that an
+  absence check on page one only proves the row is not on page one.
+
+Callers:
+
+- `projects.spec.ts`: the Viewer journey imports `showEveryProject`; the private copy goes.
+  Its own `expect(page.getByRole("table")).toBeVisible()` before the call stays (it is also
+  what the journey checks).
+- `people.spec.ts`: three journeys import `showEveryone`; the private copy goes.
+- `accessibility.spec.ts`: the avatars journey calls `showEveryone(page)` after
+  `page.goto("/people")`, before it looks for its person's row.
+
+Other visits to these lists need no change: the People journey of `accessibility.spec.ts`
+(line 567) takes the first row with an Actions menu, `agents.spec.ts` checks the sidebar,
+and `projects-language.spec.ts` checks only the list's chrome. The two Portuguese journeys
+(`interface-language-exit.spec.ts`, `people-teams-agents-language.spec.ts`) keep their own
+`reveal`, which clicks "Carregar mais" until its target shows (question 1).
+
+`CODING_STANDARDS.md` gains one line under "Tests" (question 2):
+
+> A journey that looks for a row of a paged list, or checks that a row is absent, first
+> loads every page with `tests/e2e/paged-lists.ts`: the end-to-end database is never emptied.
+
+## Files
+
+| Path                              | Change                                                 |
+| --------------------------------- | ------------------------------------------------------ |
+| `tests/e2e/paged-lists.ts`        | create                                                 |
+| `tests/e2e/projects.spec.ts`      | modify (import the helper, drop the private copy)      |
+| `tests/e2e/people.spec.ts`        | modify (import the helper, drop the private copy)      |
+| `tests/e2e/accessibility.spec.ts` | modify (the avatars journey loads every page)          |
+| `CODING_STANDARDS.md`             | modify (one line under "Tests", question 2)            |
+| `CHANGELOG.md`                    | none (test code only, nothing a user sees; question 3) |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+The journeys themselves, through the running app, as today: the helpers are test code and
+get no tests of their own. A journey that uses one catches a row that is on a later page; it
+does not catch a helper that returns early on an empty list (no table), which neither list
+shows in a run: `/people` always lists the signed-in account, and every run creates projects.
+
+## Test plan (written first, in this order)
+
+| #   | Level | Test                                                                                                                                                           | Covers criterion |
+| --- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | e2e   | Reproduce: `accessibility.spec.ts -g "avatars"` alone, against the kept end-to-end database once it has more than 50 accounts, fails on the person's row (red) | 3, 4             |
+| 2   | e2e   | The avatars journey calls `showEveryone` from the new module, and passes alone in both colour schemes (green)                                                  | 1, 3, 4          |
+| 3   | e2e   | `projects.spec.ts` and `people.spec.ts` on the shared module, run alone, pass (refactor)                                                                       | 1, 2             |
+| 4   | e2e   | Full quality gate, `pnpm test:e2e` included                                                                                                                    | 4                |
+
+No test of the helper in isolation: it has one behaviour, which the journeys above exercise.
+
+## Risks and open questions
+
+1. **The Portuguese `reveal` copies.** `interface-language-exit.spec.ts` and
+   `people-teams-agents-language.spec.ts` each keep a private `reveal(page, target)` that
+   clicks "Carregar mais" until its target shows (no absence checks, so it is not wrong
+   today). Recommendation: leave them, and record a follow-up. Alternative: move one
+   `reveal(page, target, label)` into the new module too, which widens the item to two
+   more files and a second paging style.
+2. **The `CODING_STANDARDS.md` line.** Recommendation: add it, so `/code-review` checks new
+   list journeys and an agent finds the module. Alternative: only the module's doc comment.
+3. **Changelog.** Recommendation: no line, as WS-203 (development only). Alternative: one
+   line under "Unreleased".
+
+Risks:
+
+- WI-206 (Magalvo/Symdeck#252) changes the private `showEveryProject` and adds two callers in
+  `projects.spec.ts`. Whichever merges second takes `main` in and moves those callers onto
+  the module; the change is the import and the deleted copy.
+- Each full run adds rows, so a journey that pages through grows slower over time. A
+  journey today clicks at most a few pages; not measured, not in scope.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
