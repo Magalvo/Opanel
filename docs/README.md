@@ -378,6 +378,31 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    after disconnects. This helps people coordinate while keeping core board work usable
    on its own. See [real-time board sync](canonical/0002-realtime-sync.md).
 
+Product design decisions confirmed by the owner (2026-12-10, from PR #235):
+
+1. **Project import.** Every import creates a new project for recovery or migration.
+   If the key already exists at the destination, ask for a different key and preserve
+   the relationships between imported tickets. Recovering a whole installation follows
+   the existing [operations procedure](canonical/0006-operations.md#8-backup-restore-and-retention).
+2. **Project visibility.** Projects can be visible across the organization or restricted.
+   Keep existing projects organization-visible. A restricted project requires an access
+   grant, and the account's role still determines which operations it may perform.
+   Assigning a ticket does not grant access to its project. This revisits the rule in
+   [canonical doc 0003](canonical/0003-task-management.md#3-roles-and-permissions).
+3. **Attachments.** Start with screenshots and documents uploaded through the web UI by
+   people who can edit the ticket. Validate storage limits and who can read the files.
+   Agent uploads are a separate decision. This revisits the v1 scope in [AGENTS.md](../AGENTS.md).
+4. **Agent onboarding.** Rehearse the API and MCP paths on a fresh install until the person
+   can verify the agent's identity and read an authorized project. Fix documentation gaps
+   and use the observed blockers to decide whether to build a setup wizard.
+5. **Hidden board columns.** Save the preference per person and board. The person can show
+   the column again. The shared board structure, ticket statuses and other views are unaffected.
+6. **Sign-in and Home redesign.** Start with the journey from opening Symdeck to finding
+   the next piece of work. Check whether people can sign in or recover from an error and
+   find and open an assigned task on Home.
+7. **Board presence.** Show one avatar per person while they have a visible tab or window
+   with that board open and connected. Allow a short grace period for reconnection.
+
 Planning gaps found in the review of 2026-11-12. Each needs an owner decision:
 
 - **Answered by WI-065 (2026-11-18): no way back in if the only Admin lost their
