@@ -127,6 +127,11 @@ Findings for the guide:
   passed on the old guide, as it should: no real token was ever in it.
 - **Existing tests changed:** `scripts/agents-guide.test.ts`, "has the sections of WS-078, in
   order": `SECTIONS` gains "Your first read".
+- **Quality gate**, on `8ac59999`: `pnpm check` passed; `pnpm test` first failed before any test
+  ran, because this checkout's test databases held another branch's migration (`42701`,
+  `interface_language`). After `pnpm test:db:drop` it passed, 310 files and 4343 tests.
+  `pnpm test:e2e` passed, 190 tests. After the review fixes (`fbf9374c`), the guide check (30
+  tests), Prettier and ESLint on the changed files passed. `main` has not moved since `ff456f6d`.
 
 ### Rehearsal 2: the repaired guide (2026-12-10)
 
