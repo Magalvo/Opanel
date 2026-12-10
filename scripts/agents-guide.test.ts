@@ -36,6 +36,7 @@ const SECTIONS = [
   "Sending it",
   "What a token can do",
   "Knowing yourself",
+  "Your first read",
   "Errors and limits",
   "Lists",
   "Tasks and the backlog",
@@ -315,5 +316,46 @@ describe("docs/agents.md (WS-078)", () => {
         "too_many_links",
       ]),
     );
+  });
+});
+
+describe("docs/agents.md, the first read (WS-214)", () => {
+  const guide = () => readFileSync(GUIDE, "utf8");
+  const firstRead = () => section(guide(), "Your first read");
+
+  it("walks from the prerequisites to a project read through the agent's choices", () => {
+    const text = firstRead().replace(/\s+/g, " ");
+    expect(text).toMatch(/prerequisites/i);
+    expect(text).toMatch(/at least one project/i);
+    expect(firstRead()).toContain("GET /api/v1/me");
+    expect(firstRead()).toContain("GET /api/v1/projects");
+    expect(codeSpans(firstRead())).toEqual(
+      expect.arrayContaining(["qa_agent", "projects:read", "projectIds", "permissions"]),
+    );
+  });
+
+  it("has a recovery row for 401 and for 403 in its failure table", () => {
+    const rows = firstRead()
+      .split("\n")
+      .filter((line) => line.startsWith("| "));
+    for (const code of ["`401 unauthenticated`", "`403 forbidden`"]) {
+      const row = rows.find((line) => line.includes(code));
+      expect(row, code).toBeDefined();
+      expect(row?.split("|").filter((cell) => cell.trim() !== "").length, code).toBe(3);
+    }
+  });
+
+  it("covers the rehearsed causes of a failed first read", () => {
+    const text = firstRead().replace(/\s+/g, " ");
+    expect(text).toMatch(/Bearer /);
+    expect(text).toMatch(/\/api\/v1/);
+    expect(text).toMatch(/sign-in/i);
+  });
+
+  it("shows no token but a placeholder, nor does its work-spec (WS-214)", () => {
+    const spec = read("docs/work-specs/WS-214-rest-agent-onboarding.md");
+    for (const text of [guide(), spec]) {
+      expect(text.match(/opk_[A-Za-z0-9]{8,}/g) ?? []).toEqual([]);
+    }
   });
 });
