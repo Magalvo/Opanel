@@ -72,7 +72,7 @@ function invalidAnchor() {
 
 /**
  * Every column of the project in board order, locked until the transaction ends. Call it
- * after `lockWritableProject(..., "exclusive")`: that lock is what makes column changes in
+ * after `lockWritableProject` in exclusive mode: that lock is what makes column changes in
  * one project run one at a time; a row lock alone would not show this statement a column
  * that another transaction inserted while it waited (WS-029, implementation record).
  * Positions compare byte by byte (`collate "C"`, amendment A2).
@@ -95,7 +95,10 @@ async function lockForColumn(
     sql`select project_id from columns where id = ${columnId}`,
   );
   if (!owner) throw columnNotFound();
-  await lockWritableProject(executor, actor, owner.project_id, "exclusive");
+  await lockWritableProject(executor, actor, owner.project_id, {
+    mode: "exclusive",
+    missing: columnNotFound(),
+  });
   const all = await lockColumns(executor, owner.project_id);
   const column = all.find((row) => row.id === columnId);
   // Deleted between the first read and the lock.
@@ -131,7 +134,7 @@ export async function createColumn(
   requirePermission(actor, "projects:manage");
 
   return db.transaction(async (tx) => {
-    const project = await lockWritableProject(tx, actor, projectRef, "exclusive");
+    const project = await lockWritableProject(tx, actor, projectRef, { mode: "exclusive" });
     const all = await lockColumns(tx, project.id);
 
     let after: ColumnRow | null;

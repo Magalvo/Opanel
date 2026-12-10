@@ -2786,7 +2786,7 @@
       }
     },
     "/api/v1/projects/{projectId}/access/{accountId}": {
-      "put": {
+      "post": {
         "summary": "Grant direct access to an active account",
         "description": "Requires the `projects:manage` permission.",
         "x-opanel-permission": "projects:manage",
@@ -2831,8 +2831,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "The current direct access matches the request."
+          "200": {
+            "description": "The account with a direct grant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRef"
+                }
+              }
+            }
           },
           "400": {
             "description": "The account is inactive or unknown, or the project is organization-visible.",

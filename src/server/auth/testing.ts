@@ -186,7 +186,7 @@ export function testActor(account: { id: string; role: string }): Actor {
  * as JSON when given.
  */
 export function apiRequest(
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   options: { cookie?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Request {

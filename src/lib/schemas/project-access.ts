@@ -38,13 +38,13 @@ export const getProjectAccessContract = {
 } satisfies EndpointContract;
 
 export const grantProjectAccessContract = {
-  method: "put",
+  method: "post",
   path: "/api/v1/projects/{projectId}/access/{accountId}",
   summary: "Grant direct access to an active account",
   access: MANAGE,
   request: { params: grantParams },
   responses: {
-    204: grantResponse,
+    200: { description: "The account with a direct grant.", schema: accountRefSchema },
     400: {
       description: "The account is inactive or unknown, or the project is organization-visible.",
       problem: true,

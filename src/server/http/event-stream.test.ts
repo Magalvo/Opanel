@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectEvent } from "@/lib/schemas/events";
 import { type Actor, humanActor } from "@/server/auth/actor";
-import type { EventHub, EventSubscriber } from "@/server/services/event-hub";
+import { createEventHub, type EventHub, type EventSubscriber } from "@/server/services/event-hub";
 
 import { openEventStream } from "./event-stream";
 
@@ -112,6 +112,42 @@ async function placeHeld(account: string): Promise<boolean> {
 }
 
 const text = new TextDecoder();
+
+it("ends only the revoked subscription when access has already been restored", async () => {
+  const account = randomUUID();
+  const colleague = randomUUID();
+  const notifications: { send?: (payload: string) => void } = {};
+  const hub = createEventHub({
+    listen: (_channel, onPayload, onListen) => {
+      notifications.send = onPayload;
+      onListen();
+      return Promise.resolve();
+    },
+    logError: vi.fn(),
+  });
+  const authorizeProject = () => Promise.resolve();
+  const revoked = await open({ account, hub, authorizeProject });
+  const retained = await open({ account: colleague, hub, authorizeProject });
+  await revoked.read();
+  await retained.read();
+
+  notifications.send?.(
+    JSON.stringify({ type: "project.access_revoked", projectId: PROJECT_ID, accountId: account }),
+  );
+  const event: ProjectEvent = {
+    type: "task.updated",
+    entity: "task",
+    id: randomUUID(),
+    projectId: PROJECT_ID,
+    entityId: randomUUID(),
+    version: 1,
+    actorAccountId: colleague,
+    at: new Date().toISOString(),
+  };
+  notifications.send?.(JSON.stringify(event));
+  expect(text.decode((await retained.read()).value)).toContain(event.id);
+  expect((await revoked.read()).done).toBe(true);
+});
 
 describe("openEventStream's queue limit (WS-124)", () => {
   it("closes a quiet stream nobody reads once heartbeats would pass 64 KiB, and frees its place", async () => {

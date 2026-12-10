@@ -213,7 +213,7 @@ export async function updateEpic(
       sql`select project_id from epics where id = ${epicId}`,
     );
     if (!owner) throw epicNotFound();
-    await lockWritableProject(tx, actor, owner.project_id);
+    await lockWritableProject(tx, actor, owner.project_id, { missing: epicNotFound() });
     await tx.execute(sql`select 1 from epics where id = ${epicId} for update`);
     const before = await findEpic(tx, epicId);
     if (!before) throw epicNotFound();

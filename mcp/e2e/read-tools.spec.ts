@@ -67,7 +67,7 @@ test("an agent's assistant reads the projects, the board, the teams, the people 
     const before = await privateBoard();
     expect(before.isError).toBe(true);
     expect(JSON.stringify(before)).not.toContain(created.key);
-    expect((await request.put(projectGrant, { headers })).status()).toBe(204);
+    expect((await request.post(projectGrant, { headers })).status()).toBe(200);
 
     let found = false;
     let cursor: string | undefined;

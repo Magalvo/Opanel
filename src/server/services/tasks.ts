@@ -335,10 +335,11 @@ export function matchesTask(ref: string): SQL {
 async function findTask(
   executor: Executor,
   ref: string,
-  lock: SQL = sql``,
+  { lock = sql``, actor }: { lock?: SQL; actor?: Actor } = {},
 ): Promise<TaskRow | undefined> {
   const [row] = await executor.execute<TaskRow>(
-    sql`${TASK_SELECT} where ${matchesTask(ref)} and t.deleted_at is null ${lock}`,
+    sql`${TASK_SELECT} where ${matchesTask(ref)} and t.deleted_at is null
+      ${actor ? reachableBy(actor) : sql``} ${lock}`,
   );
   return row;
 }
@@ -352,7 +353,7 @@ export async function findLiveTask(
   ref: string,
   lock: SQL = sql``,
 ): Promise<{ id: string; projectId: string } | undefined> {
-  const row = await findTask(executor, ref, lock);
+  const row = await findTask(executor, ref, { lock });
   return row && { id: row.id, projectId: row.project_id };
 }
 
@@ -417,8 +418,12 @@ async function lockTasks(executor: Executor, ids: readonly string[]): Promise<vo
 }
 
 /** The id of a live task by id or key, without a lock; for locking rows in order first. */
-async function liveTaskId(executor: Executor, ref: string): Promise<string | undefined> {
-  return (await findTask(executor, ref))?.id;
+async function liveTaskId(
+  executor: Executor,
+  actor: Actor,
+  ref: string,
+): Promise<string | undefined> {
+  return (await findTask(executor, ref, { actor }))?.id;
 }
 
 /**
@@ -947,9 +952,9 @@ export async function createTask(
     // The parent's row is locked before it is read (WS-133 section 3).
     let parentRow: TaskRow | undefined;
     if (input.parentId !== undefined) {
-      const parentId = await liveTaskId(tx, input.parentId);
+      const parentId = await liveTaskId(tx, actor, input.parentId);
       if (parentId !== undefined) await lockTasks(tx, [parentId]);
-      parentRow = await findTask(tx, input.parentId);
+      parentRow = await findTask(tx, input.parentId, { actor });
     }
 
     // The rules are the task-change module's (WS-169); the service reads their facts.
@@ -1071,7 +1076,10 @@ export async function updateTask(
     // A sprint or a new parent may move the task to the backlog: its order is the project
     // row's to guard (WS-101), and the first column's, where the active sprint starts.
     const mayMove = input.sprintId !== undefined || (input.parentId ?? null) !== null;
-    await lockWritableProject(tx, actor, found.project_id, mayMove ? "exclusive" : "shared");
+    await lockWritableProject(tx, actor, found.project_id, {
+      mode: mayMove ? "exclusive" : "shared",
+      missing: taskNotFound(),
+    });
     const enabled = await sprintsEnabled(tx, found.project_id);
     if (enabled && mayMove) await lockFirstColumn(tx, found.project_id);
     const context = await lockSprintContext(tx, found.project_id, enabled);
@@ -1079,14 +1087,14 @@ export async function updateTask(
     const newParentId =
       input.parentId === undefined || input.parentId === null
         ? undefined
-        : await liveTaskId(tx, input.parentId);
+        : await liveTaskId(tx, actor, input.parentId);
     await lockTasks(tx, [found.id, ...(newParentId === undefined ? [] : [newParentId])]);
-    const before = await findTask(tx, found.id, sql`for update of t`);
+    const before = await findTask(tx, found.id, { lock: sql`for update of t` });
     if (!before) throw taskNotFound();
 
     // The rules are the task-change module's (WS-168); the service reads their facts.
     const parentRef = input.parentId === undefined ? before.parent_task_id : input.parentId;
-    const parentRow = parentRef === null ? undefined : await findTask(tx, parentRef);
+    const parentRow = parentRef === null ? undefined : await findTask(tx, parentRef, { actor });
     const checked = checkUpdate(before, input, {
       sprintsEnabled: enabled,
       parent: parentRow,
@@ -1185,7 +1193,10 @@ export async function moveTask(
     // A move into the backlog locks the project row, which guards the backlog's order as a
     // column's row guards its own (WS-101 section 2).
     const toBacklog = input.columnId === null;
-    await lockWritableProject(tx, actor, found.project_id, toBacklog ? "exclusive" : "shared");
+    await lockWritableProject(tx, actor, found.project_id, {
+      mode: toBacklog ? "exclusive" : "shared",
+      missing: taskNotFound(),
+    });
     const enabled = await sprintsEnabled(tx, found.project_id);
 
     // The target column, and in a project with sprints the first one, where sub-tasks
@@ -1215,7 +1226,7 @@ export async function moveTask(
     }
     const context = await lockSprintContext(tx, found.project_id, enabled);
 
-    const before = await findTask(tx, found.id, sql`for update of t`);
+    const before = await findTask(tx, found.id, { lock: sql`for update of t` });
     if (!before) throw taskNotFound();
     if (before.version !== input.version) throw versionConflict(await withLinks(tx, actor, before));
     const parent =
@@ -1316,8 +1327,8 @@ export async function deleteTask(actor: Actor, ref: string, db: Database = getDb
   await db.transaction(async (tx) => {
     const found = await findTask(tx, ref);
     if (!found) throw taskNotFound();
-    await lockWritableProject(tx, actor, found.project_id);
-    const task = await findTask(tx, found.id, sql`for update of t`);
+    await lockWritableProject(tx, actor, found.project_id, { missing: taskNotFound() });
+    const task = await findTask(tx, found.id, { lock: sql`for update of t` });
     if (!task) throw taskNotFound();
     if (!canDeleteTask(actor, { reporterId: task.reporter_id })) throw forbidden();
     // A parent goes only once its sub-tasks are deleted or detached (WT-09 decision 5).
@@ -1349,7 +1360,10 @@ export async function restoreTask(
     if (!found) throw taskNotFound();
     // A task whose place breaks the sprint rule goes to the end of the backlog (WS-141), and
     // a sub-task goes where its parent is (WS-145).
-    await lockWritableProject(tx, actor, found.project_id, "exclusive");
+    await lockWritableProject(tx, actor, found.project_id, {
+      mode: "exclusive",
+      missing: taskNotFound(),
+    });
     const enabled = await sprintsEnabled(tx, found.project_id);
     if (enabled) await lockFirstColumn(tx, found.project_id);
     const context = await lockSprintContext(tx, found.project_id, enabled);

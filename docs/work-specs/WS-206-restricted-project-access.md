@@ -22,9 +22,9 @@ for each effective grant or revocation in the Audit log.
 
 Use the same access rule at Live sync subscription, during heartbeat checks and before
 delivering events. A committed revocation must prevent subsequent project events from
-reaching an open stream. Use the existing cross-process notification path to prompt the
-stream to recheck access after revocation, with the heartbeat as a fallback for idle streams.
-Stop the subscription when access is lost.
+reaching an open stream. Publish an internal account-specific revocation on the existing
+ordered notification path. Close the prior connection even if the account has since regained
+its grant. The heartbeat also checks access on idle streams.
 
 ## Files
 
@@ -50,13 +50,13 @@ Admin recovery are covered by WI-207 and WI-208.
 
 - `POST /api/v1/projects` keeps `projects:manage` and the existing 201 response.
   Add optional `visibility` and `directGrantAccountIds` request fields. Omitted
-  visibility means organization-visible. Accept an initial audience only with explicit
-  `restricted` visibility. Validate the entire request before publishing the project.
+  visibility means organization-visible. Accept up to 100 initial account IDs with
+  explicit `restricted` visibility. The grant operations can add accounts after creation. Validate the entire request before publishing the project.
   The web form requires a choice and always sends it.
 - `GET /api/v1/projects/{projectId}/access` returns the visibility and directly granted
-  accounts with their IDs, names and kinds. `PUT` and `DELETE` on
+  accounts with their IDs, names and kinds. `POST` and `DELETE` on
   `/api/v1/projects/{projectId}/access/{accountId}` idempotently grant and revoke direct
-  access with `204`. The routes require a human with `projects:manage` and access to
+  access. A grant returns `200` with the account and a revocation returns `204`. The routes require a human with `projects:manage` and access to
   the project. Admin recovery is tracked in WI-208. Mutations on organization-visible
   projects and grants to inactive or unknown accounts return `400`. Project visibility
   and grants remain available in archived project settings.
@@ -102,6 +102,10 @@ Admin recovery are covered by WI-207 and WI-208.
 
 ## Deviations
 
+- The grant operation uses `POST` to follow the v1 write conventions in canonical doc 0004. A repeat still gives the same direct access and creates no duplicate audit entry.
+- Live sync sends a server-only revocation signal for the affected account. The public
+  SSE contract keeps its existing event types.
+
 ## Implementation record
 
 - **Red:** `e4642be`. The new project route test expected `201` for restricted creation.
@@ -116,6 +120,23 @@ Admin recovery are covered by WI-207 and WI-208.
   MCP read journey now checks the same restricted project before a grant, with the grant
   and after revocation. Project access service coverage classifies the new exports.
 - **Targeted integration:** 149 tests passed across the project API, event route and
-  service authorization coverage.
+  service authorization coverage on the initial implementation.
+- **Targeted UI:** 134 tests passed once the project form and settings were wired.
+- **Review Red and Green:** the first revocation notification test left the revoked
+  stream open (1 failure). After the internal signal change, the stream and hub suites
+  passed all 16 tests.
+- **First full Playwright run:** 187 passed and four failed. The new browser journey used
+  an uppercase seeded email and received 401. Three existing cases timed out.
+
+## Review
+
+- **Standards:** align the grant endpoint with v1 write conventions. Keep resource-specific
+  404 responses for hidden references and missing references. Filter the proposed ticket
+  parent before applying parent rules.
+- **Spec:** terminate the revoked connection in notification order even after immediate
+  regrant. Exercise discovery with a cursor and compare representative content reads before
+  a grant, with the grant and after revocation.
+- **Retest:** the restricted-reference test reproduced three mismatched responses before
+  the fix. After the fix, the project and events API suites passed all 14 tests.
 
 ## Follow-ups

@@ -71,7 +71,11 @@ async function lockPair(
   if (other.id === self.id) throw otherTaskError("A task cannot be linked to itself.");
 
   for (const projectId of [...new Set([self.projectId, other.projectId])].sort()) {
-    await lockWritableProject(tx, actor, projectId);
+    const missing =
+      projectId === self.projectId
+        ? notFound("There is no such task.")
+        : otherTaskError("There is no such task.");
+    await lockWritableProject(tx, actor, projectId, { missing });
   }
   const locked = await tx.execute<{ id: string }>(sql`
     select id from tasks where id in (${self.id}, ${other.id}) and deleted_at is null

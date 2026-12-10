@@ -205,7 +205,7 @@ test("a restricted project appears for its audience and leaves an open board aft
   const publicKey = uniqueKey();
   await createProjectThroughApi(page, publicKey);
   const recipientName = `Recipient ${key}`;
-  const email = `recipient-${key}@example.com`;
+  const email = `recipient-${key.toLowerCase()}@example.com`;
   await seedAccount({ email, password, role: "viewer", name: recipientName });
   const grantedContext = await browser.newContext({ baseURL: E2E_BASE_URL });
   const deniedContext = await browser.newContext({ baseURL: E2E_BASE_URL });

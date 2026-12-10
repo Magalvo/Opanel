@@ -133,6 +133,9 @@ export async function openEventStream({
   try {
     unsubscribe = await hub.subscribe(projectId, {
       event: deliver,
+      accessRevoked(accountId) {
+        if (accountId === account) finish();
+      },
       reset: finish,
     });
   } catch (error) {

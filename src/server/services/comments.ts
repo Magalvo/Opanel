@@ -186,7 +186,7 @@ export async function createComment(
   return db.transaction(async (tx) => {
     const found = await findLiveTask(tx, taskRef);
     if (!found) throw taskNotFound();
-    await lockWritableProject(tx, actor, found.projectId);
+    await lockWritableProject(tx, actor, found.projectId, { missing: taskNotFound() });
     // Waits for a delete of the same task in flight (it takes `for update`), and then sees it.
     const task = await findLiveTask(tx, found.id, sql`for share of t`);
     if (!task) throw taskNotFound();

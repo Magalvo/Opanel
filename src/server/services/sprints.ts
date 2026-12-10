@@ -237,12 +237,10 @@ async function lockSprint(
     sql`select project_id from sprints where id = ${sprintId}`,
   );
   if (!owner) throw sprintNotFound();
-  await lockWritableProject(
-    executor,
-    actor,
-    owner.project_id,
-    options.exclusive === true ? "exclusive" : "shared",
-  );
+  await lockWritableProject(executor, actor, owner.project_id, {
+    mode: options.exclusive === true ? "exclusive" : "shared",
+    missing: sprintNotFound(),
+  });
   if (options.firstColumn === true) await lockFirstColumn(executor, owner.project_id);
   const ids = [sprintId, ...(options.also ? [options.also] : [])];
   await executor.execute(sql`

@@ -25,7 +25,7 @@ import {
 import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
 import { recordAudit } from "./audit";
-import { publishEvent } from "./events";
+import { publishAccessRevocation, publishEvent } from "./events";
 import { startFirstSprint } from "./sprint-placement";
 
 type Executor = Pick<Database, "execute">;
@@ -107,12 +107,18 @@ export async function lockWritableProject(
   executor: Executor,
   actor: Actor,
   ref: string,
-  mode: "shared" | "exclusive" = "shared",
+  {
+    mode = "shared",
+    missing = projectNotFound(),
+  }: {
+    mode?: "shared" | "exclusive";
+    missing?: ReturnType<typeof notFound>;
+  } = {},
 ): Promise<{ id: string; key: string }> {
   const lock = mode === "exclusive" ? sql`for no key update` : sql`for share`;
   const project = await findProject(executor, ref, lock);
-  if (!project) throw projectNotFound();
-  await requireProjectReachability(executor, actor, project.id);
+  if (!project) throw missing;
+  await requireProjectReachability(executor, actor, project.id, missing);
   if (project.archivedAt !== null) throw projectArchived();
   return { id: project.id, key: project.key };
 }
@@ -295,10 +301,11 @@ async function grantProjectAccess(
   projectId: string,
   recipients: readonly string[],
   field: string,
-): Promise<void> {
+): Promise<AccountRef[]> {
   const ids = recipients.map((id) => sql`${id}::uuid`);
-  const eligible = await tx.execute(sql`
-    select id from accounts where id in (${sql.join(ids, sql`, `)}) and disabled_at is null`);
+  const eligible = await tx.execute<AccountRef>(sql`
+    select id, name, kind from accounts
+    where id in (${sql.join(ids, sql`, `)}) and disabled_at is null`);
   if (eligible.length !== recipients.length) {
     throw invalidRequest([{ path: field, message: "Select active accounts." }]);
   }
@@ -316,6 +323,7 @@ async function grantProjectAccess(
       data: { accountId },
     });
   }
+  return [...eligible];
 }
 
 async function projectForGrantManagement(executor: Executor, actor: Actor, ref: string, lock: SQL) {
@@ -348,24 +356,38 @@ export async function getProjectAccess(
   });
 }
 
-export async function updateDirectProjectGrant(
+async function lockRestrictedProjectForGrants(executor: Executor, actor: Actor, ref: string) {
+  const project = await projectForGrantManagement(executor, actor, ref, sql`for no key update`);
+  if (project.visibility !== "restricted") {
+    throw invalidRequest([
+      { path: "projectId", message: "Direct grants require restricted visibility." },
+    ]);
+  }
+  return project;
+}
+
+export async function grantDirectProjectAccess(
   actor: Actor,
   ref: string,
   accountId: string,
-  change: "grant" | "revoke",
+  db: Database = getDb(),
+): Promise<AccountRef> {
+  return db.transaction(async (tx) => {
+    const project = await lockRestrictedProjectForGrants(tx, actor, ref);
+    const [account] = await grantProjectAccess(tx, actor, project.id, [accountId], "accountId");
+    if (!account) throw new Error("The granted account was not returned.");
+    return account;
+  });
+}
+
+export async function revokeDirectProjectAccess(
+  actor: Actor,
+  ref: string,
+  accountId: string,
   db: Database = getDb(),
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const project = await projectForGrantManagement(tx, actor, ref, sql`for no key update`);
-    if (project.visibility !== "restricted") {
-      throw invalidRequest([
-        { path: "projectId", message: "Direct grants require restricted visibility." },
-      ]);
-    }
-    if (change === "grant") {
-      await grantProjectAccess(tx, actor, project.id, [accountId], "accountId");
-      return;
-    }
+    const project = await lockRestrictedProjectForGrants(tx, actor, ref);
     const [revoked] = await tx
       .delete(projectDirectGrants)
       .where(
@@ -383,7 +405,7 @@ export async function updateDirectProjectGrant(
       entityId: project.id,
       data: { accountId: revoked.accountId },
     });
-    await publishProjectChanged(tx, actor, project);
+    await publishAccessRevocation(tx, project.id, revoked.accountId);
   });
 }
 
