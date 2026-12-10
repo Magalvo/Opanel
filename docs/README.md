@@ -1345,3 +1345,18 @@ From WI-197 (2026-12-08; WS-197 "Follow-ups", from `/retro`, most severe first):
   product") timed out once at 10.3 s in a full `vitest run scripts/`, then passed alone;
   time it in the full run, then give it an explicit timeout with a reason or make it read
   less.
+
+From WI-231 (journeys load every page of a paged list, 2026-12-10; WS-231 "Follow-ups"):
+
+- To `/diagnosing-bugs`: the board's first load took more than 5 seconds in 3 of 60 runs
+  of the avatars journey repeated on two workers (still "Loading the board…"), and 2 more
+  hit the 30-second test timeout; the same command's green run did not see it. Likely the
+  load behind the known `live-board.spec.ts:96` failures; trace it if it returns.
+- To `/triage`: the Portuguese `reveal` copies in `interface-language-exit.spec.ts` and
+  `people-teams-agents-language.spec.ts` move into `tests/e2e/paged-lists.ts` as one
+  `reveal(page, target, label)` (kept apart by WS-231 question 1; see also the WI-189 retro
+  above).
+- To `/triage` (WS-231 retro): a check in `scripts/` that fails when a file in `tests/e2e/`
+  other than `paged-lists.ts` clicks "Load more" or "Carregar mais", with an allow-list for
+  the journeys that test the button itself (`people.spec.ts`, WS-080), so a new private
+  copy is caught before review.
