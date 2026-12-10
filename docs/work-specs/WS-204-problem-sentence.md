@@ -156,7 +156,7 @@ None. The problem body is unchanged: `detail` stays English (doc 0010 decision 3
   option A's two cases failed before `e93a93b` (2 failed).
 - **Keys deleted (23):** `board.projectArchived`, `epics.problem.projectArchived`,
   `projects.archivedProblem`, `taskPage.problem.{projectArchived, accountInactive,
-  tooManySubtasks, linkExists, tooManyLinks}`, `taskPage.labels.tooMany`,
+tooManySubtasks, linkExists, tooManyLinks}`, `taskPage.labels.tooMany`,
   `projects.settings.columns.lastDone`, `projects.settings.labels.{nameTaken, tooMany}`,
   `projects.new.keyTaken`, `agents.field.nameTaken`, `agents.token.{tooMany, disabled}`,
   `people.lastAdmin`, `teams.field.nameTaken`, `teams.page.inUse`,
