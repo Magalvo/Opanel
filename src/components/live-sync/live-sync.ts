@@ -324,6 +324,8 @@ export function createLiveSync<State extends object, Loaded>({
    * the view loads once the drag or the move has ended (WS-082).
    */
   function supersede() {
+    // The part's answers wait for the same hold (WS-205).
+    part.held();
     loader.generation++;
     if (loader.running) {
       loader.again = false;

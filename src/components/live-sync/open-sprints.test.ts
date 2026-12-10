@@ -310,19 +310,34 @@ describe("open sprints: turned on and off while open (WS-148 deviation 5)", () =
     sync.sprints.setEnabled(false);
     expect(view()).toEqual({ phase: "loading", items: [], stale: false });
     await fake.answer("openSprints", [s5Active]);
-    sync.hold(false);
     await pass(10_000);
     expect(reads()).toBe(2);
     expect(view().items).toEqual([]);
 
     sync.sprints.setEnabled(true);
     expect(view().phase).toBe("loading");
-    // Read at once, the stream being open.
+    // Read at once, the stream being open, and shown: the hold went with the rest.
     expect(reads()).toBe(3);
     await fake.answer("openSprints", [s5Active, s6]);
     expect(active()).toBe(s5.id);
     // The first read after turning on reports no change of the active sprint.
     expect(loads()).toBe(1);
+  });
+
+  it("after turning on, the next drag or move holds them again", async () => {
+    const { sync, fake, send, names } = await mountedBacklog();
+    sync.hold(true);
+    sync.sprints.setEnabled(false);
+    sync.sprints.setEnabled(true);
+    await fake.answer("openSprints", [s4, s5, s6]);
+    sync.hold(false);
+
+    sync.hold(true);
+    send("sprint.changed");
+    await fake.answer("openSprints", [s4, s5, renamed6]);
+    expect(names()).not.toContain("Theirs");
+    sync.hold(false);
+    expect(names()).toContain("Theirs");
   });
 
   // "drops what a drag was holding, and reports nothing for it", and "reports nothing for a

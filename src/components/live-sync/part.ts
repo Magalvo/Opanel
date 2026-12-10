@@ -51,6 +51,8 @@ export interface Part {
   /** The first load's fallback timer fired: reads, unless a read started. */
   fallback: () => void;
   event: (event: ProjectEvent) => void;
+  /** The view's hold began: a drag or a move. */
+  held: () => void;
   /** The view's hold ended: what was read applies. */
   release: () => void;
   detach: () => void;
@@ -94,6 +96,9 @@ export function createPart(
   // Whether the view has had its first trigger: an open, a fallback or a reconnect.
   let triggered = false;
   let reads = freshReads();
+  // Whether the view's hold holds the part: from a drag's or a move's start until no hold is
+  // on, and not once the part was turned on or off meanwhile, which drops it as the rest.
+  let holding = false;
 
   /** Whether `state` is still the part's, read through a function after an `await`. */
   function isCurrent(state: Reads): boolean {
@@ -107,7 +112,8 @@ export function createPart(
 
   /** Applies the last answer, and a failure after it, unless a hold is on. */
   function settle() {
-    if (isHeld()) return;
+    if (holding && isHeld()) return;
+    holding = false;
     const { answer, failed } = reads;
     reads.answer = null;
     reads.failed = false;
@@ -185,6 +191,7 @@ export function createPart(
       enabled = on;
       stopTimer(reads);
       reads = freshReads();
+      holding = false;
       reader.reset();
       if (on && triggered) void reload();
       return true;
@@ -205,6 +212,9 @@ export function createPart(
       if (!enabled) return;
       if (reader.urgent(event)) void reload();
       else if (reader.frequent(event)) refresh();
+    },
+    held: () => {
+      holding = true;
     },
     release: settle,
     detach: () => {

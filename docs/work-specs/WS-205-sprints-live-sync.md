@@ -130,18 +130,23 @@ Rows 1 to 5, 7 and 8 together are the counterparts of every test in
    open, a fallback or a reconnect), and waits for that trigger otherwise. Only a page
    whose stream never opened sees a difference, and the board loads itself at once on the
    same change. Test: "turned on after the view's fallback load, reads at once".
-2. **Turning sprints on or off during a drag drops what the drag held, not the hold.** The
-   hook's hold went with the rest; with one hold (decision 2), a drag still in progress
-   keeps holding the answers read after the change, which apply at its end.
+2. **(Withdrawn after review.)** A first version kept a drag in progress holding the
+   sprints read after turning them on or off. As the hook did, the part now drops its share
+   of the hold with the rest: it is held from a drag's or a move's start (the core's
+   `supersede`) until no hold is on, unless turned on or off meanwhile, and the next drag
+   or move holds it again. Tests: "drops everything when off, and reads as the first time
+   when on" (turned on again during the drag) and "after turning on, the next drag or move
+   holds them again". No behaviour change is left here.
 3. **The part has its own file and one more command.** The read machinery is
    `src/components/live-sync/part.ts`, which the core creates and drives (the refactor the
    risks foresaw); the commands are `{ put, remove, reload, refresh, setEnabled }`:
    `refresh` stays because the sprint backlog asks for one read when tasks name sprints it
    does not know (WS-148 section 4).
 4. **`setEnabled` merges with the board's `setSprints`** (settled test-first): on the
-   board it also sets whether Done columns load whole, and once the board has loaded it
-   loads it again, which `board.tsx` did in an effect of its own; the backlog does not
-   load on that change, as before.
+   board it also sets whether Done columns load whole, and once the board's first load has
+   started it loads the board again, which `board.tsx` did in an effect of its own; before
+   that, the first load follows the change (doc 0002 rule 1). The backlog does not load on
+   that change, as before.
 5. **The pages' "a list that goes away during a drag never ends it" cleanup now ends the
    one hold** instead of the sprints' only, and the core ignores the end of a drag once
    detached, so an unmount asks nothing more.
@@ -150,6 +155,28 @@ Rows 1 to 5, 7 and 8 together are the counterparts of every test in
    so), not added to `board-sync.test.ts` and `backlog-sync.test.ts`; `board-sync.test.ts`
    changed only where it called `setSprints` and where its call list now includes the
    sprints' read.
+7. **Files the table named that did not change.** The sprints' read went into the views'
+   shared `live-sync/api.ts` (`livePort().openSprints`), not `board/api.ts` and
+   `backlog/api.ts`; the fakes gained `openSprints` in `board/fake-board-port.ts` and
+   `backlog/fake-backlog-port.ts`, so `live-sync/fake-port.ts` is unchanged;
+   `use-live-sync.ts` already had one listener and one timer, so it is unchanged too.
+
+### Review (`/code-review` against `main`)
+
+- Standards: no hard violation. Answered judgement calls:
+  - The `createOpenSprints` block and the hooks' `setEnabled` effect and `shownSprints`
+    memo repeat across the board and the backlog (Duplicated Code). They are kept: each is
+    a few lines of wiring to the view's own state type, and a shared helper would need the
+    core's generic state to name `sprints`.
+  - The board's `sprints = { on }` flag beside the part's own `enabled` predates this item
+    (WS-200), with a different meaning: whether Done columns load whole.
+  - `part.ts` as a general part with one implementer: decision 2 asks for it by name.
+  - `put` asks the running read to be followed by another even when it then changes
+    nothing: as the hook did (`overtake` before its guards), kept unchanged (decision 3).
+- Spec: deviation 2 withdrawn (above); deviation 4's wording fixed; deviation 7 added. The
+  cleanups ending the one hold (deviation 5) are kept: a drag whose cards go away cannot
+  end otherwise, and before this item it left the view's events held.
+- Open for the owner: deviation 1, in the pull request's Merge Danger.
 
 ## Implementation record
 
