@@ -92,7 +92,9 @@ From nothing to one project read, in order. Each step says what a good answer lo
 **Prerequisites.** A running Symdeck install and its address (`http://localhost:3000` in
 development; `https://symdeck.example.com` below), an Admin account on it, and at least one
 project to read: a restricted agent also needs one to be given, though its projects can be
-changed later with **Edit**. You need `curl` or any HTTP client.
+changed later with **Edit**. On a new install the first Admin is made on `/setup`; a production
+server asks there for its `SETUP_TOKEN` ([operations guide](operations.md)). You need `curl` or
+any HTTP client.
 
 1. **Create the agent** (an Admin, on **Agents**, **New agent**). Choose `qa_agent` to read
    and file bugs, `worker_agent` to also create and edit tasks. Keep `projects:read`: without

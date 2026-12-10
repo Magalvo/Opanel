@@ -1,6 +1,7 @@
 # WS-214 — Verify and document REST agent setup
 
-- Status: Approved (within WT-27)
+- Status: Done (approved within WT-27; CHANGELOG question answered by the owner on 2026-12-10;
+  done on 2026-12-10)
 - Work-item: [WI-214](../work-items/WI-214-rest-agent-onboarding.md)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md) (agents, roles, scopes,
   tokens); [0004](../canonical/0004-api-conventions.md) (errors and the problem catalogue);
@@ -37,7 +38,6 @@ scopes, `GET /api/v1/me` and the error codes, but in reference order, not as one
 | `scripts/agents-guide.test.ts`                    | modify |
 | `docs/work-specs/WS-214-rest-agent-onboarding.md` | create |
 | `docs/work-items/WI-214-rest-agent-onboarding.md` | modify |
-| `CHANGELOG.md`                                    | modify |
 
 ## Data model changes
 
@@ -77,11 +77,12 @@ None. The guide describes existing operations only.
   becomes a follow-up, and the evidence says so.
 - **`CHANGELOG.md`, a disagreement for the owner (hard rule 11).** `AGENTS.md` section 8 says a
   work-item's pull request adds its line; `CONTRIBUTING.md` says docs-only changes add none, and
-  this item changes only docs and their check. No line is added until the owner decides.
-  Recommendation: follow `CONTRIBUTING.md` (no line) and make `AGENTS.md` section 8 name the
-  exception.
+  this item changes only docs and their check. Decided by the owner on 2026-12-10: no line, as
+  `CONTRIBUTING.md` says (also for WI-215).
 
 ## Deviations
+
+- **No `CHANGELOG.md` line**, where the Files table first listed one: the owner's decision above.
 
 ## Implementation record
 
@@ -161,3 +162,12 @@ The same install and agent, following "Your first read" and its failure table:
 - **Recommendation for the owner:** the REST route alone gives no reason for a setup wizard.
 
 ## Follow-ups
+
+- **`AGENTS.md` section 8 and `CONTRIBUTING.md` disagree on docs-only changes.** Section 8 says
+  every work-item's pull request adds a `CHANGELOG.md` line; `CONTRIBUTING.md` says docs-only
+  changes add none, and the owner followed it here. Proposal: section 8 names the exception
+  (`AGENTS.md` changes need the owner's approval). Only read, not run.
+- **A path without `/api/v1` redirects to the sign-in page.** An API client gets a `307` and an
+  HTML page instead of a problem-details body (rehearsal row 11). Proposal: triage whether an
+  `Authorization: Bearer` request outside `/api/v1` should answer `404` as JSON. Run, in both
+  rehearsals.
