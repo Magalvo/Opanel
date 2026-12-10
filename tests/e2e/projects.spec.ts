@@ -183,6 +183,8 @@ test("a Manager changes the name and the API layer's team, and one Save stores b
  * projects, WS-110). As `showEveryone` in `people.spec.ts`: each click waits for its page.
  */
 async function showEveryProject(page: Page) {
+  // `isVisible` does not wait: before the first page is on screen it would see no button.
+  await expect(page.getByRole("table")).toBeVisible();
   const more = page.getByRole("button", { name: "Load more" });
   const loading = page.getByRole("button", { name: "Load more", disabled: true });
   while (await more.isVisible()) {
@@ -231,6 +233,7 @@ test("a restricted project appears for its audience and leaves an open board aft
     await expect(page.getByRole("heading", { name: projectName, exact: true })).toBeVisible();
 
     await recipient.goto("/projects");
+    await showEveryProject(recipient);
     const allowed = recipient.getByRole("link", { name: projectName, exact: true });
     const connected = recipient.waitForResponse(
       (response) => response.url().endsWith("/events") && response.status() === 200,
@@ -242,6 +245,8 @@ test("a restricted project appears for its audience and leaves an open board aft
     await outsider.goto(`/projects/${key}`);
     await expect(outsider.getByText("This project does not exist.")).toBeVisible();
     await outsider.goto("/projects");
+    // Every page, so that the absent link is absent from the whole list, not only page one.
+    await showEveryProject(outsider);
     await expect(outsider.getByRole("link", { name: publicKey, exact: true })).toBeVisible();
     await expect(outsider.getByRole("link", { name: projectName, exact: true })).toHaveCount(0);
 
