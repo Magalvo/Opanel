@@ -1,6 +1,6 @@
 # WI-208 — Recover management of project grants
 
-- Status: Proposed
+- Status: Approved (with WT-25)
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Depends on: [WI-206](../work-items/WI-206-restricted-project-access.md)
 - Work-spec: WS-208 (during implementation)
