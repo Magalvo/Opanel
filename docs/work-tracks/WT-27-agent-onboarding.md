@@ -1,6 +1,6 @@
 # WT-27 — Agent onboarding through REST and MCP
 
-- Status: Approved (approved by the owner on 2026-12-10)
+- Status: Done (2026-12-11, WI-214 and WI-215; approved by the owner on 2026-12-10)
 - Priority: High (4 of 9)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 4 and 22 in the [index](../README.md#follow-ups)
@@ -65,6 +65,16 @@ and use the evidence to decide whether a setup wizard would help.
 
 ## Exit criteria
 
-- [ ] Both documented journeys succeed from a fresh install and include recovery steps supported
-      by the rehearsal.
-- [ ] The owner has evidence to decide whether a setup wizard is needed.
+- [x] Both documented journeys succeed from a fresh install and include recovery steps supported
+      by the rehearsal (WS-214 for REST, WS-215 for Claude Code MCP).
+- [x] The owner has evidence to decide whether a setup wizard is needed (WS-214, and WS-215's
+      "The MCP evidence for the wizard decision").
+
+## Exit decision
+
+The owner decided on 2026-12-11: **no setup wizard.** Setup is one command on either route,
+and the repaired guides got a fresh install to a first authorized read with no code change.
+What stops a newcomer is diagnosis on the MCP route: Claude Code shows `CONNECTION_CLOSED` for
+each of the six start-up failures rehearsed, and only starting the server by hand tells them
+apart. That becomes one small change, [WI-234](../work-items/WI-234-mcp-startup-cause.md): a
+failed MCP start-up says its cause where the person setting it up looks.
