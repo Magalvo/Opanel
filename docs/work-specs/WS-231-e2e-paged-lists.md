@@ -162,6 +162,11 @@ test:e2e`: 187 passed, 4 failed, all on timeouts: `activity-language.spec.ts:17`
   still "Loading the board…" at line 881, and a 30-second timeout in axe). The machine was
   under load: Docker Desktop had just been started (the first attempt found it off). Those
   four alone: 7 passed. The restricted journey passed in the full run.
+- **`main` taken in again** (`a42148e`: the reservation, Magalvo/Symdeck#253, and WI-214,
+  docs and a `scripts/` test only; no conflict). Gate on `a42148e`: `pnpm check` passed;
+  `pnpm test` passed (310 files, 4360 tests); `pnpm test:e2e`: 190 passed, 1 failed:
+  `links-flow.spec.ts:70` on the 30-second test timeout, a journey this item does not
+  touch; alone it passed (3 of 3). Both avatars journeys and the restricted journey passed.
 
 ## Follow-ups
 
