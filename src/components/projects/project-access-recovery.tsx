@@ -109,7 +109,9 @@ export function ProjectAccessRecovery() {
                     <DialogContent>
                       <RecoveryForm
                         project={project}
-                        onRecovered={() => projectRecovered(project)}
+                        onRecovered={() => {
+                          projectRecovered(project);
+                        }}
                       />
                     </DialogContent>
                   </Dialog>
@@ -202,7 +204,9 @@ function RecoveryForm({
             className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm focus-visible:outline-ring"
             value={accountId}
             disabled={pending}
-            onChange={(event) => setAccountId(event.target.value)}
+            onChange={(event) => {
+              setAccountId(event.target.value);
+            }}
             required
           >
             <option value="">{t("projects.recovery.chooseManager")}</option>
