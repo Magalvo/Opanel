@@ -39,7 +39,18 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-197 (the release workflow's first publish, 2026-12-08).
+- **Also for the owner to choose:** the remaining candidates of the architecture review of
+  2026-12-10 (`/improve-codebase-architecture`; candidate 2 was WI-204 and candidate 1 was
+  WI-205, both done), each a task in the Symdeck project SYMDK:
+  - SYMDK-211: one task placement module owns every task write (`tasks.ts`,
+    `sprint-placement.ts`; read it beside WT-20 first). Strong.
+  - SYMDK-212: collapse the problem factories in `errors.ts` and refuse undeclared Problem
+    codes. Worth exploring.
+  - SYMDK-213: register each interface-language catalog area once (`messages/index.ts`).
+    Worth exploring.
+  - SYMDK-214: the Task history timeline (`activity-text.tsx`) follows the task field
+    catalogue. Speculative.
+- **Done:** WI-204 and WI-205 (2026-12-10). WI-197 (the release workflow's first publish, 2026-12-08).
   WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
   (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
   2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
@@ -1361,3 +1372,24 @@ From WI-231 (journeys load every page of a paged list, 2026-12-10; WS-231 "Follo
   other than `paged-lists.ts` clicks "Load more" or "Carregar mais", with an allow-list for
   the journeys that test the button itself (`people.spec.ts`, WS-080), so a new private
   copy is caught before review.
+
+From WI-204 and WI-205 (2026-12-10; WS-204 and WS-205 "Follow-ups"):
+
+- To `/triage` (WI-204): pages outside WS-204's file list still show only their own
+  sentence for any failure (`accept-form.tsx`, `people/invite-dialog.tsx`,
+  `profile/profile-page.tsx`, `agents/agent-detail.tsx`, `task-list/task-list.tsx`,
+  `projects/project-frame.tsx`, `sign-in-form.tsx`); moving them to `problemSentence` would
+  show codes such as `forbidden` or `rate_limited` in words. Read, not run.
+- To `/triage` (WI-204 retro): a work-spec that changes which sentence a page shows lists,
+  before approval, the existing tests whose sentence changes (a dry run of the defaults
+  against the page tests); in WI-204, 8 surfaced only at the gate and one needed an owner
+  decision mid-build. Proposed for the work-spec template's "Risks" section.
+- To `/diagnosing-bugs` (WI-204 retro): `live-board.spec.ts` "a card moved in one
+  browser…" waits 2 s for the other browser's event and missed once in a full gate run,
+  then passed 3/3 alone; see the `live-board.spec.ts:96` entry above. A longer poll or
+  WI-199's gate lock would make it reliable.
+- To `/diagnosing-bugs` (WI-205): `src/server/services/bug-reports.integration.test.ts`
+  "reads the reports behind a task newest first, each as sent" failed once in a full
+  `pnpm test` while another Vitest run overlapped it, and passed 3/3 alone: two reports
+  created in the same millisecond may tie on the newest-first order, which needs a tie
+  break. Not touched by WI-205.
