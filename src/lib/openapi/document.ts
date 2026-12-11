@@ -6,14 +6,20 @@ import {
   PROBLEM_CATALOGUE,
   PROBLEM_CONTENT_TYPE,
   type ProblemCatalogueEntry,
-  type ProblemCode,
   problemSchema,
 } from "@/lib/schemas/problem";
 import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
 import { OPANEL_VERSION } from "@/lib/version";
 
-import type { EndpointContract, RequestContract, ResponseContract } from "./contract";
+import type { EndpointContract, ResponseContract } from "./contract";
 import { contracts } from "./contracts";
+import {
+  codesNamedIn,
+  isProblemCode,
+  operationName,
+  operationResponses,
+  tokenMayCall,
+} from "./declared-problems";
 
 type OpenApiDocument = ReturnType<typeof createDocument>;
 type Paths = NonNullable<Parameters<typeof createDocument>[0]["paths"]>;
@@ -22,83 +28,6 @@ type Operation = NonNullable<PathItem["get"]>;
 
 type Responses = NonNullable<Operation["responses"]>;
 type StatusCode = `${1 | 2 | 3 | 4 | 5}${string}`;
-
-/** Added to every operation that needs credentials (canonical doc 0004, section 7). */
-const CREDENTIAL_RESPONSES: Readonly<Record<number, ResponseContract>> = {
-  401: { description: "No valid credentials were sent.", problem: true },
-  403: { description: "The actor lacks the permission or scope.", problem: true },
-};
-
-/** The `413` of every operation that takes a JSON body (WS-044), derived (WS-158). */
-const PAYLOAD_TOO_LARGE: ResponseContract = {
-  description: "The request body is larger than 512 KiB (code `payload_too_large`).",
-  problem: true,
-};
-
-/** The `415` of every operation that takes a JSON body, derived (WS-158). */
-const UNSUPPORTED_MEDIA_TYPE: ResponseContract = {
-  description: "The body is not JSON.",
-  problem: true,
-};
-
-/** What `route()` refuses when an operation declares no query (WS-083). */
-const UNKNOWN_QUERY = "the query string names a parameter this operation does not take";
-
-/** "the path", "the path or the body", "the path, the query string or the body". */
-function listOf(parts: readonly string[]): string {
-  const last = parts.at(-1) ?? "";
-  return parts.length < 2 ? last : `${parts.slice(0, -1).join(", ")} or ${last}`;
-}
-
-function sentence(text: string): string {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
-}
-
-/**
- * The `400` that `route()` answers for the request's shape (WS-158): each part it validates
- * may be invalid, and an operation that declares no query refuses any.
- */
-function invalidRequestResponse({ params, query, body }: RequestContract): ResponseContract {
-  const parts: string[] = [];
-  if (params !== undefined) parts.push("the path");
-  if (query !== undefined) parts.push("the query string");
-  if (body !== undefined) parts.push("the body");
-
-  const invalid = `${listOf(parts)} is not valid`;
-  let description: string;
-  if (query !== undefined) description = sentence(invalid);
-  else if (parts.length === 0) description = sentence(UNKNOWN_QUERY);
-  else description = sentence(`${invalid}, or ${UNKNOWN_QUERY}`);
-  return { description, problem: true };
-}
-
-/**
- * The responses that follow from the request's shape (WS-158): `400` for every operation,
- * and `413` and `415` for one with a body. A contract may list its own `400`, whose
- * description wins, because services answer `400` for domain reasons too; never `413` or
- * `415`.
- */
-function derivedRequestResponses(contract: EndpointContract): Record<number, ResponseContract> {
-  for (const status of [413, 415]) {
-    if (status in contract.responses) {
-      throw new Error(
-        `${contract.method.toUpperCase()} ${contract.path} lists ${String(status)}: ` +
-          `${String(status)} is derived from the request (WS-158); remove it from the contract.`,
-      );
-    }
-  }
-  const request = contract.request ?? {};
-  return {
-    400: invalidRequestResponse(request),
-    ...(request.body === undefined ? {} : { 413: PAYLOAD_TOO_LARGE, 415: UNSUPPORTED_MEDIA_TYPE }),
-  };
-}
-
-/**
- * The per-token rate limit, which `route()` applies before any other check to every
- * operation a token may call (WS-072, documented by WS-083).
- */
-const TOKEN_RATE_LIMITED = "The API token made too many requests (code `rate_limited`).";
 
 /** Every `429` says how long to wait (WS-083). */
 const RETRY_AFTER = z.object({
@@ -132,13 +61,6 @@ function versionConflictSchema(entity: z.ZodType): z.ZodType {
   return schema;
 }
 
-/** Matches a word in backticks, which names a **Problem code** when the catalogue has it. */
-const BACKTICKED = /`([a-z_]+)`/g;
-
-function isProblemCode(word: string): word is ProblemCode {
-  return Object.hasOwn(PROBLEM_CATALOGUE, word);
-}
-
 /**
  * A listed response's description: one line per **Problem code**, its catalogue
  * documentation (WT-19 decision 3). Refuses a code the catalogue lacks, one whose catalogue
@@ -166,12 +88,9 @@ function describeCodes(codes: readonly string[], where: string, status: string):
 
 /** A prose problem response may name one code; more must be listed (WS-165). */
 function checkProse(description: string, where: string, status: string): void {
-  const named = new Set<string>();
-  for (const [, word = ""] of description.matchAll(BACKTICKED)) {
-    if (isProblemCode(word)) named.add(word);
-  }
-  if (named.size > 1) {
-    const codes = [...named].map((code) => `\`${code}\``).join(", ");
+  const named = codesNamedIn(description);
+  if (named.length > 1) {
+    const codes = named.map((code) => `\`${code}\``).join(", ");
     throw new Error(
       `${where} ${status} names ${codes} in prose: list them as \`problems\` (WS-165).`,
     );
@@ -234,36 +153,13 @@ function toBody(response: ResponseContract, description: string): Responses[Stat
   };
 }
 
-/**
- * The token's `429`, joined to an operation's own `429` when it has one: `rate_limited`
- * added to its codes (WS-165). An own `429` in prose would then name two codes, so it is
- * refused.
- */
-function withTokenLimit(own: ResponseContract | undefined, where: string): ResponseContract {
-  if (own === undefined) return { description: TOKEN_RATE_LIMITED, problem: true };
-  if (!("problems" in own)) {
-    throw new Error(
-      `${where} lists its own 429 in prose: list its \`problems\`, which the token's ` +
-        "`rate_limited` joins (WS-165).",
-    );
-  }
-  return own.problems.includes("rate_limited")
-    ? own
-    : { problems: [...own.problems, "rate_limited"] };
-}
-
 function toOperation(contract: EndpointContract): Operation {
   const isPublic = contract.access.kind === "public";
-  const byToken = !isPublic && contract.access.kind !== "session";
-  const all: Record<number, ResponseContract> = {
-    ...(isPublic ? {} : CREDENTIAL_RESPONSES),
-    ...derivedRequestResponses(contract),
-    ...contract.responses,
-  };
-  const operation = `${contract.method.toUpperCase()} ${contract.path}`;
-  if (byToken) all[429] = withTokenLimit(contract.responses[429], operation);
+  const byToken = tokenMayCall(contract);
+  const operation = operationName(contract);
   const responses: Responses = {};
-  for (const [status, response] of Object.entries(all)) {
+  // The same responses `route()` checks problems against (WS-232).
+  for (const [status, response] of Object.entries(operationResponses(contract))) {
     responses[status as StatusCode] = toResponse(response, operation, status);
   }
 

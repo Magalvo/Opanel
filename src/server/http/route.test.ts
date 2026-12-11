@@ -20,13 +20,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const URL_BASE = "http://localhost/api/v1/things";
 const APP_URL = "http://localhost";
 
-/** A public operation: the wrapper checks only the origin, never credentials. */
+/**
+ * A public operation: the wrapper checks only the origin, never credentials. It declares the
+ * problems the tests below throw through it (WS-232).
+ */
 const publicThing = {
   method: "get",
   path: "/api/v1/things",
   summary: "Things",
   access: { kind: "public" },
-  responses: { 200: { description: "Things.", noContent: true } },
+  responses: {
+    200: { description: "Things.", noContent: true },
+    404: { description: "No such thing.", problem: true },
+    409: { problems: ["version_conflict"] },
+    429: { description: "Too many requests.", problem: true },
+  },
 } satisfies EndpointContract;
 
 function get(headers?: Record<string, string>): Request {
@@ -281,7 +289,12 @@ describe("route with a public contract", () => {
           headers: origin === null ? {} : { Origin: origin },
         });
 
-        const response = await route(publicThing, handler, options)(request, undefined);
+        const contract = {
+          ...publicThing,
+          method: method.toLowerCase() as "post" | "put" | "patch" | "delete",
+        } satisfies EndpointContract;
+
+        const response = await route(contract, handler, options)(request, undefined);
 
         expect(response.status, `${method} from ${String(origin)}`).toBe(403);
         expect((await problemOf(response)).code).toBe("forbidden");
@@ -371,6 +384,106 @@ describe("route and the query string (WS-083)", () => {
       { path: "other", message: "Unknown field" },
     ]);
     expect(handler).toHaveBeenCalledOnce();
+  });
+});
+
+describe("route and the problem codes its contract declares (WS-232)", () => {
+  const withNotFound = {
+    ...publicThing,
+    responses: {
+      200: { description: "Things.", noContent: true },
+      404: { description: "No such thing.", problem: true },
+    },
+  } satisfies EndpointContract;
+
+  function throwing(mode: "fail" | "warn") {
+    const logError = vi.fn<(message: string) => void>();
+    const logWarning = vi.fn<(message: string) => void>();
+    const handler = route(
+      withNotFound,
+      () => {
+        throw versionConflict({ secret: "of the entity" });
+      },
+      { ...quiet, logError, logWarning, undeclaredProblems: mode },
+    );
+    return { handler, logError, logWarning };
+  }
+
+  it("answers a declared code as before, in either mode, and logs nothing", async () => {
+    for (const mode of ["fail", "warn"] as const) {
+      const logError = vi.fn<(message: string) => void>();
+      const logWarning = vi.fn<(message: string) => void>();
+      const handler = route(
+        withNotFound,
+        () => {
+          throw notFound("No such thing.");
+        },
+        { ...quiet, logError, logWarning, undeclaredProblems: mode },
+      );
+
+      const response = await handler(get(), undefined);
+
+      expect(response.status).toBe(404);
+      expect((await problemOf(response)).code).toBe("not_found");
+      expect(logError).not.toHaveBeenCalled();
+      expect(logWarning).not.toHaveBeenCalled();
+    }
+  });
+
+  it("outside production, fails an undeclared code: internal_error, logged with the operation, status and code", async () => {
+    const { handler, logError, logWarning } = throwing("fail");
+
+    const response = await handler(get(), undefined);
+
+    expect(response.status).toBe(500);
+    const body = await problemOf(response);
+    expect(body.code).toBe("internal_error");
+    expect(JSON.stringify(body)).not.toContain("version_conflict");
+    expect(logError).toHaveBeenCalledOnce();
+    const [message] = logError.mock.calls[0] ?? [];
+    expect(message).toContain(body.requestId);
+    expect(message).toContain("GET /api/v1/things");
+    expect(message).toContain("409 version_conflict");
+    expect(message).not.toContain("of the entity");
+    expect(logWarning).not.toHaveBeenCalled();
+  });
+
+  it("in production, answers an undeclared code as before, with one warning and nothing of the request", async () => {
+    const { handler, logError, logWarning } = throwing("warn");
+    const request = new Request(URL_BASE, {
+      headers: {
+        Authorization: "Bearer opk_secret",
+        Cookie: "note=private-cookie",
+        "User-Agent": "private-agent",
+      },
+    });
+
+    const response = await handler(request, undefined);
+
+    expect(response.status).toBe(409);
+    expect(await problemOf(response)).toMatchObject({
+      code: "version_conflict",
+      current: { secret: "of the entity" },
+    });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarning).toHaveBeenCalledOnce();
+    const [message = ""] = logWarning.mock.calls[0] ?? [];
+    expect(message).toContain("GET /api/v1/things");
+    expect(message).toContain("409 version_conflict");
+    for (const leak of ["private-cookie", "opk_secret", "private-agent", "of the entity"]) {
+      expect(message).not.toContain(leak);
+    }
+  });
+
+  it("checks nothing on the catch-all of unknown paths, which has no contract", async () => {
+    const handler = unknownPathRoute(
+      () => {
+        throw versionConflict({});
+      },
+      { ...quiet, undeclaredProblems: "fail" },
+    );
+
+    expect((await handler(get(), undefined)).status).toBe(409);
   });
 });
 
