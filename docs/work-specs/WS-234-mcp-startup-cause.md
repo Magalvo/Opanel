@@ -1,6 +1,6 @@
 # WS-234 — A failed MCP start-up names its cause
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-11)
 - Work-item: WI-234
 - Canonical docs: [0005 MCP server](../canonical/0005-mcp-server.md) (sections 3, 6 and 8),
   [WT-27](../work-tracks/WT-27-agent-onboarding.md) (exit decision)

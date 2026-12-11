@@ -1,6 +1,6 @@
 # WI-234 — A failed MCP start-up names its cause
 
-- Status: Proposed
+- Status: Approved (with WS-234, approved by the owner on 2026-12-11)
 - Work-track: none (a small change, from WT-27's exit decision)
 - Depends on: none
 - Work-spec: [WS-234](../work-specs/WS-234-mcp-startup-cause.md)
