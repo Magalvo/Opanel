@@ -1398,3 +1398,22 @@ From WI-204 and WI-205 (2026-12-10; WS-204 and WS-205 "Follow-ups"):
   `pnpm test` while another Vitest run overlapped it, and passed 3/3 alone: two reports
   created in the same millisecond may tie on the newest-first order, which needs a tie
   break. Not touched by WI-205.
+
+From WI-232 (an operation answers only the problem codes it declares, 2026-12-11; WS-232
+"Follow-ups"):
+
+- To `/triage`: a non-public contract's own `401` or `403` that lists codes without the
+  base one (`unauthenticated`, `forbidden`) replaces the derived response, so `route()`'s
+  own refusal would become undeclared. No contract does so today; a guard in
+  `operationResponses` (`src/lib/openapi/declared-problems.ts`) would refuse one. Read, not
+  run.
+- To `/triage` (WS-232 retro): most route tests silence `logError`, so a test that provokes
+  an undeclared code fails only as a `500`, without the operation or the code; a Vitest
+  setup that records each fail-mode line and prints it with the failing test would show it.
+- To `/diagnosing-bugs` (WS-232 retro): in the full gate, `scripts/docs-index.test.ts`
+  timed out at 5 s, and `live-pages.spec.ts:150` and `search-flow.spec.ts:50` failed; all
+  passed alone. A timeout for the docs-index test sized to the whole tree, and WI-199's gate
+  lock for the e2e pair.
+- To `/triage` (WS-232 retro): a work-spec decision about a log line names the function
+  that writes it, checked against WS-042 (decision 3 had a line logged through a path that
+  never logs a message; deviation 3). Proposed for the `to-spec` guidance.
