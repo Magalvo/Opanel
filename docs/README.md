@@ -28,9 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
-- **Also next:** WT-27 (agent onboarding through REST and MCP, approved on 2026-12-10).
-  WI-214 (REST) is done; WI-215 (Claude Code MCP), the last item, is in progress (started
-  on 2026-12-11). Its evidence feeds the owner's setup-wizard decision at the track's exit.
+- **Also next:** WI-234 (a failed MCP start-up says its cause where the person setting it
+  up looks), reserved from WT-27's exit decision (no setup wizard, 2026-12-11). A small
+  change: its work-item and work-spec are drafted with the owner, then approved.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -41,9 +41,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-25 (project visibility and access, WI-206 to WI-208, 2026-12-11); WI-209
-  (WT-26, still proposed) no longer waits on WI-206. WI-214 (REST agent onboarding, WT-27,
-  2026-12-10). The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
+- **Done:** WT-27 (agent onboarding through REST and MCP, WI-214 and WI-215, 2026-12-11;
+  the owner decided no setup wizard). WT-25 (project visibility and access, WI-206 to
+  WI-208, 2026-12-11); WI-209 (WT-26, still proposed) no longer waits on WI-206. The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
   SYMDK-209 to SYMDK-214 in the Symdeck project SYMDK): WI-232 (an operation answers only
   the problem codes it declares) and WI-233 (each catalog area registered once), both
   2026-12-11; SYMDK-211 superseded by WT-20 and SYMDK-214 by WT-20 and WT-22. WI-204 and
@@ -137,241 +137,242 @@ operations (doc 0006), are done.
 
 ## Work-items (`work-items/`) and work-specs (`work-specs/`)
 
-| Item                                                            | Title                                                             | Spec                                                            |
-| --------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
-| [WI-001](work-items/WI-001-app-skeleton.md)                     | App skeleton: Next.js, strict TypeScript, Vitest                  | [WS-001](work-specs/WS-001-app-skeleton.md)                     |
-| [WI-002](work-items/WI-002-lint-and-format.md)                  | ESLint and Prettier                                               | [WS-002](work-specs/WS-002-lint-and-format.md)                  |
-| [WI-003](work-items/WI-003-validated-env.md)                    | Validated environment variables                                   | [WS-003](work-specs/WS-003-validated-env.md)                    |
-| [WI-004](work-items/WI-004-database.md)                         | PostgreSQL, Drizzle and the integration test harness              | [WS-004](work-specs/WS-004-database.md)                         |
-| [WI-005](work-items/WI-005-health-endpoint.md)                  | Health endpoint: the first vertical slice                         | [WS-005](work-specs/WS-005-health-endpoint.md)                  |
-| [WI-006](work-items/WI-006-openapi.md)                          | OpenAPI document generated from Zod                               | [WS-006](work-specs/WS-006-openapi.md)                          |
-| [WI-007](work-items/WI-007-e2e.md)                              | Playwright end-to-end tests                                       | [WS-007](work-specs/WS-007-e2e.md)                              |
-| [WI-008](work-items/WI-008-ui-foundation.md)                    | UI foundation: Tailwind, shadcn/ui and the app shell              | [WS-008](work-specs/WS-008-ui-foundation.md)                    |
-| [WI-009](work-items/WI-009-ci.md)                               | Continuous integration                                            | [WS-009](work-specs/WS-009-ci.md)                               |
-| [WI-010](work-items/WI-010-contributor-docs.md)                 | Contributor docs: README and CONTRIBUTING                         | [WS-010](work-specs/WS-010-contributor-docs.md)                 |
-| [WI-011](work-items/WI-011-api-foundations.md)                  | API foundations: errors, validation helpers, request id           | [WS-011](work-specs/WS-011-api-foundations.md)                  |
-| [WI-012](work-items/WI-012-permissions-and-actor.md)            | Permission catalogue, human roles and the `Actor` type            | [WS-012](work-specs/WS-012-permissions-and-actor.md)            |
-| [WI-013](work-items/WI-013-accounts-and-better-auth.md)         | Accounts, sessions schema and Better Auth                         | [WS-013](work-specs/WS-013-accounts-and-better-auth.md)         |
-| [WI-014](work-items/WI-014-audit-log.md)                        | Audit log table and writer                                        | [WS-014](work-specs/WS-014-audit-log.md)                        |
-| [WI-015](work-items/WI-015-sign-in-and-authentication.md)       | Sign-in, sign-out, me, authentication, limiter                    | [WS-015](work-specs/WS-015-sign-in-and-authentication.md)       |
-| [WI-016](work-items/WI-016-first-run-setup.md)                  | First-run setup: create the first Admin                           | [WS-016](work-specs/WS-016-first-run-setup.md)                  |
-| [WI-017](work-items/WI-017-sign-in-page-and-protected-shell.md) | Sign-in page, protected shell, account menu                       | [WS-017](work-specs/WS-017-sign-in-page-and-protected-shell.md) |
-| [WI-018](work-items/WI-018-account-management-api.md)           | Account management API                                            | [WS-018](work-specs/WS-018-account-management-api.md)           |
-| [WI-019](work-items/WI-019-accept-invitation-or-reset-link.md)  | Accept an invitation or reset link                                | [WS-019](work-specs/WS-019-accept-invitation-or-reset-link.md)  |
-| [WI-020](work-items/WI-020-people-page.md)                      | Admin People page                                                 | [WS-020](work-specs/WS-020-people-page.md)                      |
-| [WI-021](work-items/WI-021-own-profile.md)                      | Own profile: change name and password                             | [WS-021](work-specs/WS-021-own-profile.md)                      |
-| [WI-022](work-items/WI-022-sign-in-hardening.md)                | Sign-in hardening: bounded audit and limiter growth               | [WS-022](work-specs/WS-022-sign-in-hardening.md)                |
-| [WI-023](work-items/WI-023-api-guard-rails.md)                  | API guard rails: declared authentication, enforced checks         | [WS-023](work-specs/WS-023-api-guard-rails.md)                  |
-| [WI-024](work-items/WI-024-revoke-invitation.md)                | Revoke an invitation that was never accepted                      | [WS-024](work-specs/WS-024-revoke-invitation.md)                |
-| [WI-025](work-items/WI-025-route-declares-access.md)            | `route()` declares authentication and permission                  | [WS-025](work-specs/WS-025-route-declares-access.md)            |
-| [WI-026](work-items/WI-026-teams-and-people.md)                 | Teams, membership and the people directory                        | [WS-026](work-specs/WS-026-teams-and-people.md)                 |
-| [WI-027](work-items/WI-027-positions-and-version-conflict.md)   | Fractional positions and the `version_conflict` response          | [WS-027](work-specs/WS-027-positions-and-version-conflict.md)   |
-| [WI-028](work-items/WI-028-projects-and-default-columns.md)     | Projects with default columns                                     | [WS-028](work-specs/WS-028-projects-and-default-columns.md)     |
-| [WI-029](work-items/WI-029-columns-api.md)                      | Columns API                                                       | [WS-029](work-specs/WS-029-columns-api.md)                      |
-| [WI-030](work-items/WI-030-tasks-core.md)                       | Tasks core                                                        | [WS-030](work-specs/WS-030-tasks-core.md)                       |
-| [WI-031](work-items/WI-031-move-task.md)                        | Move a task between and within columns                            | [WS-031](work-specs/WS-031-move-task.md)                        |
-| [WI-032](work-items/WI-032-delete-and-restore-task.md)          | Delete and restore a task                                         | [WS-032](work-specs/WS-032-delete-and-restore-task.md)          |
-| [WI-033](work-items/WI-033-epics.md)                            | Epics                                                             | [WS-033](work-specs/WS-033-epics.md)                            |
-| [WI-034](work-items/WI-034-comments.md)                         | Comments                                                          | [WS-034](work-specs/WS-034-comments.md)                         |
-| [WI-035](work-items/WI-035-teams-page.md)                       | Teams page                                                        | [WS-035](work-specs/WS-035-teams-page.md)                       |
-| [WI-036](work-items/WI-036-projects-pages.md)                   | Projects list, navigation and project settings                    | [WS-036](work-specs/WS-036-projects-pages.md)                   |
-| [WI-037](work-items/WI-037-board-page.md)                       | Board page: columns, cards, create a task, drag and drop          | [WS-037](work-specs/WS-037-board-page.md)                       |
-| [WI-038](work-items/WI-038-task-detail.md)                      | Task detail: fields, Markdown, assignment, comments, delete       | [WS-038](work-specs/WS-038-task-detail.md)                      |
-| [WI-039](work-items/WI-039-epics-page.md)                       | Epics page: list, create, edit, close, progress                   | [WS-039](work-specs/WS-039-epics-page.md)                       |
-| [WI-040](work-items/WI-040-account-link-hardening.md)           | Account link hardening                                            | [WS-040](work-specs/WS-040-account-link-hardening.md)           |
-| [WI-041](work-items/WI-041-security-headers.md)                 | Security headers and Content Security Policy                      | [WS-041](work-specs/WS-041-security-headers.md)                 |
-| [WI-042](work-items/WI-042-safe-error-logging.md)               | Safe error logging                                                | [WS-042](work-specs/WS-042-safe-error-logging.md)               |
-| [WI-043](work-items/WI-043-setup-refuses-before-hashing.md)     | First-run setup refuses before hashing                            | [WS-043](work-specs/WS-043-setup-refuses-before-hashing.md)     |
-| [WI-044](work-items/WI-044-request-body-limit.md)               | Request body size limit                                           | [WS-044](work-specs/WS-044-request-body-limit.md)               |
-| [WI-045](work-items/WI-045-event-contract-and-publishing.md)    | Event contract and publishing                                     | [WS-045](work-specs/WS-045-event-contract-and-publishing.md)    |
-| [WI-046](work-items/WI-046-event-hub.md)                        | Event hub                                                         | [WS-046](work-specs/WS-046-event-hub.md)                        |
-| [WI-047](work-items/WI-047-events-endpoint.md)                  | Events endpoint                                                   | [WS-047](work-specs/WS-047-events-endpoint.md)                  |
-| [WI-048](work-items/WI-048-live-board.md)                       | Live board                                                        | [WS-048](work-specs/WS-048-live-board.md)                       |
-| [WI-049](work-items/WI-049-live-detail-epics-settings.md)       | Live task detail, epics page and project settings                 | [WS-049](work-specs/WS-049-live-detail-epics-settings.md)       |
-| [WI-050](work-items/WI-050-setup-token.md)                      | Optional setup token for the first-run setup                      | [WS-050](work-specs/WS-050-setup-token.md)                      |
-| [WI-051](work-items/WI-051-cursor-date-validation.md)           | Creation-time cursors are checked as dates                        | [WS-051](work-specs/WS-051-cursor-date-validation.md)           |
-| [WI-052](work-items/WI-052-e2e-admin-isolation.md)              | End-to-end tests do not deactivate each other's Admins            | [WS-052](work-specs/WS-052-e2e-admin-isolation.md)              |
-| [WI-053](work-items/WI-053-esbuild-advisory.md)                 | No vulnerable esbuild in the dependency tree                      | [WS-053](work-specs/WS-053-esbuild-advisory.md)                 |
-| [WI-054](work-items/WI-054-e2e-parallel-stability.md)           | A keyboard move lands where announced; stable parallel E2E        | [WS-054](work-specs/WS-054-e2e-parallel-stability.md)           |
-| [WI-055](work-items/WI-055-setup-fail-closed.md)                | Production setup requires a setup token                           | [WS-055](work-specs/WS-055-setup-fail-closed.md)                |
-| [WI-056](work-items/WI-056-hashing-concurrency.md)              | Password hashing cannot starve the server                         | [WS-056](work-specs/WS-056-hashing-concurrency.md)              |
-| [WI-057](work-items/WI-057-committed-password-recovery.md)      | A set password is never reported as a failure                     | [WS-057](work-specs/WS-057-committed-password-recovery.md)      |
-| [WI-058](work-items/WI-058-session-audit-atomicity.md)          | A session change and its audit entry stand or fall together       | [WS-058](work-specs/WS-058-session-audit-atomicity.md)          |
-| [WI-059](work-items/WI-059-link-lifecycle-locks.md)             | One unused link per account, under one lock order                 | [WS-059](work-specs/WS-059-link-lifecycle-locks.md)             |
-| [WI-060](work-items/WI-060-portable-formatting.md)              | The formatting gate passes on every checkout                      | [WS-060](work-specs/WS-060-portable-formatting.md)              |
-| [WI-061](work-items/WI-061-picomatch-advisory.md)               | Triage of the picomatch advisory, with no fix published           | [WS-061](work-specs/WS-061-picomatch-advisory.md)               |
-| [WI-062](work-items/WI-062-production-image.md)                 | Production image, example Compose file and `migrate`              | [WS-062](work-specs/WS-062-production-image.md)                 |
-| [WI-063](work-items/WI-063-database-roles.md)                   | An owner role for migrations, a least-privilege role for the app  | [WS-063](work-specs/WS-063-database-roles.md)                   |
-| [WI-064](work-items/WI-064-schema-check.md)                     | The app refuses to start on a schema it does not match            | [WS-064](work-specs/WS-064-schema-check.md)                     |
-| [WI-065](work-items/WI-065-recover-admin.md)                    | `recover-admin`: an operator command to get back in               | [WS-065](work-specs/WS-065-recover-admin.md)                    |
-| [WI-066](work-items/WI-066-maintenance.md)                      | `maintenance`: remove what has expired                            | [WS-066](work-specs/WS-066-maintenance.md)                      |
-| [WI-067](work-items/WI-067-https-and-proxy.md)                  | HSTS on `https:` installs, and the reverse proxy, tested          | [WS-067](work-specs/WS-067-https-and-proxy.md)                  |
-| [WI-068](work-items/WI-068-backup-rehearsal.md)                 | Backup and restore, rehearsed in CI                               | [WS-068](work-specs/WS-068-backup-rehearsal.md)                 |
-| [WI-069](work-items/WI-069-safe-logs.md)                        | No request data in the logs when a query fails                    | [WS-069](work-specs/WS-069-safe-logs.md)                        |
-| [WI-070](work-items/WI-070-operations-guide.md)                 | The operations guide, `docs/operations.md`                        | [WS-070](work-specs/WS-070-operations-guide.md)                 |
-| [WI-071](work-items/WI-071-agent-data-model.md)                 | Agent accounts in the data model, and the agent `Actor`           | [WS-071](work-specs/WS-071-agent-data-model.md)                 |
-| [WI-072](work-items/WI-072-api-tokens.md)                       | API tokens, and `authenticate()` accepting them                   | [WS-072](work-specs/WS-072-api-tokens.md)                       |
-| [WI-073](work-items/WI-073-project-restrictions.md)             | Project restrictions enforced in every service                    | [WS-073](work-specs/WS-073-project-restrictions.md)             |
-| [WI-074](work-items/WI-074-agent-badge.md)                      | Agents where humans see them: the "Agent" badge                   | [WS-074](work-specs/WS-074-agent-badge.md)                      |
-| [WI-075](work-items/WI-075-agents-admin-api.md)                 | The Admin API for agents and their tokens                         | [WS-075](work-specs/WS-075-agents-admin-api.md)                 |
-| [WI-076](work-items/WI-076-me-for-agents.md)                    | `GET /me` for agents                                              | [WS-076](work-specs/WS-076-me-for-agents.md)                    |
-| [WI-077](work-items/WI-077-agents-page.md)                      | The Agents page                                                   | [WS-077](work-specs/WS-077-agents-page.md)                      |
-| [WI-078](work-items/WI-078-agent-flow-and-guide.md)             | The agent flow end to end, and the agents guide                   | [WS-078](work-specs/WS-078-agent-flow-and-guide.md)             |
-| [WI-079](work-items/WI-079-production-secrets-split.md)         | Each production service gets only the secrets it needs            | [WS-079](work-specs/WS-079-production-secrets-split.md)         |
-| [WI-080](work-items/WI-080-lists-without-duplicates.md)         | Paged lists never show a row twice                                | [WS-080](work-specs/WS-080-lists-without-duplicates.md)         |
-| [WI-081](work-items/WI-081-name-cursor-length.md)               | Name cursors fit the longest name they carry                      | [WS-081](work-specs/WS-081-name-cursor-length.md)               |
-| [WI-082](work-items/WI-082-board-reload-ordering.md)            | The board applies only the latest load, never during a move       | [WS-082](work-specs/WS-082-board-reload-ordering.md)            |
-| [WI-083](work-items/WI-083-documented-responses.md)             | Every response the API sends is documented                        | [WS-083](work-specs/WS-083-documented-responses.md)             |
-| [WI-084](work-items/WI-084-agents-link-assertion-scope.md)      | The Manager's Agents-link check looks only at the sidebar         | [WS-084](work-specs/WS-084-agents-link-assertion-scope.md)      |
-| [WI-085](work-items/WI-085-nav-link-assertion-scope.md)         | Absent-link assertions are scoped to their navigation             | [WS-085](work-specs/WS-085-nav-link-assertion-scope.md)         |
-| [WI-086](work-items/WI-086-triage-data-model.md)                | The data model of bug reports and triage                          | [WS-086](work-specs/WS-086-triage-data-model.md)                |
-| [WI-087](work-items/WI-087-triage-settings-api.md)              | The triage settings API                                           | [WS-087](work-specs/WS-087-triage-settings-api.md)              |
-| [WI-088](work-items/WI-088-task-severity.md)                    | Severity on tasks                                                 | [WS-088](work-specs/WS-088-task-severity.md)                    |
-| [WI-089](work-items/WI-089-bug-report-pipeline.md)              | The bug report endpoint and the triage pipeline                   | [WS-089](work-specs/WS-089-bug-report-pipeline.md)              |
-| [WI-090](work-items/WI-090-reading-bug-reports.md)              | Reading the reports behind a task, and its regression links       | [WS-090](work-specs/WS-090-reading-bug-reports.md)              |
-| [WI-091](work-items/WI-091-bugs-in-the-ui.md)                   | Bugs in the UI                                                    | [WS-091](work-specs/WS-091-bugs-in-the-ui.md)                   |
-| [WI-092](work-items/WI-092-triage-section.md)                   | The project's "Triage" settings section                           | [WS-092](work-specs/WS-092-triage-section.md)                   |
-| [WI-093](work-items/WI-093-posthog-addon.md)                    | Optional PostHog add-on: error-tracking issues become bug reports | [WS-093](work-specs/WS-093-posthog-addon.md)                    |
-| [WI-094](work-items/WI-094-triage-flow-and-guide.md)            | The triage flow end to end, the agents' guide, WT-06's amendments | [WS-094](work-specs/WS-094-triage-flow-and-guide.md)            |
-| [WI-095](work-items/WI-095-worktree-test-isolation.md)          | Parallel worktrees can run the quality gate at the same time      | [WS-095](work-specs/WS-095-worktree-test-isolation.md)          |
-| [WI-096](work-items/WI-096-parallel-merge-flow.md)              | Parallel work-items merge without renumbering or index conflicts  | [WS-096](work-specs/WS-096-parallel-merge-flow.md)              |
-| [WI-097](work-items/WI-097-faster-vitest-suite.md)              | A faster unit and integration suite                               | [WS-097](work-specs/WS-097-faster-vitest-suite.md)              |
-| [WI-098](work-items/WI-098-keyboard-move-subpixel.md)           | A keyboard move works while the board is still animating          | [WS-098](work-specs/WS-098-keyboard-move-subpixel.md)           |
-| [WI-099](work-items/WI-099-mcp-server-skeleton.md)              | The MCP server starts over stdio and answers opanel_whoami        | [WS-099](work-specs/WS-099-mcp-server-skeleton.md)              |
-| [WI-100](work-items/WI-100-mcp-read-tools.md)                   | The MCP read tools: projects, board, teams, people and a task     | [WS-100](work-specs/WS-100-mcp-read-tools.md)                   |
-| [WI-101](work-items/WI-101-backlog-api.md)                      | The backlog in the data model and API                             | [WS-101](work-specs/WS-101-backlog-api.md)                      |
-| [WI-102](work-items/WI-102-priority-due-date.md)                | Priority and due date on tasks                                    | [WS-102](work-specs/WS-102-priority-due-date.md)                |
-| [WI-103](work-items/WI-103-faster-checks-and-ci.md)             | Faster static checks, end-to-end build and CI                     | [WS-103](work-specs/WS-103-faster-checks-and-ci.md)             |
-| [WI-104](work-items/WI-104-mcp-write-tools.md)                  | The MCP write tools: comment, create, update and move a task      | [WS-104](work-specs/WS-104-mcp-write-tools.md)                  |
-| [WI-105](work-items/WI-105-mcp-bug-report-tool.md)              | The MCP tool to submit a bug report                               | [WS-105](work-specs/WS-105-mcp-bug-report-tool.md)              |
-| [WI-106](work-items/WI-106-mcp-operator-guide.md)               | The MCP operator guide                                            | [WS-106](work-specs/WS-106-mcp-operator-guide.md)               |
-| [WI-107](work-items/WI-107-labels-api.md)                       | Labels in the data model and API                                  | [WS-107](work-specs/WS-107-labels-api.md)                       |
-| [WI-108](work-items/WI-108-labels-ui.md)                        | Labels in the UI                                                  | [WS-108](work-specs/WS-108-labels-ui.md)                        |
-| [WI-109](work-items/WI-109-backlog-page.md)                     | The Backlog page                                                  | [WS-109](work-specs/WS-109-backlog-page.md)                     |
-| [WI-110](work-items/WI-110-priority-due-date-ui.md)             | Priority and due date in the UI                                   | [WS-110](work-specs/WS-110-priority-due-date-ui.md)             |
-| [WI-111](work-items/WI-111-board-drag-accessibility.md)         | Board moves without dragging, and drags respect reduced motion    | [WS-111](work-specs/WS-111-board-drag-accessibility.md)         |
-| [WI-112](work-items/WI-112-example-secret-refused.md)           | Production refuses the example session secret                     | [WS-112](work-specs/WS-112-example-secret-refused.md)           |
-| [WI-113](work-items/WI-113-board-live-reorder.md)               | A reorder within one column reaches an open board live            | [WS-113](work-specs/WS-113-board-live-reorder.md)               |
-| [WI-114](work-items/WI-114-epic-date-year-zero.md)              | Epic dates in the year 0000 are refused with 400                  | [WS-114](work-specs/WS-114-epic-date-year-zero.md)              |
-| [WI-115](work-items/WI-115-planning-exit-check.md)              | WT-07 end-to-end flow, agents guide and exit check                | [WS-115](work-specs/WS-115-planning-exit-check.md)              |
-| [WI-116](work-items/WI-116-task-filters-search.md)              | Task filters and text search on the project lists                 | [WS-116](work-specs/WS-116-task-filters-search.md)              |
-| [WI-117](work-items/WI-117-task-activity.md)                    | Task activity: history and comments in one list                   | [WS-117](work-specs/WS-117-task-activity.md)                    |
-| [WI-118](work-items/WI-118-task-list-across-projects.md)        | The list of tasks across projects, with sort                      | [WS-118](work-specs/WS-118-task-list-across-projects.md)        |
-| [WI-119](work-items/WI-119-task-timeline.md)                    | The timeline on the task page                                     | [WS-119](work-specs/WS-119-task-timeline.md)                    |
-| [WI-120](work-items/WI-120-task-filter-bar.md)                  | The filter bar on the board and the backlog                       | [WS-120](work-specs/WS-120-task-filter-bar.md)                  |
-| [WI-121](work-items/WI-121-task-list-cursor-dates.md)           | Task list cursors refuse impossible dates                         | [WS-121](work-specs/WS-121-task-list-cursor-dates.md)           |
-| [WI-122](work-items/WI-122-task-list-summary-select.md)         | Task lists stop reading descriptions                              | [WS-122](work-specs/WS-122-task-list-summary-select.md)         |
-| [WI-123](work-items/WI-123-live-board-consistency.md)           | The live board keeps the newest state                             | [WS-123](work-specs/WS-123-live-board-consistency.md)           |
-| [WI-124](work-items/WI-124-stream-heartbeat.md)                 | Stream heartbeats keep the queue cap and renew no session         | [WS-124](work-specs/WS-124-stream-heartbeat.md)                 |
-| [WI-125](work-items/WI-125-failed-token-limit.md)               | Failed API token attempts are limited per address                 | [WS-125](work-specs/WS-125-failed-token-limit.md)               |
-| [WI-126](work-items/WI-126-pin-postgres-image.md)               | The production database image is pinned by digest                 | [WS-126](work-specs/WS-126-pin-postgres-image.md)               |
-| [WI-127](work-items/WI-127-node-image-pin.md)                   | The Node.js base image pin is current                             | [WS-127](work-specs/WS-127-node-image-pin.md)                   |
-| [WI-128](work-items/WI-128-live-e2e-readiness.md)               | The live end-to-end tests wait for what they measure              | [WS-128](work-specs/WS-128-live-e2e-readiness.md)               |
-| [WI-129](work-items/WI-129-a11y-contrast-focus-motion.md)       | Destructive contrast, settings dialog focus, still skeletons      | [WS-129](work-specs/WS-129-a11y-contrast-focus-motion.md)       |
-| [WI-130](work-items/WI-130-task-list-view.md)                   | The list view of tasks, with sortable headers                     | [WS-130](work-specs/WS-130-task-list-view.md)                   |
-| [WI-131](work-items/WI-131-search-exit-check.md)                | Search and filters end to end, the agents guide, the exit check   | [WS-131](work-specs/WS-131-search-exit-check.md)                |
-| [WI-132](work-items/WI-132-mcp-planning-search-tools.md)        | MCP tools for the backlog, labels, epics, search and activity     | [WS-132](work-specs/WS-132-mcp-planning-search-tools.md)        |
-| [WI-133](work-items/WI-133-subtasks-api.md)                     | Sub-tasks in the API                                              | [WS-133](work-specs/WS-133-subtasks-api.md)                     |
-| [WI-134](work-items/WI-134-links-api.md)                        | Links in the API                                                  | [WS-134](work-specs/WS-134-links-api.md)                        |
-| [WI-135](work-items/WI-135-subtasks-ui.md)                      | Sub-tasks in the UI                                               | [WS-135](work-specs/WS-135-subtasks-ui.md)                      |
-| [WI-136](work-items/WI-136-links-ui.md)                         | Links in the UI                                                   | [WS-136](work-specs/WS-136-links-ui.md)                         |
-| [WI-137](work-items/WI-137-mcp-link-tools.md)                   | MCP tools for links, sub-tasks on the task tools                  | [WS-137](work-specs/WS-137-mcp-link-tools.md)                   |
-| [WI-138](work-items/WI-138-links-exit-check.md)                 | Sub-tasks and links end to end, the agents guide, the exit check  | [WS-138](work-specs/WS-138-links-exit-check.md)                 |
-| [WI-139](work-items/WI-139-story-points.md)                     | Story points                                                      | [WS-139](work-specs/WS-139-story-points.md)                     |
-| [WI-140](work-items/WI-140-sprints-api.md)                      | Sprints in the API                                                | [WS-140](work-specs/WS-140-sprints-api.md)                      |
-| [WI-141](work-items/WI-141-tasks-in-sprints.md)                 | Tasks in sprints                                                  | [WS-141](work-specs/WS-141-tasks-in-sprints.md)                 |
-| [WI-142](work-items/WI-142-sprint-start-complete.md)            | Starting and completing sprints                                   | [WS-142](work-specs/WS-142-sprint-start-complete.md)            |
-| [WI-143](work-items/WI-143-sprint-fields-filter-mcp.md)         | The task's sprint in the UI, the sprint filter, the MCP tool      | [WS-143](work-specs/WS-143-sprint-fields-filter-mcp.md)         |
-| [WI-144](work-items/WI-144-sprints-ui.md)                       | Sprints in the UI                                                 | [WS-144](work-specs/WS-144-sprints-ui.md)                       |
-| [WI-145](work-items/WI-145-sprint-families.md)                  | Task families stay in one sprint                                  | [WS-145](work-specs/WS-145-sprint-families.md)                  |
-| [WI-146](work-items/WI-146-safe-upgrade.md)                     | Upgrades and going back lose no accepted write                    | [WS-146](work-specs/WS-146-safe-upgrade.md)                     |
-| [WI-147](work-items/WI-147-restore-rules.md)                    | A restored sub-task follows the sub-task rules                    | [WS-147](work-specs/WS-147-restore-rules.md)                    |
-| [WI-148](work-items/WI-148-sprints-live.md)                     | The open sprints follow every change                              | [WS-148](work-specs/WS-148-sprints-live.md)                     |
-| [WI-149](work-items/WI-149-sprint-confirmations.md)             | A sprint confirmation does what it said                           | [WS-149](work-specs/WS-149-sprint-confirmations.md)             |
-| [WI-150](work-items/WI-150-sprints-exit-check.md)               | WT-10 end-to-end flow, agents guide and exit check                | [WS-150](work-specs/WS-150-sprints-exit-check.md)               |
-| [WI-151](work-items/WI-151-field-help.md)                       | Help next to the fields people fill in                            | [WS-151](work-specs/WS-151-field-help.md)                       |
-| [WI-152](work-items/WI-152-compose-projects.md)                 | Separate development and production Compose projects              | [WS-152](work-specs/WS-152-compose-projects.md)                 |
-| [WI-153](work-items/WI-153-one-version.md)                      | One version, and the release notes                                | [WS-153](work-specs/WS-153-one-version.md)                      |
-| [WI-154](work-items/WI-154-claude-setup.md)                     | One Claude Code setup on every device                             | [WS-154](work-specs/WS-154-claude-setup.md)                     |
-| [WI-155](work-items/WI-155-facelift.md)                         | A calmer, more colourful facelift                                 | [WS-155](work-specs/WS-155-facelift.md)                         |
-| [WI-156](work-items/WI-156-task-page-layout.md)                 | The task page in two columns                                      | [WS-156](work-specs/WS-156-task-page-layout.md)                 |
-| [WI-157](work-items/WI-157-skills-workflow.md)                  | The work method of the agent skills                               | [WS-157](work-specs/WS-157-skills-workflow.md)                  |
-| [WI-158](work-items/WI-158-route-input.md)                      | Operations take their input from the endpoint contract            | [WS-158](work-specs/WS-158-route-input.md)                      |
-| [WI-159](work-items/WI-159-contract-client-core.md)             | The contract client, proved on the board                          | [WS-159](work-specs/WS-159-contract-client-core.md)             |
-| [WI-160](work-items/WI-160-ui-contract-client.md)               | The rest of the web UI on the contract client                     | [WS-160](work-specs/WS-160-ui-contract-client.md)               |
-| [WI-161](work-items/WI-161-mcp-contract-client.md)              | The MCP server on the contract client                             | [WS-161](work-specs/WS-161-mcp-contract-client.md)              |
-| [WI-162](work-items/WI-162-board-sync.md)                       | The board on its own live-sync module                             | [WS-162](work-specs/WS-162-board-sync.md)                       |
-| [WI-163](work-items/WI-163-backlog-sync.md)                     | The backlog on the shared live-sync core                          | [WS-163](work-specs/WS-163-backlog-sync.md)                     |
-| [WI-164](work-items/WI-164-problem-catalogue-core.md)           | Problem catalogue, derived codes and factories                    | [WS-164](work-specs/WS-164-problem-catalogue-core.md)           |
-| [WI-165](work-items/WI-165-problem-catalogue-contracts.md)      | Contracts and OpenAPI list catalogue codes                        | [WS-165](work-specs/WS-165-problem-catalogue-contracts.md)      |
-| [WI-166](work-items/WI-166-problem-catalogue-docs.md)           | Doc 0004 and agents guide track the catalogue                     | [WS-166](work-specs/WS-166-problem-catalogue-docs.md)           |
-| [WI-167](work-items/WI-167-task-field-catalogue.md)             | One catalogue of task fields, and one task history writer         | [WS-167](work-specs/WS-167-task-field-catalogue.md)             |
-| [WI-168](work-items/WI-168-task-change-update.md)               | Task updates decided by the task-change module                    | [WS-168](work-specs/WS-168-task-change-update.md)               |
-| [WI-169](work-items/WI-169-task-change-create.md)               | Task creation decided by the task-change module                   | [WS-169](work-specs/WS-169-task-change-create.md)               |
-| [WI-170](work-items/WI-170-home-count-up.md)                    | The home counts count up to their number                          | [WS-170](work-specs/WS-170-home-count-up.md)                    |
-| [WI-171](work-items/WI-171-avatars.md)                          | Avatars: initials on a colour of their own                        | [WS-171](work-specs/WS-171-avatars.md)                          |
-| [WI-172](work-items/WI-172-placement-without-follow.md)         | Sprint placement without the task-change module's copies          | [WS-172](work-specs/WS-172-placement-without-follow.md)         |
-| [WI-173](work-items/WI-173-home-dashboard.md)                   | Home page as a personal dashboard                                 | [WS-173](work-specs/WS-173-home-dashboard.md)                   |
-| [WI-174](work-items/WI-174-bootstrap.md)                        | One command prepares a checkout                                   | [WS-174](work-specs/WS-174-bootstrap.md)                        |
-| [WI-175](work-items/WI-175-worktree-ready.md)                   | A new worktree is ready on its own                                | [WS-175](work-specs/WS-175-worktree-ready.md)                   |
-| [WI-176](work-items/WI-176-cloud-session-ready.md)              | A cloud session is ready on its own                               | [WS-176](work-specs/WS-176-cloud-session-ready.md)              |
-| [WI-177](work-items/WI-177-shared-launch-config.md)             | A shared preview server configuration                             | [WS-177](work-specs/WS-177-shared-launch-config.md)             |
-| [WI-178](work-items/WI-178-shared-agent-skills.md)              | Shared project skills for Codex, Claude Code and Grok Build       | [WS-178](work-specs/WS-178-shared-agent-skills.md)              |
-| [WI-179](work-items/WI-179-profile-interface-language.md)       | The profile speaks the interface language                         | [WS-179](work-specs/WS-179-profile-interface-language.md)       |
-| [WI-180](work-items/WI-180-signed-out-interface-language.md)    | Sign-in, setup, and the invitation follow the browser             | [WS-180](work-specs/WS-180-signed-out-interface-language.md)    |
-| [WI-181](work-items/WI-181-shell-and-home-language.md)          | The shell and the home follow the interface language              | [WS-181](work-specs/WS-181-shell-and-home-language.md)          |
-| [WI-182](work-items/WI-182-board-and-backlog-language.md)       | The board and the backlog follow the interface language           | [WS-182](work-specs/WS-182-board-and-backlog-language.md)       |
-| [WI-183](work-items/WI-183-task-list-and-filters-language.md)   | The task list and the filters follow the interface language       | [WS-183](work-specs/WS-183-task-list-and-filters-language.md)   |
-| [WI-184](work-items/WI-184-task-page-language.md)               | The task page follows the interface language                      | [WS-184](work-specs/WS-184-task-page-language.md)               |
-| [WI-185](work-items/WI-185-activity-language.md)                | Activity follows the reader's interface language                  | [WS-185](work-specs/WS-185-activity-language.md)                |
-| [WI-186](work-items/WI-186-projects-language.md)                | Projects follow the interface language                            | [WS-186](work-specs/WS-186-projects-language.md)                |
-| [WI-187](work-items/WI-187-epics-language.md)                   | Epics follow the interface language                               | [WS-187](work-specs/WS-187-epics-language.md)                   |
-| [WI-188](work-items/WI-188-sprints-language.md)                 | Sprints follow the interface language                             | [WS-188](work-specs/WS-188-sprints-language.md)                 |
-| [WI-189](work-items/WI-189-people-teams-agents-language.md)     | People, teams, and agents follow the interface language           | [WS-189](work-specs/WS-189-people-teams-agents-language.md)     |
-| [WI-190](work-items/WI-190-interface-language-exit.md)          | The interface-language catalog is complete                        | [WS-190](work-specs/WS-190-interface-language-exit.md)          |
-| [WI-191](work-items/WI-191-person-sees-symdeck.md)              | A person sees Symdeck                                             | [WS-191](work-specs/WS-191-person-sees-symdeck.md)              |
-| [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name       | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
-| [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                   | [WS-193](work-specs/WS-193-living-record.md)                    |
-| [WI-194](work-items/WI-194-protect-main-and-tags.md)            | Protect `main` and the release tags                               | [WS-194](work-specs/WS-194-protect-main-and-tags.md)            |
-| [WI-195](work-items/WI-195-release-workflow.md)                 | The release workflow and the published image                      | [WS-195](work-specs/WS-195-release-workflow.md)                 |
-| [WI-196](work-items/WI-196-releasing.md)                        | Releasing a release                                               | [WS-196](work-specs/WS-196-releasing.md)                        |
-| [WI-197](work-items/WI-197-release-first-publish.md)            | The release workflow's first publish                              | [WS-197](work-specs/WS-197-release-first-publish.md)            |
-| [WI-198](work-items/WI-198-board-card-overflow.md)              | Board cards stay inside their column                              | [WS-198](work-specs/WS-198-board-card-overflow.md)              |
-| [WI-199](work-items/WI-199-project-settings-one-save.md)        | Project settings save with one button                             | [WS-199](work-specs/WS-199-project-settings-one-save.md)        |
-| [WI-200](work-items/WI-200-board-done-recent.md)                | A Done column shows its recent tasks                              | [WS-200](work-specs/WS-200-board-done-recent.md)                |
-| [WI-201](work-items/WI-201-project-list-tab.md)                 | The project's list stays inside the project                       | [WS-201](work-specs/WS-201-project-list-tab.md)                 |
-| [WI-202](work-items/WI-202-interface-language-gaps.md)          | The last English left in a Portuguese interface                   | [WS-202](work-specs/WS-202-interface-language-gaps.md)          |
-| [WI-203](work-items/WI-203-one-gate-run-per-machine.md)         | One test run at a time per machine                                | [WS-203](work-specs/WS-203-one-gate-run-per-machine.md)         |
-| [WI-204](work-items/WI-204-problem-sentence.md)                 | A problem reads the same on every page                            | [WS-204](work-specs/WS-204-problem-sentence.md)                 |
-| [WI-205](work-items/WI-205-sprints-live-sync.md)                | The open sprints follow the board's Live sync                     | [WS-205](work-specs/WS-205-sprints-live-sync.md)                |
-| [WI-206](work-items/WI-206-restricted-project-access.md)        | Create and protect restricted projects                            | [WS-206](work-specs/WS-206-restricted-project-access.md)        |
-| [WI-207](work-items/WI-207-project-team-grants.md)              | Grant restricted project access through teams                     | [WS-207](work-specs/WS-207-project-team-grants.md)              |
-| [WI-208](work-items/WI-208-recover-project-grants.md)           | Recover management of project grants                              | [WS-208](work-specs/WS-208-recover-project-grants.md)           |
-| [WI-209](work-items/WI-209-upload-ticket-attachments.md)        | Upload and download ticket attachments                            | [WS-209](work-specs/WS-209-upload-ticket-attachments.md)        |
-| [WI-210](work-items/WI-210-remove-and-restore-attachments.md)   | Remove attachments and preserve files through ticket restore      | [WS-210](work-specs/WS-210-remove-and-restore-attachments.md)   |
-| [WI-211](work-items/WI-211-export-project.md)                   | Export a complete project                                         | [WS-211](work-specs/WS-211-export-project.md)                   |
-| [WI-212](work-items/WI-212-preview-project-import.md)           | Preview a project import                                          | [WS-212](work-specs/WS-212-preview-project-import.md)           |
-| [WI-213](work-items/WI-213-import-project.md)                   | Import a complete project                                         | [WS-213](work-specs/WS-213-import-project.md)                   |
-| [WI-214](work-items/WI-214-rest-agent-onboarding.md)            | Verify and document REST agent setup                              | [WS-214](work-specs/WS-214-rest-agent-onboarding.md)            |
-| [WI-215](work-items/WI-215-mcp-agent-onboarding.md)             | Verify and document Claude Code MCP setup                         | [WS-215](work-specs/WS-215-mcp-agent-onboarding.md)             |
-| [WI-216](work-items/WI-216-connect-personal-assistant.md)       | Connect a personal assistant and read assigned tasks              | [WS-216](work-specs/WS-216-connect-personal-assistant.md)       |
-| [WI-217](work-items/WI-217-assistant-planning-context.md)       | Read planning context for assigned work                           | [WS-217](work-specs/WS-217-assistant-planning-context.md)       |
-| [WI-218](work-items/WI-218-assistant-linked-ticket-summary.md)  | Read summaries of directly linked tickets                         | [WS-218](work-specs/WS-218-assistant-linked-ticket-summary.md)  |
-| [WI-219](work-items/WI-219-assistant-update-assigned-tasks.md)  | Update directly assigned tasks as an assistant                    | [WS-219](work-specs/WS-219-assistant-update-assigned-tasks.md)  |
-| [WI-220](work-items/WI-220-configure-manager-agent.md)          | Configure a Manager Agent and delegate project settings           | [WS-220](work-specs/WS-220-configure-manager-agent.md)          |
-| [WI-221](work-items/WI-221-manager-agent-columns.md)            | Configure project columns through MCP                             | [WS-221](work-specs/WS-221-manager-agent-columns.md)            |
-| [WI-222](work-items/WI-222-manager-agent-epics-labels.md)       | Manage epics and labels through MCP                               | [WS-222](work-specs/WS-222-manager-agent-epics-labels.md)       |
-| [WI-223](work-items/WI-223-manager-agent-sprints.md)            | Manage sprints through MCP                                        | [WS-223](work-specs/WS-223-manager-agent-sprints.md)            |
-| [WI-224](work-items/WI-224-manager-agent-triage.md)             | Manage project triage through MCP                                 | [WS-224](work-specs/WS-224-manager-agent-triage.md)             |
-| [WI-225](work-items/WI-225-manager-agent-project-lifecycle.md)  | Archive and reactivate projects through MCP                       | [WS-225](work-specs/WS-225-manager-agent-project-lifecycle.md)  |
-| [WI-226](work-items/WI-226-manager-agent-ticket-trash.md)       | Trash and restore tickets through MCP                             | [WS-226](work-specs/WS-226-manager-agent-ticket-trash.md)       |
-| [WI-227](work-items/WI-227-hide-board-columns.md)               | Hide and show board columns                                       | [WS-227](work-specs/WS-227-hide-board-columns.md)               |
-| [WI-228](work-items/WI-228-redesign-sign-in.md)                 | Improve the sign-in experience                                    | [WS-228](work-specs/WS-228-redesign-sign-in.md)                 |
-| [WI-229](work-items/WI-229-redesign-home-dashboard.md)          | Prioritize assigned work on Home                                  | [WS-229](work-specs/WS-229-redesign-home-dashboard.md)          |
-| [WI-230](work-items/WI-230-show-board-presence.md)              | Show who is viewing the board                                     | [WS-230](work-specs/WS-230-show-board-presence.md)              |
-| [WI-231](work-items/WI-231-e2e-paged-lists.md)                  | Journeys load every page of a paged list                          | [WS-231](work-specs/WS-231-e2e-paged-lists.md)                  |
-| [WI-232](work-items/WI-232-declared-problem-codes.md)           | An operation answers only the problem codes its contract declares | [WS-232](work-specs/WS-232-declared-problem-codes.md)           |
-| [WI-233](work-items/WI-233-catalog-areas-once.md)               | Each interface-language catalog area is registered once           | [WS-233](work-specs/WS-233-catalog-areas-once.md)               |
+| Item                                                            | Title                                                                     | Spec                                                            |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [WI-001](work-items/WI-001-app-skeleton.md)                     | App skeleton: Next.js, strict TypeScript, Vitest                          | [WS-001](work-specs/WS-001-app-skeleton.md)                     |
+| [WI-002](work-items/WI-002-lint-and-format.md)                  | ESLint and Prettier                                                       | [WS-002](work-specs/WS-002-lint-and-format.md)                  |
+| [WI-003](work-items/WI-003-validated-env.md)                    | Validated environment variables                                           | [WS-003](work-specs/WS-003-validated-env.md)                    |
+| [WI-004](work-items/WI-004-database.md)                         | PostgreSQL, Drizzle and the integration test harness                      | [WS-004](work-specs/WS-004-database.md)                         |
+| [WI-005](work-items/WI-005-health-endpoint.md)                  | Health endpoint: the first vertical slice                                 | [WS-005](work-specs/WS-005-health-endpoint.md)                  |
+| [WI-006](work-items/WI-006-openapi.md)                          | OpenAPI document generated from Zod                                       | [WS-006](work-specs/WS-006-openapi.md)                          |
+| [WI-007](work-items/WI-007-e2e.md)                              | Playwright end-to-end tests                                               | [WS-007](work-specs/WS-007-e2e.md)                              |
+| [WI-008](work-items/WI-008-ui-foundation.md)                    | UI foundation: Tailwind, shadcn/ui and the app shell                      | [WS-008](work-specs/WS-008-ui-foundation.md)                    |
+| [WI-009](work-items/WI-009-ci.md)                               | Continuous integration                                                    | [WS-009](work-specs/WS-009-ci.md)                               |
+| [WI-010](work-items/WI-010-contributor-docs.md)                 | Contributor docs: README and CONTRIBUTING                                 | [WS-010](work-specs/WS-010-contributor-docs.md)                 |
+| [WI-011](work-items/WI-011-api-foundations.md)                  | API foundations: errors, validation helpers, request id                   | [WS-011](work-specs/WS-011-api-foundations.md)                  |
+| [WI-012](work-items/WI-012-permissions-and-actor.md)            | Permission catalogue, human roles and the `Actor` type                    | [WS-012](work-specs/WS-012-permissions-and-actor.md)            |
+| [WI-013](work-items/WI-013-accounts-and-better-auth.md)         | Accounts, sessions schema and Better Auth                                 | [WS-013](work-specs/WS-013-accounts-and-better-auth.md)         |
+| [WI-014](work-items/WI-014-audit-log.md)                        | Audit log table and writer                                                | [WS-014](work-specs/WS-014-audit-log.md)                        |
+| [WI-015](work-items/WI-015-sign-in-and-authentication.md)       | Sign-in, sign-out, me, authentication, limiter                            | [WS-015](work-specs/WS-015-sign-in-and-authentication.md)       |
+| [WI-016](work-items/WI-016-first-run-setup.md)                  | First-run setup: create the first Admin                                   | [WS-016](work-specs/WS-016-first-run-setup.md)                  |
+| [WI-017](work-items/WI-017-sign-in-page-and-protected-shell.md) | Sign-in page, protected shell, account menu                               | [WS-017](work-specs/WS-017-sign-in-page-and-protected-shell.md) |
+| [WI-018](work-items/WI-018-account-management-api.md)           | Account management API                                                    | [WS-018](work-specs/WS-018-account-management-api.md)           |
+| [WI-019](work-items/WI-019-accept-invitation-or-reset-link.md)  | Accept an invitation or reset link                                        | [WS-019](work-specs/WS-019-accept-invitation-or-reset-link.md)  |
+| [WI-020](work-items/WI-020-people-page.md)                      | Admin People page                                                         | [WS-020](work-specs/WS-020-people-page.md)                      |
+| [WI-021](work-items/WI-021-own-profile.md)                      | Own profile: change name and password                                     | [WS-021](work-specs/WS-021-own-profile.md)                      |
+| [WI-022](work-items/WI-022-sign-in-hardening.md)                | Sign-in hardening: bounded audit and limiter growth                       | [WS-022](work-specs/WS-022-sign-in-hardening.md)                |
+| [WI-023](work-items/WI-023-api-guard-rails.md)                  | API guard rails: declared authentication, enforced checks                 | [WS-023](work-specs/WS-023-api-guard-rails.md)                  |
+| [WI-024](work-items/WI-024-revoke-invitation.md)                | Revoke an invitation that was never accepted                              | [WS-024](work-specs/WS-024-revoke-invitation.md)                |
+| [WI-025](work-items/WI-025-route-declares-access.md)            | `route()` declares authentication and permission                          | [WS-025](work-specs/WS-025-route-declares-access.md)            |
+| [WI-026](work-items/WI-026-teams-and-people.md)                 | Teams, membership and the people directory                                | [WS-026](work-specs/WS-026-teams-and-people.md)                 |
+| [WI-027](work-items/WI-027-positions-and-version-conflict.md)   | Fractional positions and the `version_conflict` response                  | [WS-027](work-specs/WS-027-positions-and-version-conflict.md)   |
+| [WI-028](work-items/WI-028-projects-and-default-columns.md)     | Projects with default columns                                             | [WS-028](work-specs/WS-028-projects-and-default-columns.md)     |
+| [WI-029](work-items/WI-029-columns-api.md)                      | Columns API                                                               | [WS-029](work-specs/WS-029-columns-api.md)                      |
+| [WI-030](work-items/WI-030-tasks-core.md)                       | Tasks core                                                                | [WS-030](work-specs/WS-030-tasks-core.md)                       |
+| [WI-031](work-items/WI-031-move-task.md)                        | Move a task between and within columns                                    | [WS-031](work-specs/WS-031-move-task.md)                        |
+| [WI-032](work-items/WI-032-delete-and-restore-task.md)          | Delete and restore a task                                                 | [WS-032](work-specs/WS-032-delete-and-restore-task.md)          |
+| [WI-033](work-items/WI-033-epics.md)                            | Epics                                                                     | [WS-033](work-specs/WS-033-epics.md)                            |
+| [WI-034](work-items/WI-034-comments.md)                         | Comments                                                                  | [WS-034](work-specs/WS-034-comments.md)                         |
+| [WI-035](work-items/WI-035-teams-page.md)                       | Teams page                                                                | [WS-035](work-specs/WS-035-teams-page.md)                       |
+| [WI-036](work-items/WI-036-projects-pages.md)                   | Projects list, navigation and project settings                            | [WS-036](work-specs/WS-036-projects-pages.md)                   |
+| [WI-037](work-items/WI-037-board-page.md)                       | Board page: columns, cards, create a task, drag and drop                  | [WS-037](work-specs/WS-037-board-page.md)                       |
+| [WI-038](work-items/WI-038-task-detail.md)                      | Task detail: fields, Markdown, assignment, comments, delete               | [WS-038](work-specs/WS-038-task-detail.md)                      |
+| [WI-039](work-items/WI-039-epics-page.md)                       | Epics page: list, create, edit, close, progress                           | [WS-039](work-specs/WS-039-epics-page.md)                       |
+| [WI-040](work-items/WI-040-account-link-hardening.md)           | Account link hardening                                                    | [WS-040](work-specs/WS-040-account-link-hardening.md)           |
+| [WI-041](work-items/WI-041-security-headers.md)                 | Security headers and Content Security Policy                              | [WS-041](work-specs/WS-041-security-headers.md)                 |
+| [WI-042](work-items/WI-042-safe-error-logging.md)               | Safe error logging                                                        | [WS-042](work-specs/WS-042-safe-error-logging.md)               |
+| [WI-043](work-items/WI-043-setup-refuses-before-hashing.md)     | First-run setup refuses before hashing                                    | [WS-043](work-specs/WS-043-setup-refuses-before-hashing.md)     |
+| [WI-044](work-items/WI-044-request-body-limit.md)               | Request body size limit                                                   | [WS-044](work-specs/WS-044-request-body-limit.md)               |
+| [WI-045](work-items/WI-045-event-contract-and-publishing.md)    | Event contract and publishing                                             | [WS-045](work-specs/WS-045-event-contract-and-publishing.md)    |
+| [WI-046](work-items/WI-046-event-hub.md)                        | Event hub                                                                 | [WS-046](work-specs/WS-046-event-hub.md)                        |
+| [WI-047](work-items/WI-047-events-endpoint.md)                  | Events endpoint                                                           | [WS-047](work-specs/WS-047-events-endpoint.md)                  |
+| [WI-048](work-items/WI-048-live-board.md)                       | Live board                                                                | [WS-048](work-specs/WS-048-live-board.md)                       |
+| [WI-049](work-items/WI-049-live-detail-epics-settings.md)       | Live task detail, epics page and project settings                         | [WS-049](work-specs/WS-049-live-detail-epics-settings.md)       |
+| [WI-050](work-items/WI-050-setup-token.md)                      | Optional setup token for the first-run setup                              | [WS-050](work-specs/WS-050-setup-token.md)                      |
+| [WI-051](work-items/WI-051-cursor-date-validation.md)           | Creation-time cursors are checked as dates                                | [WS-051](work-specs/WS-051-cursor-date-validation.md)           |
+| [WI-052](work-items/WI-052-e2e-admin-isolation.md)              | End-to-end tests do not deactivate each other's Admins                    | [WS-052](work-specs/WS-052-e2e-admin-isolation.md)              |
+| [WI-053](work-items/WI-053-esbuild-advisory.md)                 | No vulnerable esbuild in the dependency tree                              | [WS-053](work-specs/WS-053-esbuild-advisory.md)                 |
+| [WI-054](work-items/WI-054-e2e-parallel-stability.md)           | A keyboard move lands where announced; stable parallel E2E                | [WS-054](work-specs/WS-054-e2e-parallel-stability.md)           |
+| [WI-055](work-items/WI-055-setup-fail-closed.md)                | Production setup requires a setup token                                   | [WS-055](work-specs/WS-055-setup-fail-closed.md)                |
+| [WI-056](work-items/WI-056-hashing-concurrency.md)              | Password hashing cannot starve the server                                 | [WS-056](work-specs/WS-056-hashing-concurrency.md)              |
+| [WI-057](work-items/WI-057-committed-password-recovery.md)      | A set password is never reported as a failure                             | [WS-057](work-specs/WS-057-committed-password-recovery.md)      |
+| [WI-058](work-items/WI-058-session-audit-atomicity.md)          | A session change and its audit entry stand or fall together               | [WS-058](work-specs/WS-058-session-audit-atomicity.md)          |
+| [WI-059](work-items/WI-059-link-lifecycle-locks.md)             | One unused link per account, under one lock order                         | [WS-059](work-specs/WS-059-link-lifecycle-locks.md)             |
+| [WI-060](work-items/WI-060-portable-formatting.md)              | The formatting gate passes on every checkout                              | [WS-060](work-specs/WS-060-portable-formatting.md)              |
+| [WI-061](work-items/WI-061-picomatch-advisory.md)               | Triage of the picomatch advisory, with no fix published                   | [WS-061](work-specs/WS-061-picomatch-advisory.md)               |
+| [WI-062](work-items/WI-062-production-image.md)                 | Production image, example Compose file and `migrate`                      | [WS-062](work-specs/WS-062-production-image.md)                 |
+| [WI-063](work-items/WI-063-database-roles.md)                   | An owner role for migrations, a least-privilege role for the app          | [WS-063](work-specs/WS-063-database-roles.md)                   |
+| [WI-064](work-items/WI-064-schema-check.md)                     | The app refuses to start on a schema it does not match                    | [WS-064](work-specs/WS-064-schema-check.md)                     |
+| [WI-065](work-items/WI-065-recover-admin.md)                    | `recover-admin`: an operator command to get back in                       | [WS-065](work-specs/WS-065-recover-admin.md)                    |
+| [WI-066](work-items/WI-066-maintenance.md)                      | `maintenance`: remove what has expired                                    | [WS-066](work-specs/WS-066-maintenance.md)                      |
+| [WI-067](work-items/WI-067-https-and-proxy.md)                  | HSTS on `https:` installs, and the reverse proxy, tested                  | [WS-067](work-specs/WS-067-https-and-proxy.md)                  |
+| [WI-068](work-items/WI-068-backup-rehearsal.md)                 | Backup and restore, rehearsed in CI                                       | [WS-068](work-specs/WS-068-backup-rehearsal.md)                 |
+| [WI-069](work-items/WI-069-safe-logs.md)                        | No request data in the logs when a query fails                            | [WS-069](work-specs/WS-069-safe-logs.md)                        |
+| [WI-070](work-items/WI-070-operations-guide.md)                 | The operations guide, `docs/operations.md`                                | [WS-070](work-specs/WS-070-operations-guide.md)                 |
+| [WI-071](work-items/WI-071-agent-data-model.md)                 | Agent accounts in the data model, and the agent `Actor`                   | [WS-071](work-specs/WS-071-agent-data-model.md)                 |
+| [WI-072](work-items/WI-072-api-tokens.md)                       | API tokens, and `authenticate()` accepting them                           | [WS-072](work-specs/WS-072-api-tokens.md)                       |
+| [WI-073](work-items/WI-073-project-restrictions.md)             | Project restrictions enforced in every service                            | [WS-073](work-specs/WS-073-project-restrictions.md)             |
+| [WI-074](work-items/WI-074-agent-badge.md)                      | Agents where humans see them: the "Agent" badge                           | [WS-074](work-specs/WS-074-agent-badge.md)                      |
+| [WI-075](work-items/WI-075-agents-admin-api.md)                 | The Admin API for agents and their tokens                                 | [WS-075](work-specs/WS-075-agents-admin-api.md)                 |
+| [WI-076](work-items/WI-076-me-for-agents.md)                    | `GET /me` for agents                                                      | [WS-076](work-specs/WS-076-me-for-agents.md)                    |
+| [WI-077](work-items/WI-077-agents-page.md)                      | The Agents page                                                           | [WS-077](work-specs/WS-077-agents-page.md)                      |
+| [WI-078](work-items/WI-078-agent-flow-and-guide.md)             | The agent flow end to end, and the agents guide                           | [WS-078](work-specs/WS-078-agent-flow-and-guide.md)             |
+| [WI-079](work-items/WI-079-production-secrets-split.md)         | Each production service gets only the secrets it needs                    | [WS-079](work-specs/WS-079-production-secrets-split.md)         |
+| [WI-080](work-items/WI-080-lists-without-duplicates.md)         | Paged lists never show a row twice                                        | [WS-080](work-specs/WS-080-lists-without-duplicates.md)         |
+| [WI-081](work-items/WI-081-name-cursor-length.md)               | Name cursors fit the longest name they carry                              | [WS-081](work-specs/WS-081-name-cursor-length.md)               |
+| [WI-082](work-items/WI-082-board-reload-ordering.md)            | The board applies only the latest load, never during a move               | [WS-082](work-specs/WS-082-board-reload-ordering.md)            |
+| [WI-083](work-items/WI-083-documented-responses.md)             | Every response the API sends is documented                                | [WS-083](work-specs/WS-083-documented-responses.md)             |
+| [WI-084](work-items/WI-084-agents-link-assertion-scope.md)      | The Manager's Agents-link check looks only at the sidebar                 | [WS-084](work-specs/WS-084-agents-link-assertion-scope.md)      |
+| [WI-085](work-items/WI-085-nav-link-assertion-scope.md)         | Absent-link assertions are scoped to their navigation                     | [WS-085](work-specs/WS-085-nav-link-assertion-scope.md)         |
+| [WI-086](work-items/WI-086-triage-data-model.md)                | The data model of bug reports and triage                                  | [WS-086](work-specs/WS-086-triage-data-model.md)                |
+| [WI-087](work-items/WI-087-triage-settings-api.md)              | The triage settings API                                                   | [WS-087](work-specs/WS-087-triage-settings-api.md)              |
+| [WI-088](work-items/WI-088-task-severity.md)                    | Severity on tasks                                                         | [WS-088](work-specs/WS-088-task-severity.md)                    |
+| [WI-089](work-items/WI-089-bug-report-pipeline.md)              | The bug report endpoint and the triage pipeline                           | [WS-089](work-specs/WS-089-bug-report-pipeline.md)              |
+| [WI-090](work-items/WI-090-reading-bug-reports.md)              | Reading the reports behind a task, and its regression links               | [WS-090](work-specs/WS-090-reading-bug-reports.md)              |
+| [WI-091](work-items/WI-091-bugs-in-the-ui.md)                   | Bugs in the UI                                                            | [WS-091](work-specs/WS-091-bugs-in-the-ui.md)                   |
+| [WI-092](work-items/WI-092-triage-section.md)                   | The project's "Triage" settings section                                   | [WS-092](work-specs/WS-092-triage-section.md)                   |
+| [WI-093](work-items/WI-093-posthog-addon.md)                    | Optional PostHog add-on: error-tracking issues become bug reports         | [WS-093](work-specs/WS-093-posthog-addon.md)                    |
+| [WI-094](work-items/WI-094-triage-flow-and-guide.md)            | The triage flow end to end, the agents' guide, WT-06's amendments         | [WS-094](work-specs/WS-094-triage-flow-and-guide.md)            |
+| [WI-095](work-items/WI-095-worktree-test-isolation.md)          | Parallel worktrees can run the quality gate at the same time              | [WS-095](work-specs/WS-095-worktree-test-isolation.md)          |
+| [WI-096](work-items/WI-096-parallel-merge-flow.md)              | Parallel work-items merge without renumbering or index conflicts          | [WS-096](work-specs/WS-096-parallel-merge-flow.md)              |
+| [WI-097](work-items/WI-097-faster-vitest-suite.md)              | A faster unit and integration suite                                       | [WS-097](work-specs/WS-097-faster-vitest-suite.md)              |
+| [WI-098](work-items/WI-098-keyboard-move-subpixel.md)           | A keyboard move works while the board is still animating                  | [WS-098](work-specs/WS-098-keyboard-move-subpixel.md)           |
+| [WI-099](work-items/WI-099-mcp-server-skeleton.md)              | The MCP server starts over stdio and answers opanel_whoami                | [WS-099](work-specs/WS-099-mcp-server-skeleton.md)              |
+| [WI-100](work-items/WI-100-mcp-read-tools.md)                   | The MCP read tools: projects, board, teams, people and a task             | [WS-100](work-specs/WS-100-mcp-read-tools.md)                   |
+| [WI-101](work-items/WI-101-backlog-api.md)                      | The backlog in the data model and API                                     | [WS-101](work-specs/WS-101-backlog-api.md)                      |
+| [WI-102](work-items/WI-102-priority-due-date.md)                | Priority and due date on tasks                                            | [WS-102](work-specs/WS-102-priority-due-date.md)                |
+| [WI-103](work-items/WI-103-faster-checks-and-ci.md)             | Faster static checks, end-to-end build and CI                             | [WS-103](work-specs/WS-103-faster-checks-and-ci.md)             |
+| [WI-104](work-items/WI-104-mcp-write-tools.md)                  | The MCP write tools: comment, create, update and move a task              | [WS-104](work-specs/WS-104-mcp-write-tools.md)                  |
+| [WI-105](work-items/WI-105-mcp-bug-report-tool.md)              | The MCP tool to submit a bug report                                       | [WS-105](work-specs/WS-105-mcp-bug-report-tool.md)              |
+| [WI-106](work-items/WI-106-mcp-operator-guide.md)               | The MCP operator guide                                                    | [WS-106](work-specs/WS-106-mcp-operator-guide.md)               |
+| [WI-107](work-items/WI-107-labels-api.md)                       | Labels in the data model and API                                          | [WS-107](work-specs/WS-107-labels-api.md)                       |
+| [WI-108](work-items/WI-108-labels-ui.md)                        | Labels in the UI                                                          | [WS-108](work-specs/WS-108-labels-ui.md)                        |
+| [WI-109](work-items/WI-109-backlog-page.md)                     | The Backlog page                                                          | [WS-109](work-specs/WS-109-backlog-page.md)                     |
+| [WI-110](work-items/WI-110-priority-due-date-ui.md)             | Priority and due date in the UI                                           | [WS-110](work-specs/WS-110-priority-due-date-ui.md)             |
+| [WI-111](work-items/WI-111-board-drag-accessibility.md)         | Board moves without dragging, and drags respect reduced motion            | [WS-111](work-specs/WS-111-board-drag-accessibility.md)         |
+| [WI-112](work-items/WI-112-example-secret-refused.md)           | Production refuses the example session secret                             | [WS-112](work-specs/WS-112-example-secret-refused.md)           |
+| [WI-113](work-items/WI-113-board-live-reorder.md)               | A reorder within one column reaches an open board live                    | [WS-113](work-specs/WS-113-board-live-reorder.md)               |
+| [WI-114](work-items/WI-114-epic-date-year-zero.md)              | Epic dates in the year 0000 are refused with 400                          | [WS-114](work-specs/WS-114-epic-date-year-zero.md)              |
+| [WI-115](work-items/WI-115-planning-exit-check.md)              | WT-07 end-to-end flow, agents guide and exit check                        | [WS-115](work-specs/WS-115-planning-exit-check.md)              |
+| [WI-116](work-items/WI-116-task-filters-search.md)              | Task filters and text search on the project lists                         | [WS-116](work-specs/WS-116-task-filters-search.md)              |
+| [WI-117](work-items/WI-117-task-activity.md)                    | Task activity: history and comments in one list                           | [WS-117](work-specs/WS-117-task-activity.md)                    |
+| [WI-118](work-items/WI-118-task-list-across-projects.md)        | The list of tasks across projects, with sort                              | [WS-118](work-specs/WS-118-task-list-across-projects.md)        |
+| [WI-119](work-items/WI-119-task-timeline.md)                    | The timeline on the task page                                             | [WS-119](work-specs/WS-119-task-timeline.md)                    |
+| [WI-120](work-items/WI-120-task-filter-bar.md)                  | The filter bar on the board and the backlog                               | [WS-120](work-specs/WS-120-task-filter-bar.md)                  |
+| [WI-121](work-items/WI-121-task-list-cursor-dates.md)           | Task list cursors refuse impossible dates                                 | [WS-121](work-specs/WS-121-task-list-cursor-dates.md)           |
+| [WI-122](work-items/WI-122-task-list-summary-select.md)         | Task lists stop reading descriptions                                      | [WS-122](work-specs/WS-122-task-list-summary-select.md)         |
+| [WI-123](work-items/WI-123-live-board-consistency.md)           | The live board keeps the newest state                                     | [WS-123](work-specs/WS-123-live-board-consistency.md)           |
+| [WI-124](work-items/WI-124-stream-heartbeat.md)                 | Stream heartbeats keep the queue cap and renew no session                 | [WS-124](work-specs/WS-124-stream-heartbeat.md)                 |
+| [WI-125](work-items/WI-125-failed-token-limit.md)               | Failed API token attempts are limited per address                         | [WS-125](work-specs/WS-125-failed-token-limit.md)               |
+| [WI-126](work-items/WI-126-pin-postgres-image.md)               | The production database image is pinned by digest                         | [WS-126](work-specs/WS-126-pin-postgres-image.md)               |
+| [WI-127](work-items/WI-127-node-image-pin.md)                   | The Node.js base image pin is current                                     | [WS-127](work-specs/WS-127-node-image-pin.md)                   |
+| [WI-128](work-items/WI-128-live-e2e-readiness.md)               | The live end-to-end tests wait for what they measure                      | [WS-128](work-specs/WS-128-live-e2e-readiness.md)               |
+| [WI-129](work-items/WI-129-a11y-contrast-focus-motion.md)       | Destructive contrast, settings dialog focus, still skeletons              | [WS-129](work-specs/WS-129-a11y-contrast-focus-motion.md)       |
+| [WI-130](work-items/WI-130-task-list-view.md)                   | The list view of tasks, with sortable headers                             | [WS-130](work-specs/WS-130-task-list-view.md)                   |
+| [WI-131](work-items/WI-131-search-exit-check.md)                | Search and filters end to end, the agents guide, the exit check           | [WS-131](work-specs/WS-131-search-exit-check.md)                |
+| [WI-132](work-items/WI-132-mcp-planning-search-tools.md)        | MCP tools for the backlog, labels, epics, search and activity             | [WS-132](work-specs/WS-132-mcp-planning-search-tools.md)        |
+| [WI-133](work-items/WI-133-subtasks-api.md)                     | Sub-tasks in the API                                                      | [WS-133](work-specs/WS-133-subtasks-api.md)                     |
+| [WI-134](work-items/WI-134-links-api.md)                        | Links in the API                                                          | [WS-134](work-specs/WS-134-links-api.md)                        |
+| [WI-135](work-items/WI-135-subtasks-ui.md)                      | Sub-tasks in the UI                                                       | [WS-135](work-specs/WS-135-subtasks-ui.md)                      |
+| [WI-136](work-items/WI-136-links-ui.md)                         | Links in the UI                                                           | [WS-136](work-specs/WS-136-links-ui.md)                         |
+| [WI-137](work-items/WI-137-mcp-link-tools.md)                   | MCP tools for links, sub-tasks on the task tools                          | [WS-137](work-specs/WS-137-mcp-link-tools.md)                   |
+| [WI-138](work-items/WI-138-links-exit-check.md)                 | Sub-tasks and links end to end, the agents guide, the exit check          | [WS-138](work-specs/WS-138-links-exit-check.md)                 |
+| [WI-139](work-items/WI-139-story-points.md)                     | Story points                                                              | [WS-139](work-specs/WS-139-story-points.md)                     |
+| [WI-140](work-items/WI-140-sprints-api.md)                      | Sprints in the API                                                        | [WS-140](work-specs/WS-140-sprints-api.md)                      |
+| [WI-141](work-items/WI-141-tasks-in-sprints.md)                 | Tasks in sprints                                                          | [WS-141](work-specs/WS-141-tasks-in-sprints.md)                 |
+| [WI-142](work-items/WI-142-sprint-start-complete.md)            | Starting and completing sprints                                           | [WS-142](work-specs/WS-142-sprint-start-complete.md)            |
+| [WI-143](work-items/WI-143-sprint-fields-filter-mcp.md)         | The task's sprint in the UI, the sprint filter, the MCP tool              | [WS-143](work-specs/WS-143-sprint-fields-filter-mcp.md)         |
+| [WI-144](work-items/WI-144-sprints-ui.md)                       | Sprints in the UI                                                         | [WS-144](work-specs/WS-144-sprints-ui.md)                       |
+| [WI-145](work-items/WI-145-sprint-families.md)                  | Task families stay in one sprint                                          | [WS-145](work-specs/WS-145-sprint-families.md)                  |
+| [WI-146](work-items/WI-146-safe-upgrade.md)                     | Upgrades and going back lose no accepted write                            | [WS-146](work-specs/WS-146-safe-upgrade.md)                     |
+| [WI-147](work-items/WI-147-restore-rules.md)                    | A restored sub-task follows the sub-task rules                            | [WS-147](work-specs/WS-147-restore-rules.md)                    |
+| [WI-148](work-items/WI-148-sprints-live.md)                     | The open sprints follow every change                                      | [WS-148](work-specs/WS-148-sprints-live.md)                     |
+| [WI-149](work-items/WI-149-sprint-confirmations.md)             | A sprint confirmation does what it said                                   | [WS-149](work-specs/WS-149-sprint-confirmations.md)             |
+| [WI-150](work-items/WI-150-sprints-exit-check.md)               | WT-10 end-to-end flow, agents guide and exit check                        | [WS-150](work-specs/WS-150-sprints-exit-check.md)               |
+| [WI-151](work-items/WI-151-field-help.md)                       | Help next to the fields people fill in                                    | [WS-151](work-specs/WS-151-field-help.md)                       |
+| [WI-152](work-items/WI-152-compose-projects.md)                 | Separate development and production Compose projects                      | [WS-152](work-specs/WS-152-compose-projects.md)                 |
+| [WI-153](work-items/WI-153-one-version.md)                      | One version, and the release notes                                        | [WS-153](work-specs/WS-153-one-version.md)                      |
+| [WI-154](work-items/WI-154-claude-setup.md)                     | One Claude Code setup on every device                                     | [WS-154](work-specs/WS-154-claude-setup.md)                     |
+| [WI-155](work-items/WI-155-facelift.md)                         | A calmer, more colourful facelift                                         | [WS-155](work-specs/WS-155-facelift.md)                         |
+| [WI-156](work-items/WI-156-task-page-layout.md)                 | The task page in two columns                                              | [WS-156](work-specs/WS-156-task-page-layout.md)                 |
+| [WI-157](work-items/WI-157-skills-workflow.md)                  | The work method of the agent skills                                       | [WS-157](work-specs/WS-157-skills-workflow.md)                  |
+| [WI-158](work-items/WI-158-route-input.md)                      | Operations take their input from the endpoint contract                    | [WS-158](work-specs/WS-158-route-input.md)                      |
+| [WI-159](work-items/WI-159-contract-client-core.md)             | The contract client, proved on the board                                  | [WS-159](work-specs/WS-159-contract-client-core.md)             |
+| [WI-160](work-items/WI-160-ui-contract-client.md)               | The rest of the web UI on the contract client                             | [WS-160](work-specs/WS-160-ui-contract-client.md)               |
+| [WI-161](work-items/WI-161-mcp-contract-client.md)              | The MCP server on the contract client                                     | [WS-161](work-specs/WS-161-mcp-contract-client.md)              |
+| [WI-162](work-items/WI-162-board-sync.md)                       | The board on its own live-sync module                                     | [WS-162](work-specs/WS-162-board-sync.md)                       |
+| [WI-163](work-items/WI-163-backlog-sync.md)                     | The backlog on the shared live-sync core                                  | [WS-163](work-specs/WS-163-backlog-sync.md)                     |
+| [WI-164](work-items/WI-164-problem-catalogue-core.md)           | Problem catalogue, derived codes and factories                            | [WS-164](work-specs/WS-164-problem-catalogue-core.md)           |
+| [WI-165](work-items/WI-165-problem-catalogue-contracts.md)      | Contracts and OpenAPI list catalogue codes                                | [WS-165](work-specs/WS-165-problem-catalogue-contracts.md)      |
+| [WI-166](work-items/WI-166-problem-catalogue-docs.md)           | Doc 0004 and agents guide track the catalogue                             | [WS-166](work-specs/WS-166-problem-catalogue-docs.md)           |
+| [WI-167](work-items/WI-167-task-field-catalogue.md)             | One catalogue of task fields, and one task history writer                 | [WS-167](work-specs/WS-167-task-field-catalogue.md)             |
+| [WI-168](work-items/WI-168-task-change-update.md)               | Task updates decided by the task-change module                            | [WS-168](work-specs/WS-168-task-change-update.md)               |
+| [WI-169](work-items/WI-169-task-change-create.md)               | Task creation decided by the task-change module                           | [WS-169](work-specs/WS-169-task-change-create.md)               |
+| [WI-170](work-items/WI-170-home-count-up.md)                    | The home counts count up to their number                                  | [WS-170](work-specs/WS-170-home-count-up.md)                    |
+| [WI-171](work-items/WI-171-avatars.md)                          | Avatars: initials on a colour of their own                                | [WS-171](work-specs/WS-171-avatars.md)                          |
+| [WI-172](work-items/WI-172-placement-without-follow.md)         | Sprint placement without the task-change module's copies                  | [WS-172](work-specs/WS-172-placement-without-follow.md)         |
+| [WI-173](work-items/WI-173-home-dashboard.md)                   | Home page as a personal dashboard                                         | [WS-173](work-specs/WS-173-home-dashboard.md)                   |
+| [WI-174](work-items/WI-174-bootstrap.md)                        | One command prepares a checkout                                           | [WS-174](work-specs/WS-174-bootstrap.md)                        |
+| [WI-175](work-items/WI-175-worktree-ready.md)                   | A new worktree is ready on its own                                        | [WS-175](work-specs/WS-175-worktree-ready.md)                   |
+| [WI-176](work-items/WI-176-cloud-session-ready.md)              | A cloud session is ready on its own                                       | [WS-176](work-specs/WS-176-cloud-session-ready.md)              |
+| [WI-177](work-items/WI-177-shared-launch-config.md)             | A shared preview server configuration                                     | [WS-177](work-specs/WS-177-shared-launch-config.md)             |
+| [WI-178](work-items/WI-178-shared-agent-skills.md)              | Shared project skills for Codex, Claude Code and Grok Build               | [WS-178](work-specs/WS-178-shared-agent-skills.md)              |
+| [WI-179](work-items/WI-179-profile-interface-language.md)       | The profile speaks the interface language                                 | [WS-179](work-specs/WS-179-profile-interface-language.md)       |
+| [WI-180](work-items/WI-180-signed-out-interface-language.md)    | Sign-in, setup, and the invitation follow the browser                     | [WS-180](work-specs/WS-180-signed-out-interface-language.md)    |
+| [WI-181](work-items/WI-181-shell-and-home-language.md)          | The shell and the home follow the interface language                      | [WS-181](work-specs/WS-181-shell-and-home-language.md)          |
+| [WI-182](work-items/WI-182-board-and-backlog-language.md)       | The board and the backlog follow the interface language                   | [WS-182](work-specs/WS-182-board-and-backlog-language.md)       |
+| [WI-183](work-items/WI-183-task-list-and-filters-language.md)   | The task list and the filters follow the interface language               | [WS-183](work-specs/WS-183-task-list-and-filters-language.md)   |
+| [WI-184](work-items/WI-184-task-page-language.md)               | The task page follows the interface language                              | [WS-184](work-specs/WS-184-task-page-language.md)               |
+| [WI-185](work-items/WI-185-activity-language.md)                | Activity follows the reader's interface language                          | [WS-185](work-specs/WS-185-activity-language.md)                |
+| [WI-186](work-items/WI-186-projects-language.md)                | Projects follow the interface language                                    | [WS-186](work-specs/WS-186-projects-language.md)                |
+| [WI-187](work-items/WI-187-epics-language.md)                   | Epics follow the interface language                                       | [WS-187](work-specs/WS-187-epics-language.md)                   |
+| [WI-188](work-items/WI-188-sprints-language.md)                 | Sprints follow the interface language                                     | [WS-188](work-specs/WS-188-sprints-language.md)                 |
+| [WI-189](work-items/WI-189-people-teams-agents-language.md)     | People, teams, and agents follow the interface language                   | [WS-189](work-specs/WS-189-people-teams-agents-language.md)     |
+| [WI-190](work-items/WI-190-interface-language-exit.md)          | The interface-language catalog is complete                                | [WS-190](work-specs/WS-190-interface-language-exit.md)          |
+| [WI-191](work-items/WI-191-person-sees-symdeck.md)              | A person sees Symdeck                                                     | [WS-191](work-specs/WS-191-person-sees-symdeck.md)              |
+| [WI-192](work-items/WI-192-agent-tools-and-packages.md)         | An agent sees Symdeck tools, and the packages take the name               | [WS-192](work-specs/WS-192-agent-tools-and-packages.md)         |
+| [WI-193](work-items/WI-193-living-record.md)                    | The living record names Symdeck                                           | [WS-193](work-specs/WS-193-living-record.md)                    |
+| [WI-194](work-items/WI-194-protect-main-and-tags.md)            | Protect `main` and the release tags                                       | [WS-194](work-specs/WS-194-protect-main-and-tags.md)            |
+| [WI-195](work-items/WI-195-release-workflow.md)                 | The release workflow and the published image                              | [WS-195](work-specs/WS-195-release-workflow.md)                 |
+| [WI-196](work-items/WI-196-releasing.md)                        | Releasing a release                                                       | [WS-196](work-specs/WS-196-releasing.md)                        |
+| [WI-197](work-items/WI-197-release-first-publish.md)            | The release workflow's first publish                                      | [WS-197](work-specs/WS-197-release-first-publish.md)            |
+| [WI-198](work-items/WI-198-board-card-overflow.md)              | Board cards stay inside their column                                      | [WS-198](work-specs/WS-198-board-card-overflow.md)              |
+| [WI-199](work-items/WI-199-project-settings-one-save.md)        | Project settings save with one button                                     | [WS-199](work-specs/WS-199-project-settings-one-save.md)        |
+| [WI-200](work-items/WI-200-board-done-recent.md)                | A Done column shows its recent tasks                                      | [WS-200](work-specs/WS-200-board-done-recent.md)                |
+| [WI-201](work-items/WI-201-project-list-tab.md)                 | The project's list stays inside the project                               | [WS-201](work-specs/WS-201-project-list-tab.md)                 |
+| [WI-202](work-items/WI-202-interface-language-gaps.md)          | The last English left in a Portuguese interface                           | [WS-202](work-specs/WS-202-interface-language-gaps.md)          |
+| [WI-203](work-items/WI-203-one-gate-run-per-machine.md)         | One test run at a time per machine                                        | [WS-203](work-specs/WS-203-one-gate-run-per-machine.md)         |
+| [WI-204](work-items/WI-204-problem-sentence.md)                 | A problem reads the same on every page                                    | [WS-204](work-specs/WS-204-problem-sentence.md)                 |
+| [WI-205](work-items/WI-205-sprints-live-sync.md)                | The open sprints follow the board's Live sync                             | [WS-205](work-specs/WS-205-sprints-live-sync.md)                |
+| [WI-206](work-items/WI-206-restricted-project-access.md)        | Create and protect restricted projects                                    | [WS-206](work-specs/WS-206-restricted-project-access.md)        |
+| [WI-207](work-items/WI-207-project-team-grants.md)              | Grant restricted project access through teams                             | [WS-207](work-specs/WS-207-project-team-grants.md)              |
+| [WI-208](work-items/WI-208-recover-project-grants.md)           | Recover management of project grants                                      | [WS-208](work-specs/WS-208-recover-project-grants.md)           |
+| [WI-209](work-items/WI-209-upload-ticket-attachments.md)        | Upload and download ticket attachments                                    | [WS-209](work-specs/WS-209-upload-ticket-attachments.md)        |
+| [WI-210](work-items/WI-210-remove-and-restore-attachments.md)   | Remove attachments and preserve files through ticket restore              | [WS-210](work-specs/WS-210-remove-and-restore-attachments.md)   |
+| [WI-211](work-items/WI-211-export-project.md)                   | Export a complete project                                                 | [WS-211](work-specs/WS-211-export-project.md)                   |
+| [WI-212](work-items/WI-212-preview-project-import.md)           | Preview a project import                                                  | [WS-212](work-specs/WS-212-preview-project-import.md)           |
+| [WI-213](work-items/WI-213-import-project.md)                   | Import a complete project                                                 | [WS-213](work-specs/WS-213-import-project.md)                   |
+| [WI-214](work-items/WI-214-rest-agent-onboarding.md)            | Verify and document REST agent setup                                      | [WS-214](work-specs/WS-214-rest-agent-onboarding.md)            |
+| [WI-215](work-items/WI-215-mcp-agent-onboarding.md)             | Verify and document Claude Code MCP setup                                 | [WS-215](work-specs/WS-215-mcp-agent-onboarding.md)             |
+| [WI-216](work-items/WI-216-connect-personal-assistant.md)       | Connect a personal assistant and read assigned tasks                      | [WS-216](work-specs/WS-216-connect-personal-assistant.md)       |
+| [WI-217](work-items/WI-217-assistant-planning-context.md)       | Read planning context for assigned work                                   | [WS-217](work-specs/WS-217-assistant-planning-context.md)       |
+| [WI-218](work-items/WI-218-assistant-linked-ticket-summary.md)  | Read summaries of directly linked tickets                                 | [WS-218](work-specs/WS-218-assistant-linked-ticket-summary.md)  |
+| [WI-219](work-items/WI-219-assistant-update-assigned-tasks.md)  | Update directly assigned tasks as an assistant                            | [WS-219](work-specs/WS-219-assistant-update-assigned-tasks.md)  |
+| [WI-220](work-items/WI-220-configure-manager-agent.md)          | Configure a Manager Agent and delegate project settings                   | [WS-220](work-specs/WS-220-configure-manager-agent.md)          |
+| [WI-221](work-items/WI-221-manager-agent-columns.md)            | Configure project columns through MCP                                     | [WS-221](work-specs/WS-221-manager-agent-columns.md)            |
+| [WI-222](work-items/WI-222-manager-agent-epics-labels.md)       | Manage epics and labels through MCP                                       | [WS-222](work-specs/WS-222-manager-agent-epics-labels.md)       |
+| [WI-223](work-items/WI-223-manager-agent-sprints.md)            | Manage sprints through MCP                                                | [WS-223](work-specs/WS-223-manager-agent-sprints.md)            |
+| [WI-224](work-items/WI-224-manager-agent-triage.md)             | Manage project triage through MCP                                         | [WS-224](work-specs/WS-224-manager-agent-triage.md)             |
+| [WI-225](work-items/WI-225-manager-agent-project-lifecycle.md)  | Archive and reactivate projects through MCP                               | [WS-225](work-specs/WS-225-manager-agent-project-lifecycle.md)  |
+| [WI-226](work-items/WI-226-manager-agent-ticket-trash.md)       | Trash and restore tickets through MCP                                     | [WS-226](work-specs/WS-226-manager-agent-ticket-trash.md)       |
+| [WI-227](work-items/WI-227-hide-board-columns.md)               | Hide and show board columns                                               | [WS-227](work-specs/WS-227-hide-board-columns.md)               |
+| [WI-228](work-items/WI-228-redesign-sign-in.md)                 | Improve the sign-in experience                                            | [WS-228](work-specs/WS-228-redesign-sign-in.md)                 |
+| [WI-229](work-items/WI-229-redesign-home-dashboard.md)          | Prioritize assigned work on Home                                          | [WS-229](work-specs/WS-229-redesign-home-dashboard.md)          |
+| [WI-230](work-items/WI-230-show-board-presence.md)              | Show who is viewing the board                                             | [WS-230](work-specs/WS-230-show-board-presence.md)              |
+| [WI-231](work-items/WI-231-e2e-paged-lists.md)                  | Journeys load every page of a paged list                                  | [WS-231](work-specs/WS-231-e2e-paged-lists.md)                  |
+| [WI-232](work-items/WI-232-declared-problem-codes.md)           | An operation answers only the problem codes its contract declares         | [WS-232](work-specs/WS-232-declared-problem-codes.md)           |
+| [WI-233](work-items/WI-233-catalog-areas-once.md)               | Each interface-language catalog area is registered once                   | [WS-233](work-specs/WS-233-catalog-areas-once.md)               |
+| [WI-234](work-items/WI-234-mcp-startup-cause.md)                | A failed MCP start-up says its cause where the person setting it up looks | [WS-234](work-specs/WS-234-mcp-startup-cause.md)                |
 
 ## Follow-ups
 
