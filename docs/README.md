@@ -378,6 +378,7 @@ operations (doc 0006), are done.
 | [WI-230](work-items/WI-230-show-board-presence.md)              | Show who is viewing the board                                     | [WS-230](work-specs/WS-230-show-board-presence.md)              |
 | [WI-231](work-items/WI-231-e2e-paged-lists.md)                  | Journeys load every page of a paged list                          | [WS-231](work-specs/WS-231-e2e-paged-lists.md)                  |
 | [WI-232](work-items/WI-232-declared-problem-codes.md)           | An operation answers only the problem codes its contract declares | [WS-232](work-specs/WS-232-declared-problem-codes.md)           |
+| [WI-233](work-items/WI-233-catalog-areas-once.md)               | Each interface-language catalog area is registered once           | [WS-233](work-specs/WS-233-catalog-areas-once.md)               |
 
 ## Follow-ups
 
