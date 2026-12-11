@@ -197,3 +197,22 @@ already answers and did not declare; adding a documented response is not a break
    own 403 replace the derived one's base code" shows the reading). No contract does so
    today (`/setup` lists `forbidden`; the other own `401`/`403` responses are prose). A guard
    in `operationResponses`, refusing such a contract, would close it. Read, not run.
+
+From `/retro` (2026-12-11), in order of severity:
+
+2. **An undeclared code is hard to see in a failing test** (automated checks). Most route
+   tests pass a silent `logError` (`quiet`), so a test that provokes an undeclared code
+   fails only as `expected 404, received 500`, without the operation or the code. Finding
+   the mismatches took a temporary, uncommitted recorder in `route.ts`. Proposal: a Vitest
+   setup that records each fail-mode line whatever `logError` is, and prints it with the
+   failing test, or makes the test fail with it.
+3. **The gate under load gives false failures** (automated checks). Here:
+   `scripts/docs-index.test.ts` timed out at 5 s inside the full suite, and
+   `tests/e2e/live-pages.spec.ts:150` and `tests/e2e/search-flow.spec.ts:50` failed, all
+   green alone. Proposal: a timeout for the docs-index test sized to the whole tree, and
+   the e2e pair added to the load cases WI-199 (the gate lock) covers.
+4. **A work-spec decision can contradict a logging rule** (coding standards, review).
+   Decision 3 had the fail mode's line logged through the existing path, which by WS-042
+   never logs a message, so it could not name the code (deviation 3). Proposal: the
+   `to-spec` and `implement` guidance says that a decision about a log line names the
+   function that writes it, checked against WS-042.
