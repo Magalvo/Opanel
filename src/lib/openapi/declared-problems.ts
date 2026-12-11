@@ -55,6 +55,11 @@ const CROSS_ORIGIN: Readonly<Record<number, ResponseContract>> = {
 
 const STATE_CHANGING_METHODS: ReadonlySet<string> = new Set(["post", "put", "patch", "delete"]);
 
+/** True for a method that changes state, which `route()` checks the origin of (WS-025). */
+export function changesState(method: string): boolean {
+  return STATE_CHANGING_METHODS.has(method.toLowerCase());
+}
+
 /** The `413` of every operation that takes a JSON body (WS-044), derived (WS-158). */
 const PAYLOAD_TOO_LARGE: ResponseContract = {
   description: "The request body is larger than 512 KiB (code `payload_too_large`).",
@@ -161,7 +166,7 @@ export function tokenMayCall(contract: EndpointContract): boolean {
 /** The responses of the caller's credentials and origin, which `route()` checks first. */
 function accessResponses(contract: EndpointContract): Readonly<Record<number, ResponseContract>> {
   if (contract.access.kind !== "public") return CREDENTIAL_RESPONSES;
-  return STATE_CHANGING_METHODS.has(contract.method) ? CROSS_ORIGIN : {};
+  return changesState(contract.method) ? CROSS_ORIGIN : {};
 }
 
 /**

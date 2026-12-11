@@ -13,6 +13,7 @@ import {
   noContent,
   route,
   type RouteInput,
+  type UndeclaredProblemMode,
   unknownPathRoute,
 } from "./route";
 
@@ -396,13 +397,17 @@ describe("route and the problem codes its contract declares (WS-232)", () => {
     },
   } satisfies EndpointContract;
 
-  function throwing(mode: "fail" | "warn") {
+  /** `withNotFound`, whose handler throws `problem`, and its two log spies. */
+  function throwing(
+    mode: UndeclaredProblemMode,
+    problem = versionConflict({ secret: "of the entity" }),
+  ) {
     const logError = vi.fn<(message: string) => void>();
     const logWarning = vi.fn<(message: string) => void>();
     const handler = route(
       withNotFound,
       () => {
-        throw versionConflict({ secret: "of the entity" });
+        throw problem;
       },
       { ...quiet, logError, logWarning, undeclaredProblems: mode },
     );
@@ -411,15 +416,7 @@ describe("route and the problem codes its contract declares (WS-232)", () => {
 
   it("answers a declared code as before, in either mode, and logs nothing", async () => {
     for (const mode of ["fail", "warn"] as const) {
-      const logError = vi.fn<(message: string) => void>();
-      const logWarning = vi.fn<(message: string) => void>();
-      const handler = route(
-        withNotFound,
-        () => {
-          throw notFound("No such thing.");
-        },
-        { ...quiet, logError, logWarning, undeclaredProblems: mode },
-      );
+      const { handler, logError, logWarning } = throwing(mode, notFound("No such thing."));
 
       const response = await handler(get(), undefined);
 

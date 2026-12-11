@@ -167,4 +167,24 @@ already answers and did not declare; adding a documented response is not a break
   `internal_error` cases, fixed by option A, and on `scripts/docs-index.test.ts`, a 5 s
   timeout under load that passes alone.
 
+- **`/code-review`** against `origin/main` (both axes). Standards: no hard violation. Fixed:
+  the state-changing methods, written twice, are one `changesState()` that `route()` and the
+  derived `403` share; the mode is one type, `UndeclaredProblemMode`; `checkedProblem` is
+  `problemToSend`, which always returns the problem to send; the route tests share one
+  `throwing()` helper; the mode reads `getNodeEnv()` rather than the whole configuration.
+  Answered: the module keeps its name `declared-problems.ts` (the Files table above), though
+  it also holds the responses the document derives, because their one purpose here is to be
+  read by both; `document.test.ts` keeps its own copy of the base codes, as an oracle
+  independent of the code it checks. Spec: no requirement missing. Fixed: doc 0004 said an
+  operation "answers only" its declared codes, which production does not enforce; it now
+  says the contract declares every code the operation answers. Raised with the owner: the
+  fail mode's form (deviation 3). Left as a follow-up: the latent gap below.
+
 ## Follow-ups
+
+1. **An own `401` or `403` can drop a base code `route()` answers itself.** A non-public
+   contract's own `403` that lists codes without `forbidden` replaces the derived `403`, so
+   `route()`'s own permission or origin refusal would become undeclared (the test "lets an
+   own 403 replace the derived one's base code" shows the reading). No contract does so
+   today (`/setup` lists `forbidden`; the other own `401`/`403` responses are prose). A guard
+   in `operationResponses`, refusing such a contract, would close it. Read, not run.
