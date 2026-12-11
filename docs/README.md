@@ -41,15 +41,19 @@ an index commit when a work-track is approved or done, or when what comes next c
   the screens shown in the tour.
 - **Also for the owner to choose:** the remaining candidates of the architecture review of
   2026-12-10 (`/improve-codebase-architecture`; candidate 2 was WI-204 and candidate 1 was
-  WI-205, both done), each a task in the Symdeck project SYMDK:
-  - SYMDK-211: one task placement module owns every task write (`tasks.ts`,
-    `sprint-placement.ts`; read it beside WT-20 first). Strong.
-  - SYMDK-212: collapse the problem factories in `errors.ts` and refuse undeclared Problem
-    codes. Worth exploring.
-  - SYMDK-213: register each interface-language catalog area once (`messages/index.ts`).
-    Worth exploring.
-  - SYMDK-214: the Task history timeline (`activity-text.tsx`) follows the task field
-    catalogue. Speculative.
+  WI-205, both done), each a task in the Symdeck project SYMDK. Checked on `main` on
+  2026-12-11, since the review had read a stale branch:
+  - SYMDK-212: an operation answers only the Problem codes its contract declares. `route()`
+    sends any thrown `ApiError` without comparing its code with the contract's `problems`,
+    so the OpenAPI document can miss a code a service answers. Worth exploring. (Collapsing
+    the factories in `errors.ts` was dropped: each already calls `fromCatalogue`.)
+  - SYMDK-213: register each interface-language catalog area once (`messages/index.ts`),
+    with a test that refuses a key repeated across areas, which today silently overwrites.
+    Small, low priority.
+  - Superseded: SYMDK-211 (task writes) by WT-20, and SYMDK-214 (the timeline follows the
+    task field catalogue) by WT-20 and WT-22. Left as small cleanup, not items: the
+    cascades `syncSubtaskSprints` and `unscheduleSprintTasks` could use `applyPlaces`; the
+    `label` of `TASK_FIELDS` is no longer read outside its test.
 - **Done:** WI-204 and WI-205 (2026-12-10). WI-197 (the release workflow's first publish, 2026-12-08).
   WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
   (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
