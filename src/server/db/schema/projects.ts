@@ -62,3 +62,19 @@ export const projectDirectGrants = pgTable(
     index("project_direct_grants_account_idx").on(table.accountId),
   ],
 );
+
+export const projectTeamGrants = pgTable(
+  "project_team_grants",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.teamId] }),
+    index("project_team_grants_team_project_idx").on(table.teamId, table.projectId),
+  ],
+);

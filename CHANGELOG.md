@@ -16,6 +16,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- Admins and Managers with project access can grant restricted project access to whole
+  teams. Current members use their own role permissions. Live sync ends when someone
+  loses their last source of project access (WI-207).
 - Admins can restore grant management for a restricted project that has lost its last
   authorized Manager. Recovery and the resulting grant are audited. Admins still need an
   explicit grant to open the project's content (WI-208).

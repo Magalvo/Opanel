@@ -54,10 +54,14 @@ account may perform in projects it can access.
 
 A new project can be organization-visible or restricted. Existing projects are
 organization-visible. A restricted project requires an explicit grant for content access,
-including for Admins and agents. Managers and Admins with access can manage direct grants.
+including for Admins and agents. Managers and Admins with access can manage direct and team grants.
 Restricted creation grants access to the creator and the selected accounts in the creation
-transaction. The Audit log attributes grants and revocations to their author. Assigning a
-ticket leaves project access unchanged.
+transaction. A whole team can be granted access after creation. Its current members gain
+access through that team, with their own role permissions. Joining or leaving the team
+changes that source of access. Direct grants and grants through other teams still apply.
+Deleting a team removes its project grants. Human holders of `teams:manage` can change its
+membership. The Audit log attributes grants, revocations and membership changes to their
+author. Assigning a ticket leaves project access unchanged.
 
 A human Admin can find a restricted project for recovery when no active human Manager
 who can sign in has access. Recovery discovery shows the project ID, key and name. The

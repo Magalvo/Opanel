@@ -229,6 +229,13 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "projects.recoverProjectAccess": "human Admins only: grant to an eligible Manager",
   "projects.grantDirectProjectAccess": "human Managers and Admins only, with project reachability",
   "projects.revokeDirectProjectAccess": "human Managers and Admins only, with project reachability",
+  "projects.listProjectTeamGrants": "human Managers and Admins only, with project reachability",
+  "projects.grantProjectTeamAccess": "human Managers and Admins only, with project reachability",
+  "projects.revokeProjectTeamAccess": "human Managers and Admins only, with project reachability",
+  "projects.lockProjectsGrantedToTeam": "internal: called under the team lock",
+  "projects.publishLostAccessForAccount": "internal: called after an authorized access change",
+  "projects.revokeProjectGrantsForTeamDeletion":
+    "internal: called under the authorized team deletion lock",
   "projects.reachableBy": "internal: the condition the project-filtered lists use",
   "task-events.recordTaskEvent": "internal: called by a service that has checked",
   "task-events.recordTaskEvents": "internal: called by a service that has checked",

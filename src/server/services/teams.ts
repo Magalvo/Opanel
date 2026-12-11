@@ -17,7 +17,12 @@ import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
 import { recordAudit } from "./audit";
 import { isPerson, type PersonRow, toPerson } from "./people";
-import { reachableBy } from "./projects";
+import {
+  lockProjectsGrantedToTeam,
+  publishLostAccessForAccount,
+  reachableBy,
+  revokeProjectGrantsForTeamDeletion,
+} from "./projects";
 
 type Executor = Pick<Database, "execute">;
 
@@ -61,7 +66,7 @@ async function readTeam(executor: Executor, teamId: string): Promise<Team> {
 /** Locks the team row for the rest of the transaction; `404` if it does not exist. */
 async function lockTeam(executor: Executor, teamId: string): Promise<{ name: string }> {
   const [row] = await executor.execute<{ name: string }>(
-    sql`select name from teams where id = ${teamId} for update`,
+    sql`select name from teams where id = ${teamId} for no key update`,
   );
   if (!row) throw teamNotFound();
   return row;
@@ -214,6 +219,7 @@ async function deleteTeamRow(actor: Actor, teamId: string, db: Database): Promis
     const [counted] = await tx.execute<{ count: number }>(
       sql`select count(*)::int as count from team_members where team_id = ${teamId}`,
     );
+    await revokeProjectGrantsForTeamDeletion(tx, actor, teamId);
     // Memberships go with the team (on delete cascade).
     await tx.delete(teams).where(eq(teams.id, teamId));
     await recordAudit(tx, {
@@ -247,6 +253,7 @@ export async function addTeamMember(
     }
     if (!person.active) throw accountInactive();
 
+    await lockProjectsGrantedToTeam(tx, teamId);
     const added = await tx
       .insert(teamMembers)
       .values({ teamId, accountId: input.accountId })
@@ -276,6 +283,7 @@ export async function removeTeamMember(
 
   await db.transaction(async (tx) => {
     await lockTeam(tx, teamId);
+    const projectIds = await lockProjectsGrantedToTeam(tx, teamId);
     const removed = await tx
       .delete(teamMembers)
       .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.accountId, accountId)))
@@ -289,5 +297,6 @@ export async function removeTeamMember(
       entityId: teamId,
       data: { accountId },
     });
+    await publishLostAccessForAccount(tx, projectIds, accountId);
   });
 }

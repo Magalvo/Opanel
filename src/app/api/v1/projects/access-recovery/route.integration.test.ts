@@ -6,6 +6,7 @@ import { inviteResponseSchema } from "@/lib/schemas/accounts";
 import { problemSchema } from "@/lib/schemas/problem";
 import { projectSchema } from "@/lib/schemas/projects";
 import { taskSchema } from "@/lib/schemas/tasks";
+import { teamSchema } from "@/lib/schemas/teams";
 import {
   apiRequest,
   bearerRequest,
@@ -23,8 +24,12 @@ import { POST as acceptLink } from "../../account-links/accept/route";
 import { PATCH as updateAccount } from "../../accounts/[accountId]/route";
 import { POST as inviteAccount } from "../../accounts/route";
 import { GET as getTask } from "../../tasks/[taskId]/route";
+import { DELETE as removeMember } from "../../teams/[teamId]/members/[accountId]/route";
+import { POST as addMember } from "../../teams/[teamId]/members/route";
+import { POST as createTeam } from "../../teams/route";
 import { POST as grantAccess } from "../[projectId]/access/[accountId]/route";
 import { GET as getAccess } from "../[projectId]/access/route";
+import { POST as grantTeamAccess } from "../[projectId]/access/teams/[teamId]/route";
 import { POST as recoverAccess } from "../[projectId]/access-recovery/route";
 import { POST as archiveProject } from "../[projectId]/archive/route";
 import { GET as getProject } from "../[projectId]/route";
@@ -111,7 +116,7 @@ describe("project access recovery", () => {
     const body: unknown = await page.json();
     expect(body).toEqual({
       items: [{ id: first.id, key: first.key, name: first.name }],
-      nextCursor: expect.any(String),
+      nextCursor: expect.any(String) as unknown,
     });
     const cursor = z.object({ nextCursor: z.string() }).parse(body).nextCursor;
     const next = await list(admin.cookie, `?limit=1&cursor=${encodeURIComponent(cursor)}`);
@@ -120,6 +125,54 @@ describe("project access recovery", () => {
       items: [{ id: second.id, key: second.key, name: second.name }],
       nextCursor: null,
     });
+  });
+
+  it("counts a Manager who reaches the project through a granted team (WS-207)", async () => {
+    const admin = await person("admin", "admin");
+    const departed = await person("manager", "departed");
+    const keeper = await person("manager", "keeper");
+    const recipient = await person("manager", "recipient");
+    const target = await project(departed.cookie, "TEAM", "Team-managed project");
+    const created = await createTeam(
+      apiRequest("POST", "/api/v1/teams", { cookie: admin.cookie, body: { name: "Keepers" } }),
+      undefined,
+    );
+    expect(created.status).toBe(201);
+    const team = teamSchema.parse(await created.json());
+    const membersPath = `/api/v1/teams/${team.id}/members`;
+    const joined = await addMember(
+      apiRequest("POST", membersPath, { cookie: admin.cookie, body: { accountId: keeper.id } }),
+      { params: Promise.resolve({ teamId: team.id }) },
+    );
+    expect(joined.status).toBe(200);
+    const granted = await grantTeamAccess(
+      apiRequest("POST", `/api/v1/projects/${target.id}/access/teams/${team.id}`, {
+        cookie: departed.cookie,
+      }),
+      { params: Promise.resolve({ projectId: target.id, teamId: team.id }) },
+    );
+    expect(granted.status).toBe(200);
+    await deactivate(admin.cookie, departed.id);
+
+    const listed = async () => {
+      const response = await listRecovery(
+        apiRequest("GET", recoveryPath, { cookie: admin.cookie }),
+        undefined,
+      );
+      expect(response.status).toBe(200);
+      const body = z.object({ items: z.array(z.object({ id: z.string() })) });
+      return body.parse(await response.json()).items.map(({ id }) => id);
+    };
+    expect(await listed()).not.toContain(target.id);
+    expect((await recover(target.id, recipient.id, admin.cookie)).status).toBe(409);
+
+    const left = await removeMember(
+      apiRequest("DELETE", `${membersPath}/${keeper.id}`, { cookie: admin.cookie }),
+      { params: Promise.resolve({ teamId: team.id, accountId: keeper.id }) },
+    );
+    expect(left.status).toBe(204);
+    expect(await listed()).toContain(target.id);
+    expect((await recover(target.id, recipient.id, admin.cookie)).status).toBe(204);
   });
 
   it("restores management and records both actions while preserving the Admin's content boundary", async () => {

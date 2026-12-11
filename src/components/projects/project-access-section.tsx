@@ -15,6 +15,7 @@ import {
 
 import { useProject } from "./project-frame";
 import { ProjectGrantPicker } from "./project-grant-picker";
+import { ProjectTeamGrants } from "./project-team-grants";
 
 export function ProjectAccessSection({
   announce,
@@ -99,6 +100,7 @@ export function ProjectAccessSection({
               ))}
             </ul>
           )}
+          <ProjectTeamGrants key={project.key} projectId={project.key} announce={announce} />
         </>
       )}
     </section>

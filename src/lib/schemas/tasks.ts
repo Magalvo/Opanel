@@ -56,6 +56,7 @@ export const taskParamsSchema = z.strictObject({ taskId: taskRefSchema });
 export const teamRefSchema = z
   .strictObject({ id: z.uuid(), name: z.string() })
   .meta({ id: "TeamRef" });
+export type TeamRef = z.infer<typeof teamRefSchema>;
 
 /** A sub-task's parent, as a task shows it (WT-09 decision 4, WS-133). */
 export const taskParentSchema = z

@@ -52,7 +52,10 @@ import { listPeopleContract } from "@/lib/schemas/people";
 import {
   getProjectAccessContract,
   grantProjectAccessContract,
+  grantProjectTeamAccessContract,
+  listProjectTeamGrantsContract,
   revokeProjectAccessContract,
+  revokeProjectTeamAccessContract,
 } from "@/lib/schemas/project-access";
 import {
   listRecoverableProjectsContract,
@@ -131,6 +134,9 @@ export const contracts: readonly EndpointContract[] = [
   getProjectAccessContract,
   listRecoverableProjectsContract,
   recoverProjectAccessContract,
+  listProjectTeamGrantsContract,
+  grantProjectTeamAccessContract,
+  revokeProjectTeamAccessContract,
   grantProjectAccessContract,
   revokeProjectAccessContract,
   updateProjectContract,
