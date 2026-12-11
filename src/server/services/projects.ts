@@ -5,6 +5,10 @@ import type { AccountRef } from "@/lib/schemas/account-ref";
 import type { PaginationQuery } from "@/lib/schemas/pagination";
 import type { ProjectAccess, ProjectTeamGrantPage } from "@/lib/schemas/project-access";
 import type {
+  RecoverableProject,
+  RecoverableProjectPage,
+} from "@/lib/schemas/project-access-recovery";
+import type {
   CreateProjectRequest,
   Project,
   ProjectPage,
@@ -16,6 +20,7 @@ import { type Actor, can, requirePermission, requireProjectAccess } from "@/serv
 import { type Database, getDb } from "@/server/db/client";
 import { columns, projectDirectGrants, projects, projectTeamGrants } from "@/server/db/schema";
 import {
+  conflict,
   forbidden,
   invalidRequest,
   notFound,
@@ -26,6 +31,8 @@ import {
 } from "@/server/http/errors";
 import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
+import { lockAccount, lockAccountRoleChanges } from "./account-tokens";
+import { hasPasswordCredential } from "./accounts";
 import { type AuditExecutor, recordAudit } from "./audit";
 import { publishAccessRevocation, publishEvent } from "./events";
 import { startFirstSprint } from "./sprint-placement";
@@ -168,10 +175,7 @@ export async function claimTaskNumber(
   throw projectArchived();
 }
 
-function visibleTo(actor: Actor): SQL {
-  return visibleToAccount(sql`${actor.accountId}::uuid`);
-}
-
+/** The one access rule: also decides which Managers count for access recovery (WS-208). */
 function visibleToAccount(accountId: SQL): SQL {
   return sql`(p.visibility = 'organization' or exists (
     select 1 from project_direct_grants g
@@ -185,7 +189,7 @@ function visibleToAccount(accountId: SQL): SQL {
 
 /** Filter the projects aliased as p before returning or aggregating project data. */
 export function reachableBy(actor: Actor): SQL {
-  const visible = visibleTo(actor);
+  const visible = visibleToAccount(sql`${actor.accountId}::uuid`);
   if (actor.projectIds === null) return sql`and ${visible}`;
   if (actor.projectIds.size === 0) return sql`and false`;
   const ids = [...actor.projectIds].map((id) => sql`${id}::uuid`);
@@ -200,10 +204,17 @@ export async function requireProjectReachability(
   missing = projectNotFound(),
 ): Promise<void> {
   const [visible] = await executor.execute(
-    sql`select 1 from projects p where p.id = ${projectId}::uuid and ${visibleTo(actor)}`,
+    sql`select 1 from projects p where p.id = ${projectId}::uuid
+        and ${visibleToAccount(sql`${actor.accountId}::uuid`)}`,
   );
   if (!visible) throw missing;
   requireProjectAccess(actor, projectId);
+}
+
+function afterProjectCursor(encoded: string | undefined): SQL {
+  if (encoded === undefined) return sql``;
+  const cursor = decodeNameCursor(encoded);
+  return sql`and (lower(p.name) collate "C", p.id) > (lower(${cursor.name}::text) collate "C", ${cursor.id}::uuid)`;
 }
 
 export async function listProjects(
@@ -215,17 +226,9 @@ export async function listProjects(
 
   const archived =
     query.archived === "true" ? sql`p.archived_at is not null` : sql`p.archived_at is null`;
-  const after =
-    query.cursor === undefined
-      ? sql``
-      : (() => {
-          const cursor = decodeNameCursor(query.cursor);
-          return sql`and (lower(p.name) collate "C", p.id) > (lower(${cursor.name}::text) collate "C", ${cursor.id}::uuid)`;
-        })();
-
   const rows = await db.execute<ProjectRow>(sql`
     select ${PROJECT_COLUMNS} from projects p
-    where ${archived} ${reachableBy(actor)} ${after}
+    where ${archived} ${reachableBy(actor)} ${afterProjectCursor(query.cursor)}
     order by lower(p.name) collate "C", p.id
     limit ${query.limit + 1}`);
 
@@ -233,6 +236,38 @@ export async function listProjects(
   const last = page.at(-1);
   return {
     items: page.map(toProject),
+    nextCursor:
+      rows.length > query.limit && last ? encodeNameCursor({ name: last.name, id: last.id }) : null,
+  };
+}
+
+function requireRecoveryAdmin(actor: Actor): void {
+  requirePermission(actor, "accounts:manage");
+  if (actor.kind !== "human" || actor.role !== "admin") throw forbidden();
+}
+
+// Account predicates below use the a alias, and project predicates use p.
+const ELIGIBLE_MANAGER = sql`a.kind = 'human' and a.role = 'manager' and a.disabled_at is null
+  and ${hasPasswordCredential(sql`a.id`)}`;
+const NO_AUTHORIZED_MANAGER = sql`not exists (
+  select 1 from accounts a where ${ELIGIBLE_MANAGER} and ${visibleToAccount(sql`a.id`)}
+)`;
+
+export async function listRecoverableProjects(
+  actor: Actor,
+  query: PaginationQuery,
+  db: Database = getDb(),
+): Promise<RecoverableProjectPage> {
+  requireRecoveryAdmin(actor);
+  const rows = await db.execute<RecoverableProject>(sql`
+    select p.id, p.key, p.name from projects p
+    where p.visibility = 'restricted' and ${NO_AUTHORIZED_MANAGER} ${afterProjectCursor(query.cursor)}
+    order by lower(p.name) collate "C", p.id
+    limit ${query.limit + 1}`);
+  const items = rows.slice(0, query.limit);
+  const last = items.at(-1);
+  return {
+    items,
     nextCursor:
       rows.length > query.limit && last ? encodeNameCursor({ name: last.name, id: last.id }) : null,
   };
@@ -416,6 +451,46 @@ export async function revokeDirectProjectAccess(
       data: { accountId: revoked.accountId },
     });
     await publishLostAccessForAccount(tx, [project.id], revoked.accountId);
+  });
+}
+
+export async function recoverProjectAccess(
+  actor: Actor,
+  ref: string,
+  accountId: string,
+  db: Database = getDb(),
+): Promise<void> {
+  requireRecoveryAdmin(actor);
+  await db.transaction(async (tx) => {
+    await lockAccountRoleChanges(tx);
+    await lockAccount(tx, accountId);
+    const [project] = await tx.execute<{ id: string }>(sql`
+      select p.id from projects p
+      where ${matches(ref)} and p.visibility = 'restricted'
+      for no key update`);
+    if (!project) throw projectNotFound();
+
+    // With the project locked, a separate statement sees any grant written by the previous holder.
+    const [recoverable] = await tx.execute(sql`
+      select 1 from projects p where p.id = ${project.id}::uuid and ${NO_AUTHORIZED_MANAGER}`);
+    if (!recoverable) throw conflict("The project already has an authorized Manager.");
+
+    const [recipient] = await tx.execute(sql`
+      select 1 from accounts a where a.id = ${accountId}::uuid and ${ELIGIBLE_MANAGER}`);
+    if (!recipient) {
+      throw invalidRequest([
+        { path: "accountId", message: "Select an active Manager who can sign in." },
+      ]);
+    }
+
+    await grantProjectAccess(tx, actor, project.id, [accountId], "accountId");
+    await recordAudit(tx, {
+      actor,
+      action: "project.access_recovered",
+      entity: "project",
+      entityId: project.id,
+      data: { accountId },
+    });
   });
 }
 

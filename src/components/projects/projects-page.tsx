@@ -42,7 +42,8 @@ const VIEWS = [
 export function ProjectsPage({
   view,
   canManageProjects,
-}: Readonly<{ view: ProjectsView; canManageProjects: boolean }>) {
+  canRecoverProjects = false,
+}: Readonly<{ view: ProjectsView; canManageProjects: boolean; canRecoverProjects?: boolean }>) {
   const { t } = useInterfaceLanguage();
   const archived = view === "archived";
   const list = usePagedList<Project>();
@@ -93,7 +94,14 @@ export function ProjectsPage({
     <div className="grid max-w-3xl gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("projects.title")}</h1>
-        {canManageProjects && <NewProjectDialog />}
+        <div className="flex flex-wrap gap-2">
+          {canRecoverProjects && (
+            <Button asChild variant="outline">
+              <Link href="/projects/access-recovery">{t("projects.recovery.title")}</Link>
+            </Button>
+          )}
+          {canManageProjects && <NewProjectDialog />}
+        </div>
       </div>
 
       <nav aria-label={t("projects.list.views")} className="flex gap-1">

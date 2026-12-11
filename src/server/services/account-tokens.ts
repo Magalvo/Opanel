@@ -15,6 +15,13 @@ export type LinkExecutor = Pick<Database, "insert" | "delete">;
 // single-key Admin lock of WS-018.
 const ACCOUNT_LOCK_SPACE = 7_201_024;
 
+// Role changes, invitation acceptance and project recovery depend on who can sign in.
+const ACCOUNT_ROLE_CHANGE_LOCK = 7_201_018;
+
+export async function lockAccountRoleChanges(executor: Pick<Database, "execute">): Promise<void> {
+  await executor.execute(sql`select pg_advisory_xact_lock(${ACCOUNT_ROLE_CHANGE_LOCK})`);
+}
+
 /**
  * Serialises every transaction that changes an account's links, password, sessions or
  * status: revoking an invitation (WS-024), issuing and accepting a link (WS-040), changing

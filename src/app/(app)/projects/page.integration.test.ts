@@ -31,7 +31,11 @@ describe("the /projects page", () => {
 
     const page = await ProjectsRoute(query());
 
-    expect(page.props).toEqual({ view: "active", canManageProjects: canManage });
+    expect(page.props).toEqual({
+      view: "active",
+      canManageProjects: canManage,
+      canRecoverProjects: role === "admin",
+    });
   });
 
   it("shows the archived view only for ?view=archived", async () => {
