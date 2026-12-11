@@ -175,6 +175,16 @@ already answers and did not declare; adding a documented response is not a break
   not yet visible; `search-flow.spec.ts:50`, the list URL's `sort` still empty), both green
   when run again alone, and the server logged no undeclared code. Only WS-232's text changed
   after the gate (`9dace82`).
+- **`main` taken in again** (`227cdcd`, WI-207 and WI-208): `document.ts` and `route.ts`
+  conflicted on WI-208's session-only permission operations (`sessionOnly`,
+  `requiresSession`). `tokenMayCall` now reads `requiresSession`, so they declare no token
+  `429`, as the document gives them (a new test, red first). The document, regenerated, has
+  82 operations, each with its `500`; the five new ones (team grants, access recovery)
+  already declare the codes they answer. The full gate on `227cdcd`, which is also the sweep
+  for them (the check fails a test outside production): `pnpm check` green; `pnpm test` 313
+  files, 4485 tests green; `pnpm test:e2e` 192 passed, 1 failed
+  (`accessibility.spec.ts:799`, the board's card not yet showing its avatar, the board-load
+  case of the WI-231 follow-up), green when run again alone; no undeclared code logged.
 
 - **`/code-review`** against `origin/main` (both axes). Standards: no hard violation. Fixed:
   the state-changing methods, written twice, are one `changesState()` that `route()` and the
