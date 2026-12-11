@@ -66,6 +66,7 @@ describe("comment contracts", () => {
       "403",
       "404",
       "429",
+      "500",
     ]);
     expect(documented("post", "/api/v1/tasks/{taskId}/comments").sort()).toEqual([
       "201",
@@ -77,6 +78,7 @@ describe("comment contracts", () => {
       "413",
       "415",
       "429",
+      "500",
     ]);
   });
 });

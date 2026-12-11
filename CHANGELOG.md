@@ -105,6 +105,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- The OpenAPI document gives every operation its `500 internal_error`, and each operation
+  answers only the problem codes its document lists: outside production an undeclared code
+  fails the test that provokes it, and in production it is answered as before and logged as
+  a warning. What any operation answers does not change (WI-232).
 - The open sprints on the board and the backlog follow the view's own live sync: one stream
   listener, one first load and one hold per view, and a sprint started or completed elsewhere
   reloads the view by itself. What you see does not change; a sprint's progress that lands

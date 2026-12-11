@@ -13,6 +13,7 @@ import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
 import packageJson from "../../../package.json";
 import type { EndpointContract } from "./contract";
 import { contracts } from "./contracts";
+import { declaredProblemCodes } from "./declared-problems";
 import { buildOpenApiDocument } from "./document";
 import { versionConflictResponse } from "./responses";
 
@@ -109,7 +110,7 @@ describe("buildOpenApiDocument", () => {
 
     expect(operation).toBeDefined();
     // And the 400 of a query string, which it does not take (WS-083).
-    expect(Object.keys(operation?.responses ?? {}).sort()).toEqual(["200", "400", "503"]);
+    expect(Object.keys(operation?.responses ?? {}).sort()).toEqual(["200", "400", "500", "503"]);
     for (const response of [operation?.responses["200"], operation?.responses["503"]]) {
       expect(response?.content?.["application/json"]?.schema.$ref).toBe(
         "#/components/schemas/HealthResponse",
@@ -251,6 +252,7 @@ describe("buildOpenApiDocument", () => {
       "403",
       "404",
       "429",
+      "500",
     ]);
   });
 
@@ -1147,6 +1149,7 @@ describe("buildOpenApiDocument", () => {
         "413",
         "415",
         "429",
+        "500",
       ]);
       expect(Object.keys(responses["401"]?.content ?? {})).toEqual(["application/problem+json"]);
       // A description written in the contract wins over the generic one.
@@ -1158,7 +1161,7 @@ describe("buildOpenApiDocument", () => {
 
       expect(responses["204"]?.description).toBe("Ended.");
       expect(responses["204"]?.content).toBeUndefined();
-      expect(Object.keys(responses).sort()).toEqual(["204", "400", "401", "403", "429"]);
+      expect(Object.keys(responses).sort()).toEqual(["204", "400", "401", "403", "429", "500"]);
     });
 
     it("accepts a session or a token on the protected one and nothing on the public one", () => {
@@ -1329,7 +1332,7 @@ describe("buildOpenApiDocument", () => {
       const { responses } = operation(publicThing.path, "get");
 
       // Only the 400 of a query it does not take (WS-158).
-      expect(Object.keys(responses).sort()).toEqual(["200", "400"]);
+      expect(Object.keys(responses).sort()).toEqual(["200", "400", "500"]);
     });
 
     it("describes path and query parameters and the request body", () => {
@@ -1790,6 +1793,50 @@ describe("buildOpenApiDocument", () => {
         expect(found?.codes).toEqual(codes);
       });
     });
+  });
+
+  describe("and the problem codes each operation declares (WS-232)", () => {
+    /** Doc 0004 section 4: what a problem response's prose means when it names no code. */
+    const BASE: Readonly<Record<string, string>> = {
+      "400": "invalid_request",
+      "401": "unauthenticated",
+      "403": "forbidden",
+      "404": "not_found",
+      "409": "conflict",
+      "413": "payload_too_large",
+      "415": "unsupported_media_type",
+      "429": "rate_limited",
+      "500": "internal_error",
+    };
+    const LISTED = /^- `([a-z_]+)`: /gm;
+    const NAMED = /`([a-z_]+)`/g;
+
+    /** The codes the document gives one operation, read from its problem responses alone. */
+    function documentedCodes(responses: Record<string, z.infer<typeof responseSchema>>): string[] {
+      const codes = new Set<string>();
+      for (const [status, response] of Object.entries(responses)) {
+        if (response.content?.["application/problem+json"] === undefined) continue;
+        const listed = [...response.description.matchAll(LISTED)].map(([, code = ""]) => code);
+        const named = [...response.description.matchAll(NAMED)]
+          .map(([, code = ""]) => code)
+          .filter((code) => Object.hasOwn(PROBLEM_CATALOGUE, code));
+        const base = BASE[status];
+        for (const code of listed.length > 0 ? listed : named.slice(0, 1)) codes.add(code);
+        if (listed.length === 0 && named.length === 0 && base !== undefined) codes.add(base);
+      }
+      return [...codes].sort();
+    }
+
+    const { paths } = parsedDocument();
+
+    it.each(contracts.map((contract) => [`${contract.method} ${contract.path}`, contract]))(
+      "%s: the document's codes are the declared codes",
+      (_, contract) => {
+        const responses = paths[contract.path]?.[contract.method]?.responses ?? {};
+
+        expect(documentedCodes(responses)).toEqual([...declaredProblemCodes(contract)].sort());
+      },
+    );
   });
 
   it("matches the committed docs/api/openapi.json", () => {
