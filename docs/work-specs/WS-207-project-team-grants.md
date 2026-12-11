@@ -118,4 +118,29 @@ Project and direct-access response schemas stable. Regenerate OpenAPI from Zod.
 
 ## Implementation record
 
+- **Red:** `8ee79ee`. The reachability test reached the new grant operation after
+  establishing the hidden-project baseline. The route was absent (1 failure).
+- **Green:** The reachability test passed after the team grant and shared predicate
+  were added. The management test then failed at the missing list operation and passed
+  after list and revoke were implemented (2 passing tests).
+- **Live sync Red:** Four cases failed. Immediate rejoin left the prior connection
+  open, direct revocation closed a connection with a surviving team grant, and two
+  deletion cases lacked an audit entry for the removed grant.
+- **Live sync Green:** All eight targeted PostgreSQL tests passed after changes to
+  membership and grant removal started publishing revocations only for accounts
+  that lost all access paths.
+- **Browser Red:** The Playwright project-settings journey created its project and
+  team, then failed at the missing team picker (1 failure).
+
+## Review
+
+- **Standards:** The review found no hard standards violations. The grant settings
+  now use the successful operation response to update the visible list, so a failed
+  follow-up read cannot report a committed self-revocation as failed. The two team
+  lookups use the same lock mode and handle a missing row according to each operation.
+- **Spec:** The integration tests now check organization-visible operations, additional
+  grant-management refusals and continued event delivery to an unaffected subscriber
+  on the same connection test. The review found the shared predicate, transaction
+  ordering and audit attribution in line with this spec.
+
 ## Follow-ups

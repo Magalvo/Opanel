@@ -55,10 +55,12 @@ see section 6).
 `GET /api/v1/projects/{projectId}/events` — `text/event-stream`, authenticated like any
 other endpoint (session cookie, or an agent token with `tasks:read`), and limited to
 projects the actor may read. The server verifies project access at subscription, before
-sending each event and during heartbeat checks. A committed revocation publishes an
-internal notification on the same ordered channel as project events. It ends open
-streams for the affected account even if access has since been restored. The project page
-rechecks access when the connection drops.
+sending each event and during heartbeat checks. A committed change that removes an
+account's last access path publishes an internal notification on the same ordered channel
+as project events. This applies when a direct or team grant is revoked, a person leaves a
+granted team, or a granted team is deleted. It ends open streams for the affected account
+even if access has since been restored. The project page rechecks access when the
+connection drops.
 
 Events are small and carry identifiers, not full entities:
 

@@ -10,7 +10,7 @@ export { comments } from "./comments";
 export { credentials } from "./credentials";
 export { epics } from "./epics";
 export { labels, taskLabels } from "./labels";
-export { projectDirectGrants, projects } from "./projects";
+export { projectDirectGrants, projects, projectTeamGrants } from "./projects";
 export { rateLimits } from "./rate-limits";
 export { routingRules } from "./routing-rules";
 export { sessions } from "./sessions";
