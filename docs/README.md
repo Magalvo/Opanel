@@ -39,22 +39,14 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Also for the owner to choose:** the remaining candidates of the architecture review of
-  2026-12-10 (`/improve-codebase-architecture`; candidate 2 was WI-204 and candidate 1 was
-  WI-205, both done), each a task in the Symdeck project SYMDK. Checked on `main` on
-  2026-12-11, since the review had read a stale branch:
-  - SYMDK-212: an operation answers only the Problem codes its contract declares. `route()`
-    sends any thrown `ApiError` without comparing its code with the contract's `problems`,
-    so the OpenAPI document can miss a code a service answers. Worth exploring. (Collapsing
-    the factories in `errors.ts` was dropped: each already calls `fromCatalogue`.)
-  - SYMDK-213: register each interface-language catalog area once (`messages/index.ts`),
-    with a test that refuses a key repeated across areas, which today silently overwrites.
-    Small, low priority.
-  - Superseded: SYMDK-211 (task writes) by WT-20, and SYMDK-214 (the timeline follows the
-    task field catalogue) by WT-20 and WT-22. Left as small cleanup, not items: the
-    cascades `syncSubtaskSprints` and `unscheduleSprintTasks` could use `applyPlaces`; the
-    `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WI-204 and WI-205 (2026-12-10). WI-197 (the release workflow's first publish, 2026-12-08).
+- **Also for the owner to choose:** small cleanup left by the architecture review of
+  2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
+  could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
+- **Done:** the architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
+  SYMDK-209 to SYMDK-214 in the Symdeck project SYMDK): WI-232 (an operation answers only
+  the problem codes it declares) and WI-233 (each catalog area registered once), both
+  2026-12-11; SYMDK-211 superseded by WT-20 and SYMDK-214 by WT-20 and WT-22. WI-204 and
+  WI-205 (2026-12-10). WI-197 (the release workflow's first publish, 2026-12-08).
   WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
   (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
   2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
