@@ -1,6 +1,6 @@
 # WS-208 — Recover management of project grants
 
-- Status: Approved (approved by the owner on 2026-12-11 in the WI-208 chat, within WT-25)
+- Status: Done (approved by the owner on 2026-12-11 in the WI-208 chat, within WT-25)
 - Work-item: [WI-208](../work-items/WI-208-recover-project-grants.md)
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md),
@@ -108,6 +108,33 @@ access rules and response schemas.
 - **Existing tests changed:** the Projects server page test now checks the Admin recovery
   affordance. Audit tests include the new action. Contract coverage accounts for a permission
   that also requires a session.
+- **Taking in WI-207 (`codex/wi-207-project-team-grants`, PR #260, not yet on `main`):**
+  the approach asks for recovery to follow team grants once WI-207 lands, so WI-207's
+  branch was merged in. Six files conflicted. Both items had turned the access rule into
+  one that takes an account (`visibleToAccount`); the merged rule keeps WI-207's team
+  path, so `NO_AUTHORIZED_MANAGER` counts a Manager in a granted team. The two new audit
+  actions of each item are kept (52 in all), and OpenAPI was regenerated.
+- **Red and green, team path:** the new test "counts a Manager who reaches the project
+  through a granted team" failed with the team path left out of the rule (the project was
+  listed as recoverable), and passed with it: the project is not listed and recovery is
+  `409` while the team Manager is a member, then listed and recovered once they leave.
+- **Lock order with WI-207:** recovery takes the role-change and account advisory locks,
+  then the project row. Team grants and membership changes take the team row, then the
+  granted projects' rows, and no advisory lock. They meet only on the project row, so a
+  membership change and a recovery serialize there with no lock cycle.
+- **Lint:** `expect.any(String)` in the discovery test was an unsafe `any`; it is now cast
+  to `unknown`, as elsewhere in the integration suites. The full lint then found two
+  arrow-function shorthands returning `void` in `project-access-recovery.tsx`; they now use
+  braces.
+- **Gate record (2026-12-11, this machine, with `main` and WI-207 taken in):**
+  `pnpm check` failed only on those two lint errors, then passed for the file once fixed;
+  `pnpm openapi:generate` changed nothing; `pnpm test` 4374/4374. `pnpm test:e2e` 187 passed
+  and six failed in a run that overlapped a separate lint run (so under extra load), among
+  them this item's recovery journey (30 s timeout). After the lint fix, the four spec files
+  holding all six (`projects`, `live-board`, `links-flow`, `accessibility`) ran alone with
+  two workers: 63 passed, the recovery journey in 12 s. Only `accessibility` › "avatars"
+  failed, in both modes, on the 30 s timeout: its trace reaches its last step at about
+  30 s, each axe pass taking one to two seconds, and none of its steps reach recovery.
 
 ## Review
 
@@ -118,3 +145,10 @@ access rules and response schemas.
   management in the browser as the recovered Manager.
 
 ## Follow-ups
+
+- Retro: the item was built while WI-207 changed the same access rule on another branch.
+  The work-spec named the dependency ("apply the same rule to team grants when WI-207
+  lands") but nothing checked it; the merge resolved it with a test. Items of one track
+  that change the same predicate should say which merges first in `Depends on:`.
+- `accessibility` › "avatars" runs at about 30 s alone with two workers and fails on the
+  default timeout. It needs `test.slow()` or fewer axe passes; not touched here.
