@@ -169,7 +169,12 @@ already answers and did not declare; adding a documented response is not a break
     (deviation 1).
 - **Quality gate:** the sweep run above (before option A) failed only on row 3's 77
   `internal_error` cases, fixed by option A, and on `scripts/docs-index.test.ts`, a 5 s
-  timeout under load that passes alone.
+  timeout under load that passes alone. The full gate on `46e8350` (`main` taken in by
+  `3bfda3e`, no file change from it): `pnpm check` green; `pnpm test` 311 files, 4465 tests
+  green; `pnpm test:e2e` 189 passed, 2 failed (`live-pages.spec.ts:150`, a renamed column
+  not yet visible; `search-flow.spec.ts:50`, the list URL's `sort` still empty), both green
+  when run again alone, and the server logged no undeclared code. Only WS-232's text changed
+  after the gate (`9dace82`).
 
 - **`/code-review`** against `origin/main` (both axes). Standards: no hard violation. Fixed:
   the state-changing methods, written twice, are one `changesState()` that `route()` and the
