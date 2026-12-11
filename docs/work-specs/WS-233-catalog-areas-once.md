@@ -122,5 +122,26 @@ None.
   - _The compiler no longer refuses a `pt-PT` key outside `MessageKey`;_ the
     "untranslatable" check does, in the tests. This is the trade decision 3 and its risk
     note accepted.
+- **Quality gate** (2026-12-11, after taking `main` in, no other test run on the machine):
+  `pnpm check` passed (typecheck, lint, format:check); `pnpm test` 314 files, 4490 tests
+  passed; `pnpm test:e2e` 187 passed and 6 failed on timeouts (`accessibility.spec.ts:799`,
+  `filters.spec.ts:57`, `links-flow.spec.ts:70`, `projects.spec.ts:184` and `:262`,
+  `search-flow.spec.ts:50`). None reads a changed sentence. `--last-failed` then passed
+  all of them (8 passed, with their setup).
 
 ## Follow-ups
+
+From `/retro` (2026-12-11), in order of severity:
+
+1. **A mutation check lost uncommitted work for a moment** (tool economy). To show test 4
+   catches a dropped area, a line was deleted and then restored with
+   `git checkout -- index.ts`, which restores `HEAD`, not the uncommitted rewrite; a copy
+   taken first brought it back. The `tdd` skill could say: commit before a mutation
+   check, and undo it with `git diff`/`git restore` from that commit.
+2. **A commit with a lint error reached the branch** (automated checks). Test 4's first
+   commit declared a `type` ESLint refuses; the next commit fixed it. This repeats the
+   index's existing follow-up for a lint-staged pre-commit hook; no new item.
+3. **Six end-to-end tests timed out in the full gate and passed alone** (automated
+   checks), with no other test run on the machine; `search-flow.spec.ts:50` also failed
+   in WS-232's gate. Evidence for the existing follow-ups on WI-199's gate lock and that
+   spec.
