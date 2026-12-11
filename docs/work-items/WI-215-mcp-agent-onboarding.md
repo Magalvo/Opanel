@@ -3,7 +3,7 @@
 - Status: Approved (with WT-27)
 - Work-track: [WT-27](../work-tracks/WT-27-agent-onboarding.md)
 - Depends on: none
-- Work-spec: WS-215 (during implementation)
+- Work-spec: [WS-215](../work-specs/WS-215-mcp-agent-onboarding.md)
 
 ## What to build
 

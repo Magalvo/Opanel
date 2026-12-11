@@ -41,7 +41,7 @@ const SECTIONS = [
   "Claude Code on the command line",
   "Sharing with a team",
   "The desktop app",
-  "Checking it works",
+  "Your first read",
   "Troubleshooting",
   "Rotating and revoking",
   "Security",
@@ -116,6 +116,55 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
       expect(message, "the server wrote nothing").not.toBe("");
       expect(troubleshooting, message).toContain(opening(message));
     }
+  });
+
+  it("names every prerequisite the rehearsal needed (WS-215 test 2)", () => {
+    const needs = section(guide, "What you need");
+    for (const prerequisite of [
+      "Symdeck",
+      "Admin",
+      "project",
+      "Node.js 22",
+      "corepack pnpm mcp:build",
+      "`claude`",
+    ]) {
+      expect(needs, prerequisite).toContain(prerequisite);
+    }
+  });
+
+  it("walks from the server's health to a first project read (WS-215 test 3)", () => {
+    const first = section(guide, "Your first read");
+    for (const step of [
+      "claude mcp list",
+      "✔ Connected",
+      "folder not trusted",
+      "/mcp",
+      "symdeck_whoami",
+      "symdeck_list_projects",
+      "symdeck_get_board",
+    ]) {
+      expect(first, step).toContain(step);
+    }
+    // In that order: the server, the identity, then the read.
+    const at = (text: string) => first.indexOf(text);
+    expect(at("claude mcp list")).toBeLessThan(at("symdeck_whoami"));
+    expect(at("symdeck_whoami")).toBeLessThan(at("symdeck_list_projects"));
+  });
+
+  it("names an address that ends in /api/v1, in the server's own words (WS-215 test 4)", async () => {
+    const message = await startMessage({ ...env, OPANEL_URL: `${URL_BASE}/api/v1` }, () =>
+      problemResponse(404, "not_found", "Not found."),
+    );
+    const words = /^(GET \/api\/v1\/me failed: 404 not_found)/.exec(message)?.[1];
+    expect(words, message).toBeDefined();
+    expect(section(guide, "Troubleshooting")).toContain(words ?? "");
+  });
+
+  it("names a wrong path, a missing tool and 403 forbidden (WS-215 test 5)", () => {
+    const troubleshooting = section(guide, "Troubleshooting");
+    expect(troubleshooting).toContain("Error: Cannot find module");
+    expect(troubleshooting).toContain("A tool is missing");
+    expect(troubleshooting).toContain("`403 forbidden`");
   });
 
   it("names only tools, roles, scopes and variables the server has", () => {
