@@ -1,6 +1,6 @@
 # WI-232 — An operation answers only the problem codes its contract declares
 
-- Status: Proposed
+- Status: Approved (with WS-232, approved by the owner on 2026-12-11)
 - Work-track: none (a small change)
 - Depends on: none
 - Work-spec: [WS-232](../work-specs/WS-232-declared-problem-codes.md)
