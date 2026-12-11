@@ -167,6 +167,10 @@ test:e2e`: 187 passed, 4 failed, all on timeouts: `activity-language.spec.ts:17`
   `pnpm test` passed (310 files, 4360 tests); `pnpm test:e2e`: 190 passed, 1 failed:
   `links-flow.spec.ts:70` on the 30-second test timeout, a journey this item does not
   touch; alone it passed (3 of 3). Both avatars journeys and the restricted journey passed.
+- **`main` taken in a third time** (`7c1871b`: only this item's follow-up index commit,
+  Magalvo/Symdeck#254, 15 lines of `docs/README.md`). Checked with `pnpm format:check`
+  and `scripts/docs-index.test.ts` (13 passed); the full gate was not run again for an
+  index-only change.
 
 ## Follow-ups
 
