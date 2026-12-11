@@ -39,7 +39,18 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
-- **Done:** WI-197 (the release workflow's first publish, 2026-12-08).
+- **Also for the owner to choose:** the remaining candidates of the architecture review of
+  2026-12-10 (`/improve-codebase-architecture`; candidate 2 was WI-204 and candidate 1 was
+  WI-205, both done), each a task in the Symdeck project SYMDK:
+  - SYMDK-211: one task placement module owns every task write (`tasks.ts`,
+    `sprint-placement.ts`; read it beside WT-20 first). Strong.
+  - SYMDK-212: collapse the problem factories in `errors.ts` and refuse undeclared Problem
+    codes. Worth exploring.
+  - SYMDK-213: register each interface-language catalog area once (`messages/index.ts`).
+    Worth exploring.
+  - SYMDK-214: the Task history timeline (`activity-text.tsx`) follows the task field
+    catalogue. Speculative.
+- **Done:** WI-204 and WI-205 (2026-12-10). WI-197 (the release workflow's first publish, 2026-12-08).
   WT-22 (interface language, WI-179 to WI-190, 2026-12-07). WI-196 (releasing a release, WT-15 item E, 2026-12-07). WI-189
   (2026-12-07). WI-195 (the release workflow and the published image, WT-15 item D,
   2026-12-07). WI-187 (2026-12-07). WT-23 (the product is named Symdeck, WI-191 to WI-193, 2026-12-07). WI-194
