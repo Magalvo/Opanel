@@ -58,6 +58,7 @@ const documentSchema = z.object({
       z.string(),
       z.object({
         summary: z.string().min(1),
+        description: z.string().optional(),
         security: z.array(z.unknown()).optional(),
         responses: z.record(z.string(), responseSchema),
       }),
@@ -121,6 +122,18 @@ describe("buildOpenApiDocument", () => {
     expect(parsedDocument().paths["/api/v1/health"]?.get?.security).toEqual([]);
   });
 
+  it("documents recovery as requiring an Admin session", () => {
+    const { paths } = parsedDocument();
+    const operations = [
+      paths["/api/v1/projects/access-recovery"]?.get,
+      paths["/api/v1/projects/{projectId}/access-recovery"]?.post,
+    ];
+    for (const operation of operations) {
+      expect(operation?.security).toEqual([{ sessionCookie: [] }]);
+      expect(operation?.description).toContain("human Admin");
+    }
+  });
+
   it("declares the session cookie and the agents' bearer token (WS-075)", () => {
     const scheme = parsedDocument().components.securitySchemes?.sessionCookie;
 
@@ -145,7 +158,8 @@ describe("buildOpenApiDocument", () => {
       const expected =
         contract.access.kind === "public"
           ? []
-          : contract.access.kind === "session"
+          : contract.access.kind === "session" ||
+              (contract.access.kind === "permission" && contract.access.sessionOnly)
             ? [{ sessionCookie: [] }]
             : [{ sessionCookie: [] }, { bearerAuth: [] }];
       expect(security, `${contract.method} ${contract.path}`).toEqual(expected);

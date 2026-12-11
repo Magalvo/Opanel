@@ -63,6 +63,12 @@ Deleting a team removes its project grants. Human holders of `teams:manage` can 
 membership. The Audit log attributes grants, revocations and membership changes to their
 author. Assigning a ticket leaves project access unchanged.
 
+A human Admin can find a restricted project for recovery when no active human Manager
+who can sign in has access. Recovery discovery shows the project ID, key and name. The
+Admin restores management by granting direct access to an active Manager who can sign in.
+The Audit log attributes the recovery and its grant to the acting Admin. The Admin's
+content access still requires a separate explicit grant.
+
 Project discovery, search, direct operations and Live sync apply the same access rule.
 Related tickets in another project appear only if the caller can reach that project.
 The API treats a restricted project without a grant as missing.

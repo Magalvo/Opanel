@@ -14,13 +14,9 @@ import { getEnv } from "@/server/env";
 import { conflict, lastAdmin, notFound } from "@/server/http/errors";
 import { decodeCursor, encodeCursor } from "@/server/http/pagination";
 
-import { issueLink, type LinkKind, lockAccount } from "./account-tokens";
-import { findAccountByEmail } from "./accounts";
+import { issueLink, type LinkKind, lockAccount, lockAccountRoleChanges } from "./account-tokens";
+import { findAccountByEmail, hasPasswordCredential } from "./accounts";
 import { recordAudit } from "./audit";
-
-// Serialises every change that can reduce the number of active Admins. Rare actions by
-// Admins, so one coarse lock is the simplest thing that is provably right (WS-018).
-const ADMIN_CHANGE_LOCK_KEY = 7_201_018;
 
 interface ManagedRow extends Record<string, unknown> {
   id: string;
@@ -41,8 +37,7 @@ const ISO_US = sql`'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`;
 const MANAGED_COLUMNS = sql`
   a.id, a.name, a.email, a.role,
   a.disabled_at is not null as disabled,
-  exists (select 1 from credentials c
-          where c.account_id = a.id and c.password_hash is not null) as has_password,
+  ${hasPasswordCredential(sql`a.id`)} as has_password,
   to_char(a.created_at at time zone 'utc', ${ISO_MS}) as created_at,
   to_char(a.last_seen_at at time zone 'utc', ${ISO_MS}) as last_seen_at,
   to_char(a.created_at at time zone 'utc', ${ISO_US}) as cursor_time`;
@@ -172,7 +167,7 @@ export async function updateAccount(
   requirePermission(actor, "accounts:manage");
 
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(${ADMIN_CHANGE_LOCK_KEY})`);
+    await lockAccountRoleChanges(tx);
     // Serialises with issuing and accepting a link (WS-059): a link issued just before a
     // deactivation is deleted by it, one issued after it is refused.
     await lockAccount(tx, accountId);
@@ -205,8 +200,7 @@ export async function updateAccount(
             isNull(accounts.disabledAt),
             ne(accounts.id, accountId),
             // Only an Admin who can sign in counts: an invited one may never accept (WS-024).
-            sql`exists (select 1 from ${credentials} c
-                        where c.account_id = ${accounts.id} and c.password_hash is not null)`,
+            hasPasswordCredential(sql`${accounts.id}`),
           ),
         );
       if ((others?.n ?? 0) === 0) {
@@ -370,7 +364,7 @@ export async function revokeInvitation(
   requirePermission(actor, "accounts:manage");
 
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(${ADMIN_CHANGE_LOCK_KEY})`);
+    await lockAccountRoleChanges(tx);
     await lockAccount(tx, accountId);
 
     const [account] = await tx

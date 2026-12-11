@@ -95,8 +95,12 @@ export type Access =
    * operations on the caller's own profile, password or session.
    */
   | { kind: "session" }
-  /** A signed-in account holding this one permission from the catalogue. */
-  | { kind: "permission"; permission: Permission };
+  /** A signed-in account holding this permission, with a session when required. */
+  | { kind: "permission"; permission: Permission; sessionOnly?: true };
+
+export function requiresSession(access: Access): boolean {
+  return access.kind === "session" || (access.kind === "permission" && access.sessionOnly === true);
+}
 
 /**
  * The single description of one API operation. The OpenAPI document is generated from

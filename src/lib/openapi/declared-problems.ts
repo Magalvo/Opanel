@@ -1,6 +1,11 @@
 import { PROBLEM_CATALOGUE, type ProblemCode } from "@/lib/schemas/problem";
 
-import type { EndpointContract, RequestContract, ResponseContract } from "./contract";
+import {
+  type EndpointContract,
+  type RequestContract,
+  requiresSession,
+  type ResponseContract,
+} from "./contract";
 
 // The problem codes an operation declares (WS-232): read from the same responses the OpenAPI
 // document is built from, so the document and `route()`'s check cannot disagree.
@@ -158,9 +163,9 @@ function withTokenLimit(own: ResponseContract | undefined, where: string): Respo
     : { problems: [...own.problems, "rate_limited"] };
 }
 
-/** True when an API token may call the operation (WS-072). */
+/** True when an API token may call the operation (WS-072): not public, not session-only. */
 export function tokenMayCall(contract: EndpointContract): boolean {
-  return contract.access.kind !== "public" && contract.access.kind !== "session";
+  return contract.access.kind !== "public" && !requiresSession(contract.access);
 }
 
 /** The responses of the caller's credentials and origin, which `route()` checks first. */

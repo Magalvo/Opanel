@@ -1,9 +1,16 @@
-import { eq } from "drizzle-orm";
+import { eq, type SQL, sql } from "drizzle-orm";
 
 import type { Database } from "@/server/db/client";
 import { accounts } from "@/server/db/schema";
 
 export type AccountRow = typeof accounts.$inferSelect;
+
+export function hasPasswordCredential(accountId: SQL): SQL {
+  return sql`exists (
+    select 1 from credentials c
+    where c.account_id = ${accountId} and c.provider_id = 'credential' and c.password_hash is not null
+  )`;
+}
 
 /** The only code that reads accounts for authentication. Emails are matched in lower case. */
 export async function findAccountByEmail(

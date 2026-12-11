@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import { accountSummarySchema } from "@/lib/schemas/auth";
+
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { showEveryProject } from "./paged-lists";
@@ -8,7 +10,7 @@ import { seedAccount } from "./seed";
 const password = "an e2e projects password, long";
 const headers = { Origin: E2E_BASE_URL };
 
-async function signInAs(page: Page, role: "manager" | "viewer"): Promise<void> {
+async function signInAs(page: Page, role: "admin" | "manager" | "viewer") {
   const id = crypto.randomUUID().slice(0, 8);
   const email = `${role}-${id}@example.com`;
   await seedAccount({ email, password, role, name: `${role} ${id}` });
@@ -17,6 +19,7 @@ async function signInAs(page: Page, role: "manager" | "viewer"): Promise<void> {
     data: { email, password },
   });
   expect(response.status()).toBe(200);
+  return accountSummarySchema.parse(await response.json());
 }
 
 /** A key no other test of the run uses: "P" and seven random letters and digits. */
@@ -253,6 +256,59 @@ test("a restricted project appears for its audience and leaves an open board aft
     await expect(recipient.getByText(`Live work ${key}`, { exact: true })).toHaveCount(0);
   } finally {
     await Promise.all([grantedContext.close(), deniedContext.close()]);
+  }
+});
+
+test("an Admin recovers project grant management for an active Manager", async ({
+  page,
+  browser,
+}) => {
+  const departed = await browser.newPage({ baseURL: E2E_BASE_URL });
+  const recipient = await browser.newPage({ baseURL: E2E_BASE_URL });
+  try {
+    const formerManager = await signInAs(departed, "manager");
+    const newManager = await signInAs(recipient, "manager");
+    const admin = await signInAs(page, "admin");
+    const key = uniqueKey();
+    const name = `Recover ${key}`;
+    const created = await departed.request.post("/api/v1/projects", {
+      headers,
+      data: { key, name, visibility: "restricted", description: "Private project description" },
+    });
+    expect(created.status()).toBe(201);
+    const deactivated = await page.request.patch(`/api/v1/accounts/${formerManager.id}`, {
+      headers,
+      data: { active: false },
+    });
+    expect(deactivated.status()).toBe(200);
+
+    await recipient.goto("/projects");
+    await expect(recipient.getByRole("link", { name: "Recover project access" })).toHaveCount(0);
+    await page.goto("/projects");
+    await page.getByRole("link", { name: "Recover project access" }).click();
+    const row = page.getByRole("row", { name: new RegExp(name) });
+    await row.getByRole("button", { name: "Recover" }).click();
+    const dialog = page.getByRole("dialog", { name: "Recover project access" });
+    await dialog.getByLabel("Manager").selectOption(newManager.id);
+    await expect(dialog.getByText(/direct project access/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Restore grant management" }).click();
+    await expect(page.getByRole("status")).toContainText("Grant management restored");
+    await expect(row).toHaveCount(0);
+
+    await page.goto(`/projects/${key}`);
+    await expect(page.getByText("This project does not exist.")).toBeVisible();
+    await recipient.goto(`/projects/${key}/settings`);
+    await expect(recipient.getByRole("heading", { name, exact: true })).toBeVisible();
+    const grants = recipient.getByRole("region", { name: "Project access" });
+    await grants.getByLabel("Find a person").fill(admin.name);
+    await grants.getByRole("button", { name: `Grant access to ${admin.name}` }).click();
+    await expect(
+      grants.getByRole("button", { name: `Remove access for ${admin.name}` }),
+    ).toBeVisible();
+    await page.goto(`/projects/${key}`);
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  } finally {
+    await Promise.all([departed.close(), recipient.close()]);
   }
 });
 

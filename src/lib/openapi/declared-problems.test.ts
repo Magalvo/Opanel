@@ -198,6 +198,15 @@ describe("declaredProblemCodes (WS-232)", () => {
     ]);
   });
 
+  it("declares no token 429 on a session-only permission operation (WS-208)", () => {
+    const contract = {
+      ...publicGet,
+      access: { kind: "permission", permission: "tasks:read", sessionOnly: true },
+    } satisfies EndpointContract;
+
+    expect(declaredProblemCodes(contract)).not.toContain("rate_limited");
+  });
+
   it("keeps an own 429's codes beside the token's rate_limited", () => {
     const contract = {
       ...publicGet,

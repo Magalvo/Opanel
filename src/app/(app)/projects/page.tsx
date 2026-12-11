@@ -23,5 +23,12 @@ export default async function ProjectsRoute({
   const view: ProjectsView = (await searchParams).view === "archived" ? "archived" : "active";
 
   // A new key per view, so switching views starts from a fresh list.
-  return <ProjectsPage key={view} view={view} canManageProjects={can(actor, "projects:manage")} />;
+  return (
+    <ProjectsPage
+      key={view}
+      view={view}
+      canManageProjects={can(actor, "projects:manage")}
+      canRecoverProjects={can(actor, "accounts:manage")}
+    />
+  );
 }
