@@ -3,6 +3,7 @@ import { type Locator, type Page } from "@playwright/test";
 
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
+import { showEveryone } from "./paged-lists";
 import { seedAccount } from "./seed";
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -861,6 +862,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
 
     await page.goto("/people");
+    await showEveryone(page);
     const person = page.getByRole("row").filter({ hasText: email });
     await expect(person.locator("[data-avatar]")).toBeVisible();
     await expect(person.getByText("Ada Lovelace")).toBeVisible();

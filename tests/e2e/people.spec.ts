@@ -1,8 +1,7 @@
-import type { Page } from "@playwright/test";
-
 import { expect, test as base } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { expect as expectSigned, test as member } from "./fixtures";
+import { showEveryone } from "./paged-lists";
 import { seedAccount } from "./seed";
 
 const password = "an e2e admin password, long";
@@ -19,25 +18,6 @@ const admin = base.extend({
     await provide(page);
   },
 });
-
-/**
- * The end-to-end database keeps every account of the run, so the newest may be on page two.
- * Each click on "Load more" waits for the page it asks for, then for the list to show it,
- * so a second click never asks for the same page again (seen once the run had more than
- * 50 accounts, WS-048 and WS-049).
- */
-async function showEveryone(page: Page) {
-  const more = page.getByRole("button", { name: "Load more" });
-  const loading = page.getByRole("button", { name: "Load more", disabled: true });
-  while (await more.isVisible()) {
-    const next = page.waitForResponse(
-      (response) => response.url().includes("/api/v1/accounts?") && response.ok(),
-    );
-    await more.click();
-    await next;
-    await expect(loading).toHaveCount(0);
-  }
-}
 
 admin(
   "an Admin invites, changes a role, deactivates and reactivates from the People page",

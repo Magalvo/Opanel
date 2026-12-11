@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
+import { showEveryProject } from "./paged-lists";
 import { seedAccount } from "./seed";
 
 const password = "an e2e projects password, long";
@@ -176,26 +177,6 @@ test("a Manager changes the name and the API layer's team, and one Save stores b
   const triage = await page.request.get(`/api/v1/projects/${key}/triage`);
   expect(await triage.json()).toMatchObject({ rules: { api: platformId } });
 });
-
-/**
- * The end-to-end database keeps every project of the run, and the list is by name in pages
- * of 50, so a project may be on a later page (seen once the run had more than 50 active
- * projects, WS-110). As `showEveryone` in `people.spec.ts`: each click waits for its page.
- */
-async function showEveryProject(page: Page) {
-  // `isVisible` does not wait: before the first page is on screen it would see no button.
-  await expect(page.getByRole("table")).toBeVisible();
-  const more = page.getByRole("button", { name: "Load more" });
-  const loading = page.getByRole("button", { name: "Load more", disabled: true });
-  while (await more.isVisible()) {
-    const next = page.waitForResponse(
-      (response) => response.url().includes("/api/v1/projects?") && response.ok(),
-    );
-    await more.click();
-    await next;
-    await expect(loading).toHaveCount(0);
-  }
-}
 
 test("a restricted project appears for its audience and leaves an open board after revocation", async ({
   page,
