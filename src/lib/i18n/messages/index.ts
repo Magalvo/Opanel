@@ -1,9 +1,10 @@
-import type { Catalogs } from "../translator";
+import type { Catalogs, Message } from "../translator";
 import { accountName } from "./account-name";
 import { activity } from "./activity";
 import { agents } from "./agents";
 import { backlog } from "./backlog";
 import { board } from "./board";
+import type { CatalogArea } from "./catalog-problems";
 import { categories } from "./categories";
 import { dueDate } from "./due-date";
 import { epics } from "./epics";
@@ -27,68 +28,51 @@ import { taskPage } from "./task-page";
 import { teams } from "./teams";
 import { time } from "./time";
 
-// One area per screen (WS-179): a later item adds its area file and its line in each list.
-const en = {
-  ...accountName.en,
-  ...activity.en,
-  ...agents.en,
-  ...backlog.en,
-  ...board.en,
-  ...categories.en,
-  ...dueDate.en,
-  ...epics.en,
-  ...fieldHelp.en,
-  ...filters.en,
-  ...home.en,
-  ...labelChips.en,
-  ...labelColours.en,
-  ...markdownEditor.en,
-  ...people.en,
-  ...problems.en,
-  ...profile.en,
-  ...projects.en,
-  ...roles.en,
-  ...shell.en,
-  ...signedOut.en,
-  ...sprints.en,
-  ...taskList.en,
-  ...taskMeta.en,
-  ...taskPage.en,
-  ...teams.en,
-  ...time.en,
-};
+// One area per screen (WS-179): a later item adds its area file and its line in the list.
+// Each area is registered once (WS-233); `catalog-problems.test.ts` refuses a key repeated
+// across areas.
+export const areas = [
+  { name: "accountName", messages: accountName },
+  { name: "activity", messages: activity },
+  { name: "agents", messages: agents },
+  { name: "backlog", messages: backlog },
+  { name: "board", messages: board },
+  { name: "categories", messages: categories },
+  { name: "dueDate", messages: dueDate },
+  { name: "epics", messages: epics },
+  { name: "fieldHelp", messages: fieldHelp },
+  { name: "filters", messages: filters },
+  { name: "home", messages: home },
+  { name: "labelChips", messages: labelChips },
+  { name: "labelColours", messages: labelColours },
+  { name: "markdownEditor", messages: markdownEditor },
+  { name: "people", messages: people },
+  { name: "problems", messages: problems },
+  { name: "profile", messages: profile },
+  { name: "projects", messages: projects },
+  { name: "roles", messages: roles },
+  { name: "shell", messages: shell },
+  { name: "signedOut", messages: signedOut },
+  { name: "sprints", messages: sprints },
+  { name: "taskList", messages: taskList },
+  { name: "taskMeta", messages: taskMeta },
+  { name: "taskPage", messages: taskPage },
+  { name: "teams", messages: teams },
+  { name: "time", messages: time },
+] as const satisfies readonly CatalogArea[];
 
-export type MessageKey = keyof typeof en;
+/** The English keys of each area, as one union (a conditional type distributes over areas). */
+type EnglishKeys<Area> = Area extends { messages: { en: infer English } } ? keyof English : never;
 
-const ptPT: Catalogs<MessageKey>["pt-PT"] = {
-  ...accountName["pt-PT"],
-  ...activity["pt-PT"],
-  ...agents["pt-PT"],
-  ...backlog["pt-PT"],
-  ...board["pt-PT"],
-  ...categories["pt-PT"],
-  ...dueDate["pt-PT"],
-  ...epics["pt-PT"],
-  ...fieldHelp["pt-PT"],
-  ...filters["pt-PT"],
-  ...home["pt-PT"],
-  ...labelChips["pt-PT"],
-  ...labelColours["pt-PT"],
-  ...markdownEditor["pt-PT"],
-  ...people["pt-PT"],
-  ...problems["pt-PT"],
-  ...profile["pt-PT"],
-  ...projects["pt-PT"],
-  ...roles["pt-PT"],
-  ...shell["pt-PT"],
-  ...signedOut["pt-PT"],
-  ...sprints["pt-PT"],
-  ...taskList["pt-PT"],
-  ...taskMeta["pt-PT"],
-  ...taskPage["pt-PT"],
-  ...teams["pt-PT"],
-  ...time["pt-PT"],
-};
+export type MessageKey = EnglishKeys<(typeof areas)[number]>;
 
-/** The two catalogs of the interface (canonical doc 0010 decision 19). */
-export const catalogs: Catalogs<MessageKey> = { en, "pt-PT": ptPT };
+function merge(language: keyof CatalogArea["messages"]): Readonly<Record<string, Message>> {
+  return Object.fromEntries(areas.flatMap((area) => Object.entries(area.messages[language])));
+}
+
+/**
+ * The two catalogs of the interface (canonical doc 0010 decision 19). The one assertion
+ * holds: `en` merges every `en` key of every area, which is `MessageKey` by its
+ * definition, and `pt-PT` only keys the areas define; the merge's type cannot say so.
+ */
+export const catalogs = { en: merge("en"), "pt-PT": merge("pt-PT") } as Catalogs<MessageKey>;
