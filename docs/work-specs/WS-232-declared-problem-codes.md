@@ -38,9 +38,9 @@ conflict`, `413 payload_too_large`, `415 unsupported_media_type`, `429 rate_limi
      To get there, the document's assembly of an operation's responses (today inside
      `toOperation`) becomes a function both use.
 3. **Enforcement.** In `withSharedBehaviour`, an `ApiError` whose code the operation does
-   not declare: outside production, is replaced by a thrown `Error` naming the operation,
-   the status and the code, which the existing path answers as `internal_error` and logs,
-   so the test fails; in production, is answered exactly as today, and a warning is logged
+   not declare: outside production, is answered as `internal_error`, and the check logs
+   (`logError`) the request id, the operation, the status and the code, nothing of the
+   request, so the test fails (deviation 3); in production, is answered exactly as today, and a warning is logged
    with the operation, the status and the code, nothing of the request. Which mode applies
    is a `route()` option, read from `NODE_ENV` by default, so tests can drive both.
 4. **Today's mismatches.** Found by running the full suite with the check on. Each is
@@ -132,11 +132,15 @@ already answers and did not declare; adding a documented response is not a break
    risk decided: a fix of the document's derived responses). Today the three such
    operations (`POST /auth/sign-in`, `/setup`, `/account-links/accept`) each list their own
    `403`, which wins, so the document did not change.
-3. **The check's two modes are a `route()` option**, `undeclaredProblems: "fail" | "warn"`,
-   with `logWarning` beside `logError`; the default is read from `getEnv().NODE_ENV` only
-   when an undeclared code is thrown. In `fail` mode the log line is written by the check
-   itself rather than through `describeError`, which would have logged only `Error`: it
-   names the request id, the operation, the status and the code, nothing of the request.
+3. **In `fail` mode the check writes its own log line** (owner, 2026-12-11, option A).
+   Decision 3 had an undeclared code replaced by a thrown `Error` that the existing path
+   logs, but that path logs only `describeError()` (the class name, WS-042), so the line
+   would not have named the operation or the code. The check logs through `logError` the
+   request id, the operation, the status and the code, nothing of the request, and answers
+   `internal_error`; decision 3 is corrected to say so. The two modes are a `route()`
+   option, `undeclaredProblems` (`UndeclaredProblemMode`), with `logWarning` beside
+   `logError`; the default is read from `getNodeEnv()` only when an undeclared code is
+   thrown.
 4. A prose problem response under a status with no base code (none today) is refused by
    `declaredProblemCodes` with an error naming the operation and status.
 
@@ -178,7 +182,7 @@ already answers and did not declare; adding a documented response is not a break
   independent of the code it checks. Spec: no requirement missing. Fixed: doc 0004 said an
   operation "answers only" its declared codes, which production does not enforce; it now
   says the contract declares every code the operation answers. Raised with the owner: the
-  fail mode's form (deviation 3). Left as a follow-up: the latent gap below.
+  fail mode's form, kept (deviation 3). Left as a follow-up: the latent gap below.
 
 ## Follow-ups
 
