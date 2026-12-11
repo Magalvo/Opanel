@@ -1,6 +1,6 @@
 # WS-215 — Verify and document Claude Code MCP setup
 
-- Status: Approved (within WT-27)
+- Status: Done (approved within WT-27; done on 2026-12-11)
 - Work-item: [WI-215](../work-items/WI-215-mcp-agent-onboarding.md)
 - Canonical docs: [0005](../canonical/0005-mcp-server.md) (the MCP server, its variables and
   start-up checks); [0001](../canonical/0001-ai-qa-agents-and-triage.md) (agents, roles, scopes,
@@ -171,7 +171,14 @@ Approach step 2. Rows 6 to 9 are what such a session receives. Approving a proje
   specs this item does not touch (accessibility, bugs, links-flow, live-board, projects),
   while this session's rehearsal dev server was still running beside it (stopping its task
   left the `next dev` process alive; lint alone took 185 s). The server was stopped and the
-  end-to-end suite run again: see below.
+  end-to-end suite run again on `b8852b3` (after the review fixes), with nothing else
+  running: `pnpm check` passed, `pnpm test` passed (314 files, 4494 tests), `pnpm test:e2e`
+  failed 5 of 193 (accessibility avatars twice, links-flow, live-board, projects), each a
+  30-second timeout. The four spec files run alone failed 4 of 65, a different set (four
+  accessibility tests; links-flow, live-board and projects passed). The failures move from run
+  to run, touch nothing this item changes, and `main`'s CI passed the same suite at `ee66c6f`,
+  the commit taken in: local timing, not this change. The pull request's CI run is the
+  end-to-end evidence.
 - **`/code-review`** (standards and spec, 2026-12-11). Fixed: the `symdeck_whoami` answer
   quoted whole; the guide's header no longer says the in-session steps were rehearsed in a
   session; the "disabled" row notes that today's Symdeck rejects the token instead; the
@@ -231,3 +238,14 @@ first read" and Troubleshooting:
 - **A token with a stray space or line break is refused as malformed.** Copying from a file or
   a password manager can add one. Proposal: triage whether `OPANEL_TOKEN` should be trimmed.
   Run, in rehearsal 1 (row 16) and 2.
+- **Retro: the guide's quoted tool answers are not checked.** Review found the
+  `symdeck_whoami` answer quoted short; the guide check verifies tool names and start-up
+  messages, but not a tool's answer. Proposal: the guide check renders `symdeck_whoami` and
+  `symdeck_list_projects` with the test fixtures and expects the guide's quoted opening. Only
+  read, not run.
+- **Retro: rehearsing the MCP route needs a Claude Code nobody else uses.** The desktop app
+  puts no `claude` on `PATH`, and the owner's own settings must stay untouched. This session
+  ran the app's bundled binary with a throwaway `CLAUDE_CONFIG_DIR` and a trusted throwaway
+  folder (Implementation record). Proposal: a short "Rehearsing the guide" note in
+  `docs/mcp.md`'s neighbourhood (or `docs/operations.md`) for the next rehearsal, and naming
+  it in WT-27's exit. Run, here.
