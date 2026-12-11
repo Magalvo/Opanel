@@ -65,9 +65,11 @@ environment variables:
 Use `https`. Plain `http` works for `localhost` and for a private network, but for any other
 host the server warns on stderr that the token travels unencrypted.
 
-The server stops at once, with a message on stderr, if a variable is missing or malformed,
-the token is rejected, the agent is disabled, the URL is not a Symdeck server, or the token
-is not an agent's. The token is never written to a tool result, an error or a log line.
+If a variable is missing or malformed, Symdeck is unreachable, the URL is not a Symdeck
+server, the token is rejected, the agent is disabled, or the token is not an agent's, the
+server still connects but offers only `symdeck_whoami`, whose answer names the problem and
+its fix; the same message goes to stderr. The token is never written to a tool result, an
+error or a log line.
 
 ### Claude Code
 
