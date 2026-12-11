@@ -152,6 +152,16 @@ tests/e2e/accessibility.spec.ts -g "avatars" --repeat-each=30`: 19 failed, 43 pa
   era), in code this item does not touch; `live-board.spec.ts` alone with
   `--repeat-each=3` failed 2 of 24 the same way. Both avatars journeys passed in the full
   run.
+- **`main` taken in** (`86527cf`, WI-206 merged as Magalvo/Symdeck#252): the only conflict
+  was `projects.spec.ts`, where WI-206 had changed the private `showEveryProject` (wait for
+  the table first, as `tests/e2e/paged-lists.ts` already does) and added the restricted
+  journey. The private copy is gone; the journey's two calls use the shared helper. Gate on
+  `86527cf`: `pnpm check` passed; `pnpm test` passed (310 files, 4356 tests); `pnpm
+test:e2e`: 187 passed, 4 failed, all on timeouts: `activity-language.spec.ts:17`,
+  `agent-badge.spec.ts:11` (light), and both avatars journeys past `/people` (the board
+  still "Loading the board…" at line 881, and a 30-second timeout in axe). The machine was
+  under load: Docker Desktop had just been started (the first attempt found it off). Those
+  four alone: 7 passed. The restricted journey passed in the full run.
 
 ## Follow-ups
 
