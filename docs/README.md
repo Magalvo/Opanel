@@ -28,9 +28,6 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
-- **Also next:** WI-234 (a failed MCP start-up names its cause), reserved from WT-27's exit
-  decision (no setup wizard, 2026-12-11). A small change: its work-item and work-spec are
-  drafted with the owner, then approved.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -41,7 +38,8 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-27 (agent onboarding through REST and MCP, WI-214 and WI-215, 2026-12-11;
+- **Done:** WI-234 (a failed MCP start-up names its cause, from WT-27's exit decision,
+  2026-12-11). WT-27 (agent onboarding through REST and MCP, WI-214 and WI-215, 2026-12-11;
   the owner decided no setup wizard). WT-25 (project visibility and access, WI-206 to
   WI-208, 2026-12-11); WI-209 (WT-26, still proposed) no longer waits on WI-206. The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
   SYMDK-209 to SYMDK-214 in the Symdeck project SYMDK): WI-232 (an operation answers only
