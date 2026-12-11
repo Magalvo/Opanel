@@ -35,7 +35,7 @@ import { GET as listGrants } from "./[projectId]/access/teams/route";
 import { GET as events } from "./[projectId]/events/route";
 import { GET as getProject, PATCH as patchProject } from "./[projectId]/route";
 import { POST as createTask } from "./[projectId]/tasks/route";
-import { POST as createProject, GET as listProjects } from "./route";
+import { GET as listProjects, POST as createProject } from "./route";
 
 const streams: FrameReader[] = [];
 
