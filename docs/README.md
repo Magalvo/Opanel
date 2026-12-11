@@ -1372,3 +1372,24 @@ From WI-231 (journeys load every page of a paged list, 2026-12-10; WS-231 "Follo
   other than `paged-lists.ts` clicks "Load more" or "Carregar mais", with an allow-list for
   the journeys that test the button itself (`people.spec.ts`, WS-080), so a new private
   copy is caught before review.
+
+From WI-204 and WI-205 (2026-12-10; WS-204 and WS-205 "Follow-ups"):
+
+- To `/triage` (WI-204): pages outside WS-204's file list still show only their own
+  sentence for any failure (`accept-form.tsx`, `people/invite-dialog.tsx`,
+  `profile/profile-page.tsx`, `agents/agent-detail.tsx`, `task-list/task-list.tsx`,
+  `projects/project-frame.tsx`, `sign-in-form.tsx`); moving them to `problemSentence` would
+  show codes such as `forbidden` or `rate_limited` in words. Read, not run.
+- To `/triage` (WI-204 retro): a work-spec that changes which sentence a page shows lists,
+  before approval, the existing tests whose sentence changes (a dry run of the defaults
+  against the page tests); in WI-204, 8 surfaced only at the gate and one needed an owner
+  decision mid-build. Proposed for the work-spec template's "Risks" section.
+- To `/diagnosing-bugs` (WI-204 retro): `live-board.spec.ts` "a card moved in one
+  browser…" waits 2 s for the other browser's event and missed once in a full gate run,
+  then passed 3/3 alone; see the `live-board.spec.ts:96` entry above. A longer poll or
+  WI-199's gate lock would make it reliable.
+- To `/diagnosing-bugs` (WI-205): `src/server/services/bug-reports.integration.test.ts`
+  "reads the reports behind a task newest first, each as sent" failed once in a full
+  `pnpm test` while another Vitest run overlapped it, and passed 3/3 alone: two reports
+  created in the same millisecond may tie on the newest-first order, which needs a tie
+  break. Not touched by WI-205.
