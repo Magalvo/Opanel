@@ -37,7 +37,8 @@ const urlSchema = z.string().transform((value, context) => {
   return url;
 });
 
-const tokenSchema = z.string().regex(TOKEN_PATTERN);
+/** Trimmed first: a token pasted with a space or a line break around it (WS-234). */
+const tokenSchema = z.string().trim().regex(TOKEN_PATTERN);
 
 export function readConfig(env: Readonly<Record<string, string | undefined>>): ConfigResult {
   const url = urlSchema.safeParse(env.OPANEL_URL);

@@ -26,6 +26,9 @@ import { VERSION } from "./version";
 
 // The tools, and which of them an agent is offered (doc 0005 sections 3 and 4).
 
+/** How the server introduces itself, ready or failed (WS-234). */
+export const SERVER_INFO = { name: "symdeck", version: VERSION };
+
 export interface ToolContext {
   api: ApiClient;
   redact: Redactor;
@@ -77,7 +80,7 @@ export function buildServer(
   context: ToolContext,
   permissions: readonly string[],
 ): McpServer {
-  const server = new McpServer({ name: "symdeck", version: VERSION });
+  const server = new McpServer(SERVER_INFO);
   for (const tool of offeredTools(definitions, permissions)) tool.register(server, context);
   return server;
 }

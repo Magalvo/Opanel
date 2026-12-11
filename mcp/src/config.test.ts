@@ -16,6 +16,15 @@ describe("readConfig", () => {
     });
   });
 
+  it.each([` ${TOKEN}`, `${TOKEN} `, `${TOKEN}\n`, `${TOKEN}\r\n`, `\t${TOKEN}\n`])(
+    "accepts a token with spaces or a line break around it, trimmed (WS-234 test 1): %j",
+    (raw) => {
+      const result = readConfig({ OPANEL_URL: "https://opanel.example.com", OPANEL_TOKEN: raw });
+
+      expect(result.ok && result.config.token).toBe(TOKEN);
+    },
+  );
+
   it.each<[Record<string, string>, string]>([
     [{ OPANEL_TOKEN: TOKEN }, "OPANEL_URL"],
     [{ OPANEL_URL: "", OPANEL_TOKEN: TOKEN }, "OPANEL_URL"],

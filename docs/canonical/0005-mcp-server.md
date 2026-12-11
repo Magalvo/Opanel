@@ -65,9 +65,18 @@ already is (doc 0001 section 2). This doc makes no assumption about it.
   Authentication, permission checks, project restrictions, validation, rate limits,
   history and the audit log all stay in the API.
 - On start it calls `GET /api/v1/me`, which already returns the account's `kind` and
-  `permissions`; WT-05 makes it answer agent tokens too. It stops with a clear message if the token is
-  rejected or the account is not an agent, and it offers only the tools whose permission
-  the account holds. An assistant is never shown a tool that can only fail with `403`.
+  `permissions`; WT-05 makes it answer agent tokens too. It offers only the tools whose
+  permission the account holds. An assistant is never shown a tool that can only fail
+  with `403`.
+- **The failed state** (WS-234). If it cannot start (the address missing or invalid, the
+  token missing or malformed, Symdeck unreachable, an address that does not answer as
+  Symdeck, the token rejected, the agent disabled, a person's token), it still completes
+  the MCP handshake but serves only `symdeck_whoami`, whose answer is an error naming the
+  problem and its fix; the server's `instructions` say the same, and the same sentence goes
+  to stderr, beginning `symdeck-mcp:`. It makes no API call in that state. An assistant
+  such as Claude Code shows nothing of a server's stderr, so this is how the person setting
+  up sees the cause; the cost is that the assistant lists the server as connected.
+  `OPANEL_TOKEN` is trimmed of surrounding spaces and line breaks before it is checked.
 
 ## 4. Tools
 
@@ -181,11 +190,14 @@ search and activity), WI-137 the links of WT-09, and WI-143 the sprints of WT-10
 
 - **Unit:** each tool's input schema and the request it makes, against a fake `fetch`;
   problem-to-error mapping; the tool list for each set of permissions; that the token
-  never appears in any output.
+  never appears in any output. The failed state for each start-up cause, through the
+  SDK's client in memory: the handshake, the one tool, its answer, the instructions and
+  stderr (WS-234).
 - **Integration (end-to-end):** the MCP server started over stdio by the SDK's own
   client, against the running app of the end-to-end suite with a seeded agent token. It
   lists the tools, reads the board, comments, moves a task and handles a version
-  conflict, and the changes are checked through the API.
+  conflict, and the changes are checked through the API. A revoked token gives the
+  failed state.
 - The same quality gate as the rest of the repository (`AGENTS.md` section 5).
 
 ## 9. Out of scope (v1)

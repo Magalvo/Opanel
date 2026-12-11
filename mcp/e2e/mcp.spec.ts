@@ -1,32 +1,13 @@
-import { spawn } from "node:child_process";
-
 import { expect, test } from "@playwright/test";
 
 import { agentMeSchema } from "@/lib/schemas/auth";
 
-import { agentWithToken, environment, SERVER, startServer } from "./agent";
+import { agentWithToken, startServer } from "./agent";
 
 // WS-099 tests E1 to E3: the built server, started over stdio by the SDK's own client,
 // against the running app with a real agent token.
 
-/** Runs the server to its exit, as an assistant would start it, and keeps its stderr. */
-function runToExit(
-  token: string,
-): Promise<{ code: number | null; stderr: string; stdout: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [SERVER], { env: environment(token) });
-    let stderr = "";
-    let stdout = "";
-    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-    child.on("error", reject);
-    child.on("close", (code) => {
-      resolve({ code, stderr, stdout });
-    });
-  });
-}
-
-test("an agent's assistant lists its tools and asks who it is, then a revoked token stops it", async ({
+test("an agent's assistant lists its tools and asks who it is, then a revoked token names its cause", async ({
   request,
 }) => {
   const agent = await agentWithToken(request);
@@ -71,11 +52,22 @@ test("an agent's assistant lists its tools and asks who it is, then a revoked to
   }
   expect(stderr()).not.toContain(agent.token);
 
-  // E3: a revoked token stops the server at start, with a message that never holds it.
+  // E3, the failed state (WS-234 test 6): a revoked token still completes the handshake, but
+  // offers only symdeck_whoami, whose answer names the cause; nothing holds the token.
   await agent.revoke();
-  const run = await runToExit(agent.token);
-  expect(run.code).toBe(1);
-  expect(run.stderr).toMatch(/OPANEL_TOKEN was rejected/);
-  expect(run.stderr).not.toContain(agent.token);
-  expect(run.stdout).toBe("");
+  const failed = await startServer(agent.token);
+  try {
+    const { tools } = await failed.client.listTools();
+    expect(tools.map((tool) => tool.name)).toEqual(["symdeck_whoami"]);
+    expect(failed.client.getInstructions()).toMatch(/OPANEL_TOKEN was rejected/);
+
+    const result = await failed.client.callTool({ name: "symdeck_whoami", arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toMatch(/OPANEL_TOKEN was rejected/);
+    expect(JSON.stringify(result)).not.toContain(agent.token);
+  } finally {
+    await failed.client.close();
+  }
+  expect(failed.stderr()).toMatch(/symdeck-mcp: OPANEL_TOKEN was rejected/);
+  expect(failed.stderr()).not.toContain(agent.token);
 });
