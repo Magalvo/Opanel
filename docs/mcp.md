@@ -6,7 +6,9 @@ assistant then reads boards, works tickets and files bugs through Symdeck's MCP 
 design is canonical doc [0005](canonical/0005-mcp-server.md). Writing a program of your own
 instead? See the [agents guide](agents.md).
 
-The steps were checked with Claude Code 2.1.330 on 2026-11-23. For anything Claude Code
+The steps were checked with Claude Code 2.1.330 on 2026-11-23, and the command-line steps
+rehearsed again from a fresh install with Claude Code 2.1.345 on 2026-12-11 (WS-215); the
+steps inside a session were rehearsed then through the MCP protocol, not in a session. For anything Claude Code
 does beyond them, see its [MCP documentation](https://code.claude.com/docs/en/mcp).
 
 ## What the assistant gets
@@ -23,10 +25,16 @@ does beyond them, see its [MCP documentation](https://code.claude.com/docs/en/mc
 
 ## What you need
 
-- **Symdeck's address**, for example `https://symdeck.your-company.com`.
+- **A running Symdeck and its address**, for example `https://symdeck.your-company.com`,
+  reachable from the machine that runs the assistant. The address is Symdeck's own, without
+  `/api/v1`.
 - **An Admin of Symdeck**, to create the agent and its token.
-- **On the machine that runs the assistant:** Node.js 22, Claude Code, and a checkout of
-  Symdeck with the MCP server built:
+- **At least one project** the assistant will work on. An agent restricted to its projects
+  is given them when it is created, so the project comes first.
+- **The `claude` command**, Claude Code's command line, to add the server. The desktop app
+  does not install it: see [The desktop app](#the-desktop-app).
+- **On the machine that runs the assistant:** Node.js 22, and a checkout of Symdeck with the
+  MCP server built:
 
   ```sh
   corepack pnpm install
@@ -84,6 +92,9 @@ claude mcp add symdeck --scope user -e OPANEL_URL=https://symdeck.your-company.c
   PowerShell.
 - **`--scope user`** keeps the server in your own settings for every project. Without
   it, the server is added for the current directory only (`local`).
+- **The name comes before `-e`.** Written after the variables, it is read as one more:
+  `claude mcp add` answers `Invalid environment variable format: symdeck` and adds nothing.
+  Run it again in the order shown.
 
 Claude Code keeps the two variables in its settings file in your home directory
 (`.claude.json`), in plain text. Keep that file private. `claude mcp get symdeck` prints
@@ -97,8 +108,8 @@ claude mcp get symdeck
 claude mcp remove symdeck --scope user
 ```
 
-`claude mcp list` starts the server to check it: `symdeck: … - ✔ Connected` means it
-started and Symdeck accepted the token.
+`claude mcp list` starts the server to check it, in a folder you trust: see
+[Your first read](#your-first-read).
 
 ## Sharing with a team
 
@@ -149,21 +160,43 @@ Code tab session, and a project's `.mcp.json` in the sessions opened on that pro
 The chat of the desktop app, outside the Code tab, keeps MCP servers in a separate file of
 its own, which this guide does not cover.
 
-## Checking it works
+## Your first read
 
-1. In a Claude Code session, run `/mcp`: `symdeck` is listed as connected. If it failed to
-   connect, see [Troubleshooting](#troubleshooting).
-2. Ask "Who are you in Symdeck?". The assistant calls `symdeck_whoami`, which answers the
-   agent's name, role, permissions and projects. Check that they are the ones you chose.
-3. Ask it to list the projects it can see, with `symdeck_list_projects`.
+Four checks, in order, each with what a good answer looks like. Stop at the first that
+fails and see [Troubleshooting](#troubleshooting).
+
+1. **The server starts.** In the folder where you will use the assistant, run
+   `claude mcp list`. A good answer is `symdeck: node … - ✔ Connected`: the server started,
+   and Symdeck accepted the token.
+   - ``Not checked (folder not trusted; run `claude` here)`` means Claude Code has not been
+     told to trust this folder, which is so in every new folder and on a fresh install. Run
+     `claude` there once and accept the prompt, then `claude mcp list` again.
+   - `✔ Connected` proves the token, not the agent's scopes or projects: steps 3 and 4 do.
+2. **The assistant sees the tools.** Start a new Claude Code session in that folder and run
+   `/mcp`: `symdeck` is listed as connected, with its tools. They are the ones the agent's
+   scopes allow (the [README](../mcp/README.md#tools) lists each tool's), so a `qa_agent`
+   with every scope has 14 and a `worker_agent` 19. A session started before you added the
+   server has none: start a new one.
+3. **The assistant is the agent you chose.** Ask "Who are you in Symdeck?". The assistant
+   calls `symdeck_whoami`, which answers, for example,
+   `You are "QA bot", a Symdeck qa_agent with: comments:write, projects:read, reports:write, tasks:read. Projects: 1 (their ids are in the result).`
+   Check the name, role, scopes and number of projects against what you chose. With a
+   `.mcp.json`, this is also how you see that the environment gave the token you meant.
+4. **The first project read.** Ask "Which Symdeck projects can you see?". The assistant
+   calls `symdeck_list_projects`, which answers the projects by name and key, for example
+   `1 project: "Shop" (SHOP)`. Then ask for one project's board, by its key: the assistant
+   calls `symdeck_get_board`, which answers its columns and how many tasks each holds. A
+   board answered is the first authorized read done.
 
 After you change the agent's scopes or projects, reconnect the server in `/mcp`, or start
 a new session: the server reads the agent's permissions when it starts.
 
 ## Troubleshooting
 
-When the server cannot start, Claude Code shows only `✘ Failed to connect`. To see why,
-start it by hand with the same two variables. It writes one line to stderr, beginning
+When the server cannot start, Claude Code shows the same answer whatever the cause, a wrong
+path, address or token alike: `✘ Failed to connect — CONNECTION_CLOSED: Connection closed`
+in `claude mcp list`, and `Issue: CONNECTION_CLOSED` in `claude mcp get symdeck`. To see
+why, start it by hand with the same two variables. It writes one line to stderr, beginning
 `symdeck-mcp:`, and stops:
 
 ```sh
@@ -178,24 +211,30 @@ $env:OPANEL_URL = "https://symdeck.your-company.com"; $env:OPANEL_TOKEN = "opk_�
 
 When it starts, it waits silently for Claude Code: stop it with Ctrl+C.
 
-| The server says                                                                                   | What to do                                                                                   |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Symdeck's address alone, for example `https://symdeck.your-company.com`  |
-| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created                          |
-| `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | Have an Admin create a new token, and replace the old one                                    |
-| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page                                                |
-| `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                               |
-| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Symdeck's own, without `/api/v1`, and no proxy answers in its place |
-| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                          |
-| `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                      |
+| The server says                                                                                   | What to do                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Symdeck's address alone, for example `https://symdeck.your-company.com`                                                                   |
+| `Error: Cannot find module '…/mcp/dist/index.js'` (from Node.js, before the server runs)          | Build the server (`corepack pnpm mcp:build`) and give the absolute path of `mcp/dist/index.js`                                                                |
+| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created, with nothing before or after it: no space, quote or line break                           |
+| `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | An Admin looks at the agent on the Agents page: a disabled agent's token is rejected too, so enable it. Otherwise create a new token, and replace the old one |
+| `GET /api/v1/me failed: 404 not_found (request …)`                                                | Remove `/api/v1` from `OPANEL_URL`: it is Symdeck's address alone                                                                                             |
+| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page. Today's Symdeck rejects a disabled agent's token instead: see the row above                                    |
+| `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                                                                                                |
+| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Symdeck's own, without `/api/v1`, and no proxy answers in its place                                                                  |
+| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                                                                                           |
+| `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                                                                                       |
 
 Any other message names the request's id: an Admin can find that request in Symdeck's logs.
 
-Once it runs:
+Once it runs, ask the assistant who it is first (`symdeck_whoami`): its scopes and projects
+tell the two permission failures apart.
 
 - **A tool is missing.** The agent lacks a scope it needs (the
-  [README](../mcp/README.md#tools) lists them). Add the scope, then reconnect in `/mcp`.
-- **A tool answers `403 forbidden`.** The project is not one of the agent's.
+  [README](../mcp/README.md#tools) lists them). The server still connects, and the
+  assistant answers that it has no such tool. Add the scope, then reconnect in `/mcp`.
+- **A tool answers `403 forbidden`.** The project is not one of the agent's: it is not in
+  the projects `symdeck_whoami` counts, nor in `symdeck_list_projects`. An Admin adds it to
+  the agent, then reconnect in `/mcp`.
 - **A tool answers `401`** after working before: the token expired or was revoked, or the
   agent was disabled.
 - **The server is slow to start.** Claude Code waits a limited time for it; set
