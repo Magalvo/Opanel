@@ -1,6 +1,6 @@
 # WT-25 — Project visibility and access
 
-- Status: Approved (approved by the owner on 2026-12-10)
+- Status: Done (2026-12-11, WI-206 to WI-208; approved by the owner on 2026-12-10)
 - Priority: High (2 of 9)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 2, 20 and 29 in the [index](../README.md#follow-ups)
@@ -73,7 +73,7 @@ the grants when the last authorized Manager is gone.
 
 ## Exit criteria
 
-- [ ] A restricted project exposes no content to accounts outside its grants, including via
-      existing reads and live connections.
-- [ ] Team and direct grants compose as agreed and Admin recovery preserves the content
-      boundary.
+- [x] A restricted project exposes no content to accounts outside its grants, including via
+      existing reads and live connections (WI-206 criteria 2 and 3, WI-207 criterion 2).
+- [x] Team and direct grants compose as agreed and Admin recovery preserves the content
+      boundary (WI-207 criteria 1 and 2, WI-208 criteria 2 and 3).

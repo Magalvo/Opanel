@@ -28,10 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
-- **Also next:** WT-25 (project visibility and access, approved on 2026-12-10). Start
-  with WI-206. WI-207 and WI-208 follow it. WI-209 (WT-26) also depends on WI-206.
 - **Also next:** WT-27 (agent onboarding through REST and MCP, approved on 2026-12-10).
-  WI-214 (REST) and WI-215 (Claude Code MCP) can start independently, one item per session.
+  WI-214 (REST) is done; WI-215 (Claude Code MCP), the last item, is in progress (started
+  on 2026-12-11). Its evidence feeds the owner's setup-wizard decision at the track's exit.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -42,7 +41,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** the architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
+- **Done:** WT-25 (project visibility and access, WI-206 to WI-208, 2026-12-11); WI-209
+  (WT-26, still proposed) no longer waits on WI-206. WI-214 (REST agent onboarding, WT-27,
+  2026-12-10). The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
   SYMDK-209 to SYMDK-214 in the Symdeck project SYMDK): WI-232 (an operation answers only
   the problem codes it declares) and WI-233 (each catalog area registered once), both
   2026-12-11; SYMDK-211 superseded by WT-20 and SYMDK-214 by WT-20 and WT-22. WI-204 and
