@@ -141,4 +141,28 @@ enable the agent.` The `403 agent_disabled` branch stays, for a server that answ
   `guide.test.ts` (test 7), `mcp/e2e/mcp.spec.ts` E3 (test 6: a revoked token, which the API
   answers `401` like a wrong one, now gives the failed state instead of exit code 1).
 
+### Rehearsal (test 8, 2026-12-11)
+
+`corepack pnpm mcp:build`, then `next dev` on port 3234 over the bootstrap database. Claude
+Code was the desktop app's own binary, 2.1.345, with a new, empty `CLAUDE_CONFIG_DIR` and a new,
+empty folder, `OPANEL_URL` and `OPANEL_TOKEN` unset in the shell first. The wrong token was a
+well-formed `opk_…` that no agent holds, kept in a file and replaced in every output. The
+folder was trusted as accepting `claude`'s prompt records it. As in WS-215, the session's own
+calls were made with the SDK's client over stdio, with the same command and environment:
+a fresh configuration has no sign-in to start a session with.
+
+| #   | Done                                                   | Answer                                                                                                                                                                                                                                                                                                                                              |
+| --- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `claude mcp add symdeck --scope user …`, a wrong token | Added to the user config                                                                                                                                                                                                                                                                                                                            |
+| 2   | `claude mcp list`, folder not trusted                  | ``Not checked (folder not trusted; run `claude` here)``, as in WS-215                                                                                                                                                                                                                                                                               |
+| 3   | `claude mcp list`, folder trusted                      | `✔ Connected` (decision 2's accepted cost; WS-215 row 15 was `CONNECTION_CLOSED`)                                                                                                                                                                                                                                                                   |
+| 4   | `claude mcp get symdeck`                               | `Status: ✔ Connected`, the token in plain text (as the guide warns)                                                                                                                                                                                                                                                                                 |
+| 5   | `tools/list`, the instructions, `symdeck_whoami`       | Only `symdeck_whoami`; the instructions and the `isError` answer both: `Symdeck's MCP server could not start, so it offers only symdeck_whoami. OPANEL_TOKEN was rejected: it is wrong, revoked or expired, or its agent account is disabled. Create a new token … or ask an Admin to enable the agent. After fixing it, restart the MCP server; …` |
+| 6   | `OPANEL_URL` ending in `/api/v1`: `list`, `get`        | `✔ Connected` (WS-215 row 11 was `CONNECTION_CLOSED`)                                                                                                                                                                                                                                                                                               |
+| 7   | The same: `symdeck_whoami`                             | Only `symdeck_whoami`; its answer and the instructions: `… could not start, so it offers only symdeck_whoami. GET /api/v1/me failed: 404 not_found (request …). After fixing it, …`                                                                                                                                                                 |
+| 8   | The token, in every output of rows 5 and 7             | Nowhere (tools, instructions, answer, stderr)                                                                                                                                                                                                                                                                                                       |
+
+Stderr carried the same sentence after `symdeck-mcp:` in both cases. Not rehearsed: what a
+signed-in Claude Code session shows of the instructions, and the `/mcp` panel (Risks).
+
 ## Follow-ups
