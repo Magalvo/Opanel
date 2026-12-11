@@ -1,6 +1,6 @@
 # WS-233 — Each interface-language catalog area is registered once
 
-- Status: Approved (approved by the owner on 2026-12-11)
+- Status: Done (approved by the owner on 2026-12-11)
 - Work-item: WI-233
 - Canonical docs: [0010 Interface language](../canonical/0010-interface-language.md)
   (decision 19)

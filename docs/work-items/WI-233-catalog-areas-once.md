@@ -1,6 +1,6 @@
 # WI-233 — Each interface-language catalog area is registered once
 
-- Status: Approved (with WS-233, approved by the owner on 2026-12-11)
+- Status: Done (with WS-233, approved by the owner on 2026-12-11)
 - Work-track: none (a small change)
 - Depends on: none
 - Work-spec: [WS-233](../work-specs/WS-233-catalog-areas-once.md)
