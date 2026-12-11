@@ -8,7 +8,7 @@ import {
   submitBugReportRequestSchema,
 } from "@/lib/schemas/bug-reports";
 import type { BugReport, BugReportListQuery, BugReportPage } from "@/lib/schemas/task-bug-reports";
-import { type Actor, requirePermission, requireProjectAccess } from "@/server/auth/actor";
+import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { notFound, projectArchived } from "@/server/http/errors";
 import { decodeCursor, encodeCursor } from "@/server/http/pagination";
@@ -17,7 +17,12 @@ import { recordAudit } from "./audit";
 import { codeSpan, renderBugDescription } from "./bug-report-description";
 import { addSystemComment } from "./comments";
 import { publishEvent } from "./events";
-import { claimTaskNumber, findProjectRef, lockWritableProject } from "./projects";
+import {
+  claimTaskNumber,
+  findProjectRef,
+  lockWritableProject,
+  requireProjectReachability,
+} from "./projects";
 import { sprintsEnabled } from "./sprint-placement";
 import { recordTaskEvent } from "./task-events";
 import { insertLink } from "./task-links";
@@ -380,7 +385,7 @@ export async function listBugReports(
   requirePermission(actor, "tasks:read");
   const task = await findLiveTask(db, taskRef);
   if (!task) throw notFound("There is no such task.");
-  requireProjectAccess(actor, task.projectId);
+  await requireProjectReachability(db, actor, task.projectId, notFound("There is no such task."));
 
   const before =
     query.cursor === undefined

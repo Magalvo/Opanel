@@ -11,6 +11,13 @@ export const GET = route(
   async ({ params: { projectId }, request }, auth) => {
     const project = await getProject(auth.actor, projectId);
 
-    return openEventStream({ request, projectId: project.id, account: auth.account.id });
+    return openEventStream({
+      request,
+      projectId: project.id,
+      account: auth.account.id,
+      authorizeProject: async (actor = auth.actor) => {
+        await getProject(actor, project.id);
+      },
+    });
   },
 );

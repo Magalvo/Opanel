@@ -1,9 +1,9 @@
 # WI-206 — Create and protect restricted projects
 
-- Status: Approved (with WT-25)
+- Status: Done
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Depends on: none
-- Work-spec: WS-206 (during implementation)
+- Work-spec: [WS-206](../work-specs/WS-206-restricted-project-access.md)
 
 ## What to build
 
@@ -12,14 +12,14 @@ access grants.
 
 ## Acceptance criteria
 
-- [ ] Existing projects remain visible across the organization. A person can create a restricted
+- [x] Existing projects remain visible across the organization. A person can create a restricted
       project and name its directly authorized audience.
-- [ ] An authorized and unauthorized account get the expected results through project lists,
+- [x] An authorized and unauthorized account get the expected results through project lists,
       search, direct navigation, API operations, MCP and Live sync. Derived task results do not
       expose restricted content.
-- [ ] Revoking the grant removes access even from an open live connection. Assigning a ticket
+- [x] Revoking the grant removes access even from an open live connection. Assigning a ticket
       does not add a grant.
-- [ ] The account's role still limits its operations after access is granted. Grant changes are
+- [x] The account's role still limits its operations after access is granted. Grant changes are
       attributable in the Audit log.
 
 ## Notes

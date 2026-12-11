@@ -82,7 +82,10 @@ async function lockLabel(executor: Executor, actor: Actor, labelId: string): Pro
     sql`select project_id from labels where id = ${labelId}`,
   );
   if (!owner) throw labelNotFound();
-  await lockWritableProject(executor, actor, owner.project_id, "exclusive");
+  await lockWritableProject(executor, actor, owner.project_id, {
+    mode: "exclusive",
+    missing: labelNotFound(),
+  });
   const [label] = await executor.execute<LabelRow>(
     sql`select ${LABEL_COLUMNS} from labels l where l.id = ${labelId} for update`,
   );
@@ -143,7 +146,7 @@ export async function createLabel(
 
   return namedUniquely(() =>
     db.transaction(async (tx) => {
-      const project = await lockWritableProject(tx, actor, projectRef, "exclusive");
+      const project = await lockWritableProject(tx, actor, projectRef, { mode: "exclusive" });
       if (await nameTaken(tx, project.id, input.name, null)) throw labelNameTaken();
       const [count] = await tx.execute<{ count: number }>(
         sql`select count(*)::int as count from labels where project_id = ${project.id}`,

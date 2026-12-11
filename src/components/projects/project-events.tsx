@@ -12,7 +12,7 @@ import {
 } from "react";
 
 import { type LiveStatus, useProjectEvents } from "@/hooks/use-project-events";
-import { callApi } from "@/lib/api-client";
+import { ApiFailure, callApi } from "@/lib/api-client";
 import type { ProjectEvent } from "@/lib/schemas/events";
 import { getProjectContract, type Project } from "@/lib/schemas/projects";
 
@@ -40,17 +40,19 @@ const ProjectEventsContext = createContext<ProjectEventsValue | null>(null);
 export function ProjectEventsProvider({
   project,
   setProject,
+  onAccessLost,
   children,
 }: Readonly<{
   project: Project;
   setProject: (project: Project) => void;
+  onAccessLost?: () => void;
   children: ReactNode;
 }>) {
   const listeners = useRef(new Set<ProjectEventListener>());
   const [opened, setOpened] = useState(false);
-  const latest = useRef({ project, setProject });
+  const latest = useRef({ project, setProject, onAccessLost });
   useEffect(() => {
-    latest.current = { project, setProject };
+    latest.current = { project, setProject, onAccessLost };
   });
 
   /** Reads the project again and sets it; the frame keeps whichever version is newest. */
@@ -59,7 +61,10 @@ export function ProjectEventsProvider({
       (loaded) => {
         latest.current.setProject(loaded);
       },
-      () => undefined,
+      (failure: unknown) => {
+        if (failure instanceof ApiFailure && failure.status === 404)
+          latest.current.onAccessLost?.();
+      },
     );
   }, []);
 
@@ -85,7 +90,11 @@ export function ProjectEventsProvider({
     [readProject],
   );
 
-  const { status } = useProjectEvents(project.id, { onEvent, onOpen });
+  const { status } = useProjectEvents(project.id, {
+    onEvent,
+    onOpen,
+    onDisconnect: onAccessLost ? readProject : undefined,
+  });
 
   const subscribe = useCallback((listener: ProjectEventListener) => {
     listeners.current.add(listener);

@@ -48,18 +48,20 @@ export function useProjectEvents(
   {
     onEvent,
     onOpen,
+    onDisconnect,
     openSource = (url) => new EventSource(url),
   }: {
     onEvent: (event: ProjectEvent) => void;
     onOpen: (first: boolean) => void;
+    onDisconnect?: (() => void) | undefined;
     openSource?: (url: string) => EventSourceLike;
   },
 ): { status: LiveStatus } {
   const [status, setStatus] = useState<LiveStatus>("connecting");
   // The latest handlers, so a new render does not reopen the stream.
-  const handlers = useRef({ onEvent, onOpen, openSource });
+  const handlers = useRef({ onEvent, onOpen, onDisconnect, openSource });
   useEffect(() => {
-    handlers.current = { onEvent, onOpen, openSource };
+    handlers.current = { onEvent, onOpen, onDisconnect, openSource };
   });
 
   useEffect(() => {
@@ -82,12 +84,13 @@ export function useProjectEvents(
         handlers.current.onOpen(wasFirst);
       });
       current.addEventListener("error", () => {
+        if (stopped) return;
+        handlers.current.onDisconnect?.();
         if (current.readyState !== CLOSED) {
           setStatus("connecting");
           return;
         }
         current.close();
-        if (stopped) return;
         setStatus("paused");
         const wait = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)];
         attempt += 1;

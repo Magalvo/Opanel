@@ -87,7 +87,10 @@ Initial agent roles:
 - `worker_agent` (reserved for later, e.g. agents that fix tickets): adds `tasks:write`.
 
 An agent can additionally be restricted to specific projects: it has either all projects
-or the listed ones, even when the list is empty (`all_projects`, WI-071).
+or the listed ones, even when the list is empty (`all_projects`, WI-071). For a restricted
+project, an agent also needs a direct access grant as described in
+[doc 0003](0003-task-management.md#3-roles-and-permissions). A grant is subject to the agent's
+project restriction and its existing scopes.
 
 ## 4. Authentication
 
@@ -105,7 +108,8 @@ or the listed ones, even when the list is empty (`all_projects`, WI-071).
 - An agent restricted to projects gets `403` for another project and for anything inside
   it, after an unknown id's `404` and before any other refusal (such as an archived
   project's `409`), so it learns nothing of that project's state; lists of projects leave
-  the others out (WS-073).
+  the others out (WS-073). A restricted project with no explicit grant is treated as
+  missing (WI-206).
 - Token-authenticated requests are rate limited per token. Failed token attempts are also
   limited per client address, before the token is looked up, when the operator names a
   trusted client-address header (WS-125); past the limit they get `429` with `Retry-After`.

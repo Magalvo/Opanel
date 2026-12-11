@@ -8,7 +8,7 @@ import type {
   EpicStatus,
   UpdateEpicRequest,
 } from "@/lib/schemas/epics";
-import { type Actor, requirePermission, requireProjectAccess } from "@/server/auth/actor";
+import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { epics } from "@/server/db/schema";
 import { invalidRequest, notFound, versionConflict } from "@/server/http/errors";
@@ -16,7 +16,7 @@ import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
 import { recordAudit } from "./audit";
 import { publishEvent } from "./events";
-import { findProjectRef, lockWritableProject } from "./projects";
+import { findProjectRef, lockWritableProject, requireProjectReachability } from "./projects";
 
 type Executor = Pick<Database, "execute">;
 
@@ -134,7 +134,7 @@ export async function getEpic(actor: Actor, epicId: string, db: Database = getDb
   requirePermission(actor, "tasks:read");
   const row = await findEpic(db, epicId);
   if (!row) throw epicNotFound();
-  requireProjectAccess(actor, row.project_id);
+  await requireProjectReachability(db, actor, row.project_id, notFound("There is no such epic."));
   return toEpic(row);
 }
 
@@ -213,7 +213,7 @@ export async function updateEpic(
       sql`select project_id from epics where id = ${epicId}`,
     );
     if (!owner) throw epicNotFound();
-    await lockWritableProject(tx, actor, owner.project_id);
+    await lockWritableProject(tx, actor, owner.project_id, { missing: epicNotFound() });
     await tx.execute(sql`select 1 from epics where id = ${epicId} for update`);
     const before = await findEpic(tx, epicId);
     if (!before) throw epicNotFound();

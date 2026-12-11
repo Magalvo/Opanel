@@ -169,6 +169,7 @@ describe("ProjectsPage: a new project", () => {
     const dialog = screen.getByRole("dialog", { name: "New project" });
     await user.type(within(dialog).getByLabelText("Key"), "1x");
     expect(within(dialog).getByLabelText("Key")).toHaveValue("1X");
+    await user.selectOptions(within(dialog).getByLabelText("Visibility"), "organization");
     await user.click(within(dialog).getByRole("button", { name: "Create project" }));
 
     expect(
@@ -186,11 +187,41 @@ describe("ProjectsPage: a new project", () => {
     const dialog = screen.getByRole("dialog", { name: "New project" });
     await user.type(within(dialog).getByLabelText("Key"), "opa");
     await user.type(within(dialog).getByLabelText("Name"), "Again");
+    await user.selectOptions(within(dialog).getByLabelText("Visibility"), "organization");
     await user.click(within(dialog).getByRole("button", { name: "Create project" }));
 
     expect(await within(dialog).findByText("Another project has this key.")).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Key")).toHaveAttribute("aria-invalid", "true");
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("requires a visibility choice and sends the selected initial audience", async () => {
+    on("POST /api/v1/projects", () => Response.json(project("API", "The API"), { status: 201 }));
+    const person = { id: "12345678-1234-4234-8234-123456789abc", name: "Rita", active: true };
+    on("GET /api/v1/people?q=Rita&limit=20", () =>
+      Response.json({ items: [person], nextCursor: null }),
+    );
+    const user = await renderLoaded();
+    await user.click(screen.getByRole("button", { name: "New project" }));
+    const dialog = within(screen.getByRole("dialog", { name: "New project" }));
+    await user.type(dialog.getByLabelText("Key"), "api");
+    await user.type(dialog.getByLabelText("Name"), "The API");
+    await user.click(dialog.getByRole("button", { name: "Create project" }));
+    expect(dialog.getByText("Choose the project visibility.")).toBeVisible();
+    expect(calls("POST")).toHaveLength(0);
+
+    await user.selectOptions(dialog.getByLabelText("Visibility"), "restricted");
+    await user.type(dialog.getByLabelText("Find a person"), "Rita");
+    await user.click(await dialog.findByRole("button", { name: "Grant access to Rita" }));
+    await user.click(dialog.getByRole("button", { name: "Create project" }));
+    await vi.waitFor(() => {
+      expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+        key: "API",
+        name: "The API",
+        visibility: "restricted",
+        directGrantAccountIds: [person.id],
+      });
+    });
   });
 
   it("creates the project and goes to it", async () => {
@@ -202,6 +233,7 @@ describe("ProjectsPage: a new project", () => {
     await user.type(within(dialog).getByLabelText("Key"), "api");
     await user.type(within(dialog).getByLabelText("Name"), "The API");
     await user.type(within(dialog).getByLabelText("Description"), "Our *public* API");
+    await user.selectOptions(within(dialog).getByLabelText("Visibility"), "organization");
     await user.click(within(dialog).getByRole("button", { name: "Create project" }));
 
     await vi.waitFor(() => {
@@ -211,6 +243,7 @@ describe("ProjectsPage: a new project", () => {
       key: "API",
       name: "The API",
       description: "Our *public* API",
+      visibility: "organization",
     });
   });
 });
@@ -227,13 +260,18 @@ describe("ProjectsPage: field help (WS-151)", () => {
     await user.click(within(dialog).getByRole("button", { name: "About key" }));
     await user.type(within(dialog).getByLabelText("Key"), "api");
     await user.type(within(dialog).getByLabelText("Name"), "The API");
+    await user.selectOptions(within(dialog).getByLabelText("Visibility"), "organization");
     await user.click(within(dialog).getByRole("button", { name: "Create project" }));
 
     await vi.waitFor(() => {
       expect(router.push).toHaveBeenCalledWith("/projects/API");
     });
     expect(calls("POST")).toHaveLength(1);
-    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ key: "API", name: "The API" });
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+      key: "API",
+      name: "The API",
+      visibility: "organization",
+    });
   });
 });
 
@@ -302,6 +340,7 @@ describe("ProjectsPage in Portuguese", () => {
     expect(
       within(dialog).getByText("Começa com as colunas To do, In progress e Done."),
     ).toBeVisible();
+    await user.selectOptions(within(dialog).getByLabelText("Visibilidade"), "organization");
     await user.click(within(dialog).getByRole("button", { name: "Criar projeto" }));
     expect(
       within(dialog).getByText("Use 2 a 10 letras e algarismos, a começar por uma letra."),
