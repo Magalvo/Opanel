@@ -85,28 +85,79 @@ Start by asking who you are. `GET /api/v1/me` answers, for a token:
 - `projectIds` is `null` when the agent reaches every project.
 - Check `permissions` before offering an action, rather than finding out from a `403`.
 
+## Your first read
+
+From nothing to one project read, in order. Each step says what a good answer looks like.
+
+**Prerequisites.** A running Symdeck install and its address (`http://localhost:3000` in
+development; `https://symdeck.example.com` below), an Admin account on it, and at least one
+project to read: a restricted agent also needs one to be given, though its projects can be
+changed later with **Edit**. On a new install the first Admin is made on `/setup`; a production
+server asks there for its `SETUP_TOKEN` ([operations guide](operations.md)). You need `curl` or
+any HTTP client.
+
+1. **Create the agent** (an Admin, on **Agents**, **New agent**). Choose `qa_agent` to read
+   and file bugs, `worker_agent` to also create and edit tasks. Keep `projects:read`: without
+   it the agent cannot list or read projects, though it can still read their tasks. Choose **Only these projects**
+   and tick the ones it works on, or **All projects**.
+2. **Create its token** on the agent's page, as in [Getting a token](#getting-a-token). Copy
+   it at once: it is shown once.
+3. **Keep it in an environment variable**, never in a script or a repository:
+
+   ```bash
+   export OPANEL_AGENT_TOKEN='opk_…'
+   ```
+
+4. **Ask who you are.** `GET /api/v1/me` answers `200` with `"kind": "agent"`, the role and
+   scopes you chose in `permissions`, and `projectIds` (`null` for every project):
+
+   ```bash
+   curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" https://symdeck.example.com/api/v1/me
+   ```
+
+5. **Read a project.** `GET /api/v1/projects` answers `200` with the projects the agent
+   reaches, and `GET /api/v1/projects/{projectId}` one of them, by id or by key (`SHOP`):
+
+   ```bash
+   curl -H "Authorization: Bearer $OPANEL_AGENT_TOKEN" https://symdeck.example.com/api/v1/projects
+   ```
+
+### When the first read fails
+
+Read `GET /api/v1/me` first: if it answers `200`, the token is good, and `permissions` and
+`projectIds` say what it may do.
+
+| What you see                          | Why                                                                                                                                               | What to do                                                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401 unauthenticated`                 | No `Authorization` header, no `Bearer ` before the token, a token cut short, or one that is unknown, expired or revoked; or the agent is disabled | Check the header is `Authorization: Bearer opk_…` with the whole token; on the Agents page, check the agent and token are active, or create a new token |
+| `403 forbidden` on a project          | The project is not in the agent's `projectIds`, or `projects:read` is missing from `permissions`                                                  | Compare with `GET /api/v1/me`; an Admin edits the agent's projects or scopes, which takes effect at once                                                |
+| `200` with an empty `items` list      | The install has no project the agent reaches                                                                                                      | Create a project, or add one to the agent's projects                                                                                                    |
+| `307` to `/sign-in`, or an HTML page  | The path lacks `/api/v1`: it reached the web app, not the API                                                                                     | Start every path with `/api/v1`                                                                                                                         |
+| `429 rate_limited` with a valid token | Too many failed tokens from your address this minute, when the install trusts a client-address header                                             | Wait the `Retry-After` seconds                                                                                                                          |
+| Connection refused                    | Symdeck is not running at that address                                                                                                            | Check the address and that the app is up: `GET /api/v1/health` answers without a token                                                                  |
+
 ## Errors and limits
 
 Every error is a problem-details body (RFC 9457) with a stable `code`. Branch on `status`
 and `code`, never on the wording of `detail`. Quote `requestId` when you report a
 problem; the response's `X-Request-Id` header carries the same value.
 
-| Status | `code`              | What to do                                                               |
-| ------ | ------------------- | ------------------------------------------------------------------------ |
-| `400`  | `invalid_request`   | Fix the request; `errors` names each field                               |
-| `401`  | `unauthenticated`   | The token is wrong, expired or revoked, or the agent is disabled         |
-| `403`  | `forbidden`         | A scope is missing, or the project is not yours                          |
-| `404`  | `not_found`         | It does not exist                                                        |
-| `409`  | `version_conflict`  | Someone changed it first: `current` holds it as it is now; retry on that |
-| `409`  | `project_archived`  | The project is read-only                                                 |
-| `409`  | `account_inactive`  | The person you assign is deactivated                                     |
-| `413`  | `payload_too_large` | Keep JSON bodies under 512 KiB                                           |
-| `429`  | `rate_limited`      | Wait the `Retry-After` seconds; a token may make 600 requests a minute   |
-| `429`  | `too_many_streams`  | Close a stream; wait the `Retry-After` seconds                           |
-| `500`  | `internal_error`    | Retry later; report the `requestId`                                      |
+| Status | `code`              | What to do                                                                |
+| ------ | ------------------- | ------------------------------------------------------------------------- |
+| `400`  | `invalid_request`   | Fix the request; `errors` names each field                                |
+| `401`  | `unauthenticated`   | The token is missing, wrong, expired or revoked, or the agent is disabled |
+| `403`  | `forbidden`         | A scope is missing, or the project is not yours                           |
+| `404`  | `not_found`         | It does not exist                                                         |
+| `409`  | `version_conflict`  | Someone changed it first: `current` holds it as it is now; retry on that  |
+| `409`  | `project_archived`  | The project is read-only                                                  |
+| `409`  | `account_inactive`  | The person you assign is deactivated                                      |
+| `413`  | `payload_too_large` | Keep JSON bodies under 512 KiB                                            |
+| `429`  | `rate_limited`      | Wait the `Retry-After` seconds; a token may make 600 requests a minute    |
+| `429`  | `too_many_streams`  | Close a stream; wait the `Retry-After` seconds                            |
+| `500`  | `internal_error`    | Retry later; report the `requestId`                                       |
 
-- **`401` never says why.** An unknown, expired or revoked token, and a disabled agent, all
-  get the same answer.
+- **`401` never says why.** A missing or malformed `Authorization` header, an unknown,
+  expired or revoked token, and a disabled agent, all get the same answer.
 - **A token that keeps failing slows its address down.** When the install trusts a
   client-address header, an address may fail token authentication 30 times a minute; its
   further token requests that minute get `429 rate_limited`, even with a valid token. Fix

@@ -3,12 +3,12 @@ import { sql } from "drizzle-orm";
 import type { TaskLinkType } from "@/lib/schemas/bug-reports";
 import { MAX_TASK_LINKS, type TaskLinkRequest } from "@/lib/schemas/task-links";
 import type { Task } from "@/lib/schemas/tasks";
-import { type Actor, requirePermission, requireProjectAccess } from "@/server/auth/actor";
+import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { invalidRequest, linkExists, notFound, tooManyLinks } from "@/server/http/errors";
 
 import { publishEvent } from "./events";
-import { lockWritableProject } from "./projects";
+import { lockWritableProject, requireProjectReachability } from "./projects";
 import { recordTaskEvent } from "./task-events";
 import { answerTask, matchesTask } from "./tasks";
 
@@ -59,13 +59,23 @@ async function lockPair(
   const self = await findLinkedTask(tx, ref);
   if (!self) throw notFound("There is no such task.");
   // Out of reach before anything about the other task is said (WT-05 decision 7).
-  requireProjectAccess(actor, self.projectId);
+  await requireProjectReachability(tx, actor, self.projectId, notFound("There is no such task."));
   const other = await findLinkedTask(tx, otherRef);
   if (!other) throw otherTaskError("There is no such task.");
+  await requireProjectReachability(
+    tx,
+    actor,
+    other.projectId,
+    otherTaskError("There is no such task."),
+  );
   if (other.id === self.id) throw otherTaskError("A task cannot be linked to itself.");
 
   for (const projectId of [...new Set([self.projectId, other.projectId])].sort()) {
-    await lockWritableProject(tx, actor, projectId);
+    const missing =
+      projectId === self.projectId
+        ? notFound("There is no such task.")
+        : otherTaskError("There is no such task.");
+    await lockWritableProject(tx, actor, projectId, { missing });
   }
   const locked = await tx.execute<{ id: string }>(sql`
     select id from tasks where id in (${self.id}, ${other.id}) and deleted_at is null

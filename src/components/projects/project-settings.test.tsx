@@ -97,6 +97,7 @@ const noTriage: TriageSettings = {
 };
 
 const PROJECT = "GET /api/v1/projects/OPA";
+const ACCESS = "GET /api/v1/projects/OPA/access";
 const TRIAGE = "GET /api/v1/projects/OPA/triage";
 const PATCH_TRIAGE = "PATCH /api/v1/projects/OPA/triage";
 const TEAMS = "GET /api/v1/teams?limit=100";
@@ -137,6 +138,7 @@ async function renderSettings({
   teams = [web, platform, qa],
   labels = [bug, ui],
   language = "en",
+  access = { visibility: "organization", directGrants: [] },
 }: {
   project?: Project;
   canRestoreTasks?: boolean;
@@ -147,8 +149,10 @@ async function renderSettings({
   teams?: TeamSummary[];
   labels?: Label[];
   language?: InterfaceLanguage;
+  access?: { visibility: string; directGrants: { id: string; name: string; kind: string }[] };
 } = {}) {
   on(PROJECT, json(project));
+  on(ACCESS, json(access));
   on(COLUMNS, columns(cols));
   on(DELETED, json({ items: tasks, nextCursor: null }));
   on(TRIAGE, json(triage));
@@ -169,6 +173,23 @@ async function renderSettings({
   await screen.findByRole("region", { name: pt ? "Etiquetas" : "Labels" });
   return user;
 }
+
+it("lets a project manager remove a direct grant from project settings", async () => {
+  const account = { id: "77777777-7777-4777-8777-777777777777", name: "Rita", kind: "human" };
+  const path = `/api/v1/projects/OPA/access/${account.id}`;
+  on(`DELETE ${path}`, () => {
+    on(ACCESS, json({ visibility: "restricted", directGrants: [] }));
+    return new Response(null, { status: 204 });
+  });
+  const user = await renderSettings({
+    access: { visibility: "restricted", directGrants: [account] },
+  });
+
+  const access = screen.getByRole("region", { name: "Project access" });
+  await user.click(await within(access).findByRole("button", { name: "Remove access for Rita" }));
+  await within(access).findByText("There are no direct grants.");
+  expect(calls("DELETE")).toHaveLength(1);
+});
 
 function triageSelect(name: string): HTMLSelectElement {
   return within(section("Triage")).getByLabelText(name);

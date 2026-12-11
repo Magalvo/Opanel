@@ -100,7 +100,7 @@ export async function updateTriage(
   requirePermission(actor, "teams:manage");
 
   return db.transaction(async (tx) => {
-    const project = await findProjectRef(tx, actor, projectRef);
+    const project = await findProjectRef(tx, actor, projectRef, sql`for no key update`);
     if (!project) throw projectNotFound();
     await assertTeams(tx, input);
     const before = await readSettings(tx, project.id);

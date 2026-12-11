@@ -25,6 +25,8 @@ export const AUDIT_ACTIONS = [
   "team.member_added",
   "team.member_removed",
   "project.created",
+  "project.access_granted",
+  "project.access_revoked",
   "project.updated",
   "project.triage_updated",
   "project.archived",

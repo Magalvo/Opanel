@@ -9,7 +9,7 @@ import { forbidden } from "@/server/http/errors";
 
 import { permissionsForRole, scopesForAgentRole } from "./roles";
 
-/** A person, signed in with the session cookie. Humans are never restricted to projects. */
+/** A person signed in with the session cookie, with no token project allowlist. */
 export interface HumanActor {
   readonly kind: "human";
   readonly accountId: string;
@@ -81,7 +81,7 @@ export function requirePermission(actor: Actor, permission: Permission): void {
   if (!can(actor, permission)) throw forbidden();
 }
 
-/** Whether the actor may reach the project (WT-05 decision 7). Humans always may. */
+/** Whether the actor's token project allowlist permits the project (WT-05 decision 7). */
 export function canAccessProject(actor: Actor, projectId: string): boolean {
   return actor.projectIds === null || actor.projectIds.has(projectId);
 }
@@ -89,7 +89,7 @@ export function canAccessProject(actor: Actor, projectId: string): boolean {
 /**
  * Throws the `forbidden` API error unless the actor may reach the project (WS-073). Call it
  * once the project is resolved, with its id; the detail names neither the project nor the
- * actor's list.
+ * actor's list. Project visibility is checked by services.
  */
 export function requireProjectAccess(actor: Actor, projectId: string): void {
   if (!canAccessProject(actor, projectId)) throw forbidden();
