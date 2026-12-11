@@ -108,6 +108,19 @@ None.
   entries) and one assertion to `Catalogs<MessageKey>`, with its comment.
 - **The checks.** `catalogProblems(areas)` answers a list of problems, in the order of
   the areas: `{ problem: "repeated", key, areas: [first, second] }` and
-  `{ problem: "untranslatable", key, area }`. Tests 1 and 2 were red on the missing module before it was written.
+  `{ problem: "untranslatable", key, area }`. Tests 1 and 2 were red on the missing
+  module before it was written.
+- **Code review** (`/code-review` against `origin/main`, both axes). Spec: nothing missing.
+  Standards: no hard violation. Fixed: `CatalogArea` and `merge` take their languages
+  from `InterfaceLanguage` rather than spelling them out; a key in three areas is now
+  tested (two problems, each paired with the first area). Answered, unchanged:
+  - _Each entry spells its name as a string beside its identifier._ Decision 4 pairs each
+    area with its name; a typo in the name only mislabels a problem report.
+  - _Test 4 finds area files by file name and by shape._ That is what lets it catch an
+    area file left out of the list; a later helper in the folder exporting an object
+    with `en` and `pt-PT` would have to be excluded there.
+  - _The compiler no longer refuses a `pt-PT` key outside `MessageKey`;_ the
+    "untranslatable" check does, in the tests. This is the trade decision 3 and its risk
+    note accepted.
 
 ## Follow-ups
