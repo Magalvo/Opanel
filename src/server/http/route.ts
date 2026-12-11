@@ -1,7 +1,13 @@
 import type { z } from "zod";
 
 import { type EndpointContract, requiresSession } from "@/lib/openapi/contract";
-import { type FieldError, type Problem, PROBLEM_CONTENT_TYPE } from "@/lib/schemas/problem";
+import { changesState, declaredProblemCodes, operationName } from "@/lib/openapi/declared-problems";
+import {
+  type FieldError,
+  type Problem,
+  PROBLEM_CONTENT_TYPE,
+  type ProblemCode,
+} from "@/lib/schemas/problem";
 import { strictTransportSecurity } from "@/lib/security-headers";
 import { requirePermission } from "@/server/auth/actor";
 import {
@@ -16,7 +22,7 @@ import {
 } from "@/server/auth/failed-token-limit";
 import { assertSameOrigin } from "@/server/auth/origin";
 import { getTokenRateLimiter, type TokenRateLimiter } from "@/server/auth/token-rate-limit";
-import { getEnv } from "@/server/env";
+import { getEnv, getNodeEnv } from "@/server/env";
 
 import {
   ApiError,
@@ -94,9 +100,27 @@ export interface RouteOptions {
   logError?: (message: string) => void;
   /** The app's own origin, for the same-origin check. Defaults to `APP_URL`, read per request. */
   appUrl?: string;
+  /**
+   * What a problem whose code the contract does not declare does (WS-232): `fail` answers
+   * `internal_error` and logs the operation, status and code, so the test that provoked it
+   * fails; `warn` answers it as it is and logs a warning. Defaults to `warn` in production
+   * and `fail` elsewhere, from `NODE_ENV`, read when it happens.
+   */
+  undeclaredProblems?: UndeclaredProblemMode;
+  /** Receives the warning of an undeclared problem in `warn` mode. */
+  logWarning?: (message: string) => void;
 }
 
-const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+/** What an undeclared problem does: fail outside production, warn in it (WS-232). */
+export type UndeclaredProblemMode = "fail" | "warn";
+
+/** What `route()` checks thrown problems against: absent on the catch-all, which has none. */
+interface DeclaredProblems {
+  operation: string;
+  codes: () => ReadonlySet<ProblemCode>;
+  mode: UndeclaredProblemMode | undefined;
+  logWarning: (message: string) => void;
+}
 
 function problemResponse(error: ApiError, requestId: string): Response {
   const problem: Problem = {
@@ -119,13 +143,15 @@ function problemResponse(error: ApiError, requestId: string): Response {
 /**
  * The behaviour every API response shares (canonical doc 0004): a request id,
  * `Cache-Control: no-store`, and the conversion of thrown errors into problem-details
- * responses. An `ApiError` is sent as it is; anything else is logged and answered with
- * `internal_error`, with none of its content.
+ * responses. An `ApiError` is sent as it is, once checked against the problems the
+ * operation declares (WS-232); anything else is logged and answered with `internal_error`,
+ * with none of its content.
  */
 function withSharedBehaviour<Context>(
   handler: RouteHandler<Context>,
   logError: (message: string) => void,
   appUrl: string | undefined,
+  declared?: DeclaredProblems,
 ): (request: Request, context: Context) => Promise<Response> {
   return async (request, context) => {
     // Always generated here: an id supplied by the client would let it write into logs.
@@ -136,7 +162,7 @@ function withSharedBehaviour<Context>(
       response = await handler(request, context);
     } catch (error) {
       if (error instanceof ApiError) {
-        response = problemResponse(error, requestId);
+        response = problemResponse(problemToSend(error, declared, requestId, logError), requestId);
       } else {
         // Never the message: a failed query's message holds its parameters (WS-042).
         logError(`Request ${requestId} failed: ${describeError(error)}`);
@@ -164,6 +190,33 @@ function withSharedBehaviour<Context>(
 }
 
 /**
+ * The problem to send for a thrown one (WS-232): itself when the operation declares its code.
+ * An undeclared one, outside production, is replaced by `internal_error`, and the operation,
+ * status and code are logged, so the test that provoked it fails; in production it is sent
+ * as it is, with a warning. Neither log line holds anything of the request or the problem's
+ * detail.
+ */
+function problemToSend(
+  error: ApiError,
+  declared: DeclaredProblems | undefined,
+  requestId: string,
+  logError: (message: string) => void,
+): ApiError {
+  if (declared === undefined || declared.codes().has(error.code)) return error;
+
+  const what =
+    `${declared.operation} answered ${String(error.status)} ${error.code}, ` +
+    "which its contract does not declare (WS-232)";
+  const mode = declared.mode ?? (getNodeEnv() === "production" ? "warn" : "fail");
+  if (mode === "warn") {
+    declared.logWarning(`${what}.`);
+    return error;
+  }
+  logError(`Request ${requestId} failed: ${what}: declare the code in the contract.`);
+  return internalError();
+}
+
+/**
  * Wraps the handler of one API operation (WS-025). Before the handler runs, and in this
  * order: a state-changing request must come from the app's own origin (`403`); unless the
  * contract is public, the caller is authenticated (`401`); if the contract names a
@@ -186,11 +239,21 @@ export function route<const Contract extends EndpointContract>(
     tokenRateLimiter,
     failedTokenLimiter,
     clientIpHeader,
+    undeclaredProblems,
+    logWarning = console.warn,
   }: RouteOptions = {},
 ): ContractRoute {
+  let declaredCodes: ReadonlySet<ProblemCode> | undefined;
+  const declared: DeclaredProblems = {
+    operation: operationName(contract),
+    // Read once, when first needed: a module of routes loads without building them.
+    codes: () => (declaredCodes ??= declaredProblemCodes(contract)),
+    mode: undeclaredProblems,
+    logWarning,
+  };
   const wrapped = withSharedBehaviour<RouteContext | undefined>(
     async (request, context) => {
-      if (STATE_CHANGING_METHODS.has(request.method)) {
+      if (changesState(request.method)) {
         assertSameOrigin(request, appUrl ?? getEnv().APP_URL);
       }
 
@@ -224,6 +287,7 @@ export function route<const Contract extends EndpointContract>(
     },
     logError,
     appUrl,
+    declared,
   );
 
   return Object.assign(wrapped, { contract });

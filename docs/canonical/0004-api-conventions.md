@@ -174,6 +174,17 @@ Rules:
 - Every `429` carries `Retry-After`, in whole seconds. Every operation an API token may call
   documents the token's `429 rate_limited`, and a versioned write documents each other
   `409` it can answer next to `version_conflict` (WS-083).
+- An operation's contract declares every code the operation answers (WS-232), and the
+  OpenAPI document lists exactly those: a listed response its codes; a version conflict
+  `version_conflict` and its other codes; a response in prose the one code it names, or,
+  naming none, its status's base code above; the responses the document adds itself (`401`
+  and `403` on a non-public operation, `403` on a public one that changes state, `400`, `413`
+  and `415` from the request's shape, the token's `429 rate_limited`); and `internal_error`
+  on every operation. `route()` checks each problem it sends: outside production an
+  undeclared code is answered `internal_error` and logged with the operation, status and
+  code, so the test that provoked it fails; in production it is answered as it is, with a
+  warning naming the same three and nothing of the request. Only the catch-all of unknown
+  paths, which has no contract, is not checked.
 - Error bodies never contain stack traces, SQL, file paths, secrets or the rejected value
   of a secret field (`AGENTS.md` hard rule 7). The unexpected error itself is logged
   server-side with the request id, its class name and, when present, the database or
