@@ -1,7 +1,28 @@
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 
 import { EVENTS_CHANNEL, type ProjectEvent, projectEventSchema } from "@/lib/schemas/events";
 import type { Database } from "@/server/db/client";
+
+/** A server-only notification. The account ID is never sent over SSE. */
+export const accessRevocationSchema = z.strictObject({
+  type: z.literal("project.access_revoked"),
+  projectId: z.uuid(),
+  accountId: z.uuid(),
+});
+
+export async function publishAccessRevocation(
+  tx: Pick<Database, "execute">,
+  projectId: string,
+  accountId: string,
+): Promise<void> {
+  const signal = accessRevocationSchema.parse({
+    type: "project.access_revoked",
+    projectId,
+    accountId,
+  });
+  await tx.execute(sql`select pg_notify(${EVENTS_CHANNEL}, ${JSON.stringify(signal)})`);
+}
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 

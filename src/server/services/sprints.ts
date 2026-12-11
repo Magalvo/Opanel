@@ -11,7 +11,7 @@ import type {
   StartSprintRequest,
   UpdateSprintRequest,
 } from "@/lib/schemas/sprints";
-import { type Actor, requirePermission, requireProjectAccess } from "@/server/auth/actor";
+import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { sprints } from "@/server/db/schema";
 import {
@@ -28,7 +28,7 @@ import { decodeSprintCursor, encodeSprintCursor } from "@/server/http/pagination
 
 import { recordAudit } from "./audit";
 import { publishEvent } from "./events";
-import { findProjectRef, lockWritableProject } from "./projects";
+import { findProjectRef, lockWritableProject, requireProjectReachability } from "./projects";
 import {
   lockFirstColumn,
   placeCompletedSprintTasks,
@@ -193,7 +193,7 @@ export async function getSprint(
   requirePermission(actor, "tasks:read");
   const row = await findSprint(db, sprintId);
   if (!row) throw sprintNotFound();
-  requireProjectAccess(actor, row.project_id);
+  await requireProjectReachability(db, actor, row.project_id, notFound("There is no such sprint."));
   return toSprint(row);
 }
 
@@ -237,12 +237,10 @@ async function lockSprint(
     sql`select project_id from sprints where id = ${sprintId}`,
   );
   if (!owner) throw sprintNotFound();
-  await lockWritableProject(
-    executor,
-    actor,
-    owner.project_id,
-    options.exclusive === true ? "exclusive" : "shared",
-  );
+  await lockWritableProject(executor, actor, owner.project_id, {
+    mode: options.exclusive === true ? "exclusive" : "shared",
+    missing: sprintNotFound(),
+  });
   if (options.firstColumn === true) await lockFirstColumn(executor, owner.project_id);
   const ids = [sprintId, ...(options.also ? [options.also] : [])];
   await executor.execute(sql`

@@ -61,6 +61,11 @@ export function ProjectFrame({
     setLoadedProject((held) => (held === null || next.version >= held.version ? next : held));
   }, []);
 
+  const accessLost = useCallback(() => {
+    setLoadedProject(null);
+    setPhase("missing");
+  }, []);
+
   function failed(failure: unknown) {
     setPhase(failure instanceof ApiFailure && failure.status === 404 ? "missing" : "error");
   }
@@ -206,7 +211,12 @@ export function ProjectFrame({
             </nav>
           </header>
           {/* One events stream for the page and the task dialog over it (WS-049). */}
-          <ProjectEventsProvider project={project} setProject={setProject}>
+          <ProjectEventsProvider
+            key={project.id}
+            project={project}
+            setProject={setProject}
+            onAccessLost={accessLost}
+          >
             {children}
             {modal}
           </ProjectEventsProvider>

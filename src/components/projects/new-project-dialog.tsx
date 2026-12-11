@@ -19,9 +19,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiFailure, callApi } from "@/lib/api-client";
 import { problemSentence } from "@/lib/i18n/problem-sentence";
-import { createProjectContract, createProjectRequestSchema } from "@/lib/schemas/projects";
+import {
+  createProjectContract,
+  createProjectRequestSchema,
+  projectVisibilitySchema,
+} from "@/lib/schemas/projects";
 
-type Field = "key" | "name" | "description";
+import { ProjectGrantPicker } from "./project-grant-picker";
+
+type Field = "key" | "name" | "description" | "visibility";
 
 /** "New project" and its dialog (WS-036). On success the browser goes to the project. */
 export function NewProjectDialog() {
@@ -32,6 +38,8 @@ export function NewProjectDialog() {
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState("");
+  const [audience, setAudience] = useState<{ id: string; name: string }[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -39,14 +47,22 @@ export function NewProjectDialog() {
   async function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
+    const chosen = projectVisibilitySchema.safeParse(visibility);
     const parsed = createProjectRequestSchema.safeParse({
       key,
       name,
       ...(description === "" ? {} : { description }),
+      visibility: chosen.data,
+      ...(chosen.data === "restricted" && audience.length > 0
+        ? { directGrantAccountIds: audience.map((account) => account.id) }
+        : {}),
     });
-    if (!parsed.success) {
-      const failed = new Set(parsed.error.issues.map((issue) => issue.path[0]));
+    if (!parsed.success || !chosen.success) {
+      const failed = new Set(
+        parsed.success ? [] : parsed.error.issues.map((issue) => issue.path[0]),
+      );
       setErrors({
+        ...(!chosen.success ? { visibility: t("projects.new.visibilityRequired") } : {}),
         ...(failed.has("key") ? { key: t("projects.new.keyRule") } : {}),
         ...(failed.has("name")
           ? {
@@ -106,6 +122,8 @@ export function NewProjectDialog() {
           setKey("");
           setName("");
           setDescription("");
+          setVisibility("");
+          setAudience([]);
           setErrors({});
           setFormError(null);
         }
@@ -114,7 +132,7 @@ export function NewProjectDialog() {
       <DialogTrigger asChild>
         <Button>{t("projects.new.open")}</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("projects.new.open")}</DialogTitle>
           <DialogDescription>
@@ -173,6 +191,61 @@ export function NewProjectDialog() {
             />
             {errorOf("description")}
           </div>
+          <div className="grid gap-1.5">
+            <label htmlFor={id + "-visibility"} className="text-sm font-medium">
+              {t("projects.access.visibility")}
+            </label>
+            <select
+              {...field("visibility")}
+              value={visibility}
+              onChange={(event) => {
+                setVisibility(event.target.value);
+              }}
+              className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm focus-visible:outline-ring"
+              required
+            >
+              <option value="">{t("projects.new.visibilityPlaceholder")}</option>
+              <option value="organization">{t("projects.access.organization")}</option>
+              <option value="restricted">{t("projects.access.restricted")}</option>
+            </select>
+            {errorOf("visibility")}
+          </div>
+          {visibility === "restricted" && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-1.5 text-sm font-medium">{t("projects.access.initial")}</legend>
+              <ProjectGrantPicker
+                disabled={pending || audience.length >= 100}
+                excluded={new Set(audience.map((account) => account.id))}
+                onSelect={(account) => {
+                  setAudience((held) => [...held, account]);
+                }}
+              />
+              {audience.length > 0 && (
+                <ul className="grid max-h-36 gap-1 overflow-y-auto">
+                  {audience.map((account) => (
+                    <li
+                      key={account.id}
+                      className="flex items-center justify-between gap-2 text-sm"
+                    >
+                      <span className="min-w-0 truncate">{account.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        aria-label={t("projects.access.revoke", { name: account.name })}
+                        onClick={() => {
+                          setAudience((held) => held.filter((item) => item.id !== account.id));
+                        }}
+                      >
+                        {t("projects.access.remove")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </fieldset>
+          )}
           {formError !== null && (
             <p role="alert" className="text-sm text-destructive">
               {formError}

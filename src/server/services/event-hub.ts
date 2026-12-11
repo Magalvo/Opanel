@@ -1,13 +1,20 @@
 import postgres from "postgres";
+import { z } from "zod";
 
 import { EVENTS_CHANNEL, type ProjectEvent, projectEventSchema } from "@/lib/schemas/events";
 import { getEnv } from "@/server/env";
 import { describeError } from "@/server/http/safe-error";
 
+import { accessRevocationSchema } from "./events";
+
+const notificationSchema = z.union([projectEventSchema, accessRevocationSchema]);
+
 /** Someone who wants the events of one project: in WI-047, an open stream. */
 export interface EventSubscriber {
   /** An event of the subscribed project, in commit order. */
   event(event: ProjectEvent): void;
+  /** Close existing subscriptions of this account before forwarding later events. */
+  accessRevoked?(accountId: string): void;
   /** Events may have been missed: start over (WT-04 decision 5). Called at most once. */
   reset(): void;
 }
@@ -59,7 +66,7 @@ export function createEventHub({
     } catch {
       parsed = undefined;
     }
-    const result = projectEventSchema.safeParse(parsed);
+    const result = notificationSchema.safeParse(parsed);
     if (!result.success) {
       // Never the payload itself: anyone with database access can send one.
       logError(`Dropped a notification on ${EVENTS_CHANNEL} that is not a valid event.`);
@@ -68,7 +75,8 @@ export function createEventHub({
     const event = result.data;
     for (const subscriber of [...(subscribers.get(event.projectId) ?? [])]) {
       safely(() => {
-        subscriber.event(event);
+        if (event.type === "project.access_revoked") subscriber.accessRevoked?.(event.accountId);
+        else subscriber.event(event);
       });
     }
   }

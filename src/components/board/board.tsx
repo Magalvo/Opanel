@@ -30,7 +30,6 @@ import { useProject } from "@/components/projects/project-frame";
 import { CompleteSprintDialog } from "@/components/sprints/complete-sprint-dialog";
 import { sprintManagementUnavailable } from "@/components/sprints/messages";
 import { NoActiveSprint, SprintHeader, SprintsStale } from "@/components/sprints/sprint-header";
-import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -108,9 +107,10 @@ export function Board({
     reload,
     added,
     drop,
-    hold: holdBoard,
+    hold,
     earlier,
     showEarlier,
+    sprints,
   } = useBoard({
     projectKey,
     announce: setMessage,
@@ -118,35 +118,18 @@ export function Board({
     sprints: project.sprintsEnabled,
   });
 
-  // The active sprint (WS-144 sections 7 and 9). A start or a completion changes which tasks
-  // the board lists, so it is read again whole; so is turning sprints on or off.
+  // The active sprint (WS-144 sections 7 and 9), part of the board's Live sync (WS-205): a
+  // start or a completion, and turning sprints on or off, load the board again.
   const sprintsOn = project.sprintsEnabled;
-  const sprints = useOpenSprints({
-    projectKey,
-    enabled: sprintsOn,
-    onActiveChanged: () => void reload(),
-  });
-  const { hold: holdSprints } = sprints;
-  /** Holds the events and what is read of the sprints while a card is dragged (WS-148). */
-  function hold(on: boolean) {
-    holdBoard(on);
-    holdSprints(on);
-  }
-  // A board that goes away during a drag never ends it.
-  useEffect(
-    () => () => {
-      holdSprints(false);
-    },
-    [holdSprints, writable],
-  );
   const sprint = sprintsOn ? sprints.active : null;
   const noSprint = sprintsOn && sprints.phase === "ready" && sprints.active === null;
-  const sprintsOnBefore = useRef(sprintsOn);
-  useEffect(() => {
-    if (sprintsOnBefore.current === sprintsOn) return;
-    sprintsOnBefore.current = sprintsOn;
-    void reload();
-  }, [sprintsOn, reload]);
+  // Cards that go away during a drag (the board is no longer writable) never end it.
+  useEffect(
+    () => () => {
+      hold(false);
+    },
+    [hold, writable],
+  );
   const boardRegion = useRef<HTMLDivElement>(null);
   const [completing, setCompleting] = useState<{
     sprint: Sprint;

@@ -64,8 +64,8 @@ A person has a board open and visible, with a connection to that board. Each per
 shown once, even if they have the board open in more than one visible tab or window.
 
 **Live sync**:
-An open board or backlog following the changes other people and agents make, as they
-happen, without a reload.
+An open board or backlog, with the sprints it shows, following the changes other people
+and agents make, as they happen, without a reload.
 _Avoid_: realtime, auto-refresh, polling
 
 **Hold**:

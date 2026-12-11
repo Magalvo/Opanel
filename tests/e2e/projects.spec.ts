@@ -44,6 +44,7 @@ test("a Manager creates a project, edits it and its columns, and archives it", a
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Key").fill(key.toLowerCase());
   await dialog.getByLabel("Name").fill(`Project ${key}`);
+  await dialog.getByLabel("Visibility").selectOption("organization");
   await dialog.getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${key}$`));
   await expect(page.getByRole("heading", { level: 1, name: `Project ${key}` })).toBeVisible();
@@ -182,6 +183,8 @@ test("a Manager changes the name and the API layer's team, and one Save stores b
  * projects, WS-110). As `showEveryone` in `people.spec.ts`: each click waits for its page.
  */
 async function showEveryProject(page: Page) {
+  // `isVisible` does not wait: before the first page is on screen it would see no button.
+  await expect(page.getByRole("table")).toBeVisible();
   const more = page.getByRole("button", { name: "Load more" });
   const loading = page.getByRole("button", { name: "Load more", disabled: true });
   while (await more.isVisible()) {
@@ -193,6 +196,84 @@ async function showEveryProject(page: Page) {
     await expect(loading).toHaveCount(0);
   }
 }
+
+test("a restricted project appears for its audience and leaves an open board after revocation", async ({
+  page,
+  browser,
+}) => {
+  await signInAs(page, "manager");
+  const key = uniqueKey();
+  const projectName = `Restricted ${key}`;
+  const publicKey = uniqueKey();
+  await createProjectThroughApi(page, publicKey);
+  const recipientName = `Recipient ${key}`;
+  const email = `recipient-${key.toLowerCase()}@example.com`;
+  await seedAccount({ email, password, role: "viewer", name: recipientName });
+  const grantedContext = await browser.newContext({ baseURL: E2E_BASE_URL });
+  const deniedContext = await browser.newContext({ baseURL: E2E_BASE_URL });
+  try {
+    const recipient = await grantedContext.newPage();
+    const outsider = await deniedContext.newPage();
+    expect(
+      (
+        await recipient.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
+      ).status(),
+    ).toBe(200);
+    await signInAs(outsider, "viewer");
+
+    await page.goto("/projects");
+    await page.getByRole("button", { name: "New project" }).click();
+    const dialog = page.getByRole("dialog", { name: "New project" });
+    await dialog.getByLabel("Key").fill(key);
+    await dialog.getByLabel("Name").fill(projectName);
+    await dialog.getByLabel("Visibility").selectOption("restricted");
+    await dialog.getByLabel("Find a person").fill(recipientName);
+    await dialog.getByRole("button", { name: `Grant access to ${recipientName}` }).click();
+    await dialog.getByRole("button", { name: "Create project" }).click();
+    await expect(page.getByRole("heading", { name: projectName, exact: true })).toBeVisible();
+
+    await recipient.goto("/projects");
+    await showEveryProject(recipient);
+    const allowed = recipient.getByRole("link", { name: projectName, exact: true });
+    const connected = recipient.waitForResponse(
+      (response) => response.url().endsWith("/events") && response.status() === 200,
+    );
+    await allowed.click();
+    await connected;
+    await expect(recipient.getByRole("heading", { name: projectName, exact: true })).toBeVisible();
+
+    await outsider.goto(`/projects/${key}`);
+    await expect(outsider.getByText("This project does not exist.")).toBeVisible();
+    await outsider.goto("/projects");
+    // Every page, so that the absent link is absent from the whole list, not only page one.
+    await showEveryProject(outsider);
+    await expect(outsider.getByRole("link", { name: publicKey, exact: true })).toBeVisible();
+    await expect(outsider.getByRole("link", { name: projectName, exact: true })).toHaveCount(0);
+
+    const sent = await page.request.post(`/api/v1/projects/${key}/tasks`, {
+      headers,
+      data: { title: `Live work ${key}` },
+    });
+    expect(sent.status()).toBe(201);
+    await expect(recipient.getByText(`Live work ${key}`, { exact: true })).toBeVisible();
+
+    await outsider.goto("/tasks");
+    const searched = outsider.waitForResponse(
+      (response) => new URL(response.url()).searchParams.get("q") === `Live work ${key}`,
+    );
+    await outsider.getByLabel("Search tasks").fill(`Live work ${key}`);
+    expect((await searched).ok()).toBe(true);
+    await expect(outsider.getByText(`Live work ${key}`, { exact: true })).toHaveCount(0);
+
+    await page.goto(`/projects/${key}/settings`);
+    const access = page.getByRole("region", { name: "Project access" });
+    await access.getByRole("button", { name: `Remove access for ${recipientName}` }).click();
+    await expect(recipient.getByText("This project does not exist.")).toBeVisible();
+    await expect(recipient.getByText(`Live work ${key}`, { exact: true })).toHaveCount(0);
+  } finally {
+    await Promise.all([grantedContext.close(), deniedContext.close()]);
+  }
+});
 
 test("a Viewer sees projects but no New project, no Settings, and not the settings page", async ({
   page,

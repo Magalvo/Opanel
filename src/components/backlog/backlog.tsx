@@ -34,7 +34,6 @@ import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { SprintBacklog } from "@/components/sprints/sprint-backlog";
-import { useOpenSprints } from "@/components/sprints/use-open-sprints";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { callApi } from "@/lib/api-client";
@@ -80,7 +79,14 @@ export function Backlog({
     );
   }, [projectKey, setProject]);
 
-  const backlog = useBacklog({ projectKey, announce: setMessage, onArchived: refreshProject });
+  // The open sprints are part of the backlog's Live sync (WS-205): a start or a completion
+  // changes which tasks are in the backlog, and loads it again (WS-144 section 9).
+  const backlog = useBacklog({
+    projectKey,
+    announce: setMessage,
+    onArchived: refreshProject,
+    sprints: sprintsOn,
+  });
   const {
     phase,
     tasks: allTasks,
@@ -92,13 +98,8 @@ export function Backlog({
     drop,
     moveToBoard,
     hold,
+    sprints,
   } = backlog;
-  // A start or a completion changes which tasks are in the backlog (WS-144 section 9).
-  const sprints = useOpenSprints({
-    projectKey,
-    enabled: sprintsOn,
-    onActiveChanged: () => void reload(),
-  });
 
   // The filter (WS-120): the backlog shows the tasks the filtered list returns, in its order.
   const { filter, ignored, setFilter } = useUrlTaskFilter(BACKLOG_KEYS);

@@ -20,6 +20,7 @@ export function fakeBoardPort() {
     task: (taskId) => record("task", taskId),
     labels: () => record("labels"),
     move: (taskId, request) => record("move", taskId, request),
+    openSprints: () => record("openSprints"),
   };
   return { port, ...controls };
 }

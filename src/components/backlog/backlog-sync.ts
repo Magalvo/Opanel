@@ -10,8 +10,15 @@ import {
   type LiveSync,
   summaryOf,
 } from "@/components/live-sync/live-sync";
+import {
+  createOpenSprints,
+  NO_OPEN_SPRINTS,
+  type OpenSprintsCommands,
+  type OpenSprintsView,
+} from "@/components/live-sync/open-sprints";
 import { isNewer } from "@/components/live-sync/version";
 import type { Column } from "@/lib/schemas/columns";
+import type { Sprint } from "@/lib/schemas/sprints";
 import type { MoveTaskRequest, Task, TaskSummary } from "@/lib/schemas/tasks";
 
 import { backlogMoveRequest, reorder } from "./moves";
@@ -25,6 +32,8 @@ export interface BacklogPort extends LivePort {
   columns(): Promise<Column[]>;
   /** Every task of the backlog, in its order. */
   backlog(): Promise<TaskSummary[]>;
+  /** The active and planned sprints (WS-205). */
+  openSprints(): Promise<Sprint[]>;
 }
 
 /** What the backlog's page shows. */
@@ -33,9 +42,13 @@ export interface BacklogSnapshot extends LiveSnapshot {
   readonly tasks: Rows;
   /** The task being moved to the board, whose row is disabled meanwhile. */
   readonly sending: string | null;
+  /** The open sprints, a part of the backlog's Live sync (WS-205). */
+  readonly sprints: OpenSprintsView;
 }
 
 export interface BacklogSync extends LiveSync<BacklogSnapshot> {
+  /** The open sprints; `setEnabled` says whether the project has sprints. */
+  sprints: OpenSprintsCommands;
   added: (task: Task) => void;
   /** Moves a row to `index` of the backlog: shown at once, then saved (WS-109 section 3). */
   drop: (taskId: string, index: number) => Promise<void>;
@@ -45,7 +58,7 @@ export interface BacklogSync extends LiveSync<BacklogSnapshot> {
   moveToBoard: (taskId: string) => Promise<boolean>;
 }
 
-type BacklogState = Pick<BacklogSnapshot, "columns" | "tasks" | "sending">;
+type BacklogState = Pick<BacklogSnapshot, "columns" | "tasks" | "sending" | "sprints">;
 
 /** The version of the row, or null when the backlog does not hold the task. */
 function heldVersion(tasks: Rows, taskId: string): number | null {
@@ -81,11 +94,25 @@ export function createBacklogSync({
   port,
   ...page
 }: { port: BacklogPort } & LivePage): BacklogSync {
-  const { core, sync } = createLiveSync<BacklogState, Pick<BacklogState, "columns" | "tasks">>({
+  // The open sprints, read with the backlog and under its hold (WS-205).
+  const openSprints = createOpenSprints({
+    read: () => port.openSprints(),
+    current: () => core.state().sprints,
+    show: (view) => {
+      core.publish({}, { sprints: view });
+    },
+    reloadView: () => void core.reload(),
+  });
+
+  const { core, sync, part } = createLiveSync<
+    BacklogState,
+    Pick<BacklogState, "columns" | "tasks">
+  >({
     port,
     page,
     noun: "backlog",
-    initial: { columns: [], tasks: [], sending: null },
+    initial: { columns: [], tasks: [], sending: null, sprints: NO_OPEN_SPRINTS },
+    part: openSprints.reader,
     view: (live) => ({
       fetch: async () => {
         const [columns, tasks] = await Promise.all([port.columns(), port.backlog()]);
@@ -217,5 +244,17 @@ export function createBacklogSync({
     );
   }
 
-  return { ...sync, added, drop, place, moveToBoard };
+  return {
+    ...sync,
+    added,
+    drop,
+    place,
+    moveToBoard,
+    sprints: {
+      ...openSprints.commands(part),
+      setEnabled: (on) => {
+        part.setEnabled(on);
+      },
+    },
+  };
 }

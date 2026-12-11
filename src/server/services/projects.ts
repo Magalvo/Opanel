@@ -1,6 +1,8 @@
-import { type SQL, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 
 import { positionsBetween } from "@/lib/position";
+import type { AccountRef } from "@/lib/schemas/account-ref";
+import type { ProjectAccess } from "@/lib/schemas/project-access";
 import type {
   CreateProjectRequest,
   Project,
@@ -10,9 +12,10 @@ import type {
 } from "@/lib/schemas/projects";
 import { type Actor, can, requirePermission, requireProjectAccess } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
-import { columns, projects } from "@/server/db/schema";
+import { columns, projectDirectGrants, projects } from "@/server/db/schema";
 import {
   forbidden,
+  invalidRequest,
   notFound,
   projectArchived,
   projectKeyTaken,
@@ -22,7 +25,7 @@ import {
 import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
 import { recordAudit } from "./audit";
-import { publishEvent } from "./events";
+import { publishAccessRevocation, publishEvent } from "./events";
 import { startFirstSprint } from "./sprint-placement";
 
 type Executor = Pick<Database, "execute">;
@@ -104,12 +107,18 @@ export async function lockWritableProject(
   executor: Executor,
   actor: Actor,
   ref: string,
-  mode: "shared" | "exclusive" = "shared",
+  {
+    mode = "shared",
+    missing = projectNotFound(),
+  }: {
+    mode?: "shared" | "exclusive";
+    missing?: ReturnType<typeof notFound>;
+  } = {},
 ): Promise<{ id: string; key: string }> {
   const lock = mode === "exclusive" ? sql`for no key update` : sql`for share`;
   const project = await findProject(executor, ref, lock);
-  if (!project) throw projectNotFound();
-  requireProjectAccess(actor, project.id);
+  if (!project) throw missing;
+  await requireProjectReachability(executor, actor, project.id, missing);
   if (project.archivedAt !== null) throw projectArchived();
   return { id: project.id, key: project.key };
 }
@@ -122,10 +131,11 @@ export async function findProjectRef(
   executor: Executor,
   actor: Actor,
   ref: string,
+  lock: SQL = sql``,
 ): Promise<{ id: string; key: string } | undefined> {
-  const project = await findProject(executor, ref);
+  const project = await findProject(executor, ref, lock);
   if (project === undefined) return undefined;
-  requireProjectAccess(actor, project.id);
+  await requireProjectReachability(executor, actor, project.id);
   return { id: project.id, key: project.key };
 }
 
@@ -146,23 +156,44 @@ export async function claimTaskNumber(
     where ${matches(ref)} and p.archived_at is null
     returning p.id, p.key, p.next_task_number - 1 as number`);
   if (claimed) {
-    requireProjectAccess(actor, claimed.id);
+    await requireProjectReachability(executor, actor, claimed.id);
     return claimed;
   }
 
   const project = await findProject(executor, ref);
   if (!project) throw projectNotFound();
-  requireProjectAccess(actor, project.id);
+  await requireProjectReachability(executor, actor, project.id);
   throw projectArchived();
 }
 
-/** The projects a restricted agent may list; nothing for anyone else (WS-073 section 4). */
-/** `and p.id in (...)` for a restricted agent, nothing for anyone else (WS-073, WS-118). */
+function visibleTo(actor: Actor): SQL {
+  return sql`(p.visibility = 'organization' or exists (
+    select 1 from project_direct_grants g
+    where g.project_id = p.id and g.account_id = ${actor.accountId}::uuid
+  ))`;
+}
+
+/** Filter the projects aliased as p before returning or aggregating project data. */
 export function reachableBy(actor: Actor): SQL {
-  if (actor.projectIds === null) return sql``;
+  const visible = visibleTo(actor);
+  if (actor.projectIds === null) return sql`and ${visible}`;
   if (actor.projectIds.size === 0) return sql`and false`;
   const ids = [...actor.projectIds].map((id) => sql`${id}::uuid`);
-  return sql`and p.id in (${sql.join(ids, sql`, `)})`;
+  return sql`and ${visible} and p.id in (${sql.join(ids, sql`, `)})`;
+}
+
+/** Keep undisclosed projects indistinguishable from missing projects. */
+export async function requireProjectReachability(
+  executor: Executor,
+  actor: Actor,
+  projectId: string,
+  missing = projectNotFound(),
+): Promise<void> {
+  const [visible] = await executor.execute(
+    sql`select 1 from projects p where p.id = ${projectId}::uuid and ${visibleTo(actor)}`,
+  );
+  if (!visible) throw missing;
+  requireProjectAccess(actor, projectId);
 }
 
 export async function listProjects(
@@ -205,7 +236,7 @@ export async function getProject(
   requirePermission(actor, "projects:read");
   const project = await findProject(db, ref);
   if (!project) throw projectNotFound();
-  requireProjectAccess(actor, project.id);
+  await requireProjectReachability(db, actor, project.id);
   return project;
 }
 
@@ -223,11 +254,22 @@ export async function createProject(
         key: input.key,
         name: input.name,
         description: input.description ?? "",
+        visibility: input.visibility ?? "organization",
         createdBy: actor.accountId,
       })
       .onConflictDoNothing({ target: projects.key })
       .returning({ id: projects.id });
     if (!row) throw projectKeyTaken();
+
+    if (input.visibility === "restricted") {
+      const recipients = [
+        ...new Set([
+          actor.accountId,
+          ...(input.directGrantAccountIds ?? []).map((id) => id.toLowerCase()),
+        ]),
+      ];
+      await grantProjectAccess(tx, actor, row.id, recipients, "directGrantAccountIds");
+    }
 
     const positions = positionsBetween(null, null, DEFAULT_COLUMNS.length);
     await tx.insert(columns).values(
@@ -253,6 +295,120 @@ export async function createProject(
   });
 }
 
+async function grantProjectAccess(
+  tx: Pick<Database, "execute" | "insert">,
+  actor: Actor,
+  projectId: string,
+  recipients: readonly string[],
+  field: string,
+): Promise<AccountRef[]> {
+  const ids = recipients.map((id) => sql`${id}::uuid`);
+  const eligible = await tx.execute<AccountRef>(sql`
+    select id, name, kind from accounts
+    where id in (${sql.join(ids, sql`, `)}) and disabled_at is null`);
+  if (eligible.length !== recipients.length) {
+    throw invalidRequest([{ path: field, message: "Select active accounts." }]);
+  }
+  const granted = await tx
+    .insert(projectDirectGrants)
+    .values(recipients.map((accountId) => ({ projectId, accountId })))
+    .onConflictDoNothing()
+    .returning({ accountId: projectDirectGrants.accountId });
+  for (const { accountId } of granted) {
+    await recordAudit(tx, {
+      actor,
+      action: "project.access_granted",
+      entity: "project",
+      entityId: projectId,
+      data: { accountId },
+    });
+  }
+  return [...eligible];
+}
+
+async function projectForGrantManagement(executor: Executor, actor: Actor, ref: string, lock: SQL) {
+  requirePermission(actor, "projects:manage");
+  if (actor.kind !== "human") throw forbidden();
+  const [project] = await executor.execute<{
+    id: string;
+    version: number;
+    visibility: ProjectAccess["visibility"];
+  }>(sql`
+    select p.id, p.version, p.visibility from projects p where ${matches(ref)} ${lock}`);
+  if (!project) throw projectNotFound();
+  await requireProjectReachability(executor, actor, project.id);
+  return project;
+}
+
+export async function getProjectAccess(
+  actor: Actor,
+  ref: string,
+  db: Database = getDb(),
+): Promise<ProjectAccess> {
+  return db.transaction(async (tx) => {
+    const project = await projectForGrantManagement(tx, actor, ref, sql`for share`);
+    const directGrants = await tx.execute<AccountRef>(sql`
+      select a.id, a.name, a.kind from project_direct_grants g
+      join accounts a on a.id = g.account_id
+      where g.project_id = ${project.id}::uuid
+      order by lower(a.name) collate "C", a.id`);
+    return { visibility: project.visibility, directGrants: [...directGrants] };
+  });
+}
+
+async function lockRestrictedProjectForGrants(executor: Executor, actor: Actor, ref: string) {
+  const project = await projectForGrantManagement(executor, actor, ref, sql`for no key update`);
+  if (project.visibility !== "restricted") {
+    throw invalidRequest([
+      { path: "projectId", message: "Direct grants require restricted visibility." },
+    ]);
+  }
+  return project;
+}
+
+export async function grantDirectProjectAccess(
+  actor: Actor,
+  ref: string,
+  accountId: string,
+  db: Database = getDb(),
+): Promise<AccountRef> {
+  return db.transaction(async (tx) => {
+    const project = await lockRestrictedProjectForGrants(tx, actor, ref);
+    const [account] = await grantProjectAccess(tx, actor, project.id, [accountId], "accountId");
+    if (!account) throw new Error("The granted account was not returned.");
+    return account;
+  });
+}
+
+export async function revokeDirectProjectAccess(
+  actor: Actor,
+  ref: string,
+  accountId: string,
+  db: Database = getDb(),
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const project = await lockRestrictedProjectForGrants(tx, actor, ref);
+    const [revoked] = await tx
+      .delete(projectDirectGrants)
+      .where(
+        and(
+          eq(projectDirectGrants.projectId, project.id),
+          eq(projectDirectGrants.accountId, accountId),
+        ),
+      )
+      .returning({ accountId: projectDirectGrants.accountId });
+    if (!revoked) return;
+    await recordAudit(tx, {
+      actor,
+      action: "project.access_revoked",
+      entity: "project",
+      entityId: project.id,
+      data: { accountId: revoked.accountId },
+    });
+    await publishAccessRevocation(tx, project.id, revoked.accountId);
+  });
+}
+
 export async function updateProject(
   actor: Actor,
   ref: string,
@@ -271,9 +427,9 @@ export async function updateProject(
   }
 
   return db.transaction(async (tx) => {
-    const before = await findProject(tx, ref);
+    const before = await findProject(tx, ref, sql`for no key update`);
     if (!before) throw projectNotFound();
-    requireProjectAccess(actor, before.id);
+    await requireProjectReachability(tx, actor, before.id);
 
     const name = input.name ?? before.name;
     const description = input.description ?? before.description;
@@ -351,7 +507,7 @@ async function setArchived(
     // `for update` waits for writes in flight, which hold `for share` (lockWritableProject).
     const project = await findProject(tx, ref, sql`for update`);
     if (!project) throw projectNotFound();
-    requireProjectAccess(actor, project.id);
+    await requireProjectReachability(tx, actor, project.id);
     if ((project.archivedAt !== null) === archived) return project;
 
     const [updated] = await tx.execute<ProjectRow>(sql`

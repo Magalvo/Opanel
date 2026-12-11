@@ -8,6 +8,7 @@ import { closeEventHub } from "@/server/services/event-hub";
 import { createProject } from "@/server/services/projects";
 import { createTask } from "@/server/services/tasks";
 
+import { DELETE as revoke } from "../access/[accountId]/route";
 import { GET } from "./route";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -110,6 +111,33 @@ describe("GET /api/v1/projects/{projectId}/events (WS-047)", () => {
       entityId: task.id,
       actorAccountId: member.id,
     });
+  });
+
+  it("closes a restricted stream when its grant is revoked before the next write", async () => {
+    const { managerActor, member } = await setup();
+    const project = await createProject(managerActor, {
+      key: "REST",
+      name: "Restricted project",
+      visibility: "restricted",
+      directGrantAccountIds: [member.id],
+    });
+    const memberCookie = await signInCookie("mia@example.com");
+    const viewerCookie = await signInCookie("vic@example.com");
+    expect((await openStream(project.key, viewerCookie)).status).toBe(404);
+    expect((await openStream(project.key, memberCookie)).status).toBe(200);
+    const reader = lastReader();
+    await createTask(managerActor, project.key, { title: "Before revocation" });
+    expect(await reader.nextEvent()).toMatchObject({ event: "task.created" });
+
+    const managerCookie = await signInCookie("manager@example.com");
+    const revoked = await revoke(
+      apiRequest("DELETE", `/api/v1/projects/REST/access/${member.id}`, { cookie: managerCookie }),
+      { params: Promise.resolve({ projectId: project.id, accountId: member.id }) },
+    );
+    expect(revoked.status).toBe(204);
+    await createTask(managerActor, project.key, { title: "After revocation" });
+    expect(await reader.nextEvent()).toBe("closed");
+    expect((await openStream(project.key, memberCookie)).status).toBe(404);
   });
 
   it("refuses an account's 11th stream with 429, and a stream that ends frees its place", async () => {
