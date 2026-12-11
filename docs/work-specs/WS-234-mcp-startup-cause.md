@@ -165,4 +165,48 @@ a fresh configuration has no sign-in to start a session with.
 Stderr carried the same sentence after `symdeck-mcp:` in both cases. Not rehearsed: what a
 signed-in Claude Code session shows of the instructions, and the `/mcp` panel (Risks).
 
+### Code review (`/code-review` against `origin/main`)
+
+Standards: no hard violations. Spec: no blocking findings. Fixed in `1a36c69`:
+
+- The failure carries its redactor (decision 4: "everything goes through the existing
+  redactor"): `index.ts`'s `onerror` used the identity in the failed state, even after a
+  valid token was read. `start.test.ts` covers it.
+- The failed state duplicated `symdeck_whoami`'s name, title and annotations, the server's
+  name and version, and `messageError`'s result shape: it now shares `WHOAMI`
+  (`tools/whoami.ts`), `SERVER_INFO` (`tools.ts`) and `messageError`.
+- The guide's step 2 did not say that a lone `symdeck_whoami` means a failed start, and the
+  wrong-path paragraph said the server writes `symdeck-mcp:` lines (Node.js does, not the
+  server). Both fixed.
+
+Answered, not changed:
+
+- The `text` helper of `failed.test.ts` is the sixth copy of `textOf` in the package's tests.
+  Each test file keeps its own today; moving them all is outside this item (Follow-ups).
+- The cause table's tuples and `serverFor` living in `start.ts`: judgement calls, kept at
+  this size.
+- The shared fix tail rather than a fix per sentence is a recorded Deviation: decision 3 kept
+  today's sentences, and the guide gives each one's fix (Follow-ups).
+
 ## Follow-ups
+
+- WS-215's follow-ups on a disabled agent's token reported as "rejected" and on
+  `OPANEL_TOKEN` not trimmed are settled here (decision 3).
+- To `/triage`: two start-up sentences name the cause but not its fix in the server's own
+  words: an address ending in `/api/v1` (`GET /api/v1/me failed: 404 not_found`) and
+  `does not look like a Symdeck server`. In the failed state the assistant reads only the
+  shared tail ("the Troubleshooting section of docs/mcp.md explains each message"). A
+  sentence per cause, for example "remove `/api/v1` from `OPANEL_URL`", would make the answer
+  self-sufficient. Run, in the rehearsal (row 7).
+- `/retro`: Docker Desktop 4.96 would not start: its Secrets Engine could not rename a stale
+  `%LOCALAPPDATA%\docker-secrets-engine\engine.sock` ("The file cannot be accessed by the
+  system"), and `bootstrap` reported only "Docker is not running". A sibling
+  `docker-secrets-engine.stale` folder shows it happened before. Moving the folder aside fixed
+  it (with the owner's approval). Proposal: `bootstrap`'s warning names the last
+  `backend crashed` line of Docker's log when there is one. Run.
+- `/retro`: rehearsing the MCP route again needed a throwaway helper (the SDK client over stdio
+  with the same command, and a script to mark the scratch folder trusted). It repeats WS-215's
+  proposal of a note on rehearsing the guide; a committed helper under `mcp/` would make it
+  one command. Run.
+- `/retro`: six MCP test files each define the same `textOf(result)`; `mcp/src/testing.ts`
+  could hold one. Read, not run.
