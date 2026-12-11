@@ -92,6 +92,22 @@ held to the same catalogs.
 
 ## Deviations
 
+None.
+
 ## Implementation record
+
+- **Test 4 first.** Written against the old `index.ts` and green there (commit `210d1c7`),
+  then held through the rewrite. It reads the area files from the folder itself, not from
+  `areas`, so an area file left out of the list fails it too (checked by deleting the
+  `time` line: the test failed, then the line came back).
+- **The shape.** `areas` is a list of `{ name, messages }`, one line per area, declared
+  `as const satisfies readonly CatalogArea[]`. `MessageKey` is a conditional type that distributes
+  over the tuple's entries and takes each `en`'s keys; a throwaway type comparison against
+  the old `keyof typeof en` showed the two unions equal (neither `never` nor `string`).
+  `catalogs` is built by one `merge(language)` (`Object.fromEntries` over every area's
+  entries) and one assertion to `Catalogs<MessageKey>`, with its comment.
+- **The checks.** `catalogProblems(areas)` answers a list of problems, in the order of
+  the areas: `{ problem: "repeated", key, areas: [first, second] }` and
+  `{ problem: "untranslatable", key, area }`. Tests 1 and 2 were red on the missing module before it was written.
 
 ## Follow-ups

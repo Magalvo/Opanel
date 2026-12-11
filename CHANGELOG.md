@@ -105,6 +105,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- Each area of the interface's sentences is registered once, and a test refuses a key
+  repeated across areas or a Portuguese sentence with no English one in its area. What you
+  read does not change (WI-233).
 - The OpenAPI document gives every operation its `500 internal_error`, and each operation
   answers only the problem codes its document lists: outside production an undeclared code
   fails the test that provokes it, and in production it is answered as before and logged as
