@@ -1418,3 +1418,13 @@ From WI-232 (an operation answers only the problem codes it declares, 2026-12-11
 - To `/triage` (WS-232 retro): a work-spec decision about a log line names the function
   that writes it, checked against WS-042 (decision 3 had a line logged through a path that
   never logs a message; deviation 3). Proposed for the `to-spec` guidance.
+
+From WI-233 (each catalog area registered once, 2026-12-11; WS-233 "Follow-ups"):
+
+- To `/triage` (WS-233 retro): a mutation check undone with `git checkout -- <file>`
+  restores `HEAD` and drops uncommitted work. The `tdd` skill could say to commit before a
+  mutation check and undo it from that commit.
+- WS-233 retro, evidence only: a commit with a lint error reached the branch (the
+  lint-staged pre-commit hook above), and six end-to-end tests timed out in the full gate
+  with no other run on the machine and passed alone, `search-flow.spec.ts:50` again (the
+  WS-232 item above, and WI-199's gate lock).
