@@ -60,7 +60,8 @@ Those names are the project's text. The category of a column (`todo`, `in_progre
 18. A sentence the app builds from a record, such as a task's activity, follows the
     reader's interface language. A stored title or column name inside it stays as stored.
 19. The two catalogs live in the repository. English is the source. There is no new
-    dependency, and Next.js gains no locale routing.
+    dependency, and Next.js gains no locale routing. Each area of the catalogs is
+    registered once, and a test refuses a key repeated across areas (WS-233).
 
 ## 3. The copy that has a language
 
