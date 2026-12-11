@@ -122,6 +122,49 @@ already answers and did not declare; adding a documented response is not a break
 
 ## Deviations
 
+1. **The document lists `500 internal_error` on every operation** (owner, 2026-12-11,
+   option A). Decision 2 declares `internal_error` on every operation and criterion 1 asks
+   that a declared code be in the document; the document had no `500`. The shared
+   responses function (`operationResponses`) now adds a prose `500` to each operation,
+   whose base code is `internal_error`, so the document and the declared codes agree
+   exactly. Every operation in `docs/api/openapi.json` gains a `500`; no answer changes.
+2. **A public operation that changes state declares the same-origin `403`** (risk 1, as the
+   risk decided: a fix of the document's derived responses). Today the three such
+   operations (`POST /auth/sign-in`, `/setup`, `/account-links/accept`) each list their own
+   `403`, which wins, so the document did not change.
+3. **The check's two modes are a `route()` option**, `undeclaredProblems: "fail" | "warn"`,
+   with `logWarning` beside `logError`; the default is read from `getEnv().NODE_ENV` only
+   when an undeclared code is thrown. In `fail` mode the log line is written by the check
+   itself rather than through `describeError`, which would have logged only `Error`: it
+   names the request id, the operation, the status and the code, nothing of the request.
+4. A prose problem response under a status with no base code (none today) is refused by
+   `declaredProblemCodes` with an error naming the operation and status.
+
 ## Implementation record
+
+- **Function:** `src/lib/openapi/declared-problems.ts`: `operationResponses` (moved from
+  `toOperation` with the derived responses), `declaredProblemCodes`, `operationName`,
+  `codesNamedIn` (shared with the document's `checkProse`). `route()` computes the declared
+  set once, when first needed.
+- **Red:** written before the code, each run and seen failing: test plan row 1-2 (module
+  missing), the same-origin `403` cases (4 failing), rows 5-6 in `route.test.ts` (2
+  failing), row 3 in `document.test.ts` (failing on `internal_error` only, until option A).
+  The red and green steps landed in one commit, `a7b60fe`.
+- **Mismatches (test plan row 7):** the full Vitest suite (311 files, 4464 tests) ran with
+  the check on and a temporary, uncommitted recorder of every undeclared code. It recorded
+  **none in a real contract**: the only two records were the new `route.test.ts` cases that
+  throw an undeclared code on purpose. No contract needed a code declared, and none was
+  raised as a service bug.
+- **Existing tests changed:**
+  - `src/server/http/route.test.ts`: `publicThing` now declares the `404`, the
+    `version_conflict` and the `429` its tests throw; "rejects a state-changing request from
+    another origin" routes a contract whose method is the request's, so its `403` is
+    declared.
+  - `src/lib/openapi/document.test.ts` (5 tests asserting exact status lists) and
+    `src/lib/schemas/comments.test.ts` ("with the documented responses"): gain `"500"`
+    (deviation 1).
+- **Quality gate:** the sweep run above (before option A) failed only on row 3's 77
+  `internal_error` cases, fixed by option A, and on `scripts/docs-index.test.ts`, a 5 s
+  timeout under load that passes alone.
 
 ## Follow-ups
