@@ -146,9 +146,10 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
       expect(first, step).toContain(step);
     }
     // In that order: the server, the identity, then the read.
-    const at = (text: string) => first.indexOf(text);
-    expect(at("claude mcp list")).toBeLessThan(at("symdeck_whoami"));
-    expect(at("symdeck_whoami")).toBeLessThan(at("symdeck_list_projects"));
+    const positionOf = (text: string) => first.indexOf(text);
+    expect(positionOf("claude mcp list")).toBeLessThan(positionOf("symdeck_whoami"));
+    expect(positionOf("symdeck_whoami")).toBeLessThan(positionOf("symdeck_list_projects"));
+    expect(positionOf("symdeck_list_projects")).toBeLessThan(positionOf("symdeck_get_board"));
     // The number of tools each role sees with every scope, as the server offers them.
     for (const role of AGENT_ROLES) {
       const count = offeredTools(TOOLS, scopesOfRole(role)).length;
@@ -170,6 +171,10 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
     expect(troubleshooting).toContain("Error: Cannot find module");
     expect(troubleshooting).toContain("A tool is missing");
     expect(troubleshooting).toContain("`403 forbidden`");
+    // The options out of order, as Claude Code answers it (WS-215 rehearsal 1, row 12).
+    expect(section(guide, "Claude Code on the command line")).toContain(
+      "Invalid environment variable format: symdeck",
+    );
   });
 
   it("names only tools, roles, scopes and variables the server has", () => {

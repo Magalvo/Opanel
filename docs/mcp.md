@@ -6,8 +6,9 @@ assistant then reads boards, works tickets and files bugs through Symdeck's MCP 
 design is canonical doc [0005](canonical/0005-mcp-server.md). Writing a program of your own
 instead? See the [agents guide](agents.md).
 
-The steps were checked with Claude Code 2.1.330 on 2026-11-23, and rehearsed again from a
-fresh install with Claude Code 2.1.345 on 2026-12-11 (WS-215). For anything Claude Code
+The steps were checked with Claude Code 2.1.330 on 2026-11-23, and the command-line steps
+rehearsed again from a fresh install with Claude Code 2.1.345 on 2026-12-11 (WS-215); the
+steps inside a session were rehearsed then through the MCP protocol, not in a session. For anything Claude Code
 does beyond them, see its [MCP documentation](https://code.claude.com/docs/en/mcp).
 
 ## What the assistant gets
@@ -91,6 +92,9 @@ claude mcp add symdeck --scope user -e OPANEL_URL=https://symdeck.your-company.c
   PowerShell.
 - **`--scope user`** keeps the server in your own settings for every project. Without
   it, the server is added for the current directory only (`local`).
+- **The name comes before `-e`.** Written after the variables, it is read as one more:
+  `claude mcp add` answers `Invalid environment variable format: symdeck` and adds nothing.
+  Run it again in the order shown.
 
 Claude Code keeps the two variables in its settings file in your home directory
 (`.claude.json`), in plain text. Keep that file private. `claude mcp get symdeck` prints
@@ -175,7 +179,7 @@ fails and see [Troubleshooting](#troubleshooting).
    server has none: start a new one.
 3. **The assistant is the agent you chose.** Ask "Who are you in Symdeck?". The assistant
    calls `symdeck_whoami`, which answers, for example,
-   `You are "QA bot", a Symdeck qa_agent with: comments:write, projects:read, reports:write, tasks:read. Projects: 1`.
+   `You are "QA bot", a Symdeck qa_agent with: comments:write, projects:read, reports:write, tasks:read. Projects: 1 (their ids are in the result).`
    Check the name, role, scopes and number of projects against what you chose. With a
    `.mcp.json`, this is also how you see that the environment gave the token you meant.
 4. **The first project read.** Ask "Which Symdeck projects can you see?". The assistant
@@ -214,7 +218,7 @@ When it starts, it waits silently for Claude Code: stop it with Ctrl+C.
 | `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created, with nothing before or after it: no space, quote or line break                           |
 | `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | An Admin looks at the agent on the Agents page: a disabled agent's token is rejected too, so enable it. Otherwise create a new token, and replace the old one |
 | `GET /api/v1/me failed: 404 not_found (request …)`                                                | Remove `/api/v1` from `OPANEL_URL`: it is Symdeck's address alone                                                                                             |
-| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page                                                                                                                 |
+| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page. Today's Symdeck rejects a disabled agent's token instead: see the row above                                    |
 | `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                                                                                                |
 | `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Symdeck's own, without `/api/v1`, and no proxy answers in its place                                                                  |
 | `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                                                                                           |

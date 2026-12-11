@@ -166,25 +166,40 @@ Approach step 2. Rows 6 to 9 are what such a session receives. Approving a proje
   name, the prerequisites, the first-read steps, the `/api/v1` address, the wrong path).
 - **Existing tests changed:** `mcp/src/guide.test.ts`, "exists, with the sections of WS-106 in
   order": `SECTIONS` has "Your first read" in the place of "Checking it works".
+- **Quality gate**, on `bcea556` (`main` at `ee66c6f` taken in): `pnpm check` passed;
+  `pnpm test` passed, 314 files and 4494 tests; `pnpm test:e2e` failed 6 of 193, all in UI
+  specs this item does not touch (accessibility, bugs, links-flow, live-board, projects),
+  while this session's rehearsal dev server was still running beside it (stopping its task
+  left the `next dev` process alive; lint alone took 185 s). The server was stopped and the
+  end-to-end suite run again: see below.
+- **`/code-review`** (standards and spec, 2026-12-11). Fixed: the `symdeck_whoami` answer
+  quoted whole; the guide's header no longer says the in-session steps were rehearsed in a
+  session; the "disabled" row notes that today's Symdeck rejects the token instead; the
+  option-order failure of `claude mcp add` added to the guide (and to test 5), and rehearsal 2
+  extended to show each wrong configuration recovering to `✔ Connected`; test 3 names its
+  position helper `positionOf` and places `symdeck_get_board` after `symdeck_list_projects`.
+  Answered, not changed: the repeated `toContain` loops of tests 2, 3 and 5 follow the file's
+  existing pattern.
 
 ### Rehearsal 2: the repaired guide (2026-12-11)
 
 The same install and agent, with a new, empty Claude Code configuration again, following "Your
 first read" and Troubleshooting:
 
-| Step or row                                   | Done                                                      | Answer                                   |
-| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
-| Step 1, untrusted folder                      | `claude mcp list`                                         | `Not checked (folder not trusted; …)`    |
-| Step 1, trusted                               | The folder trusted, `claude mcp list`                     | `✔ Connected`                            |
-| Step 2, the tools                             | `tools/list`                                              | 14, as the guide says for a `qa_agent`   |
-| Step 3, `symdeck_whoami`                      | As written                                                | The agent, its scopes, 1 project         |
-| Step 4, `symdeck_list_projects`, then a board | As written, SHOP                                          | `1 project: "Shop" (SHOP)`; SHOP's board |
-| `Error: Cannot find module`                   | A path not built                                          | As in the table                          |
-| `GET /api/v1/me failed: 404 not_found`        | `OPANEL_URL` ending in `/api/v1`                          | As in the table                          |
-| Token malformed                               | Cut short; a space before it                              | As in the table, both                    |
-| Token rejected, the agent disabled            | Disabled, then enabled on the agent as the table says     | Rejected, then `✔ Connected`             |
-| A tool is missing                             | `projects:read` removed; `symdeck_whoami`; scope restored | 10 tools, the scope gone; then 14        |
-| `403 forbidden`                               | `symdeck_get_board` for OPS; OPS added to the agent       | `403`, then OPS's board                  |
+| Step or row                                   | Done                                                      | Answer                                                    |
+| --------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| Step 1, untrusted folder                      | `claude mcp list`                                         | `Not checked (folder not trusted; …)`                     |
+| Step 1, trusted                               | The folder trusted, `claude mcp list`                     | `✔ Connected`                                             |
+| Step 2, the tools                             | `tools/list`                                              | 14, as the guide says for a `qa_agent`                    |
+| Step 3, `symdeck_whoami`                      | As written                                                | The agent, its scopes, 1 project                          |
+| Step 4, `symdeck_list_projects`, then a board | As written, SHOP                                          | `1 project: "Shop" (SHOP)`; SHOP's board                  |
+| `Error: Cannot find module`                   | A path not built; then the built server's absolute path   | As in the table; then `✔ Connected`                       |
+| `GET /api/v1/me failed: 404 not_found`        | `OPANEL_URL` ending in `/api/v1`; then without it         | As in the table; then `✔ Connected`                       |
+| The name after `-e`                           | `claude mcp add` out of order; then in the guide's order  | `Invalid environment variable format`; then `✔ Connected` |
+| Token malformed                               | Cut short, a space before it; then the whole token        | As in the table, both; then `✔ Connected`                 |
+| Token rejected, the agent disabled            | Disabled, then enabled on the agent as the table says     | Rejected, then `✔ Connected`                              |
+| A tool is missing                             | `projects:read` removed; `symdeck_whoami`; scope restored | 10 tools, the scope gone; then 14                         |
+| `403 forbidden`                               | `symdeck_get_board` for OPS; OPS added to the agent       | `403`, then OPS's board                                   |
 
 ### The MCP evidence for the wizard decision (track exit)
 
