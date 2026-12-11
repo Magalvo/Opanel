@@ -95,6 +95,124 @@ token, cut short or rejected, and stays as it is.
 
 ## Deviations
 
+- **Test 3 also checks the tool counts** the repaired guide quotes (14 for a `qa_agent`, 19
+  for a `worker_agent`, every scope held), computed from the server's own `offeredTools`, so
+  the numbers cannot drift from the server.
+
 ## Implementation record
 
+### Rehearsal 1: the guide as it is on `main` (2026-12-11, `main` at `e8608da`)
+
+A fresh database (`opanel_rehearsal_wi215`, all migrations), `next dev` on port 3215, the first
+Admin through `POST /api/v1/setup`, projects SHOP and OPS, then the agent "Claude Code bot"
+(`qa_agent`, the four default scopes, only SHOP) and a 30-day token. The Agents page journey
+was rehearsed by WS-214; here the same calls were made with `curl`. `corepack pnpm mcp:build`
+built the server. Claude Code was the desktop app's own binary, 2.1.345, run with a new,
+empty `CLAUDE_CONFIG_DIR` and in a new, empty folder: a fresh install. The token stayed in a
+file outside the repository; every output below had it replaced.
+
+| #   | Done, as the guide says                                                    | Answer                                                                                  |
+| --- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1   | `claude` from a terminal                                                   | `command not found`: the desktop app installs no `claude` on `PATH`                     |
+| 2   | `claude mcp add symdeck --scope user -e … -e … -- node <absolute path>`    | Added to the user config                                                                |
+| 3   | `claude mcp list`                                                          | ``- Not checked (folder not trusted; run `claude` here)``, not `✔ Connected`            |
+| 4   | The folder trusted (as accepting `claude`'s prompt records it), `list`     | `✔ Connected`                                                                           |
+| 5   | `claude mcp get symdeck`                                                   | The config, the token in plain text (as the guide warns)                                |
+| 6   | `tools/list`, as Claude Code asks it (SDK client)                          | 14 tools, those of a `qa_agent`                                                         |
+| 7   | `symdeck_whoami`                                                           | `You are "Claude Code bot", a Symdeck qa_agent with: … Projects: 1`                     |
+| 8   | `symdeck_list_projects`                                                    | `1 project: "Shop" (SHOP)`                                                              |
+| 9   | `symdeck_get_board` for OPS, not the agent's project                       | `403 forbidden`                                                                         |
+| 10  | The server's path not built (`C:/nowhere/mcp/dist/index.js`)               | `list`: `✘ Failed to connect — CONNECTION_CLOSED`; by hand: `Error: Cannot find module` |
+| 11  | `OPANEL_URL` ending in `/api/v1`                                           | `list`: the same; by hand: `GET /api/v1/me failed: 404 not_found (request …)`           |
+| 12  | The name after `-e` (`claude mcp add --scope user -e … -e … symdeck -- …`) | `Invalid environment variable format: symdeck`; nothing added                           |
+| 13  | A port with nothing on it                                                  | `list`: the same; by hand: `Symdeck is unreachable at …`                                |
+| 14  | The token cut to 40 characters                                             | `list`: the same; by hand: `OPANEL_TOKEN is missing or not a Symdeck agent token`       |
+| 15  | A well-formed but wrong token                                              | `list`: the same; by hand: `OPANEL_TOKEN was rejected: it is wrong, revoked or expired` |
+| 16  | The token with a line break after it                                       | By hand: `OPANEL_TOKEN is missing or not a Symdeck agent token`                         |
+| 17  | `projects:read` removed from the agent                                     | `✔ Connected`; 10 tools, no `symdeck_list_projects` or `symdeck_get_board`              |
+| 18  | The agent disabled                                                         | `list`: the same failure; by hand: `OPANEL_TOKEN was rejected`, not "disabled"          |
+| 19  | `.mcp.json` as the guide shows, neither variable set                       | `Missing environment variables: OPANEL_URL, OPANEL_TOKEN`                               |
+| 20  | `.mcp.json`, both set                                                      | ``⏸ Pending approval (run `claude` to approve)``                                        |
+| 21  | `OPANEL_URL` with a trailing `/`; a Windows path with `\` in PowerShell    | Both start                                                                              |
+
+Findings for the guide:
+
+1. **The prerequisites missed three things:** the `claude` command (1; the desktop app section
+   said so, but not the list of what you need), a project before the agent, and that the
+   address is Symdeck's own without `/api/v1`.
+2. **`claude mcp list` checks nothing in an untrusted folder** (3), which every new folder and
+   a fresh install is. The guide said it shows `✔ Connected`.
+3. **Every start-up failure looks the same in Claude Code** (10, 11, 13 to 15, 18):
+   `CONNECTION_CLOSED`. The guide said `✘ Failed to connect` alone. Starting the server by hand,
+   as the guide says, told each cause apart.
+4. **Two failures were missing from the table:** an unbuilt or wrong path (10), which is
+   Node.js's error, not the server's, and an address ending in `/api/v1` (11), whose message
+   matched none of the rows.
+5. **A disabled agent reads as a rejected token** (18). The table's "disabled" row is never
+   shown with today's API (a disabled agent's token answers `401`), and the "rejected" row sent
+   the Admin to create a new token instead of enabling the agent.
+6. **`✔ Connected` proves the token only** (17): an agent without `projects:read` connects,
+   and its project tools are simply absent. `symdeck_whoami` tells the two permission failures
+   apart (17, 9), as `GET /api/v1/me` does for REST (WS-214).
+7. **A `.mcp.json` takes the token from whatever environment starts Claude Code.** In this
+   rehearsal the shell already held an `OPANEL_TOKEN` from elsewhere, and 19 warned only for
+   `OPANEL_URL` until it was cleared. `symdeck_whoami` shows which agent the token is.
+
+Not rehearsed: the steps inside a Claude Code session (`/mcp`, a prompt), for the reason in
+Approach step 2. Rows 6 to 9 are what such a session receives. Approving a project's server
+(20) needs an interactive `claude`.
+
+- **Red:** `c83a97e`, five guide-check tests failing on the guide as it was (the section's
+  name, the prerequisites, the first-read steps, the `/api/v1` address, the wrong path).
+- **Existing tests changed:** `mcp/src/guide.test.ts`, "exists, with the sections of WS-106 in
+  order": `SECTIONS` has "Your first read" in the place of "Checking it works".
+
+### Rehearsal 2: the repaired guide (2026-12-11)
+
+The same install and agent, with a new, empty Claude Code configuration again, following "Your
+first read" and Troubleshooting:
+
+| Step or row                                   | Done                                                      | Answer                                   |
+| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| Step 1, untrusted folder                      | `claude mcp list`                                         | `Not checked (folder not trusted; …)`    |
+| Step 1, trusted                               | The folder trusted, `claude mcp list`                     | `✔ Connected`                            |
+| Step 2, the tools                             | `tools/list`                                              | 14, as the guide says for a `qa_agent`   |
+| Step 3, `symdeck_whoami`                      | As written                                                | The agent, its scopes, 1 project         |
+| Step 4, `symdeck_list_projects`, then a board | As written, SHOP                                          | `1 project: "Shop" (SHOP)`; SHOP's board |
+| `Error: Cannot find module`                   | A path not built                                          | As in the table                          |
+| `GET /api/v1/me failed: 404 not_found`        | `OPANEL_URL` ending in `/api/v1`                          | As in the table                          |
+| Token malformed                               | Cut short; a space before it                              | As in the table, both                    |
+| Token rejected, the agent disabled            | Disabled, then enabled on the agent as the table says     | Rejected, then `✔ Connected`             |
+| A tool is missing                             | `projects:read` removed; `symdeck_whoami`; scope restored | 10 tools, the scope gone; then 14        |
+| `403 forbidden`                               | `symdeck_get_board` for OPS; OPS added to the agent       | `403`, then OPS's board                  |
+
+### The MCP evidence for the wizard decision (track exit)
+
+- **Every step worked from the guide once it was repaired**, with no code change. What stopped
+  a newcomer was again documentation: the missing prerequisites, a health check that silently
+  does nothing in an untrusted folder, and failures with one face.
+- **The recurring blocker is diagnosis, not setup.** Adding the server is one command; but
+  Claude Code shows one answer, `CONNECTION_CLOSED`, for each of the six causes rehearsed, and only
+  starting the server by hand, with the token typed into a shell, tells them apart. That is the
+  step most likely to need live help, and the one a wizard or a check command would replace.
+- **Second recurring blocker: permissions look like success.** `✔ Connected` with tools
+  missing, or a `403` on one project. `symdeck_whoami` settles both, as `/me` does for REST.
+- **Rough edges left, each a follow-up below:** a disabled agent's token is reported as
+  "rejected", with advice to create a new token; a token with a stray line break is refused as
+  malformed rather than trimmed.
+- **For the owner:** with WS-214's REST evidence (no reason for a wizard there), the MCP route
+  does not need a wizard to succeed, but its diagnosis step is the one place where a tool would
+  save a newcomer real effort: something smaller than a wizard, such as the server checking its
+  own configuration and printing the cause where Claude Code shows it, may be enough. The
+  decision is the owner's, at the track's exit.
+
 ## Follow-ups
+
+- **A disabled agent's token is reported as "rejected".** The MCP server's start-up message for
+  a `401` says to create a new token; for a disabled agent, enabling it is the fix, and the
+  server's "disabled" message (for `403 agent_disabled`) is never reached, because the API
+  answers `401` for a disabled agent's token. Proposal: triage whether the message should name
+  both causes. Run, in both rehearsals.
+- **A token with a stray space or line break is refused as malformed.** Copying from a file or
+  a password manager can add one. Proposal: triage whether `OPANEL_TOKEN` should be trimmed.
+  Run, in rehearsal 1 (row 16) and 2.

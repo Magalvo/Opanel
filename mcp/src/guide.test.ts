@@ -18,7 +18,7 @@ import {
   TOKEN,
   URL_BASE,
 } from "./testing";
-import { TOOLS } from "./tools";
+import { offeredTools, TOOLS } from "./tools";
 
 // Keeps docs/mcp.md, the operator guide, and the tool table of mcp/README.md in step with
 // the server (WS-106 section 5). The package may not import scripts/doc-checks.ts
@@ -149,6 +149,11 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
     const at = (text: string) => first.indexOf(text);
     expect(at("claude mcp list")).toBeLessThan(at("symdeck_whoami"));
     expect(at("symdeck_whoami")).toBeLessThan(at("symdeck_list_projects"));
+    // The number of tools each role sees with every scope, as the server offers them.
+    for (const role of AGENT_ROLES) {
+      const count = offeredTools(TOOLS, scopesOfRole(role)).length;
+      expect(first, role).toMatch(new RegExp(`\`${role}\`[^.]*? ${String(count)}\\b`));
+    }
   });
 
   it("names an address that ends in /api/v1, in the server's own words (WS-215 test 4)", async () => {
