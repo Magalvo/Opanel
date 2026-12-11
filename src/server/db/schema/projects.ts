@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -21,6 +22,10 @@ export const projects = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     key: text("key").notNull().unique(),
     name: text("name").notNull(),
+    visibility: text("visibility")
+      .$type<"organization" | "restricted">()
+      .notNull()
+      .default("organization"),
     description: text("description").notNull().default(""),
     nextTaskNumber: integer("next_task_number").notNull().default(1),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -36,7 +41,24 @@ export const projects = pgTable(
   },
   (table) => [
     check("projects_key_format", sql`${table.key} ~ '^[A-Z][A-Z0-9]{1,9}$'`),
+    check("projects_visibility_check", sql`${table.visibility} in ('organization', 'restricted')`),
     check("projects_version_positive", sql`${table.version} >= 1`),
     index("projects_triage_team_idx").on(table.triageTeamId),
+  ],
+);
+
+export const projectDirectGrants = pgTable(
+  "project_direct_grants",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.accountId] }),
+    index("project_direct_grants_account_idx").on(table.accountId),
   ],
 );

@@ -9,17 +9,13 @@ import type {
   NamedRef,
 } from "@/lib/schemas/activity";
 import { fieldReference } from "@/lib/schemas/task-fields";
-import {
-  type Actor,
-  canAccessProject,
-  requirePermission,
-  requireProjectAccess,
-} from "@/server/auth/actor";
+import { type Actor, requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
 import { notFound } from "@/server/http/errors";
 import { decodeActivityCursor, encodeActivityCursor } from "@/server/http/pagination";
 
 import { readComments } from "./comments";
+import { reachableBy, requireProjectReachability } from "./projects";
 import { findLiveTask } from "./tasks";
 
 // A task's activity: its history and its comments in one list (WS-117).
@@ -154,13 +150,12 @@ async function readNames(executor: Executor, actor: Actor, rows: EventRow[]): Pr
     );
     for (const row of found) names[kind].set(row.id, row.name);
   }
-  if (ids.linkedTasks.size > 0 && actor.projectIds !== null) {
-    const found = await executor.execute<{ id: string; project_id: string }>(
-      sql`select id, project_id from tasks where id in (${inList(ids.linkedTasks)})`,
-    );
-    for (const row of found) {
-      if (!canAccessProject(actor, row.project_id)) names.hiddenTasks.add(row.id);
-    }
+  if (ids.linkedTasks.size > 0) {
+    const visible = await executor.execute<{ id: string }>(sql`
+      select t.id from tasks t join projects p on p.id = t.project_id
+      where t.id in (${inList(ids.linkedTasks)}) ${reachableBy(actor)}`);
+    names.hiddenTasks = new Set(ids.linkedTasks);
+    for (const row of visible) names.hiddenTasks.delete(row.id);
   }
   return names;
 }
@@ -236,7 +231,7 @@ export async function listActivity(
   requirePermission(actor, "tasks:read");
   const task = await findLiveTask(db, taskRef);
   if (!task) throw notFound("There is no such task.");
-  requireProjectAccess(actor, task.projectId);
+  await requireProjectReachability(db, actor, task.projectId, notFound("There is no such task."));
 
   const after =
     query.cursor === undefined

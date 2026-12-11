@@ -290,6 +290,9 @@ and version = $expected`; no row means `404` if the entity is gone, otherwise th
   response fields, new error codes for new situations, new event types.
 - Breaking, requires `/api/v2`: removing or renaming a field or endpoint, changing a type,
   making an optional request field required, changing the meaning of a value or code.
+- WI-206 adds optional visibility and initial grants to `POST /api/v1/projects`. Omitting
+  visibility creates an organization-visible project. The Project response shape stays the
+  same, including for clients that validate it with a strict schema.
 - The OpenAPI document generated from the Zod schemas is the contract of record. It is
   never edited by hand (`AGENTS.md` hard rule 9).
 
