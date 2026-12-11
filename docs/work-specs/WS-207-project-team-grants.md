@@ -131,6 +131,10 @@ Project and direct-access response schemas stable. Regenerate OpenAPI from Zod.
   that lost all access paths.
 - **Browser Red:** The Playwright project-settings journey created its project and
   team, then failed at the missing team picker (1 failure).
+- **Browser rerun:** Grant, discovery and Live sync revocation passed in the browser.
+  The final paged assertion expected a table after revocation, when the member had no
+  projects left. The journey now seeds a public control project and checks that it is
+  present alongside the assertion that the restricted project is absent.
 
 ## Review
 

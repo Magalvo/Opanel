@@ -35,6 +35,12 @@ test("a Manager grants and removes a team's access from project settings", async
     const member = await memberContext.newPage();
     const account = await signIn(member, key, "member");
     await signIn(page, key, "manager");
+    const publicKey = `O${key.slice(1)}`;
+    const publicProject = await page.request.post("/api/v1/projects", {
+      headers,
+      data: { key: publicKey, name: publicKey },
+    });
+    expect(publicProject.status()).toBe(201);
     const teamResponse = await page.request.post("/api/v1/teams", {
       headers,
       data: { name: teamName },
@@ -77,6 +83,7 @@ test("a Manager grants and removes a team's access from project settings", async
     await expect(member.getByText("This project does not exist.")).toBeVisible();
     await member.goto("/projects");
     await showEveryProject(member);
+    await expect(member.getByRole("link", { name: publicKey, exact: true })).toBeVisible();
     await expect(projectLink).toHaveCount(0);
   } finally {
     await memberContext.close();
