@@ -1,6 +1,6 @@
 # WS-234 — A failed MCP start-up names its cause
 
-- Status: Approved (approved by the owner on 2026-12-11)
+- Status: Done (approved by the owner on 2026-12-11; done on 2026-12-11)
 - Work-item: WI-234
 - Canonical docs: [0005 MCP server](../canonical/0005-mcp-server.md) (sections 3, 6 and 8),
   [WT-27](../work-tracks/WT-27-agent-onboarding.md) (exit decision)
@@ -164,6 +164,12 @@ a fresh configuration has no sign-in to start a session with.
 
 Stderr carried the same sentence after `symdeck-mcp:` in both cases. Not rehearsed: what a
 signed-in Claude Code session shows of the instructions, and the `/mcp` panel (Risks).
+
+### Quality gate (test 9)
+
+After `main` was taken in (nothing new), with no other test run on the machine:
+`pnpm check` passed; `pnpm test` 4524 tests in 315 files passed; `pnpm test:e2e` 193 passed,
+E3 of `mcp/e2e/mcp.spec.ts` (the failed state against the real app) among them.
 
 ### Code review (`/code-review` against `origin/main`)
 
