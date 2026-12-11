@@ -16,6 +16,19 @@ describe("catalogProblems", () => {
     ).toEqual([{ problem: "repeated", key: "x.title", areas: ["board", "backlog"] }]);
   });
 
+  it("refuses a key defined in three areas once for each later area, paired with the first", () => {
+    expect(
+      catalogProblems([
+        { name: "board", messages: { en: { "x.title": "Board" }, "pt-PT": {} } },
+        { name: "backlog", messages: { en: { "x.title": "Backlog" }, "pt-PT": {} } },
+        { name: "time", messages: { en: { "x.title": "Time" }, "pt-PT": {} } },
+      ]),
+    ).toEqual([
+      { problem: "repeated", key: "x.title", areas: ["board", "backlog"] },
+      { problem: "repeated", key: "x.title", areas: ["board", "time"] },
+    ]);
+  });
+
   it("refuses a pt-PT key that its own area does not define in en, naming the key and the area", () => {
     expect(
       catalogProblems([

@@ -1,12 +1,10 @@
+import type { InterfaceLanguage } from "../languages";
 import type { Message } from "../translator";
 
 /** One area of the catalogs (one screen, WS-179), with the name it is reported under. */
 export interface CatalogArea {
   readonly name: string;
-  readonly messages: {
-    readonly en: Readonly<Record<string, Message>>;
-    readonly "pt-PT": Readonly<Record<string, Message>>;
-  };
+  readonly messages: Readonly<Record<InterfaceLanguage, Readonly<Record<string, Message>>>>;
 }
 
 /** A mistake in the list of areas that no type catches (WS-233 decision 4). */

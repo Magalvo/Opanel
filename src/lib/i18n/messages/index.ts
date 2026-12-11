@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from "../languages";
 import type { Catalogs, Message } from "../translator";
 import { accountName } from "./account-name";
 import { activity } from "./activity";
@@ -66,7 +67,7 @@ type EnglishKeys<Area> = Area extends { messages: { en: infer English } } ? keyo
 
 export type MessageKey = EnglishKeys<(typeof areas)[number]>;
 
-function merge(language: keyof CatalogArea["messages"]): Readonly<Record<string, Message>> {
+function merge(language: InterfaceLanguage): Readonly<Record<string, Message>> {
   return Object.fromEntries(areas.flatMap((area) => Object.entries(area.messages[language])));
 }
 
