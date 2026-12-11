@@ -1,10 +1,10 @@
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
-import { prepare } from "./start";
-import { buildServer, TOOLS } from "./tools";
+import { prepare, serverFor } from "./start";
 
 // Symdeck's MCP server (doc 0005): `node mcp/dist/index.js`, started by the assistant with
 // OPANEL_URL and OPANEL_TOKEN. Stdout carries MCP messages only; everything else is stderr.
+// A start-up failure is served too: only `symdeck_whoami`, which names it (WS-234).
 
 const prepared = await prepare({
   env: process.env,
@@ -12,18 +12,14 @@ const prepared = await prepare({
   stderr: process.stderr,
 });
 
-if (!prepared.ok) {
-  process.exitCode = 1;
-} else {
-  const { api, redact, me } = prepared;
-  const handle = serveStdio(() => buildServer(TOOLS, { api, redact }, me.permissions), {
-    onerror: (error) => {
-      process.stderr.write(`symdeck-mcp: ${redact(error.message)}\n`);
-    },
+const redact = prepared.ok ? prepared.redact : (text: string) => text;
+const handle = serveStdio(() => serverFor(prepared), {
+  onerror: (error) => {
+    process.stderr.write(`symdeck-mcp: ${redact(error.message)}\n`);
+  },
+});
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    void handle.close();
   });
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.once(signal, () => {
-      void handle.close();
-    });
-  }
 }

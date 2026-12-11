@@ -65,15 +65,27 @@ describe("prepare", () => {
       () => problemResponse(403, "brand_new_rule", "Newer."),
       /GET \/api\/v1\/me failed: 403 brand_new_rule/,
     ],
-  ])("stops on %s with a message on stderr", async (_name, respond, message) => {
+  ])("fails on %s, answering the message it writes to stderr", async (_name, respond, message) => {
     const { result, stderr } = await run(respond);
 
     expect(result.ok).toBe(false);
     expect(stderr).toMatch(message);
     expect(stderr).not.toContain(TOKEN);
+    expect(!result.ok && `symdeck-mcp: ${result.message}\n`).toBe(stderr);
   });
 
-  it("stops on a bad configuration before any request", async () => {
+  it("names both causes of a 401: a wrong, revoked or expired token, and a disabled agent (WS-234 test 2)", async () => {
+    const { result } = await run(() => problemResponse(401, "unauthenticated", "No."));
+
+    const message = result.ok ? "" : result.message;
+    expect(message).toMatch(/^OPANEL_TOKEN was rejected/);
+    expect(message).toMatch(/wrong, revoked or expired/);
+    expect(message).toMatch(/agent .*disabled/);
+    expect(message).toMatch(/enable/);
+    expect(message).toMatch(/new token/);
+  });
+
+  it("fails on a bad configuration before any request", async () => {
     const fake = fakeFetch(() => jsonResponse(200, QA_AGENT));
     const stderr = memoryStream();
 

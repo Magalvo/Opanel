@@ -1,12 +1,17 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+
 import { type AgentMe, meContract } from "@/lib/schemas/auth";
 
 import { type ApiClient, createApiClient, type ToolFailure } from "./api";
 import { readConfig } from "./config";
 import { NOT_AN_AGENT } from "./errors";
+import { buildFailedServer } from "./failed";
 import { createRedactor, type Redactor } from "./redact";
+import { buildServer, TOOLS } from "./tools";
 import { VERSION } from "./version";
 
 // Start-up (WS-099 section 2): the configuration, then `GET /me`, before serving anything.
+// A failure is served too, in the failed state (WS-234).
 
 export interface StartIo {
   env: Readonly<Record<string, string | undefined>>;
@@ -15,7 +20,9 @@ export interface StartIo {
   stderr: { write(text: string): unknown };
 }
 
-export type Prepared = { ok: true; me: AgentMe; api: ApiClient; redact: Redactor } | { ok: false };
+/** A failure carries its sentence, as written to stderr and already redacted. */
+export type Prepared =
+  { ok: true; me: AgentMe; api: ApiClient; redact: Redactor } | { ok: false; message: string };
 
 /** `GET /api/v1/me`, as the messages name it. */
 const ME = `${meContract.method.toUpperCase()} ${meContract.path}`;
@@ -26,7 +33,11 @@ function failureMessage(failure: ToolFailure, url: string): string {
     return `${url} does not look like a Symdeck server: ${ME} gave an unexpected answer (status ${String(failure.status)}).`;
   }
   if (failure.status === 401) {
-    return "OPANEL_TOKEN was rejected: it is wrong, revoked or expired. Create a new token for the agent in Symdeck.";
+    // The API answers 401 for both (WS-215 follow-up, WS-234 decision 3).
+    return (
+      "OPANEL_TOKEN was rejected: it is wrong, revoked or expired, or its agent account is " +
+      "disabled. Create a new token for the agent in Symdeck, or ask an Admin to enable the agent."
+    );
   }
   if (failure.code === "agent_disabled") {
     return "The agent account of OPANEL_TOKEN is disabled. An Admin can enable it in Symdeck.";
@@ -36,8 +47,9 @@ function failureMessage(failure: ToolFailure, url: string): string {
 
 export async function prepare(io: StartIo): Promise<Prepared> {
   const fail = (message: string, redact: Redactor = (text) => text): Prepared => {
-    io.stderr.write(`symdeck-mcp: ${redact(message)}\n`);
-    return { ok: false };
+    const redacted = redact(message);
+    io.stderr.write(`symdeck-mcp: ${redacted}\n`);
+    return { ok: false, message: redacted };
   };
 
   const read = readConfig(io.env);
@@ -53,4 +65,11 @@ export async function prepare(io: StartIo): Promise<Prepared> {
     return fail(NOT_AN_AGENT, redact);
   }
   return { ok: true, me: me.value, api, redact };
+}
+
+/** The server to serve: the agent's tools, or the failed state that names the cause. */
+export function serverFor(prepared: Prepared): McpServer {
+  if (!prepared.ok) return buildFailedServer(prepared.message);
+  const { api, redact, me } = prepared;
+  return buildServer(TOOLS, { api, redact }, me.permissions);
 }
