@@ -1,0 +1,127 @@
+# WS-232 — An operation answers only the problem codes its contract declares
+
+- Status: Proposed
+- Work-item: WI-232
+- Canonical docs: [0004 API conventions](../canonical/0004-api-conventions.md) (sections 4
+  and 7), [0005 MCP server](../canonical/0005-mcp-server.md) (agents read the document)
+
+## Approach
+
+Each `EndpointContract` (`src/lib/openapi/contract.ts`) declares its error responses per
+status in one of three ways: prose (`problem: true`, which may name one code in
+backticks), a list (`problems: [...]`, WT-19), or a version conflict
+(`versionConflictResponse`, with its `otherCodes`). The OpenAPI document
+(`src/lib/openapi/document.ts`) adds the rest itself: `401` and `403` on non-public
+operations, `400` on every operation and `413` and `415` on one with a body (WS-158), and
+the token's `429 rate_limited` (WS-083). `route()` (`src/server/http/route.ts`) sends any
+thrown `ApiError` as it is (`withSharedBehaviour`), and nothing compares its code with any
+of this. Checked on `main` on 2026-12-11: about 80 contracts, 72 prose problem responses,
+13 listed, 11 version conflicts.
+
+Decided with the owner on 2026-12-11:
+
+1. **Scope.** Every `/api/v1` operation built with `route()`. The catch-all for unknown
+   paths has no contract and is out, as are the MCP server and the add-ons, which are
+   clients.
+2. **What is declared.** One function, beside the document's builder and used by it, so the
+   two cannot disagree. Per operation:
+   - a listed response: its codes;
+   - a version conflict: `version_conflict` and its `otherCodes`;
+   - a prose response: the one code it names (`checkProse` already refuses more), or,
+     naming none, its status's **base code** from doc 0004 section 4 (`400
+invalid_request`, `401 unauthenticated`, `403 forbidden`, `404 not_found`, `409
+conflict`, `413 payload_too_large`, `415 unsupported_media_type`, `429 rate_limited`,
+     `500 internal_error`);
+   - the responses the document derives (`CREDENTIAL_RESPONSES`, `derivedRequestResponses`,
+     `withTokenLimit`), read by the same rule;
+   - `500 internal_error` on every operation.
+     To get there, the document's assembly of an operation's responses (today inside
+     `toOperation`) becomes a function both use.
+3. **Enforcement.** In `withSharedBehaviour`, an `ApiError` whose code the operation does
+   not declare: outside production, is replaced by a thrown `Error` naming the operation,
+   the status and the code, which the existing path answers as `internal_error` and logs,
+   so the test fails; in production, is answered exactly as today, and a warning is logged
+   with the operation, the status and the code, nothing of the request. Which mode applies
+   is a `route()` option, read from `NODE_ENV` by default, so tests can drive both.
+4. **Today's mismatches.** Found by running the full suite with the check on. Each is
+   fixed by declaring the code in its contract, regenerating the document
+   (`pnpm openapi:generate`). One that looks like a bug in the service (a code the
+   operation should never answer) is raised with the owner, not declared. The list, each
+   with its fix, goes in the implementation record.
+5. **Tests.** Unit tests of the declared-codes function; `route()` tests for a declared
+   code, an undeclared code outside production and in production; a document test that
+   every code the document lists for an operation is declared and the reverse. The 44 test
+   files that call route handlers are the net. Limit accepted: only codes some test
+   provokes through a route are caught.
+6. **A small change:** this work-item and work-spec, approved by the owner.
+
+The interface, roughly: `declaredProblemCodes(contract): ReadonlySet<ProblemCode>` in
+`src/lib/openapi/`, and the responses function it shares with the document. The exact
+shape is settled test-first.
+
+## Files
+
+| Path                                        | Change                                                         |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| `src/lib/openapi/declared-problems.ts`      | create (the declared codes, from an operation's responses)     |
+| `src/lib/openapi/declared-problems.test.ts` | create                                                         |
+| `src/lib/openapi/document.ts`               | modify (an operation's responses in one function, shared)      |
+| `src/lib/openapi/document.test.ts`          | modify (document and declared codes agree)                     |
+| `src/server/http/route.ts`, `route.test.ts` | modify (the check, its two modes)                              |
+| `src/lib/schemas/*.ts`                      | modify (each contract that answers a code it does not declare) |
+| `docs/api/openapi.json`                     | regenerate (`pnpm openapi:generate`)                           |
+| `docs/canonical/0004-api-conventions.md`    | modify (section 4: the rule)                                   |
+| `CHANGELOG.md`                              | modify (one line under Unreleased)                             |
+
+## Data model changes
+
+None.
+
+## API contract
+
+No change to what any operation answers. The document gains each code an operation
+already answers and did not declare; adding a documented response is not a breaking change
+(hard rule 9 holds: the contracts change, the document stays generated).
+
+## Seams
+
+- **`declaredProblemCodes`** (in-process). Catches a wrong reading of a contract: a prose
+  response's base code, a list, a conflict, the derived responses. Misses what services
+  throw.
+- **`route()`** with a fake handler that throws (`route.test.ts`). Catches the check and
+  its two modes. Misses which codes real services throw.
+- **The document test.** Catches the document and the declared codes drifting apart.
+- **The existing route-level tests** (44 files, unit and integration). With the check on,
+  catch each code a tested path answers undeclared. Miss untested paths.
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                                                                       | Covers criterion |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| 1   | unit        | `declared-problems.test.ts`: a listed response, a conflict with other codes, prose naming a code, prose naming none (base code per status) | 2                |
+| 2   | unit        | same file: the derived responses (non-public, public, with a body, token or session), and `internal_error` always                          | 2                |
+| 3   | unit        | `document.test.ts`: for every contract, the document's codes equal the declared codes                                                      | 1                |
+| 4   | unit        | `route.test.ts`: a declared code is answered as today                                                                                      | 3, 4             |
+| 5   | unit        | `route.test.ts`: an undeclared code outside production fails, naming the operation, the status and the code                                | 3                |
+| 6   | unit        | `route.test.ts`: an undeclared code in production is answered as today, with one warning and nothing of the request                        | 4                |
+| 7   | integration | the full suite with the check on; each mismatch declared or raised (implementation record)                                                 | 5                |
+| 8   | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                                                                 | 7                |
+
+## Risks and open questions
+
+- **A public state-changing operation refused by the same-origin check.** `route()` answers
+  `403 forbidden` before the handler, but public operations get no derived `403` in the
+  document. If the suite finds it, the document's derived responses gain it (a fix of the
+  document, by rule 2), rather than each public contract listing it.
+- **How many mismatches.** Unknown until the suite runs with the check on. If they are many,
+  or some look like service bugs, the implementation stops and reports them to the owner
+  before declaring them in bulk.
+- **Prose that means another code than its status's base code** (a `409` in prose that is in
+  fact `project_archived`). The check finds it, since the base code is then the only one
+  declared; the fix is to name or list the real code.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
