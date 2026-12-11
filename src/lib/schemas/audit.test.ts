@@ -15,7 +15,9 @@ describe("auditActionSchema", () => {
   });
 
   it("includes the actions of WT-02 and of WS-026, WS-028, WS-029, WS-033, WS-075 and WS-087", () => {
-    expect(AUDIT_ACTIONS).toHaveLength(47);
+    expect(AUDIT_ACTIONS).toHaveLength(49);
+    // Direct project access grants and revocations (WS-206).
+    expect(AUDIT_ACTIONS).toContain("project.access_granted");
     // A person's own interface language (WS-179).
     expect(AUDIT_ACTIONS).toContain("account.interface_language_changed");
     // Sprints (WS-140), started and completed (WS-142).
@@ -56,6 +58,8 @@ describe("auditActionSchema", () => {
     ]);
     expect(AUDIT_ACTIONS.filter((action) => action.startsWith("project."))).toEqual([
       "project.created",
+      "project.access_granted",
+      "project.access_revoked",
       "project.updated",
       "project.triage_updated",
       "project.archived",

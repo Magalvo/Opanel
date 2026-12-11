@@ -8,6 +8,7 @@ import { ColumnsSection } from "./columns-section";
 import { DeletedTasksSection } from "./deleted-tasks-section";
 import { DetailsSection } from "./details-section";
 import { LabelsSection } from "./labels-section";
+import { ProjectAccessSection } from "./project-access-section";
 import { useProject } from "./project-frame";
 import { SettingsForm } from "./settings-form";
 import { SprintsSection } from "./sprints-section";
@@ -38,6 +39,7 @@ export function ProjectSettings({
       >
         {archived && <p className="text-sm">{t("projects.settings.readOnly")}</p>}
         <DetailsSection announce={setMessage} />
+        <ProjectAccessSection key={project.id} announce={setMessage} />
         <ColumnsSection announce={setMessage} readOnly={archived} />
         <SprintsSection announce={setMessage} readOnly={archived || !canManageSprints} />
         <LabelsSection announce={setMessage} readOnly={archived} />

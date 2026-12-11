@@ -50,6 +50,11 @@ import {
 import { openApiContract } from "@/lib/schemas/openapi";
 import { listPeopleContract } from "@/lib/schemas/people";
 import {
+  getProjectAccessContract,
+  grantProjectAccessContract,
+  revokeProjectAccessContract,
+} from "@/lib/schemas/project-access";
+import {
   archiveProjectContract,
   createProjectContract,
   getProjectContract,
@@ -119,6 +124,9 @@ export const contracts: readonly EndpointContract[] = [
   listProjectsContract,
   createProjectContract,
   getProjectContract,
+  getProjectAccessContract,
+  grantProjectAccessContract,
+  revokeProjectAccessContract,
   updateProjectContract,
   archiveProjectContract,
   unarchiveProjectContract,

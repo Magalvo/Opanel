@@ -51,6 +51,25 @@ describe("ProjectFrame", () => {
     expect(screen.queryByText("Archived")).not.toBeInTheDocument();
   });
 
+  it("removes the open project view when Live sync ends and access is denied", async () => {
+    vi.stubGlobal("EventSource", FakeSource);
+    on("GET /api/v1/projects/OPA", () => Response.json(opa));
+    render(
+      <ProjectFrame projectKey="OPA" canManageProjects={false}>
+        <p>Restricted board content</p>
+      </ProjectFrame>,
+    );
+    expect(await screen.findByText("Restricted board content")).toBeVisible();
+
+    on("GET /api/v1/projects/OPA", problem(404, "not_found"));
+    act(() => {
+      FakeSource.latest().drop();
+    });
+
+    expect(await screen.findByText("This project does not exist.")).toBeVisible();
+    expect(screen.queryByText("Restricted board content")).not.toBeInTheDocument();
+  });
+
   it("marks an archived project", async () => {
     on("GET /api/v1/projects/OPA", () =>
       Response.json({ ...opa, archivedAt: "2026-11-14T10:00:00.000Z" }),

@@ -49,8 +49,19 @@ Keys never change and are never reused.
 
 ## 3. Roles and permissions
 
-Roles are organization-wide in v1: an account has one role, and it applies to every
-project. All projects are visible to all signed-in humans.
+Each human account has one organization-wide role. The role determines the operations the
+account may perform in projects it can access.
+
+A new project can be organization-visible or restricted. Existing projects are
+organization-visible. A restricted project requires an explicit grant for content access,
+including for Admins and agents. Managers and Admins with access can manage direct grants.
+Restricted creation grants access to the creator and the selected accounts in the creation
+transaction. The Audit log attributes grants and revocations to their author. Assigning a
+ticket leaves project access unchanged.
+
+Project discovery, search, direct operations and Live sync apply the same access rule.
+Related tickets in another project appear only if the caller can reach that project.
+The API treats a restricted project without a grant as missing.
 
 | Capability                                                         | Viewer | Member | Manager | Admin |
 | ------------------------------------------------------------------ | :----: | :----: | :-----: | :---: |
@@ -246,7 +257,7 @@ distinguishing feature lands at WT-06.
 ## 11. Out of scope (v1)
 
 - Custom fields, custom ticket types, workflow rules or transition restrictions.
-- Per-project roles or private projects.
+- Per-project roles.
 - Burndown, velocity and other reports or dashboards.
 - Saved filters, time tracking, watchers, @mentions.
 - Import from Jira or other tools.
@@ -272,7 +283,7 @@ Decided with the owner on 2026-11-12:
 1. **Agent-filed bugs in sprint projects** go to the top of the backlog, so a person
    decides whether they enter the running sprint. In projects without sprints they go to
    the first board column, as in doc 0001.
-2. **Roles are organization-wide:** one role per person for the whole install, and all
-   projects are visible to every signed-in human. Per-project roles are out of v1.
+2. **Roles are organization-wide.** One role per person applies within every project they
+   can access. WT-25 introduces restricted project visibility in section 3.
 3. **Deleting tasks:** Members may delete only tasks they reported, Managers and Admins
    any. Deletion is always a restorable soft delete.

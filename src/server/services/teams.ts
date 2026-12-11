@@ -17,6 +17,7 @@ import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
 import { recordAudit } from "./audit";
 import { isPerson, type PersonRow, toPerson } from "./people";
+import { reachableBy } from "./projects";
 
 type Executor = Pick<Database, "execute">;
 
@@ -186,7 +187,7 @@ export async function deleteTeam(
   } catch (error) {
     if (!isReferenceViolation(error)) throw error;
     // The triage of a project names the team (WS-087), or a task refers to it (WS-030).
-    const keys = await triageProjectKeys(db, teamId);
+    const keys = await triageProjectKeys(db, actor, teamId);
     throw keys.length > 0
       ? teamInUse(
           `This team handles triage in ${keys.join(", ")}. Choose another team in their ` +
@@ -197,11 +198,12 @@ export async function deleteTeam(
 }
 
 /** The keys of the projects whose triage team or routing rules name the team, in order. */
-async function triageProjectKeys(db: Database, teamId: string): Promise<string[]> {
+async function triageProjectKeys(db: Database, actor: Actor, teamId: string): Promise<string[]> {
   const rows = await db.execute<{ key: string }>(sql`
     select p.key from projects p
-    where p.triage_team_id = ${teamId}
-       or exists (select 1 from routing_rules r where r.project_id = p.id and r.team_id = ${teamId})
+    where (p.triage_team_id = ${teamId}
+       or exists (select 1 from routing_rules r where r.project_id = p.id and r.team_id = ${teamId}))
+       ${reachableBy(actor)}
     order by p.key`);
   return rows.map((row) => row.key);
 }
