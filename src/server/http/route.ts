@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { EndpointContract } from "@/lib/openapi/contract";
+import { type EndpointContract, requiresSession } from "@/lib/openapi/contract";
 import { type FieldError, type Problem, PROBLEM_CONTENT_TYPE } from "@/lib/schemas/problem";
 import { strictTransportSecurity } from "@/lib/security-headers";
 import { requirePermission } from "@/server/auth/actor";
@@ -209,7 +209,7 @@ export function route<const Contract extends EndpointContract>(
         // Per token, after authentication (WT-05 decision 8, WS-072 question 3).
         const decision = (tokenRateLimiter ?? getTokenRateLimiter()).hit(auth.tokenId);
         if (!decision.allowed) throw rateLimited(decision.retryAfterSeconds);
-        if (contract.access.kind === "session") throw forbidden();
+        if (requiresSession(contract.access)) throw forbidden();
       }
       if (contract.access.kind === "permission") {
         requirePermission(auth.actor, contract.access.permission);

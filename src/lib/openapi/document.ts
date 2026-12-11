@@ -12,7 +12,12 @@ import {
 import { SESSION_COOKIE_NAMES } from "@/lib/session-cookie";
 import { OPANEL_VERSION } from "@/lib/version";
 
-import type { EndpointContract, RequestContract, ResponseContract } from "./contract";
+import {
+  type EndpointContract,
+  type RequestContract,
+  requiresSession,
+  type ResponseContract,
+} from "./contract";
 import { contracts } from "./contracts";
 
 type OpenApiDocument = ReturnType<typeof createDocument>;
@@ -254,7 +259,8 @@ function withTokenLimit(own: ResponseContract | undefined, where: string): Respo
 
 function toOperation(contract: EndpointContract): Operation {
   const isPublic = contract.access.kind === "public";
-  const byToken = !isPublic && contract.access.kind !== "session";
+  const sessionOnly = requiresSession(contract.access);
+  const byToken = !isPublic && !sessionOnly;
   const all: Record<number, ResponseContract> = {
     ...(isPublic ? {} : CREDENTIAL_RESPONSES),
     ...derivedRequestResponses(contract),
@@ -272,7 +278,7 @@ function toOperation(contract: EndpointContract): Operation {
   const description = [
     contract.description,
     permission === undefined ? undefined : `Requires the \`${permission}\` permission.`,
-    contract.access.kind === "session" ? "Not available to API tokens." : undefined,
+    sessionOnly ? "Not available to API tokens." : undefined,
   ]
     .filter((part) => part !== undefined)
     .join("\n\n");
@@ -283,7 +289,7 @@ function toOperation(contract: EndpointContract): Operation {
     // Agent authors (WT-05) need to know which permission or scope an operation needs.
     ...(permission === undefined ? {} : { "x-opanel-permission": permission }),
     // An empty list means "no credentials required" for this operation.
-    // Either credential, except on the `session` operations, which refuse a token (WS-072).
+    // Either credential, except on operations that require a human session.
     security: isPublic
       ? []
       : byToken

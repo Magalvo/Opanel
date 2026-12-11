@@ -230,6 +230,9 @@ may be returned as a full `items` array with `nextCursor: null`; the work-spec s
   resource (archive, unarchive, move, restore, adding a team member) returns `200` with it
   (WS-083). `PATCH` partially updates and returns `200` with the resource. `DELETE`
   returns `204`. `PUT` is not used in v1.
+  [WS-208](../work-specs/WS-208-recover-project-grants.md) returns `204` for project grant
+  recovery. The operation gives the selected Manager a direct grant and returns no
+  project representation to the Admin.
 - `PATCH` bodies: a field that is absent is left unchanged; a nullable field sent as
   `null` is cleared.
 - Entities with optimistic concurrency (doc 0002) expose an integer `version`. An update

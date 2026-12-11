@@ -55,6 +55,10 @@ import {
   revokeProjectAccessContract,
 } from "@/lib/schemas/project-access";
 import {
+  listRecoverableProjectsContract,
+  recoverProjectAccessContract,
+} from "@/lib/schemas/project-access-recovery";
+import {
   archiveProjectContract,
   createProjectContract,
   getProjectContract,
@@ -125,6 +129,8 @@ export const contracts: readonly EndpointContract[] = [
   createProjectContract,
   getProjectContract,
   getProjectAccessContract,
+  listRecoverableProjectsContract,
+  recoverProjectAccessContract,
   grantProjectAccessContract,
   revokeProjectAccessContract,
   updateProjectContract,

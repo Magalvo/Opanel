@@ -7,7 +7,7 @@ import { type Database, getDb } from "@/server/db/client";
 import { accounts, accountTokens, credentials, sessions } from "@/server/db/schema";
 import { invalidLink, rateLimited } from "@/server/http/errors";
 
-import { hashToken, lockAccount } from "./account-tokens";
+import { hashToken, lockAccount, lockAccountRoleChanges } from "./account-tokens";
 import { recordAudit } from "./audit";
 import { ACCEPT_LINK_IP_RULE, consumeRateLimit, purgeExpiredRateLimits } from "./rate-limit";
 import {
@@ -92,6 +92,8 @@ export async function acceptLink(
   const passwordHash = await hashPassword(input.password);
 
   const committed = await db.transaction(async (tx) => {
+    // Accepting an invitation can restore an authorized Manager to a restricted project.
+    if (first.link.kind === "invitation") await lockAccountRoleChanges(tx);
     // Serialise with a revocation of the same invitation before locking any row (WS-024).
     const [owner] = await tx
       .select({ accountId: accountTokens.accountId })
