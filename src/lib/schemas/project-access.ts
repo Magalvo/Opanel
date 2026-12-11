@@ -3,7 +3,9 @@ import { z } from "zod";
 import type { EndpointContract } from "@/lib/openapi/contract";
 
 import { accountRefSchema } from "./account-ref";
+import { pageSchema, paginationQuerySchema } from "./pagination";
 import { projectParamsSchema, projectVisibilitySchema } from "./projects";
+import { teamRefSchema } from "./tasks";
 
 export const projectAccessSchema = z
   .strictObject({
@@ -61,6 +63,54 @@ export const revokeProjectAccessContract = {
   request: { params: grantParams },
   responses: {
     204: grantResponse,
+    400: { description: "The project is organization-visible.", problem: true },
+    404: NOT_FOUND,
+  },
+} satisfies EndpointContract;
+
+const teamGrantParams = projectParamsSchema.extend({ teamId: z.uuid() });
+
+export const projectTeamGrantPageSchema = pageSchema(teamRefSchema).meta({
+  id: "ProjectTeamGrantPage",
+});
+export type ProjectTeamGrantPage = z.infer<typeof projectTeamGrantPageSchema>;
+
+export const listProjectTeamGrantsContract = {
+  method: "get",
+  path: "/api/v1/projects/{projectId}/access/teams",
+  summary: "List the teams granted access to a project",
+  access: MANAGE,
+  request: { params: projectParamsSchema, query: paginationQuerySchema },
+  responses: {
+    200: { description: "A page of granted teams.", schema: projectTeamGrantPageSchema },
+    404: NOT_FOUND,
+  },
+} satisfies EndpointContract;
+
+export const grantProjectTeamAccessContract = {
+  method: "post",
+  path: "/api/v1/projects/{projectId}/access/teams/{teamId}",
+  summary: "Grant a team access to a restricted project",
+  access: MANAGE,
+  request: { params: teamGrantParams },
+  responses: {
+    200: { description: "The team with a project grant.", schema: teamRefSchema },
+    400: {
+      description: "The team is unknown or the project is organization-visible.",
+      problem: true,
+    },
+    404: NOT_FOUND,
+  },
+} satisfies EndpointContract;
+
+export const revokeProjectTeamAccessContract = {
+  method: "delete",
+  path: "/api/v1/projects/{projectId}/access/teams/{teamId}",
+  summary: "Revoke a team's access grant",
+  access: MANAGE,
+  request: { params: teamGrantParams },
+  responses: {
+    204: { description: "The team no longer has a project grant.", noContent: true },
     400: { description: "The project is organization-visible.", problem: true },
     404: NOT_FOUND,
   },
