@@ -1421,3 +1421,20 @@ From WI-233 (each catalog area registered once, 2026-12-11; WS-233 "Follow-ups")
   lint-staged pre-commit hook above), and six end-to-end tests timed out in the full gate
   with no other run on the machine and passed alone, `search-flow.spec.ts:50` again (the
   WS-232 item above, and WI-199's gate lock).
+
+From WI-215 (Claude Code MCP setup rehearsed, 2026-12-11; WS-215 "Follow-ups"):
+
+- To `/triage`: a disabled agent's token is reported as "rejected" by the MCP server, with
+  advice to create a new token; enabling the agent is the fix. Its "disabled" message
+  (`403 agent_disabled`) is never reached, because the API answers `401` for a disabled
+  agent's token. Run, in both rehearsals.
+- To `/triage`: `OPANEL_TOKEN` with a stray space or line break is refused as malformed
+  rather than trimmed. Run, in both rehearsals.
+- WS-215 retro: the guide check verifies tool names and start-up messages but not a tool's
+  quoted answer (review found the `symdeck_whoami` answer quoted short). Proposal: render
+  `symdeck_whoami` and `symdeck_list_projects` with the test fixtures and expect the guide's
+  quote. Read, not run.
+- WS-215 retro: rehearsing the MCP route needs a Claude Code nobody else uses (no `claude`
+  on `PATH` with the desktop app; the owner's settings must stay untouched). WS-215 ran the
+  app's bundled binary with a throwaway `CLAUDE_CONFIG_DIR`. Proposal: a short note on
+  rehearsing the guide, near `docs/mcp.md` or in `docs/operations.md`. Run.
