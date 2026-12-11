@@ -16,6 +16,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- Admins and Managers with project access can grant restricted project access to whole
+  teams. Current members use their own role permissions. Live sync ends when someone
+  loses their last source of project access (WI-207).
+
 - Managers and Admins can create restricted projects with an explicit audience and manage
   direct access grants. API and MCP operations respect project visibility, and revocation
   closes active Live sync connections. Existing projects and legacy creation requests

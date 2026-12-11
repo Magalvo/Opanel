@@ -2,7 +2,8 @@ import { and, eq, type SQL, sql } from "drizzle-orm";
 
 import { positionsBetween } from "@/lib/position";
 import type { AccountRef } from "@/lib/schemas/account-ref";
-import type { ProjectAccess } from "@/lib/schemas/project-access";
+import type { PaginationQuery } from "@/lib/schemas/pagination";
+import type { ProjectAccess, ProjectTeamGrantPage } from "@/lib/schemas/project-access";
 import type {
   CreateProjectRequest,
   Project,
@@ -10,9 +11,10 @@ import type {
   ProjectQuery,
   UpdateProjectRequest,
 } from "@/lib/schemas/projects";
+import type { TeamRef } from "@/lib/schemas/tasks";
 import { type Actor, can, requirePermission, requireProjectAccess } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
-import { columns, projectDirectGrants, projects } from "@/server/db/schema";
+import { columns, projectDirectGrants, projects, projectTeamGrants } from "@/server/db/schema";
 import {
   forbidden,
   invalidRequest,
@@ -24,7 +26,7 @@ import {
 } from "@/server/http/errors";
 import { decodeNameCursor, encodeNameCursor } from "@/server/http/pagination";
 
-import { recordAudit } from "./audit";
+import { type AuditExecutor, recordAudit } from "./audit";
 import { publishAccessRevocation, publishEvent } from "./events";
 import { startFirstSprint } from "./sprint-placement";
 
@@ -167,9 +169,17 @@ export async function claimTaskNumber(
 }
 
 function visibleTo(actor: Actor): SQL {
+  return visibleToAccount(sql`${actor.accountId}::uuid`);
+}
+
+function visibleToAccount(accountId: SQL): SQL {
   return sql`(p.visibility = 'organization' or exists (
     select 1 from project_direct_grants g
-    where g.project_id = p.id and g.account_id = ${actor.accountId}::uuid
+    where g.project_id = p.id and g.account_id = ${accountId}
+  ) or exists (
+    select 1 from project_team_grants g
+    join team_members m on m.team_id = g.team_id
+    where g.project_id = p.id and m.account_id = ${accountId}
   ))`;
 }
 
@@ -360,7 +370,7 @@ async function lockRestrictedProjectForGrants(executor: Executor, actor: Actor, 
   const project = await projectForGrantManagement(executor, actor, ref, sql`for no key update`);
   if (project.visibility !== "restricted") {
     throw invalidRequest([
-      { path: "projectId", message: "Direct grants require restricted visibility." },
+      { path: "projectId", message: "Project grants require restricted visibility." },
     ]);
   }
   return project;
@@ -405,8 +415,175 @@ export async function revokeDirectProjectAccess(
       entityId: project.id,
       data: { accountId: revoked.accountId },
     });
-    await publishAccessRevocation(tx, project.id, revoked.accountId);
+    await publishLostAccessForAccount(tx, [project.id], revoked.accountId);
   });
+}
+
+export async function listProjectTeamGrants(
+  actor: Actor,
+  ref: string,
+  query: PaginationQuery,
+  db: Database = getDb(),
+): Promise<ProjectTeamGrantPage> {
+  const cursor = query.cursor === undefined ? undefined : decodeNameCursor(query.cursor);
+  const after = cursor
+    ? sql`and (lower(t.name) collate "C", t.id) >
+          (lower(${cursor.name}::text) collate "C", ${cursor.id}::uuid)`
+    : sql``;
+  return db.transaction(async (tx) => {
+    const project = await projectForGrantManagement(tx, actor, ref, sql`for share`);
+    const rows = await tx.execute<TeamRef>(sql`
+      select t.id, t.name from project_team_grants g
+      join teams t on t.id = g.team_id
+      where g.project_id = ${project.id}::uuid ${after}
+      order by lower(t.name) collate "C", t.id
+      limit ${query.limit + 1}`);
+    const items = rows.slice(0, query.limit);
+    const last = items.at(-1);
+    return {
+      items,
+      nextCursor: rows.length > query.limit && last ? encodeNameCursor(last) : null,
+    };
+  });
+}
+
+async function lockTeamForProjectGrant(executor: Executor, actor: Actor, teamId: string) {
+  requirePermission(actor, "projects:manage");
+  if (actor.kind !== "human") throw forbidden();
+  // Take the team lock before the project lock, as membership changes do.
+  const [team] = await executor.execute<TeamRef>(
+    sql`select id, name from teams where id = ${teamId}::uuid for no key update`,
+  );
+  return team;
+}
+
+export async function grantProjectTeamAccess(
+  actor: Actor,
+  ref: string,
+  teamId: string,
+  db: Database = getDb(),
+): Promise<TeamRef> {
+  return db.transaction(async (tx) => {
+    const team = await lockTeamForProjectGrant(tx, actor, teamId);
+    const project = await lockRestrictedProjectForGrants(tx, actor, ref);
+    if (!team) throw invalidRequest([{ path: "teamId", message: "There is no such team." }]);
+
+    const [grant] = await tx
+      .insert(projectTeamGrants)
+      .values({ projectId: project.id, teamId })
+      .onConflictDoNothing()
+      .returning({ teamId: projectTeamGrants.teamId });
+    if (grant) {
+      await recordAudit(tx, {
+        actor,
+        action: "project.team_access_granted",
+        entity: "project",
+        entityId: project.id,
+        data: { teamId },
+      });
+    }
+    return team;
+  });
+}
+
+export async function revokeProjectTeamAccess(
+  actor: Actor,
+  ref: string,
+  teamId: string,
+  db: Database = getDb(),
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const team = await lockTeamForProjectGrant(tx, actor, teamId);
+    const project = await lockRestrictedProjectForGrants(tx, actor, ref);
+    if (!team) return;
+    const [revoked] = await tx
+      .delete(projectTeamGrants)
+      .where(and(eq(projectTeamGrants.projectId, project.id), eq(projectTeamGrants.teamId, teamId)))
+      .returning({ teamId: projectTeamGrants.teamId });
+    if (!revoked) return;
+    await recordTeamGrantRevocation(tx, actor, project.id, teamId);
+    await publishLostAccessForTeam(tx, [project.id], teamId);
+  });
+}
+
+/** Call with the team row already locked. Serialize membership changes with project writes. */
+export async function lockProjectsGrantedToTeam(tx: Executor, teamId: string): Promise<string[]> {
+  const rows = await tx.execute<{ id: string }>(sql`
+    select p.id from projects p
+    join project_team_grants g on g.project_id = p.id
+    where g.team_id = ${teamId}::uuid
+    order by p.id
+    for no key update of p`);
+  return rows.map(({ id }) => id);
+}
+
+async function publishLostProjectAccess(
+  tx: Executor,
+  projectIds: readonly string[],
+  affectedAccounts: SQL,
+): Promise<void> {
+  if (projectIds.length === 0) return;
+  const ids = projectIds.map((id) => sql`${id}::uuid`);
+  const losses = await tx.execute<{ projectId: string; accountId: string }>(sql`
+    select p.id as "projectId", affected.account_id as "accountId"
+    from projects p cross join (${affectedAccounts}) as affected(account_id)
+    where p.id in (${sql.join(ids, sql`, `)})
+      and not ${visibleToAccount(sql`affected.account_id`)}
+    order by p.id, affected.account_id`);
+  for (const { projectId, accountId } of losses) {
+    await publishAccessRevocation(tx, projectId, accountId);
+  }
+}
+
+/** Call after removing the account's access path, with the affected projects locked. */
+export async function publishLostAccessForAccount(
+  tx: Executor,
+  projectIds: readonly string[],
+  accountId: string,
+): Promise<void> {
+  await publishLostProjectAccess(tx, projectIds, sql`values (${accountId}::uuid)`);
+}
+
+async function publishLostAccessForTeam(
+  tx: Executor,
+  projectIds: readonly string[],
+  teamId: string,
+): Promise<void> {
+  await publishLostProjectAccess(
+    tx,
+    projectIds,
+    sql`select account_id from team_members where team_id = ${teamId}::uuid`,
+  );
+}
+
+async function recordTeamGrantRevocation(
+  tx: AuditExecutor,
+  actor: Actor,
+  projectId: string,
+  teamId: string,
+): Promise<void> {
+  await recordAudit(tx, {
+    actor,
+    action: "project.team_access_revoked",
+    entity: "project",
+    entityId: projectId,
+    data: { teamId },
+  });
+}
+
+/** Called under the team lock before deleting the team and its memberships. */
+export async function revokeProjectGrantsForTeamDeletion(
+  tx: Pick<Database, "execute" | "delete" | "insert">,
+  actor: Actor,
+  teamId: string,
+): Promise<void> {
+  const projectIds = await lockProjectsGrantedToTeam(tx, teamId);
+  if (projectIds.length === 0) return;
+  await tx.delete(projectTeamGrants).where(eq(projectTeamGrants.teamId, teamId));
+  for (const projectId of projectIds) {
+    await recordTeamGrantRevocation(tx, actor, projectId, teamId);
+  }
+  await publishLostAccessForTeam(tx, projectIds, teamId);
 }
 
 export async function updateProject(
