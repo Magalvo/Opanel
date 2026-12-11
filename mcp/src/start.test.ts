@@ -74,6 +74,12 @@ describe("prepare", () => {
     expect(!result.ok && `symdeck-mcp: ${result.message}\n`).toBe(stderr);
   });
 
+  it("carries the token's redactor on a failure after the configuration held (WS-234 decision 4)", async () => {
+    const { result } = await run(() => problemResponse(401, "unauthenticated", "No."));
+
+    expect(!result.ok && result.redact(`a ${TOKEN} b`)).toBe("a [redacted] b");
+  });
+
   it("names both causes of a 401: a wrong, revoked or expired token, and a disabled agent (WS-234 test 2)", async () => {
     const { result } = await run(() => problemResponse(401, "unauthenticated", "No."));
 

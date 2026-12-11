@@ -1,12 +1,15 @@
 import { McpServer } from "@modelcontextprotocol/server";
 
-import { VERSION } from "./version";
+import { messageError } from "./errors";
+import type { Redactor } from "./redact";
+import { SERVER_INFO } from "./tools";
+import { WHOAMI } from "./tools/whoami";
 
 // The failed state (WS-234): a server that cannot start still serves, so the assistant can
 // show why. It offers only `symdeck_whoami`, whose answer is the cause and its fix, and its
 // instructions say the same. It makes no API call.
 
-/** The cause, as start-up wrote it to stderr (already redacted), and what to do next. */
+/** The cause, as start-up wrote it to stderr, and what to do next. */
 export function failedStateText(message: string): string {
   return (
     `Symdeck's MCP server could not start, so it offers only symdeck_whoami. ${message} ` +
@@ -15,19 +18,19 @@ export function failedStateText(message: string): string {
   );
 }
 
-export function buildFailedServer(message: string): McpServer {
-  const text = failedStateText(message);
-  const server = new McpServer({ name: "symdeck", version: VERSION }, { instructions: text });
+export function buildFailedServer(message: string, redact: Redactor): McpServer {
+  const text = redact(failedStateText(message));
+  const server = new McpServer(SERVER_INFO, { instructions: text });
   server.registerTool(
-    "symdeck_whoami",
+    WHOAMI.name,
     {
-      title: "Who am I in Symdeck",
+      title: WHOAMI.title,
       description:
         "Symdeck's MCP server could not start: call this tool to see why, and tell the " +
         "person setting it up.",
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+      annotations: WHOAMI.annotations,
     },
-    () => ({ isError: true, content: [{ type: "text", text }] }),
+    () => messageError(text, redact),
   );
   return server;
 }

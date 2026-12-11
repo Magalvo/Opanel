@@ -20,9 +20,13 @@ export interface StartIo {
   stderr: { write(text: string): unknown };
 }
 
-/** A failure carries its sentence, as written to stderr and already redacted. */
+/**
+ * A failure carries its sentence, as written to stderr and already redacted, and the
+ * redactor, which is the identity when the configuration held no valid token.
+ */
 export type Prepared =
-  { ok: true; me: AgentMe; api: ApiClient; redact: Redactor } | { ok: false; message: string };
+  | { ok: true; me: AgentMe; api: ApiClient; redact: Redactor }
+  | { ok: false; message: string; redact: Redactor };
 
 /** `GET /api/v1/me`, as the messages name it. */
 const ME = `${meContract.method.toUpperCase()} ${meContract.path}`;
@@ -49,7 +53,7 @@ export async function prepare(io: StartIo): Promise<Prepared> {
   const fail = (message: string, redact: Redactor = (text) => text): Prepared => {
     const redacted = redact(message);
     io.stderr.write(`symdeck-mcp: ${redacted}\n`);
-    return { ok: false, message: redacted };
+    return { ok: false, message: redacted, redact };
   };
 
   const read = readConfig(io.env);
@@ -69,7 +73,7 @@ export async function prepare(io: StartIo): Promise<Prepared> {
 
 /** The server to serve: the agent's tools, or the failed state that names the cause. */
 export function serverFor(prepared: Prepared): McpServer {
-  if (!prepared.ok) return buildFailedServer(prepared.message);
+  if (!prepared.ok) return buildFailedServer(prepared.message, prepared.redact);
   const { api, redact, me } = prepared;
   return buildServer(TOOLS, { api, redact }, me.permissions);
 }

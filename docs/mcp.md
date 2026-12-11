@@ -177,7 +177,8 @@ fails and see [Troubleshooting](#troubleshooting).
    `/mcp`: `symdeck` is listed as connected, with its tools. They are the ones the agent's
    scopes allow (the [README](../mcp/README.md#tools) lists each tool's), so a `qa_agent`
    with every scope has 14 and a `worker_agent` 19. A session started before you added the
-   server has none: start a new one.
+   server has none: start a new one. Only `symdeck_whoami` means the server could not
+   start: step 3 names why.
 3. **The assistant is the agent you chose.** Ask "Who are you in Symdeck?". The assistant
    calls `symdeck_whoami`, which answers, for example,
    `You are "QA bot", a Symdeck qa_agent with: comments:write, projects:read, reports:write, tasks:read. Projects: 1 (their ids are in the result).`
@@ -207,8 +208,8 @@ session.
 A wrong server path is the one cause the server cannot name, since it never runs: Claude
 Code shows `✘ Failed to connect — CONNECTION_CLOSED: Connection closed` in
 `claude mcp list`, and `Issue: CONNECTION_CLOSED` in `claude mcp get symdeck`. To see why,
-start it by hand with the same two variables. It writes the same messages to stderr,
-beginning `symdeck-mcp:`:
+start it by hand with the same two variables. Node.js then names the missing file; a server
+that does run writes the table's messages to stderr, beginning `symdeck-mcp:`:
 
 ```sh
 OPANEL_URL=https://symdeck.your-company.com OPANEL_TOKEN=opk_… node /path/to/opanel/mcp/dist/index.js

@@ -12,10 +12,9 @@ const prepared = await prepare({
   stderr: process.stderr,
 });
 
-const redact = prepared.ok ? prepared.redact : (text: string) => text;
 const handle = serveStdio(() => serverFor(prepared), {
   onerror: (error) => {
-    process.stderr.write(`symdeck-mcp: ${redact(error.message)}\n`);
+    process.stderr.write(`symdeck-mcp: ${prepared.redact(error.message)}\n`);
   },
 });
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
