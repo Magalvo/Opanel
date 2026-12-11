@@ -113,6 +113,32 @@ None. The MCP server is a client of `/api/v1`; its tool list changes only when i
 
 ## Deviations
 
+- **`mcp/README.md` changed too**, though the Files table does not list it: its paragraph said
+  the server "stops at once" on each start-up failure, which would contradict doc 0005.
+- **The fix is one shared tail, not a new fix per sentence.** Decision 3 keeps today's
+  sentences; some name a fix (the token, the agent) and some only the cause (an address ending
+  in `/api/v1`, an unexpected answer). The tool's answer and the instructions wrap the same
+  sentence as `Symdeck's MCP server could not start, so it offers only symdeck_whoami. <the
+sentence> After fixing it, restart the MCP server; the Troubleshooting section of docs/mcp.md
+explains each message.`, and the guide's table gives each sentence's fix.
+
 ## Implementation record
+
+- **Shape** (settled test-first). `prepare` (`mcp/src/start.ts`) answers
+  `{ ok: false; message }`, the sentence it wrote to stderr, already redacted. `serverFor`
+  (same file) builds either the agent's server or the failed state, `buildFailedServer`
+  (`mcp/src/failed.ts`): one `symdeck_whoami`, without an output schema, answering `isError`
+  with `failedStateText(message)`, which is also the server's `instructions`. `index.ts` now
+  always serves. A correct start has no `instructions`, as before.
+- **The 401 sentence:** `OPANEL_TOKEN was rejected: it is wrong, revoked or expired, or its
+agent account is disabled. Create a new token for the agent in Symdeck, or ask an Admin to
+enable the agent.` The `403 agent_disabled` branch stays, for a server that answers it.
+- **Trimming:** `z.string().trim()` before the token pattern; the redactor gets the trimmed
+  token, so the value is still replaced wherever it appears.
+- **Tests:** `failed.test.ts` (tests 3 to 5: ten causes, each through the in-memory client,
+  and a correct start; plus no API call from the failed state), `config.test.ts` (test 1),
+  `start.test.ts` (test 2, and each failure answers the line it wrote to stderr),
+  `guide.test.ts` (test 7), `mcp/e2e/mcp.spec.ts` E3 (test 6: a revoked token, which the API
+  answers `401` like a wrong one, now gives the failed state instead of exit code 1).
 
 ## Follow-ups
