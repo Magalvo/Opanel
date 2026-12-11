@@ -1439,3 +1439,18 @@ From WI-215 (Claude Code MCP setup rehearsed, 2026-12-11; WS-215 "Follow-ups"):
   on `PATH` with the desktop app; the owner's settings must stay untouched). WS-215 ran the
   app's bundled binary with a throwaway `CLAUDE_CONFIG_DIR`. Proposal: a short note on
   rehearsing the guide, near `docs/mcp.md` or in `docs/operations.md`. Run.
+
+From WI-234 (a failed MCP start-up names its cause, 2026-12-11; WS-234 "Follow-ups"). It
+settles the first two WI-215 items above:
+
+- To `/triage`: two start-up sentences name the cause but not its fix in the server's own
+  words, an address ending in `/api/v1` and `does not look like a Symdeck server`; in the
+  failed state the assistant reads only the shared pointer to the guide. Run.
+- WS-234 retro: Docker Desktop would not start on a stale `docker-secrets-engine\engine.sock`,
+  and `bootstrap` said only "Docker is not running". Proposal: name the last `backend crashed`
+  line of Docker's log in that warning. Run.
+- WS-234 retro: the MCP rehearsal again needed a throwaway helper (the SDK client over stdio,
+  the scratch folder marked trusted); with WI-215's item above, a committed helper under
+  `mcp/` would make it one command. Run.
+- WS-234 retro: six MCP test files each define the same `textOf(result)`;
+  `mcp/src/testing.ts` could hold one. Read, not run.
