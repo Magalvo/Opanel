@@ -166,22 +166,27 @@ Four checks, in order, each with what a good answer looks like. Stop at the firs
 fails and see [Troubleshooting](#troubleshooting).
 
 1. **The server starts.** In the folder where you will use the assistant, run
-   `claude mcp list`. A good answer is `symdeck: node … - ✔ Connected`: the server started,
-   and Symdeck accepted the token.
+   `claude mcp list`. A good answer is `symdeck: node … - ✔ Connected`: the server started.
    - ``Not checked (folder not trusted; run `claude` here)`` means Claude Code has not been
      told to trust this folder, which is so in every new folder and on a fresh install. Run
      `claude` there once and accept the prompt, then `claude mcp list` again.
-   - `✔ Connected` proves the token, not the agent's scopes or projects: steps 3 and 4 do.
+   - `✔ Connected` proves only that the server runs, not the address or the token: a server
+     that could not reach Symdeck, or whose token Symdeck refused, connects too, with only
+     `symdeck_whoami`. Step 3 is the check.
 2. **The assistant sees the tools.** Start a new Claude Code session in that folder and run
    `/mcp`: `symdeck` is listed as connected, with its tools. They are the ones the agent's
    scopes allow (the [README](../mcp/README.md#tools) lists each tool's), so a `qa_agent`
    with every scope has 14 and a `worker_agent` 19. A session started before you added the
-   server has none: start a new one.
+   server has none: start a new one. Only `symdeck_whoami` means the server could not
+   start: step 3 names why.
 3. **The assistant is the agent you chose.** Ask "Who are you in Symdeck?". The assistant
    calls `symdeck_whoami`, which answers, for example,
    `You are "QA bot", a Symdeck qa_agent with: comments:write, projects:read, reports:write, tasks:read. Projects: 1 (their ids are in the result).`
    Check the name, role, scopes and number of projects against what you chose. With a
    `.mcp.json`, this is also how you see that the environment gave the token you meant.
+   If the server could not start, `symdeck_whoami` is its only tool, and its answer begins
+   `Symdeck's MCP server could not start, so it offers only symdeck_whoami` and then names
+   the cause: see [Troubleshooting](#troubleshooting).
 4. **The first project read.** Ask "Which Symdeck projects can you see?". The assistant
    calls `symdeck_list_projects`, which answers the projects by name and key, for example
    `1 project: "Shop" (SHOP)`. Then ask for one project's board, by its key: the assistant
@@ -193,11 +198,18 @@ a new session: the server reads the agent's permissions when it starts.
 
 ## Troubleshooting
 
-When the server cannot start, Claude Code shows the same answer whatever the cause, a wrong
-path, address or token alike: `✘ Failed to connect — CONNECTION_CLOSED: Connection closed`
-in `claude mcp list`, and `Issue: CONNECTION_CLOSED` in `claude mcp get symdeck`. To see
-why, start it by hand with the same two variables. It writes one line to stderr, beginning
-`symdeck-mcp:`, and stops:
+When the server cannot start, because of its address, its token or the agent, it still
+connects, offers only `symdeck_whoami`, and that tool names the cause. Ask the assistant
+"Who are you in Symdeck?", or call the tool from `/mcp`: the answer begins
+`Symdeck's MCP server could not start, so it offers only symdeck_whoami`, then gives one of
+the messages in the table below. Fix it, then reconnect the server in `/mcp` or start a new
+session.
+
+A wrong server path is the one cause the server cannot name, since it never runs: Claude
+Code shows `✘ Failed to connect — CONNECTION_CLOSED: Connection closed` in
+`claude mcp list`, and `Issue: CONNECTION_CLOSED` in `claude mcp get symdeck`. To see why,
+start it by hand with the same two variables. Node.js then names the missing file; a server
+that does run writes the table's messages to stderr, beginning `symdeck-mcp:`:
 
 ```sh
 OPANEL_URL=https://symdeck.your-company.com OPANEL_TOKEN=opk_… node /path/to/opanel/mcp/dist/index.js
@@ -209,20 +221,21 @@ In PowerShell:
 $env:OPANEL_URL = "https://symdeck.your-company.com"; $env:OPANEL_TOKEN = "opk_…"; node C:/path/to/opanel/mcp/dist/index.js
 ```
 
-When it starts, it waits silently for Claude Code: stop it with Ctrl+C.
+Started by hand, it then waits silently for Claude Code, whether it started or not: stop it
+with Ctrl+C.
 
-| The server says                                                                                   | What to do                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Symdeck's address alone, for example `https://symdeck.your-company.com`                                                                   |
-| `Error: Cannot find module '…/mcp/dist/index.js'` (from Node.js, before the server runs)          | Build the server (`corepack pnpm mcp:build`) and give the absolute path of `mcp/dist/index.js`                                                                |
-| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created, with nothing before or after it: no space, quote or line break                           |
-| `OPANEL_TOKEN was rejected: it is wrong, revoked or expired.`                                     | An Admin looks at the agent on the Agents page: a disabled agent's token is rejected too, so enable it. Otherwise create a new token, and replace the old one |
-| `GET /api/v1/me failed: 404 not_found (request …)`                                                | Remove `/api/v1` from `OPANEL_URL`: it is Symdeck's address alone                                                                                             |
-| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page. Today's Symdeck rejects a disabled agent's token instead: see the row above                                    |
-| `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                                                                                                |
-| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Symdeck's own, without `/api/v1`, and no proxy answers in its place                                                                  |
-| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                                                                                           |
-| `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                                                                                       |
+| The server says                                                                                   | What to do                                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `OPANEL_URL is missing or not a valid http(s) URL without a query or fragment`                    | Set `OPANEL_URL` to Symdeck's address alone, for example `https://symdeck.your-company.com`                                         |
+| `Error: Cannot find module '…/mcp/dist/index.js'` (from Node.js, before the server runs)          | Build the server (`corepack pnpm mcp:build`) and give the absolute path of `mcp/dist/index.js`                                      |
+| `OPANEL_TOKEN is missing or not a Symdeck agent token (opk_…)`                                    | Set `OPANEL_TOKEN` to the whole token, as it was shown when created, with nothing before or after it: no space, quote or line break |
+| `OPANEL_TOKEN was rejected: it is wrong, revoked or expired, or its agent account is disabled`    | An Admin looks at the agent on the Agents page: if it is disabled, enable it. Otherwise create a new token, and replace the old one |
+| `GET /api/v1/me failed: 404 not_found (request …)`                                                | Remove `/api/v1` from `OPANEL_URL`: it is Symdeck's address alone                                                                   |
+| `The agent account of OPANEL_TOKEN is disabled.`                                                  | An Admin enables the agent on the Agents page. Today's Symdeck rejects a disabled agent's token instead: see the row above          |
+| `OPANEL_TOKEN is not an agent's: the MCP server acts only as an agent account.`                   | Use an agent's token, never a person's session                                                                                      |
+| `<OPANEL_URL> does not look like a Symdeck server: GET /api/v1/me gave an unexpected answer`      | Check the address: it is Symdeck's own, without `/api/v1`, and no proxy answers in its place                                        |
+| `Symdeck is unreachable at <OPANEL_URL>.`                                                         | Check the address and the network from that machine                                                                                 |
+| `Warning: OPANEL_URL uses plain http to <host>; the token travels unencrypted.` (it still starts) | Use `https`, unless this is a private network you trust                                                                             |
 
 Any other message names the request's id: an Admin can find that request in Symdeck's logs.
 

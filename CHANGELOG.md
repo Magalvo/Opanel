@@ -105,6 +105,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- An MCP server that cannot start (its address, its token or its agent) still connects, but
+  offers only `symdeck_whoami`, whose answer names the cause and its fix, so the assistant
+  shows it without starting the server by hand. A rejected token's message names a disabled
+  agent too, and spaces or line breaks around `OPANEL_TOKEN` are ignored (WI-234).
 - Each area of the interface's sentences is registered once, and a test refuses a key
   repeated across areas or a Portuguese sentence with no English one in its area. What you
   read does not change (WI-233).

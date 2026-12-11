@@ -8,6 +8,7 @@ import { scopesOfRole } from "@/lib/schemas/agents";
 import { AGENT_ROLES, AGENT_SCOPES, type AgentRole } from "@/lib/schemas/permissions";
 
 import { readConfig } from "./config";
+import { failedStateText } from "./failed";
 import { prepare } from "./start";
 import {
   fakeFetch,
@@ -155,6 +156,29 @@ describe("docs/mcp.md, the operator guide (WS-106)", () => {
       const count = offeredTools(TOOLS, scopesOfRole(role)).length;
       expect(first, role).toMatch(new RegExp(`\`${role}\`[^.]*? ${String(count)}\\b`));
     }
+  });
+
+  it("checks through symdeck_whoami, which names a failed start-up (WS-234 test 7)", async () => {
+    const opening = failedStateText("").split(".")[0] ?? "";
+    expect(opening).toMatch(/could not start/);
+
+    // Your first read: `✔ Connected` no longer proves the configuration; symdeck_whoami does.
+    const first = section(guide, "Your first read");
+    expect(first).toContain(opening);
+    expect(first).not.toMatch(/Symdeck accepted the token/);
+
+    // Troubleshooting: the cause is read from symdeck_whoami, not by starting it by hand.
+    const troubleshooting = section(guide, "Troubleshooting");
+    expect(troubleshooting).toContain(opening);
+    expect(troubleshooting.indexOf("symdeck_whoami")).toBeLessThan(
+      troubleshooting.indexOf("| The server says"),
+    );
+    // A wrong path still never runs the server: Claude Code's own answer stays named.
+    expect(troubleshooting).toContain("CONNECTION_CLOSED");
+
+    // The 401 row in the server's whole words, both causes.
+    const rejected = await startMessage(env, () => problemResponse(401, "unauthenticated", "No."));
+    expect(troubleshooting).toContain(rejected.split(". ")[0] ?? "");
   });
 
   it("names an address that ends in /api/v1, in the server's own words (WS-215 test 4)", async () => {
