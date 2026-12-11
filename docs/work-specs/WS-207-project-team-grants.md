@@ -1,6 +1,6 @@
 # WS-207 — Grant restricted project access through teams
 
-- Status: Approved (approved by the owner on 2026-12-11 in the WI-207 chat, within WT-25)
+- Status: Done (approved by the owner on 2026-12-11 in the WI-207 chat, within WT-25)
 - Work-item: [WI-207](../work-items/WI-207-project-team-grants.md)
 - Work-track: [WT-25](../work-tracks/WT-25-project-visibility.md)
 - Predecessor: [WS-206](WS-206-restricted-project-access.md)
@@ -135,6 +135,13 @@ Project and direct-access response schemas stable. Regenerate OpenAPI from Zod.
   The final paged assertion expected a table after revocation, when the member had no
   projects left. The journey now seeds a public control project and checks that it is
   present alongside the assertion that the restricted project is absent.
+- **Gate record (2026-12-11, this machine, after taking in `main`, which gained only
+  `docs/README.md`):** `pnpm check` passed; `pnpm openapi:generate` changed nothing;
+  `pnpm test` 4368/4368; `pnpm test:e2e` 188 passed and four failed, the team-grants
+  journey among the passes. The four (three `accessibility` cases in dark mode, among them
+  avatars, and the `sprints-ui` accessibility case) are in pages this item does not change;
+  their two spec files then passed 51/51 alone with two workers. No other worktree ran
+  Vitest or Playwright during the gate.
 
 ## Review
 
@@ -148,3 +155,7 @@ Project and direct-access response schemas stable. Regenerate OpenAPI from Zod.
   ordering and audit attribution in line with this spec.
 
 ## Follow-ups
+
+- Retro: none new. The full Playwright run under load failed four accessibility cases
+  that pass alone, as recorded for WS-205 and WS-206; the one-gate-per-machine lock
+  (WI-203) is where that belongs.
