@@ -22,6 +22,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   `1.0.0-rc.1` with the guide (`docs/releasing.md` steps 7 and 8). Then `1.0.0`: a release
   pull request (`prepare 1.0.0`), the workflow, an upgrade from `1.0.0-rc.1` with the
   guide; then WT-15's closing pull request ticks its exit criteria.
+- **Also next:** WT-30 (personal board column visibility, approved on 2026-12-12 with six
+  decisions: stored on the server, one endpoint, humans only, audited): its one item,
+  WI-227 (hide and show board columns), is on the frontier.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
