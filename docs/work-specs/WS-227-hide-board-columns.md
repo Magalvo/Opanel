@@ -1,6 +1,6 @@
 # WS-227 — Hide and show board columns
 
-- Status: Approved (within WT-30)
+- Status: Done (within WT-30, approved on 2026-12-12; done on 2026-12-12)
 - Work-item: [WI-227](../work-items/WI-227-hide-board-columns.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md),
   [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md)
@@ -147,5 +147,26 @@ other tab only after a reload (decision 6, accepted).
   names the new action, as each new action does.
 
 ## Implementation record
+
+- **Reproduced first:** nothing was broken before; the feature is new. From the code review,
+  five concurrent `PUT`s by one person answered `[500, 500, 200, 200, 200]` (primary key
+  violation), and showing every column after deletions wrote no audit row; both failed in
+  `52dc954` before the fix in `c92175e`.
+- **Red:** `aa0572d` (route tests: the module did not exist, the whole file failed);
+  `7dc2ea7` (4 of 49 board unit tests failed); `52dc954` (2 route tests). The two
+  Playwright tests were written after the menu and passed on their first run; they were
+  not seen failing.
+- **Existing tests changed:** `src/lib/schemas/audit.test.ts` (count 52 to 53, names the
+  action); `src/app/api/v1/viewer-writes.integration.test.ts` (leaves the personal `PUT`
+  out, see Deviations); `src/components/board/board.test.tsx` (`beforeEach` answers the new
+  `GET`); `src/server/services/project-access.integration.test.ts` (classifies the two new
+  service functions as humans only, with project reachability).
+- **Quality gate:** `b23920a`: `pnpm check` failed on format (migration meta and this
+  file), fixed in `6a6309f`. `6a6309f`: `pnpm test` 4 failed of 4538, the audit count, the
+  Viewer test, and the two review tests that were added while it ran; fixed in `c92175e`.
+  `375aaff` (`main` had not moved): `pnpm check` passed, `pnpm test` 4540 passed,
+  `pnpm test:e2e` 194 passed, 1 failed: `live-board.spec.ts` "a card moved in one browser
+  moves in the other" waited out its 2 s poll. Alone, with `--repeat-each 3`, the spec passed
+  26 of 26; CI runs it again.
 
 ## Follow-ups
