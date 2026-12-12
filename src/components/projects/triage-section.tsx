@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FieldHelp } from "@/components/field-help/field-help";
 import type { HelpField } from "@/components/field-help/texts";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { isNewer } from "@/components/live-sync/version";
 import { Button } from "@/components/ui/button";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import type { MessageKey } from "@/lib/i18n";
@@ -80,8 +81,9 @@ export function TriageSection({
   // The version the form holds, whether it has unsaved choices and whether its own save is
   // running, written when the form takes a version rather than after the next render: the
   // save's own event may arrive before that render (WS-235). A version heard while the save
-  // runs is held, and checked against the version the save produced when it answers.
-  const live = useRef({ version: 0, dirty: false, saving: false, heard: 0 });
+  // runs is held, and checked against the version the save produced when it answers. `stale`
+  // mirrors the state of that name, so a change is said once even from an older closure.
+  const live = useRef({ version: 0, dirty: false, stale: false, saving: false, heard: 0 });
   useEffect(() => {
     live.current.version = Math.max(live.current.version, version);
     live.current.dirty = dirty;
@@ -90,6 +92,7 @@ export function TriageSection({
   function show(settings: TriageSettings) {
     live.current.version = settings.version;
     live.current.dirty = false;
+    live.current.stale = false;
     const loaded = draftOf(settings);
     setShown(loaded);
     setDraft(loaded);
@@ -148,17 +151,20 @@ export function TriageSection({
 
   // Live (WS-092 section 4): a newer project version means the settings may have changed.
   // With nothing unsaved they are read again; with unsaved choices those and the version
-  // are kept, so the next save gets the conflict and shows the current settings.
+  // are kept, so the next save gets the conflict and shows the current settings. A project
+  // version heard of is someone else's change only if newer than the form's (WS-235).
   function changedTo(heard: number) {
-    if (heard <= live.current.version) return;
+    if (!isNewer(live.current.version, heard)) return;
     if (!live.current.dirty) {
       void readSettings(false);
-    } else if (!stale) {
+    } else if (!live.current.stale) {
+      live.current.stale = true;
       setStale(true);
       announce(t("projects.settings.triage.changedWhileEditing"));
     }
   }
 
+  /** Marks the form's own save running or answered; a version heard meanwhile is checked then. */
   function setOwnSave(running: boolean) {
     live.current.saving = running;
     if (running) return;

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { isNewer } from "@/components/live-sync/version";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,7 +95,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
    * frame holds the save's answer, so the form reads theirs.
    */
   function changedTo(heard: number, afterSave: boolean) {
-    if (heard <= live.current.version) return;
+    if (!isNewer(live.current.version, heard)) return;
     if (live.current.dirty) {
       setKeepEdits(true);
       announce(t("projects.settings.details.changedWhileEditing"));
@@ -123,6 +124,11 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
     setVersion(current.version);
   }
 
+  /**
+   * Marks the form's own save running or answered; a version heard meanwhile is checked
+   * then. The state, besides the ref, stops the render above taking the frame's project
+   * while the save runs (the triage form takes nothing on render, so it needs only the ref).
+   */
   function setOwnSave(running: boolean) {
     live.current.saving = running;
     setSaving(running);

@@ -1937,4 +1937,33 @@ describe("ProjectSettings: a save is not someone else's change (WS-235)", () => 
     expect(description()).toHaveValue("The *tracker*. Mine.");
     expect(status()).toHaveTextContent("Saved.");
   });
+
+  it("details: someone else's version heard during a save that fails keeps the edits, and the next save shows theirs first (test 5)", async () => {
+    const user = await renderLive();
+    const answer = hold(PATCH_PROJECT);
+    await user.type(description(), " Mine.");
+    await user.click(saveButton());
+    on(PROJECT, json({ ...opa, name: "Their name", version: 5 }));
+
+    await act(async () => {
+      projectChanged(5);
+      await settle();
+    });
+    await act(async () => {
+      await answer(problem(500, "internal_error"));
+    });
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Could not save. Try again.");
+    });
+    expect(within(section("Details")).getByLabelText("Name")).toHaveValue("Opanel");
+    expect(description()).toHaveValue("The *tracker*. Mine.");
+
+    on(PATCH_PROJECT, problem(409, "version_conflict"));
+    await user.click(saveButton());
+    await waitFor(() => {
+      expect(calls("PATCH")).toHaveLength(2);
+    });
+    expect(bodyOf(calls("PATCH")[1]?.[1])).toMatchObject({ version: 3 });
+  });
 });
