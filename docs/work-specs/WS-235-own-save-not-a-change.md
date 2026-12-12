@@ -1,6 +1,6 @@
 # WS-235 — A save is not announced as someone else's change
 
-- Status: Approved (approved by the owner on 2026-12-12)
+- Status: Done (approved by the owner on 2026-12-12; done on 2026-12-12)
 - Work-item: WI-235
 - Canonical docs: [0002 live sync](../canonical/0002-realtime-sync.md)
 
@@ -96,8 +96,9 @@ Test 1 must be seen failing on `main` before the change.
 ## Deviations
 
 1. **Accepted by the owner on 2026-12-12 ("Opção A", as built): what "announced" means
-   after a successful save (decision 2, criterion 4).** A successful save leaves nothing unsaved (`show` sets the fields to the
-   answer), so under decision 3 someone else's newer version is taken, not announced: the
+   after a successful save (decision 2, criterion 4).** A successful save leaves nothing
+   unsaved (`show` sets the fields to the answer), so under decision 3 someone else's newer
+   version is taken, not announced: the
    form has only the "changed while editing" sentences, which say the next save will show
    their version first. And a message a form announces inside its save is replaced at once by
    the bar's "Saved." (`settings-form.tsx`, which announces after the parts answer). Built so
@@ -112,4 +113,37 @@ Test 1 must be seen failing on `main` before the change.
 
 ## Implementation record
 
+- **Red:** `07ffd67` adds test 1 alone; on the code before the fix the status read "Someone
+  else changed this project. Saving will show their version first." instead of "Saved.".
+  Before the fix, tests 1, 3 (the triage half of test 1) and 5 failed; test 2 and the triage
+  half of test 2 already passed (the bar's "Saved." replaces the stray message there), so
+  they guard the held-event path rather than reproduce the bug. The failed-save test (the
+  second half of criterion 4) was added after the code review and passed at once.
+- **Built** (`6a3936f`, review fixes in `1cf101f`): both forms keep
+  `live = { version, dirty, saving, heard }` in a ref (triage also `stale`), written in
+  `show` and synced by an effect with `Math.max`, and compared with the shared `isNewer`
+  rule. `setOwnSave(true/false)` wraps each save; events heard meanwhile are held and checked
+  in its `finally`. The details form also keeps a `saving` state, so its render does not
+  take the frame's project while its save runs (`show` then sets the frame's project to the
+  answer, which can be older than theirs: hence the read again after the save). Not named in
+  the decisions: archive and unarchive, which use `show`, now also ignore their own event at
+  once.
+- **Code review** (both axes): fixed the missing `CHANGELOG.md` line, the hand-written
+  version check (now `isNewer`), the triage `stale` read from an older closure (now in the
+  ref), and added the failed-save test. Answered, not changed: the five timer turns in the
+  test's `settle()` (local, commented); `setOwnSave` keeps the task page's `setWriting`
+  shape; a save that fails after the server committed it holds its own event and treats it
+  as someone else's change, which the decisions allow (the next save then gets the conflict
+  and shows the current project); the triage form may mark itself out of date when the
+  details part of the same Save lands first, and its own successful save then clears it.
+- **Quality gate** on `979a945`: `pnpm check` passed; `pnpm test` 4546 passed of 4546;
+  `pnpm test:e2e` 195 passed.
+
 ## Follow-ups
+
+- **The read again after a save is unordered** (`details-section.tsx`, `changedTo` after the
+  save): its `setProject` can land after a newer read by the frame and set an older project.
+  It needs a third change during that read; a frame-level "set if newer" would close it.
+- **A shared hook for the pattern** (decision 4): the task page and both settings forms now
+  hold the same `live` ref and own-write wrapper; a candidate for
+  `/improve-codebase-architecture`.
