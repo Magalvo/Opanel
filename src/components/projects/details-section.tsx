@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { isNewer } from "@/components/live-sync/version";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +21,7 @@ import { callApi, conflictCurrent } from "@/lib/api-client";
 import { problemSentence } from "@/lib/i18n/problem-sentence";
 import {
   archiveProjectContract,
+  getProjectContract,
   projectNameSchema,
   unarchiveProjectContract,
   updateProjectContract,
@@ -60,18 +62,13 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
 
   // Live (WS-049 section 5): the frame sets a project someone else changed. The form takes
   // it unless it has unsaved edits; then it keeps them and its version, so the next save
-  // gets the conflict and shows their version first.
+  // gets the conflict and shows their version first. While the form's own save runs, the
+  // answer decides (WS-235).
   const [basedOn, setBasedOn] = useState(project);
   const [keepEdits, setKeepEdits] = useState(false);
+  const [saving, setSaving] = useState(false);
   const dirty = name !== basedOn.name || description !== basedOn.description;
-  useProjectEventListener({
-    onEvent: (event) => {
-      if (event.type !== "project.changed" || event.version <= version || !dirty) return;
-      setKeepEdits(true);
-      announce(t("projects.settings.details.changedWhileEditing"));
-    },
-  });
-  if (basedOn !== project) {
+  if (basedOn !== project && !saving) {
     setBasedOn(project);
     if (keepEdits && project.version > version) {
       setKeepEdits(false);
@@ -82,11 +79,63 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
     }
   }
 
+  // The version the form holds, whether it has unsaved edits and whether its own save is
+  // running, written when the form takes a version rather than after the next render: the
+  // save's own event may arrive before that render (WS-235). A version heard while the save
+  // runs is held, and checked against the version the save produced when it answers.
+  const live = useRef({ version: project.version, dirty: false, saving: false, heard: 0 });
+  useEffect(() => {
+    live.current.version = Math.max(live.current.version, version);
+    live.current.dirty = dirty;
+  });
+
+  /**
+   * A project version heard of: someone else's change if newer than the form's. With
+   * nothing unsaved the form takes the project the frame reads; after its own save, the
+   * frame holds the save's answer, so the form reads theirs.
+   */
+  function changedTo(heard: number, afterSave: boolean) {
+    if (!isNewer(live.current.version, heard)) return;
+    if (live.current.dirty) {
+      setKeepEdits(true);
+      announce(t("projects.settings.details.changedWhileEditing"));
+    } else if (afterSave) {
+      callApi(getProjectContract, { params: { projectId: project.key } }).then(
+        setProject,
+        () => undefined,
+      );
+    }
+  }
+
+  useProjectEventListener({
+    onEvent: (event) => {
+      if (event.type !== "project.changed") return;
+      if (live.current.saving) live.current.heard = Math.max(live.current.heard, event.version);
+      else changedTo(event.version, false);
+    },
+  });
+
   function show(current: typeof project) {
+    live.current.version = current.version;
+    live.current.dirty = false;
     setProject(current);
     setName(current.name);
     setDescription(current.description);
     setVersion(current.version);
+  }
+
+  /**
+   * Marks the form's own save running or answered; a version heard meanwhile is checked
+   * then. The state, besides the ref, stops the render above taking the frame's project
+   * while the save runs (the triage form takes nothing on render, so it needs only the ref).
+   */
+  function setOwnSave(running: boolean) {
+    live.current.saving = running;
+    setSaving(running);
+    if (running) return;
+    const heard = live.current.heard;
+    live.current.heard = 0;
+    changedTo(heard, true);
   }
 
   // Saved by the page's one Save (WS-199); an archived project registers nothing.
@@ -111,6 +160,7 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
             return false;
           },
           async save(baseVersion) {
+            setOwnSave(true);
             try {
               const current = await callApi(updateProjectContract, {
                 params: { projectId: project.key },
@@ -128,6 +178,8 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
                 ok: false,
                 message: problemSentence(failure, t, { fallback: "projects.settings.saveFailed" }),
               };
+            } finally {
+              setOwnSave(false);
             }
           },
           discard() {
