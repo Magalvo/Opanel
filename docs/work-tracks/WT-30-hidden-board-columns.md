@@ -1,6 +1,6 @@
 # WT-30 — Personal board column visibility
 
-- Status: Approved (approved by the owner on 2026-12-12)
+- Status: Done (2026-12-12, WI-227; approved by the owner on 2026-12-12)
 - Priority: Medium (7 of 9)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 5 and 24 in the [index](../README.md#follow-ups)
@@ -76,5 +76,13 @@ Agreed with the owner on 2026-12-12, before approval:
 
 ## Exit criteria
 
-- [ ] A person can hide and restore columns independently across boards and other people see the
-      same shared board as before.
+- [x] A person can hide and restore columns independently across boards and other people see the
+      same shared board as before. (WI-227, PR #279: its acceptance criteria, the two-person
+      journey in `tests/e2e/hidden-columns.spec.ts` and the API tests in
+      `src/app/api/v1/projects/[projectId]/hidden-columns/route.integration.test.ts`.)
+
+## Exit decision
+
+The owner accepted on 2026-12-12 that a Viewer, who can see the board, may hide columns for
+themselves: the personal `PUT` is the one named exception in
+`src/app/api/v1/viewer-writes.integration.test.ts` (WS-227 "Deviations").
