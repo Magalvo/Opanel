@@ -38,7 +38,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-30 (personal board column visibility, WI-227, 2026-12-12; the owner
+- **Done:** WI-235 (a save is not announced as someone else's change, from WI-227's
+  follow-ups, 2026-12-12; the owner accepted that a change heard during a successful save
+  is shown, not announced). WT-30 (personal board column visibility, WI-227, 2026-12-12; the owner
   accepted that a Viewer may hide columns for themselves). WI-234 (a failed MCP start-up
   names its cause, from WT-27's exit decision,
   2026-12-11). WT-27 (agent onboarding through REST and MCP, WI-214 and WI-215, 2026-12-11;
@@ -1459,8 +1461,8 @@ settles the first two WI-215 items above:
 From WI-227 (hide and show board columns, 2026-12-12; WS-227 "Follow-ups"). `/retro` was
 not run; these are the build session's own findings:
 
-- Triaged as WI-235 (2026-12-12): `tests/e2e/projects.spec.ts:38` fails in CI now and then: after Save the
-  project settings form says "Someone else changed this project" because
+- Fixed by WI-235 (2026-12-12): `tests/e2e/projects.spec.ts:38` failed in CI now and then:
+  after Save the project settings form said "Someone else changed this project" because
   `src/components/projects/details-section.tsx` reads its own `project.changed` event as
   someone else's (runs 48974307347 and 48824082469). Run in CI.
 - `tests/e2e/live-board.spec.ts` "a card moved in one browser moves in the other" polls
@@ -1469,3 +1471,14 @@ not run; these are the build session's own findings:
   from `HttpMethod` would end such edits. Read, not run.
 - Nothing checks that a new e2e spec was seen failing before it passed (process). Read,
   not run.
+
+From WI-235 (a save is not announced as someone else's change, 2026-12-12; WS-235
+"Follow-ups"):
+
+- After a details save, the form's read of the project again is not ordered against the
+  frame's own reads: with a third change during that read it can set an older project. A
+  frame-level "set only if newer" would close it. Read, not run.
+- The task page and both project settings forms now hold the same `live` ref and own-write
+  wrapper: a candidate for a shared hook through `/improve-codebase-architecture`. Read.
+- If `tests/e2e/projects.spec.ts:38` still fails in CI after WI-235, that is a new
+  follow-up with a second cause. Watch CI.
