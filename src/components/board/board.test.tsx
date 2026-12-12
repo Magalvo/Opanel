@@ -16,6 +16,8 @@ import {
   done,
   doneWindow,
   full,
+  HIDDEN,
+  HIDE,
   json,
   onBoardTasks,
   opa,
@@ -81,6 +83,7 @@ beforeEach(() => {
   vi.stubGlobal("EventSource", FakeSource);
   on(COLUMNS, page([todo, doing, done]));
   onBoardTasks([t1, t2, t3]);
+  on(HIDDEN, json({ columnIds: [] }));
 });
 
 describe("Board: showing", () => {
@@ -673,6 +676,112 @@ describe("Board: filtered (WS-120 test 6)", () => {
       afterTaskId: t1.id,
       version: t4.version,
     });
+  });
+});
+
+describe("Board: hidden columns (WS-227)", () => {
+  function shownColumns(): string[] {
+    return screen
+      .getAllByRole("region", { hidden: true })
+      .map((region) => region.getAttribute("aria-labelledby"))
+      .flatMap((id) => (id === null ? [] : [document.getElementById(id)?.textContent ?? ""]));
+  }
+
+  async function openColumnsMenu(user: ReturnType<typeof userEvent.setup>, name = "Columns") {
+    await user.click(await screen.findByRole("button", { name }));
+    return screen.findByRole("menu");
+  }
+
+  it("hides a column for the person, saves it, and shows it again in its place", async () => {
+    on(HIDE, json({ columnIds: [doing.id] }));
+    const user = await renderBoard();
+
+    const menu = await openColumnsMenu(user);
+    const item = within(menu).getByRole("menuitemcheckbox", { name: "In progress" });
+    expect(item).toBeChecked();
+    await user.click(item);
+
+    await waitFor(() => {
+      expect(shownColumns()).toEqual(["To do", "Done"]);
+    });
+    expect(bodyOf(calls("PUT")[0]?.[1])).toEqual({ columnIds: [doing.id] });
+    expect(screen.getByRole("button", { name: "Columns (1 hidden)", hidden: true })).toBeVisible();
+
+    on(HIDE, json({ columnIds: [] }));
+    await user.click(
+      within(screen.getByRole("menu")).getByRole("menuitemcheckbox", { name: "In progress" }),
+    );
+
+    await waitFor(() => {
+      expect(shownColumns()).toEqual(["To do", "In progress", "Done"]);
+    });
+    expect(bodyOf(calls("PUT")[1]?.[1])).toEqual({ columnIds: [] });
+  });
+
+  it("sends one save after another, in the order of the changes", async () => {
+    const release = hold(HIDE);
+    on(HIDE, json({ columnIds: [todo.id, doing.id] }));
+    const user = await renderBoard();
+
+    const menu = await openColumnsMenu(user);
+    await user.click(within(menu).getByRole("menuitemcheckbox", { name: "To do" }));
+    await user.click(within(menu).getByRole("menuitemcheckbox", { name: "In progress" }));
+    expect(calls("PUT")).toHaveLength(1);
+
+    await act(() => release(json({ columnIds: [todo.id] })));
+
+    await waitFor(() => {
+      expect(calls("PUT")).toHaveLength(2);
+    });
+    expect(bodyOf(calls("PUT")[1]?.[1])).toEqual({ columnIds: [todo.id, doing.id] });
+    await waitFor(() => {
+      expect(shownColumns()).toEqual(["Done"]);
+    });
+  });
+
+  it("starts from the saved choice and keeps the last shown column", async () => {
+    on(HIDDEN, json({ columnIds: [todo.id, doing.id] }));
+    const user = await renderBoard();
+
+    await waitFor(() => {
+      expect(shownColumns()).toEqual(["Done"]);
+    });
+    const menu = await openColumnsMenu(user, "Columns (2 hidden)");
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "To do" })).not.toBeChecked();
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Done" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("shows the column again and says so when the save fails", async () => {
+    on(HIDE, problem(500, "internal_error"));
+    const user = await renderBoard();
+
+    const menu = await openColumnsMenu(user);
+    await user.click(within(menu).getByRole("menuitemcheckbox", { name: "To do" }));
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Board messages" })).toHaveTextContent(
+        "Could not save which columns you hide.",
+      );
+    });
+    expect(shownColumns()).toEqual(["To do", "In progress", "Done"]);
+  });
+
+  it("offers no move to a hidden column in a card's menu", async () => {
+    on(HIDDEN, json({ columnIds: [doing.id] }));
+    const user = await renderBoard();
+    await waitFor(() => {
+      expect(shownColumns()).toEqual(["To do", "Done"]);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Actions for OPA-1" }));
+
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: "Done" })).toBeVisible();
+    expect(within(menu).queryByRole("menuitem", { name: "In progress" })).not.toBeInTheDocument();
   });
 });
 

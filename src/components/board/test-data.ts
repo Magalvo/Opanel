@@ -79,6 +79,9 @@ export function full(summary: TaskSummary, extra: Partial<Task> = {}): Task {
 
 export const PROJECT = "GET /api/v1/projects/OPA";
 export const COLUMNS = "GET /api/v1/projects/OPA/columns";
+/** The person's hidden columns of the board (WS-227), read and replaced. */
+export const HIDDEN = "GET /api/v1/projects/OPA/hidden-columns";
+export const HIDE = "PUT /api/v1/projects/OPA/hidden-columns";
 export const TASKS = "GET /api/v1/projects/OPA/tasks?limit=100";
 /** The board's load of its columns that are not Done (WS-200). */
 export const OPEN_TASKS = `${TASKS}&category=todo&category=in_progress`;

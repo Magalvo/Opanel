@@ -210,6 +210,9 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "people.isPerson": "people are not project-scoped",
   "people.toPerson": "people are not project-scoped",
   "people.listPeople": "people are not project-scoped",
+  "hidden-columns.readHiddenColumns": "humans only (WT-30 decision 3), with project reachability",
+  "hidden-columns.replaceHiddenColumns":
+    "humans only (WT-30 decision 3), with project reachability",
   "profile.updateSelf": "the caller's own account",
   "profile.changeOwnPassword": "the caller's own account",
   "projects.createProject": "no project yet; needs projects:manage, which no agent holds",

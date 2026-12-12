@@ -42,6 +42,10 @@ import {
 import { projectEventsContract } from "@/lib/schemas/events";
 import { healthContract } from "@/lib/schemas/health";
 import {
+  getHiddenColumnsContract,
+  replaceHiddenColumnsContract,
+} from "@/lib/schemas/hidden-columns";
+import {
   createLabelContract,
   deleteLabelContract,
   listLabelsContract,
@@ -151,6 +155,8 @@ export const contracts: readonly EndpointContract[] = [
   updateColumnContract,
   moveColumnContract,
   deleteColumnContract,
+  getHiddenColumnsContract,
+  replaceHiddenColumnsContract,
   listLabelsContract,
   createLabelContract,
   updateLabelContract,

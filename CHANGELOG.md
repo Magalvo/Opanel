@@ -16,6 +16,11 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A person can hide board columns for themself from a "Columns" menu above the board, and
+  show them again in their place; the choice is kept per board and follows them to any
+  browser, and nobody else's board changes. At least one column stays shown. The API has
+  `GET` and `PUT /api/v1/projects/{projectId}/hidden-columns` for a person's own session
+  (WI-227).
 - Admins and Managers with project access can grant restricted project access to whole
   teams. Current members use their own role permissions. Live sync ends when someone
   loses their last source of project access (WI-207).
