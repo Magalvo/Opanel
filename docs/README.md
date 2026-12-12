@@ -373,6 +373,7 @@ operations (doc 0006), are done.
 | [WI-232](work-items/WI-232-declared-problem-codes.md)           | An operation answers only the problem codes its contract declares | [WS-232](work-specs/WS-232-declared-problem-codes.md)           |
 | [WI-233](work-items/WI-233-catalog-areas-once.md)               | Each interface-language catalog area is registered once           | [WS-233](work-specs/WS-233-catalog-areas-once.md)               |
 | [WI-234](work-items/WI-234-mcp-startup-cause.md)                | A failed MCP start-up names its cause                             | [WS-234](work-specs/WS-234-mcp-startup-cause.md)                |
+| [WI-235](work-items/WI-235-own-save-not-a-change.md)            | A save is not announced as someone else's change                  | [WS-235](work-specs/WS-235-own-save-not-a-change.md)            |
 
 ## Follow-ups
 
@@ -1458,7 +1459,7 @@ settles the first two WI-215 items above:
 From WI-227 (hide and show board columns, 2026-12-12; WS-227 "Follow-ups"). `/retro` was
 not run; these are the build session's own findings:
 
-- To `/triage`: `tests/e2e/projects.spec.ts:38` fails in CI now and then: after Save the
+- Triaged as WI-235 (2026-12-12): `tests/e2e/projects.spec.ts:38` fails in CI now and then: after Save the
   project settings form says "Someone else changed this project" because
   `src/components/projects/details-section.tsx` reads its own `project.changed` event as
   someone else's (runs 48974307347 and 48824082469). Run in CI.
