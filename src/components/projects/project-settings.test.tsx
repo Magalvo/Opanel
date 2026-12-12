@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
@@ -1763,5 +1763,63 @@ describe("ProjectSettings in Portuguese", () => {
     await vi.waitFor(() => {
       expect(status()).toHaveTextContent("OPA-3 foi restaurada em To do.");
     });
+  });
+});
+
+describe("ProjectSettings: a save is not someone else's change (WS-235)", () => {
+  const PATCH_PROJECT = "PATCH /api/v1/projects/OPA";
+
+  function projectChanged(version: number) {
+    FakeSource.latest().send("project.changed", {
+      id: crypto.randomUUID(),
+      type: "project.changed",
+      projectId: PROJECT_ID,
+      entity: "project",
+      entityId: PROJECT_ID,
+      version,
+      actorAccountId: "55555555-5555-4555-8555-555555555555",
+      at: "2026-12-12T10:00:00.000Z",
+    });
+  }
+
+  /** Lets every pending answer be handled, inside the caller's `act`, so nothing renders. */
+  async function settle() {
+    for (let turn = 0; turn < 5; turn += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
+  async function renderLive(options?: Parameters<typeof renderSettings>[0]) {
+    const user = await renderSettings(options);
+    act(() => {
+      FakeSource.latest().open();
+    });
+    return user;
+  }
+
+  function description() {
+    return within(section("Details")).getByLabelText("Description");
+  }
+
+  it("details: the save answers, then its own event arrives before the next render: Saved. stays (test 1)", async () => {
+    const user = await renderLive();
+    const answer = hold(PATCH_PROJECT);
+    await user.type(description(), " Mine.");
+    await user.click(saveButton());
+    const mine = { ...opa, description: "The *tracker*. Mine.", version: 4 };
+    on(PROJECT, json(mine));
+
+    await act(async () => {
+      await answer(json(mine));
+      await settle();
+      projectChanged(4);
+      await settle();
+    });
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Saved.");
+    });
+    expect(status()).not.toHaveTextContent("Someone else changed this project");
+    expect(description()).toHaveValue("The *tracker*. Mine.");
   });
 });
