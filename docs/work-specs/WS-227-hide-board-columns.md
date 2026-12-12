@@ -170,3 +170,14 @@ other tab only after a reload (decision 6, accepted).
   26 of 26; CI runs it again.
 
 ## Follow-ups
+
+Found while implementing; `/retro` was not run by this session (it starts only when a person
+types it), so these are not its proposals.
+
+- `tests/e2e/live-board.spec.ts` "a card moved in one browser moves in the other" polls for
+  2 s; under the full local run it timed out once and passed 26 of 26 alone (run). Its
+  timeout could follow the other live specs'. Not changed here (hard rule 10).
+- `apiRequest` in `src/server/auth/testing.ts` lists its methods by hand; this item added
+  `PUT`. Typing it from `HttpMethod` would end such edits (read only).
+- The two Playwright tests passed on their first run; nothing checks that an e2e spec was
+  seen failing (process, read only).
