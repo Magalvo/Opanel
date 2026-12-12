@@ -1,8 +1,8 @@
 # WT-30 — Personal board column visibility
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-12)
 - Priority: Medium (7 of 9)
-- Canonical docs: [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md)
+- Canonical docs: [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 5 and 24 in the [index](../README.md#follow-ups)
 
 ## Goal
@@ -30,16 +30,32 @@ show hidden columns.
 
 ## Implementation decisions
 
-- Store visibility per person and board. Keep at least one visible column and restore shown
-  columns in shared board order.
-- Use a personal display preference. Keep the shared board structure, ticket statuses, other
-  people's view and other surfaces intact.
+Agreed with the owner on 2026-12-12, before approval:
+
+1. **Stored on the server.** A new table holds one row per person, board and hidden column,
+   added by a Drizzle migration. The choice follows the person to any browser, as the interface
+   language does; `localStorage` was rejected because it is per browser, not per person.
+2. **One endpoint under `/api/v1`.** A person reads and replaces their own hidden columns for
+   one project's board (under `/api/v1/projects/{projectId}/`, path fixed in WS-227), with a
+   Zod schema and the generated OpenAPI. Only a person who can already see that board may call
+   it; any other person gets the board's usual answer for a project they cannot see.
+3. **Humans only.** An agent gets `403`: it has no board view, so nothing to hide.
+4. **Audited.** Each change records the acting account in the audit log, as a change of
+   interface language does (`account.interface_language_changed`).
+5. **Rules.** At least one column stays visible: the server refuses a change that hides every
+   column, and the interface disables the last "hide". A new column appears visible. Deleting a
+   column deletes the preferences that name it. Shown columns return in shared board order.
+6. **No live sync of the preference.** Nobody else receives an event; another open tab of the
+   same person shows the change after a reload. The shared board structure, ticket statuses,
+   other people's view and other surfaces stay as they are.
 
 ## Testing decisions
 
 - Exercise the Board through the existing browser journey with two people. Verify persistence
   after reload, restoration order, the last visible column and a keyboard-accessible control at
   narrow width.
+- Test the endpoint at the API seam against a real PostgreSQL: per-person and per-board scope,
+  the refusal to hide every column, `403` for an agent, the audit row, and a deleted column.
 - Reuse the existing Board tests for shared ordering and Live sync so personal filtering cannot
   change shared state.
 
