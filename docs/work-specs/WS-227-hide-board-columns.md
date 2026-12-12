@@ -26,21 +26,23 @@ six implementation decisions of WT-30; the choices they left open are settled he
    is `400 invalid_request` on `columnIds.N`. A set that names every column is
    `400 invalid_request` on `columnIds` (decision 5): it is a request the board cannot
    satisfy, not a conflict with another writer, and needs no new problem code. The write
-   locks the project's columns `for share`, so a column created or deleted meanwhile cannot
-   slip past the check. An archived project still accepts the preference: it changes nothing
-   shared.
+   locks the caller's account row (`for no key update`), so one person's writes run one at a
+   time, and the project's columns `for share`, so a column created or deleted meanwhile
+   cannot slip past the check. Reachability is `findProjectRef`'s, the same check and `404`
+   as `getProject`. Any person who can see the board may write, a Viewer included (decision
+   2). An archived project still accepts the preference: it changes nothing shared.
 4. **Rules on `GET`.** A column created after the choice is not in the set, so it shows
    (decision 5). If deleted columns leave the set naming every remaining column, `GET`
    answers an empty set: at least one column always shows.
 5. **Audit.** `account.hidden_columns_changed`, entity `account`, entity id the caller, data
-   `{ projectId, from, to }` (column ids), only when the set changes (decision 4, as
-   `account.interface_language_changed`).
+   `{ projectId, from, to }`: the stored column ids before and after, in board order, only
+   when what is stored changes (decision 4, as `account.interface_language_changed`).
 6. **Interface.** A "Columns" menu above the board, beside the filter bar, always present
    once the board is loaded: one checkbox item per column in shared order, checked when
    shown. Unchecking hides, checking shows. The last checked item is disabled (decision 5).
    Its button says how many are hidden. It is a Radix dropdown, so it works by keyboard and
-   at narrow widths. A change is applied at once and saved; a failed save puts the previous
-   set back and says so in the board's status region. The card menu's "Move to" lists only
+   at narrow widths. A change is applied at once and saved, each save after the one before;
+   a failed save puts the last saved set back and says so in the board's status region. The card menu's "Move to" lists only
    shown columns, so a card is never sent out of sight by a menu.
 
 ## Files
@@ -51,10 +53,10 @@ six implementation decisions of WT-30; the choices they left open are settled he
 | `src/server/db/schema/index.ts`                                                | modify (export it)                   |
 | `src/server/db/migrations/0033_hidden_board_columns.sql` and meta              | create (generated)                   |
 | `src/lib/schemas/hidden-columns.ts`                                            | create (Zod schemas, two contracts)  |
-| `src/lib/openapi/contracts.ts` | modify (register the contracts) |
+| `src/lib/openapi/contracts.ts`                                                 | modify (register the contracts)      |
 | `src/lib/schemas/audit.ts`                                                     | modify (the new action)              |
 | `src/server/services/hidden-columns.ts`                                        | create (read and replace)            |
-| `src/server/auth/testing.ts` | modify (`apiRequest` sends `PUT`) |
+| `src/server/auth/testing.ts`                                                   | modify (`apiRequest` sends `PUT`)    |
 | `src/server/services/project-access.integration.test.ts`                       | modify (classify the two functions)  |
 | `src/app/api/v1/projects/[projectId]/hidden-columns/route.ts`                  | create                               |
 | `src/app/api/v1/projects/[projectId]/hidden-columns/route.integration.test.ts` | create                               |
@@ -62,9 +64,9 @@ six implementation decisions of WT-30; the choices they left open are settled he
 | `src/components/board/board.tsx`                                               | modify (filter the drawn columns)    |
 | `src/lib/i18n/messages/board.ts`                                               | modify (en and pt-PT sentences)      |
 | `tests/e2e/hidden-columns.spec.ts`                                             | create                               |
-| `src/components/board/board.test.tsx`, `test-data.ts` | modify (the menu, unit level) |
-| `docs/api/openapi.json` | modify (generated) |
-| `docs/canonical/0003-task-management.md` | modify (section 5: one bullet) |
+| `src/components/board/board.test.tsx`, `test-data.ts`                          | modify (the menu, unit level)        |
+| `docs/api/openapi.json`                                                        | modify (generated)                   |
+| `docs/canonical/0003-task-management.md`                                       | modify (section 5: one bullet)       |
 | `CHANGELOG.md`                                                                 | modify                               |
 
 ## Data model changes
@@ -100,19 +102,20 @@ on `column_id` for the cascade.
 
 ## Test plan (written first, in this order)
 
-| #   | Level       | Test                                                                                                             | Covers criterion |
-| --- | ----------- | ---------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | integration | route: `GET` is empty at first; `PUT` saves, `GET` returns it in board order                                     | 1, 4             |
-| 2   | integration | route: another person and another board keep their own (empty) set                                               | 1                |
-| 3   | integration | route: hiding every column is `400`; an id of another project is `400`                                           | 5                |
-| 4   | integration | route: an agent token gets `403`; a person who cannot see a restricted project gets `404`                        | 4                |
-| 5   | integration | route: a change writes one `account.hidden_columns_changed` row; the same set writes none                        | 4                |
-| 6   | integration | route: a deleted column leaves the set; a new column is not in it; tasks and columns unchanged                   | 3, 5             |
-| 7   | integration | route: when deletions leave every remaining column hidden, `GET` answers an empty set                            | 2, 5             |
-| 7a  | unit (ui)   | `board.test.tsx`: the menu hides and shows a column and sends the set; starts from the saved set; disables the last shown; a failed save shows the column again and says so; a card's menu offers no hidden column | 2, 3 |
-| 8   | e2e         | two people: one hides a column, reloads, still hidden; the other sees every column                               | 1, 3             |
-| 9   | e2e         | restoring puts the column back in its place; the last shown column's item is disabled; by keyboard at 400px wide | 2                |
-| 10  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                                       | all              |
+| #   | Level       | Test                                                                                                                                                                                                               | Covers criterion |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| 1   | integration | route: `GET` is empty at first; `PUT` saves, `GET` returns it in board order                                                                                                                                       | 1, 4             |
+| 2   | integration | route: another person and another board keep their own (empty) set                                                                                                                                                 | 1                |
+| 3   | integration | route: hiding every column is `400`; an id of another project is `400`                                                                                                                                             | 5                |
+| 4   | integration | route: an agent token gets `403`; a person who cannot see a restricted project gets `404`                                                                                                                          | 4                |
+| 5   | integration | route: a change writes one `account.hidden_columns_changed` row; the same set writes none                                                                                                                          | 4                |
+| 6   | integration | route: a deleted column leaves the set; a new column is not in it; tasks and columns unchanged                                                                                                                     | 3, 5             |
+| 7   | integration | route: when deletions leave every remaining column hidden, `GET` answers an empty set                                                                                                                              | 2, 5             |
+| 7b  | integration | route (from the code review): a Viewer may hide columns; five concurrent writes by one person all answer `200` and audit one chain; showing all after deletions is audited as stored                               | 1, 4             |
+| 7a  | unit (ui)   | `board.test.tsx`: the menu hides and shows a column and sends the set; starts from the saved set; disables the last shown; a failed save shows the column again and says so; a card's menu offers no hidden column | 2, 3             |
+| 8   | e2e         | two people: one hides a column, reloads, still hidden; the other sees every column                                                                                                                                 | 1, 3             |
+| 9   | e2e         | restoring puts the column back in its place; the last shown column's item is disabled; by keyboard at 400px wide                                                                                                   | 2                |
+| 10  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                                                                                                                                         | all              |
 
 ## Risks and open questions
 
@@ -129,6 +132,19 @@ other tab only after a reload (decision 6, accepted).
 - **Unit tests added** (row 7a): the menu's behaviour at the UI seam, beside the existing
   board tests, so a failure is found before the browser run. The existing board tests now
   answer the new `GET` with an empty set in their `beforeEach`; no assertion changed.
+- **Code review fixes** (section 3, 5 and 6 corrected above): the write now also locks the
+  caller's account row, the audit's `from` is what was stored (it was the set the board
+  used, which differs once deletions leave every column hidden), and the hook sends saves
+  one after another and keeps its state per board.
+- **An existing test narrowed, for the owner to confirm.**
+  `src/app/api/v1/viewer-writes.integration.test.ts` ("gets 403 forbidden from every one of
+  them") checks that a Viewer gets `403` from every non-`GET` endpoint under the WT-03
+  paths. The new `PUT` is under `/api/v1/projects`, but WT-30 decision 2 lets anyone who
+  can see the board use it, a Viewer included, and it changes nothing shared. The test now
+  leaves it out through a named `PERSONAL_WRITES` list; no other endpoint is affected, and
+  test 7b proves a Viewer may use it.
+- **`src/lib/schemas/audit.test.ts`**: the action count goes from 52 to 53, and the test
+  names the new action, as each new action does.
 
 ## Implementation record
 
