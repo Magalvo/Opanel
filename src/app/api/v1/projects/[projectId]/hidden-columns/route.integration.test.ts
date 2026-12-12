@@ -44,21 +44,24 @@ async function read(key: string, cookie: string): Promise<string[]> {
 }
 
 function put(key: string, cookie: string, columnIds: string[]) {
-  return PUT(
-    apiRequest("PUT", path(key), { cookie, body: { columnIds } }),
-    context(key),
-  );
+  return PUT(apiRequest("PUT", path(key), { cookie, body: { columnIds } }), context(key));
 }
 
 /** A project with four columns: the three defaults and a fourth at the end. */
-async function board(admin: Actor, key: string): Promise<Column[]> {
+type Board = [Column, Column, Column, Column];
+
+async function board(admin: Actor, key: string): Promise<Board> {
   await createProject(admin, { key, name: `Project ${key}` });
   await createColumn(admin, key, { name: "Review", category: "in_progress" });
-  return (await listColumns(admin, key)).items;
+  const [a, b, c, d] = (await listColumns(admin, key)).items;
+  if (a === undefined || b === undefined || c === undefined || d === undefined) {
+    throw new Error("expected four columns");
+  }
+  return [a, b, c, d];
 }
 
-function ids(columns: readonly Column[]): string[] {
-  return columns.map((column) => column.id);
+function ids(columns: Board): [string, string, string, string] {
+  return [columns[0].id, columns[1].id, columns[2].id, columns[3].id];
 }
 
 async function hiddenAudits(accountId: string) {
@@ -66,7 +69,10 @@ async function hiddenAudits(accountId: string) {
     .select({ data: auditLog.data, entityId: auditLog.entityId })
     .from(auditLog)
     .where(
-      and(eq(auditLog.action, "account.hidden_columns_changed"), eq(auditLog.actorAccountId, accountId)),
+      and(
+        eq(auditLog.action, "account.hidden_columns_changed"),
+        eq(auditLog.actorAccountId, accountId),
+      ),
     );
 }
 
@@ -78,12 +84,12 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
 
     expect(await read("HCA", ada.cookie)).toEqual([]);
 
-    const saved = await put("HCA", ada.cookie, [third!, first!, third!]);
+    const saved = await put("HCA", ada.cookie, [third, first, third]);
     expect(saved.status).toBe(200);
     expect(hiddenColumnsSchema.parse(await saved.json()).columnIds).toEqual([first, third]);
     expect(await read("HCA", ada.cookie)).toEqual([first, third]);
 
-    const shown = await put("HCA", ada.cookie, [second!]);
+    const shown = await put("HCA", ada.cookie, [second]);
     expect(hiddenColumnsSchema.parse(await shown.json()).columnIds).toEqual([second]);
     expect(await read("HCA", ada.cookie)).toEqual([second]);
   });
@@ -94,11 +100,11 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
     const one = await board(ada.actor, "HCB");
     await board(ada.actor, "HCC");
 
-    expect((await put("HCB", ada.cookie, [one[0]!.id])).status).toBe(200);
+    expect((await put("HCB", ada.cookie, [one[0].id])).status).toBe(200);
 
     expect(await read("HCB", bob.cookie)).toEqual([]);
     expect(await read("HCC", ada.cookie)).toEqual([]);
-    expect(await read("HCB", ada.cookie)).toEqual([one[0]!.id]);
+    expect(await read("HCB", ada.cookie)).toEqual([one[0].id]);
   });
 
   it("refuses to hide every column, and a column of another board", async () => {
@@ -113,7 +119,7 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
       errors: [{ path: "columnIds" }],
     });
 
-    const foreign = await put("HCD", ada.cookie, [columns[0]!.id, other[1]!.id]);
+    const foreign = await put("HCD", ada.cookie, [columns[0].id, other[1].id]);
     expect(foreign.status).toBe(400);
     expect(problemSchema.parse(await foreign.json())).toMatchObject({
       code: "invalid_request",
@@ -138,7 +144,10 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
     );
     expect(putByToken.status).toBe(403);
 
-    const unseen = await GET(apiRequest("GET", path("HCF"), { cookie: bob.cookie }), context("HCF"));
+    const unseen = await GET(
+      apiRequest("GET", path("HCF"), { cookie: bob.cookie }),
+      context("HCF"),
+    );
     expect(unseen.status).toBe(404);
     expect((await put("HCF", bob.cookie, [])).status).toBe(404);
 
@@ -151,14 +160,14 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
     const columns = await board(ada.actor, "HCG");
     const [first, second] = ids(columns);
 
-    await put("HCG", ada.cookie, [first!]);
-    await put("HCG", ada.cookie, [first!]);
-    await put("HCG", ada.cookie, [second!, first!]);
+    await put("HCG", ada.cookie, [first]);
+    await put("HCG", ada.cookie, [first]);
+    await put("HCG", ada.cookie, [second, first]);
 
     const rows = await hiddenAudits(ada.account.id);
     expect(rows).toHaveLength(2);
     expect(rows.map((row) => row.entityId)).toEqual([ada.account.id, ada.account.id]);
-    const projectId = columns[0]!.projectId;
+    const projectId = columns[0].projectId;
     expect(rows.map((row) => row.data)).toEqual(
       expect.arrayContaining([
         { projectId, from: [], to: [first] },
@@ -170,13 +179,13 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
   it("forgets a deleted column, shows a new one, and changes nothing shared", async () => {
     const ada = await person("ada", "admin");
     const columns = await board(ada.actor, "HCH");
-    const review = columns[3]!;
+    const review = columns[3];
     await createTask(ada.actor, "HCH", { title: "A task" });
-    await put("HCH", ada.cookie, [columns[0]!.id, review.id]);
+    await put("HCH", ada.cookie, [columns[0].id, review.id]);
     const tasksBefore = await getDb().execute(sql`select id, column_id, version from tasks`);
     const columnsBefore = await listColumns(ada.actor, "HCH");
 
-    await put("HCH", ada.cookie, [columns[0]!.id, review.id]);
+    await put("HCH", ada.cookie, [columns[0].id, review.id]);
     expect(await getDb().execute(sql`select id, column_id, version from tasks`)).toEqual(
       tasksBefore,
     );
@@ -184,7 +193,7 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
 
     await deleteColumn(ada.actor, review.id);
     const added = await createColumn(ada.actor, "HCH", { name: "Later", category: "todo" });
-    expect(await read("HCH", ada.cookie)).toEqual([columns[0]!.id]);
+    expect(await read("HCH", ada.cookie)).toEqual([columns[0].id]);
     expect(await read("HCH", ada.cookie)).not.toContain(added.id);
     const [left] = await getDb().execute<{ n: number }>(
       sql`select count(*)::int as n from hidden_board_columns where column_id = ${review.id}`,
@@ -196,9 +205,9 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
     const ada = await person("ada", "admin");
     const columns = await board(ada.actor, "HCI");
     const [todo, doing, done, review] = columns;
-    await put("HCI", ada.cookie, [todo!.id, doing!.id, done!.id]);
+    await put("HCI", ada.cookie, [todo.id, doing.id, done.id]);
 
-    await deleteColumn(ada.actor, review!.id);
+    await deleteColumn(ada.actor, review.id);
 
     expect(await read("HCI", ada.cookie)).toEqual([]);
   });
