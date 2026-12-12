@@ -143,6 +143,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-30](work-tracks/WT-30-hidden-board-columns.md)              | Personal board column visibility                        |
 | [WT-31](work-tracks/WT-31-sign-in-home-ux.md)                   | Redesign sign-in and Home                               |
 | [WT-32](work-tracks/WT-32-board-presence.md)                    | Presence on boards                                      |
+| [WT-33](work-tracks/WT-33-failures-say-what-happened.md)        | Failures say what happened                              |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -387,6 +388,10 @@ operations (doc 0006), are done.
 | [WI-233](work-items/WI-233-catalog-areas-once.md)               | Each interface-language catalog area is registered once           | [WS-233](work-specs/WS-233-catalog-areas-once.md)               |
 | [WI-234](work-items/WI-234-mcp-startup-cause.md)                | A failed MCP start-up names its cause                             | [WS-234](work-specs/WS-234-mcp-startup-cause.md)                |
 | [WI-235](work-items/WI-235-own-save-not-a-change.md)            | A save is not announced as someone else's change                  | [WS-235](work-specs/WS-235-own-save-not-a-change.md)            |
+| [WI-236](work-items/WI-236-failed-filter-retry.md)              | A failed filter shows nothing, with Retry                         | [WS-236](work-specs/WS-236-failed-filter-retry.md)              |
+| [WI-237](work-items/WI-237-failed-sprints-read.md)              | A failed sprints read says so and adds nothing                    | [WS-237](work-specs/WS-237-failed-sprints-read.md)              |
+| [WI-238](work-items/WI-238-interrupted-keyboard-drag.md)        | An interrupted keyboard drag releases its hold                    | [WS-238](work-specs/WS-238-interrupted-keyboard-drag.md)        |
+| [WI-239](work-items/WI-239-problem-sentences-everywhere.md)     | Seven more screens say the problem in words                       | [WS-239](work-specs/WS-239-problem-sentences-everywhere.md)     |
 
 ## Follow-ups
 
