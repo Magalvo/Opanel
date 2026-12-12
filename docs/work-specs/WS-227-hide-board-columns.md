@@ -45,25 +45,25 @@ six implementation decisions of WT-30; the choices they left open are settled he
 
 ## Files
 
-| Path                                                               | Change                                      |
-| ------------------------------------------------------------------ | ------------------------------------------- |
-| `src/server/db/schema/hidden-board-columns.ts`                     | create (the table)                          |
-| `src/server/db/schema/index.ts`                                    | modify (export it)                          |
-| `src/server/db/migrations/0033_hidden_board_columns.sql` and meta  | create (generated)                          |
-| `src/lib/schemas/hidden-columns.ts`                                | create (Zod schemas, two contracts)         |
-| `src/lib/schemas/openapi.ts`                                       | modify (register the contracts)             |
-| `src/lib/schemas/audit.ts`                                         | modify (the new action)                     |
-| `src/server/services/hidden-columns.ts`                            | create (read and replace)                   |
-| `src/server/services/hidden-columns.integration.test.ts`           | create                                      |
-| `src/server/services/project-access.integration.test.ts`           | modify (classify the two functions)         |
-| `src/app/api/v1/projects/[projectId]/hidden-columns/route.ts`      | create                                      |
-| `src/app/api/v1/projects/[projectId]/hidden-columns/route.integration.test.ts` | create                          |
-| `src/components/board/hidden-columns.tsx`                          | create (hook and the "Columns" menu)        |
-| `src/components/board/board.tsx`                                   | modify (filter the drawn columns)           |
-| `src/lib/i18n/messages/board.ts`                                   | modify (en and pt-PT sentences)             |
-| `tests/e2e/hidden-columns.spec.ts`                                 | create                                      |
-| `src/app/api/v1/openapi.json`                                      | modify (generated)                          |
-| `CHANGELOG.md`                                                     | modify                                      |
+| Path                                                                           | Change                               |
+| ------------------------------------------------------------------------------ | ------------------------------------ |
+| `src/server/db/schema/hidden-board-columns.ts`                                 | create (the table)                   |
+| `src/server/db/schema/index.ts`                                                | modify (export it)                   |
+| `src/server/db/migrations/0033_hidden_board_columns.sql` and meta              | create (generated)                   |
+| `src/lib/schemas/hidden-columns.ts`                                            | create (Zod schemas, two contracts)  |
+| `src/lib/schemas/openapi.ts`                                                   | modify (register the contracts)      |
+| `src/lib/schemas/audit.ts`                                                     | modify (the new action)              |
+| `src/server/services/hidden-columns.ts`                                        | create (read and replace)            |
+| `src/server/services/hidden-columns.integration.test.ts`                       | create                               |
+| `src/server/services/project-access.integration.test.ts`                       | modify (classify the two functions)  |
+| `src/app/api/v1/projects/[projectId]/hidden-columns/route.ts`                  | create                               |
+| `src/app/api/v1/projects/[projectId]/hidden-columns/route.integration.test.ts` | create                               |
+| `src/components/board/hidden-columns.tsx`                                      | create (hook and the "Columns" menu) |
+| `src/components/board/board.tsx`                                               | modify (filter the drawn columns)    |
+| `src/lib/i18n/messages/board.ts`                                               | modify (en and pt-PT sentences)      |
+| `tests/e2e/hidden-columns.spec.ts`                                             | create                               |
+| `src/app/api/v1/openapi.json`                                                  | modify (generated)                   |
+| `CHANGELOG.md`                                                                 | modify                               |
 
 ## Data model changes
 
@@ -77,7 +77,7 @@ on `column_id` for the cascade.
 - `GET /api/v1/projects/{projectId}/hidden-columns` → `200 { columnIds }`; `404` for a
   project the caller cannot see.
 - `PUT /api/v1/projects/{projectId}/hidden-columns`, body `{ columnIds }` → `200
-  { columnIds }` as saved, in board order; `400` for an unknown column or every column;
+{ columnIds }` as saved, in board order; `400` for an unknown column or every column;
   `404` as `GET`.
 - Schema `HiddenColumns` = `{ columnIds: uuid[] }`, strict. Access: `projects:read`, session
   only (`401` signed out, `403` for a token).
@@ -98,18 +98,18 @@ on `column_id` for the cascade.
 
 ## Test plan (written first, in this order)
 
-| #   | Level       | Test                                                                                         | Covers criterion |
-| --- | ----------- | -------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | integration | route: `GET` is empty at first; `PUT` saves, `GET` returns it in board order                 | 1, 4             |
-| 2   | integration | route: another person and another board keep their own (empty) set                           | 1                |
-| 3   | integration | route: hiding every column is `400`; an id of another project is `400`                       | 5                |
-| 4   | integration | route: an agent token gets `403`; a person who cannot see a restricted project gets `404`    | 4                |
-| 5   | integration | route: a change writes one `account.hidden_columns_changed` row; the same set writes none    | 4                |
-| 6   | integration | route: a deleted column leaves the set; a new column is not in it; tasks and columns unchanged | 3, 5           |
-| 7   | integration | route: when deletions leave every remaining column hidden, `GET` answers an empty set        | 2, 5             |
-| 8   | e2e         | two people: one hides a column, reloads, still hidden; the other sees every column           | 1, 3             |
-| 9   | e2e         | restoring puts the column back in its place; the last shown column's item is disabled; by keyboard at 400px wide | 2 |
-| 10  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                    | all              |
+| #   | Level       | Test                                                                                                             | Covers criterion |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | integration | route: `GET` is empty at first; `PUT` saves, `GET` returns it in board order                                     | 1, 4             |
+| 2   | integration | route: another person and another board keep their own (empty) set                                               | 1                |
+| 3   | integration | route: hiding every column is `400`; an id of another project is `400`                                           | 5                |
+| 4   | integration | route: an agent token gets `403`; a person who cannot see a restricted project gets `404`                        | 4                |
+| 5   | integration | route: a change writes one `account.hidden_columns_changed` row; the same set writes none                        | 4                |
+| 6   | integration | route: a deleted column leaves the set; a new column is not in it; tasks and columns unchanged                   | 3, 5             |
+| 7   | integration | route: when deletions leave every remaining column hidden, `GET` answers an empty set                            | 2, 5             |
+| 8   | e2e         | two people: one hides a column, reloads, still hidden; the other sees every column                               | 1, 3             |
+| 9   | e2e         | restoring puts the column back in its place; the last shown column's item is disabled; by keyboard at 400px wide | 2                |
+| 10  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                                       | all              |
 
 ## Risks and open questions
 
