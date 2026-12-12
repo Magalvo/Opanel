@@ -40,46 +40,57 @@ export function shownColumns(
 /**
  * The person's hidden columns of the project's board, and a change to them: shown at once
  * and saved; a failed save puts the last saved choice back and calls `onSaveFailed`. Until
- * the first read answers, and if it fails, nothing is hidden.
+ * the first read answers, and if it fails, nothing is hidden. Saves are sent one after
+ * another, in the order the changes were made. Everything is per board: another
+ * `projectKey` starts from nothing hidden and ignores the answers for the one before.
  */
 export function useHiddenColumns(projectKey: string, onSaveFailed: () => void) {
-  const [hidden, setHiddenState] = useState<ReadonlySet<string>>(NONE);
-  const saved = useRef<ReadonlySet<string>>(NONE);
-  // Only the latest change's answer is applied.
-  const latest = useRef(0);
+  const [state, setState] = useState<{ projectKey: string; hidden: ReadonlySet<string> }>({
+    projectKey,
+    hidden: NONE,
+  });
+  const hidden = state.projectKey === projectKey ? state.hidden : NONE;
+  const board = useRef({ projectKey, saved: NONE, latest: 0, queue: Promise.resolve() });
 
   useEffect(() => {
-    let current = true;
+    const current = { projectKey, saved: NONE, latest: 0, queue: Promise.resolve() };
+    board.current = current;
     callApi(getHiddenColumnsContract, { params: { projectId: projectKey } }).then(
       ({ columnIds }) => {
-        if (!current || latest.current > 0) return;
-        saved.current = new Set(columnIds);
-        setHiddenState(saved.current);
+        if (board.current !== current || current.latest > 0) return;
+        current.saved = new Set(columnIds);
+        setState({ projectKey, hidden: current.saved });
       },
       () => undefined,
     );
-    return () => {
-      current = false;
-    };
   }, [projectKey]);
 
   const setHidden = useCallback(
     (columnIds: readonly string[]) => {
-      const request = ++latest.current;
-      setHiddenState(new Set(columnIds));
-      callApi(replaceHiddenColumnsContract, {
-        params: { projectId: projectKey },
-        body: { columnIds: [...columnIds] },
-      }).then(
-        (answer) => {
-          saved.current = new Set(answer.columnIds);
-          if (request === latest.current) setHiddenState(saved.current);
-        },
-        () => {
-          if (request !== latest.current) return;
-          setHiddenState(saved.current);
-          onSaveFailed();
-        },
+      const current = board.current;
+      if (current.projectKey !== projectKey) return;
+      const request = ++current.latest;
+      setState({ projectKey, hidden: new Set(columnIds) });
+      const apply = (next: ReadonlySet<string>) => {
+        if (board.current === current && request === current.latest) {
+          setState({ projectKey, hidden: next });
+        }
+      };
+      current.queue = current.queue.then(() =>
+        callApi(replaceHiddenColumnsContract, {
+          params: { projectId: projectKey },
+          body: { columnIds: [...columnIds] },
+        }).then(
+          (answer) => {
+            current.saved = new Set(answer.columnIds);
+            apply(current.saved);
+          },
+          () => {
+            if (board.current !== current || request !== current.latest) return;
+            apply(current.saved);
+            onSaveFailed();
+          },
+        ),
       );
     },
     [projectKey, onSaveFailed],
@@ -105,13 +116,15 @@ export function ColumnsMenu({
   const { t } = useInterfaceLanguage();
   const shown = shownColumns(columns, hidden);
   const hiddenCount = columns.length - shown.length;
-  const isShown = (column: Column) => shown.some((item) => item.id === column.id);
+  const shownIds = new Set(shown.map((column) => column.id));
+  const isShown = (column: Column) => shownIds.has(column.id);
 
+  /** Hides a shown column or shows a hidden one; the rest keep their state. */
   function toggle(column: Column) {
-    const nextHidden = columns.filter((item) =>
-      item.id === column.id ? isShown(item) : !isShown(item),
-    );
-    onChange(nextHidden.map((item) => item.id));
+    const nextHidden = new Set(columns.filter((item) => !isShown(item)).map((item) => item.id));
+    if (isShown(column)) nextHidden.add(column.id);
+    else nextHidden.delete(column.id);
+    onChange(columns.filter((item) => nextHidden.has(item.id)).map((item) => item.id));
   }
 
   return (

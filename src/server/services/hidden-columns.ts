@@ -34,7 +34,7 @@ async function boardColumns(
   executor: Executor,
   actor: Actor,
   projectId: string,
-  lock: "for share of c" | "" = "",
+  { lock = false }: { lock?: boolean } = {},
 ): Promise<BoardColumnRow[]> {
   return executor.execute<BoardColumnRow>(sql`
     select c.id, (h.column_id is not null) as hidden
@@ -43,16 +43,25 @@ async function boardColumns(
       on h.column_id = c.id and h.account_id = ${actor.accountId}::uuid
     where c.project_id = ${projectId}::uuid
     order by c.position
-    ${sql.raw(lock)}`);
+    ${lock ? sql`for share of c` : sql``}`);
+}
+
+/** The ids the actor has stored as hidden, in board order. */
+function storedHidden(rows: readonly BoardColumnRow[]): string[] {
+  return rows.filter((row) => row.hidden).map((row) => row.id);
 }
 
 /**
- * The hidden ids in board order. When deleted columns leave every remaining column hidden,
+ * The hidden ids the board uses. When deleted columns leave every remaining column hidden,
  * none is: at least one column always shows (WT-30 decision 5, WS-227 section 4).
  */
-function hiddenOf(rows: readonly BoardColumnRow[]): string[] {
-  const hidden = rows.filter((row) => row.hidden).map((row) => row.id);
+function shownHidden(rows: readonly BoardColumnRow[]): string[] {
+  const hidden = storedHidden(rows);
   return hidden.length === rows.length ? [] : hidden;
+}
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
 /** The caller's hidden columns of one project's board, in board order (WS-227). */
@@ -62,13 +71,15 @@ export async function readHiddenColumns(
   db: Database = getDb(),
 ): Promise<HiddenColumns> {
   const projectId = await ownBoard(db, actor, projectRef);
-  return { columnIds: hiddenOf(await boardColumns(db, actor, projectId)) };
+  return { columnIds: shownHidden(await boardColumns(db, actor, projectId)) };
 }
 
 /**
  * Replaces the caller's hidden columns of one project's board (WS-227 section 3). The
- * project's columns are locked for share, so none is created or deleted between the check
- * and the write. A change is audited with the old and new ids; the same set writes nothing.
+ * caller's account row is locked, so one person's writes run one at a time and each starts
+ * from what the one before stored. The project's columns are locked for share, so none is
+ * created or deleted between the check and the write. A change of what is stored is audited
+ * with the stored ids before and after; the same set writes nothing.
  */
 export async function replaceHiddenColumns(
   actor: Actor,
@@ -78,7 +89,10 @@ export async function replaceHiddenColumns(
 ): Promise<HiddenColumns> {
   return db.transaction(async (tx) => {
     const projectId = await ownBoard(tx, actor, projectRef);
-    const rows = await boardColumns(tx, actor, projectId, "for share of c");
+    await tx.execute(
+      sql`select 1 from accounts where id = ${actor.accountId}::uuid for no key update`,
+    );
+    const rows = await boardColumns(tx, actor, projectId, { lock: true });
 
     const known = new Set(rows.map((row) => row.id));
     const unknown = input.columnIds.flatMap((id, index) =>
@@ -92,10 +106,9 @@ export async function replaceHiddenColumns(
       throw invalidRequest([{ path: "columnIds", message: "Leave at least one column shown." }]);
     }
 
-    const from = hiddenOf(rows);
+    const from = storedHidden(rows);
     const to = rows.filter((row) => wanted.has(row.id)).map((row) => row.id);
-    const stored = rows.filter((row) => row.hidden).map((row) => row.id);
-    if (stored.join() === to.join()) return { columnIds: to };
+    if (sameIds(from, to)) return { columnIds: to };
 
     await tx.execute(sql`
       delete from hidden_board_columns h
@@ -107,15 +120,13 @@ export async function replaceHiddenColumns(
         .insert(hiddenBoardColumns)
         .values(to.map((columnId) => ({ accountId: actor.accountId, columnId })));
     }
-    if (from.join() !== to.join()) {
-      await recordAudit(tx, {
-        actor,
-        action: "account.hidden_columns_changed",
-        entity: "account",
-        entityId: actor.accountId,
-        data: { projectId, from, to },
-      });
-    }
+    await recordAudit(tx, {
+      actor,
+      action: "account.hidden_columns_changed",
+      entity: "account",
+      entityId: actor.accountId,
+      data: { projectId, from, to },
+    });
     return { columnIds: to };
   });
 }

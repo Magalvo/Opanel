@@ -29,10 +29,17 @@ const handlerSchema = z.custom<
   (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>
 >((value) => typeof value === "function");
 
+/**
+ * Writes of a person's own preference, which change nothing shared: anyone who can see the
+ * board may make them, a Viewer included (WT-30 decision 2, WS-227).
+ */
+const PERSONAL_WRITES = ["PUT /api/v1/projects/{projectId}/hidden-columns"];
+
 function writes(): EndpointContract[] {
   return contracts.filter(
     (contract) =>
       contract.method !== "get" &&
+      !PERSONAL_WRITES.includes(`${contract.method.toUpperCase()} ${contract.path}`) &&
       contract.access.kind === "permission" &&
       TRACK_PREFIXES.some((prefix) => contract.path.startsWith(prefix)),
   );

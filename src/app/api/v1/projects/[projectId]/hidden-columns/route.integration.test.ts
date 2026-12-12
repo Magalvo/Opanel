@@ -225,6 +225,16 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
     });
   });
 
+  it("lets a Viewer, who can see the board, hide columns too", async () => {
+    const ada = await person("ada", "admin");
+    const columns = await board(ada.actor, "HCK");
+    await createTestAccount({ name: "vic", email: "vic@example.com", role: "viewer" });
+    const vic = await signInCookie("vic@example.com");
+
+    expect((await put("HCK", vic, [columns[1].id])).status).toBe(200);
+    expect(await read("HCK", vic)).toEqual([columns[1].id]);
+  });
+
   it("takes one person's writes to one board one at a time", async () => {
     const ada = await person("ada", "admin");
     const columns = await board(ada.actor, "HCJ");

@@ -718,6 +718,27 @@ describe("Board: hidden columns (WS-227)", () => {
     expect(bodyOf(calls("PUT")[1]?.[1])).toEqual({ columnIds: [] });
   });
 
+  it("sends one save after another, in the order of the changes", async () => {
+    const release = hold(HIDE);
+    on(HIDE, json({ columnIds: [todo.id, doing.id] }));
+    const user = await renderBoard();
+
+    const menu = await openColumnsMenu(user);
+    await user.click(within(menu).getByRole("menuitemcheckbox", { name: "To do" }));
+    await user.click(within(menu).getByRole("menuitemcheckbox", { name: "In progress" }));
+    expect(calls("PUT")).toHaveLength(1);
+
+    await act(() => release(json({ columnIds: [todo.id] })));
+
+    await waitFor(() => {
+      expect(calls("PUT")).toHaveLength(2);
+    });
+    expect(bodyOf(calls("PUT")[1]?.[1])).toEqual({ columnIds: [todo.id, doing.id] });
+    await waitFor(() => {
+      expect(shownColumns()).toEqual(["Done"]);
+    });
+  });
+
   it("starts from the saved choice and keeps the last shown column", async () => {
     on(HIDDEN, json({ columnIds: [todo.id, doing.id] }));
     const user = await renderBoard();

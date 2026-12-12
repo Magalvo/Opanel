@@ -120,12 +120,13 @@ export function Board({
   });
 
   // The person's hidden columns (WS-227): only which columns are drawn changes; the board's
-  // state, its moves and its live sync stay the shared board's.
+  // state and its live sync stay the shared board's, and a card's menu moves only to a
+  // drawn column.
   const saveFailed = useCallback(() => {
     setMessage(t("board.columns.saveFailed"));
   }, [t]);
   const { hidden, setHidden } = useHiddenColumns(projectKey, saveFailed);
-  const drawn = useMemo(() => shownColumns(columns, hidden), [columns, hidden]);
+  const drawnColumns = useMemo(() => shownColumns(columns, hidden), [columns, hidden]);
 
   // The active sprint (WS-144 sections 7 and 9), part of the board's Live sync (WS-205): a
   // start or a completion, and turning sprints on or off, load the board again.
@@ -490,7 +491,7 @@ export function Board({
               onDragEnd={onDragEnd}
               onDragCancel={onDragCancel}
             >
-              {drawn.map((column) => (
+              {drawnColumns.map((column) => (
                 <SortableColumn
                   key={column.id}
                   column={column}
@@ -501,7 +502,7 @@ export function Board({
                   onAdd={(opener) => {
                     setAdding({ column, opener });
                   }}
-                  movesOf={(taskId) => menuMoves(shown, drawn, taskId, t)}
+                  movesOf={(taskId) => menuMoves(shown, drawnColumns, taskId, t)}
                   onMove={onMenuMove}
                 />
               ))}
@@ -514,7 +515,7 @@ export function Board({
               </DragOverlay>
             </DndContext>
           ) : (
-            drawn.map((column) => (
+            drawnColumns.map((column) => (
               <StaticColumn
                 key={column.id}
                 column={column}
