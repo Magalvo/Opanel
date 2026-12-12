@@ -1,6 +1,6 @@
 # WI-236 — A failed filter shows nothing, with Retry
 
-- Status: Proposed
+- Status: Approved (with WT-33)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
 - Work-spec: WS-236 (during implementation)
