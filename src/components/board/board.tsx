@@ -40,6 +40,7 @@ import type { Sprint } from "@/lib/schemas/sprints";
 
 import { type ShowEarlier, SortableColumn, StaticColumn } from "./board-column";
 import { boardCollision } from "./collision";
+import { ColumnsMenu, shownColumns, useHiddenColumns } from "./hidden-columns";
 import { measureDroppable } from "./measure";
 import {
   applyDrop,
@@ -117,6 +118,14 @@ export function Board({
     onArchived: refreshProject,
     sprints: project.sprintsEnabled,
   });
+
+  // The person's hidden columns (WS-227): only which columns are drawn changes; the board's
+  // state, its moves and its live sync stay the shared board's.
+  const saveFailed = useCallback(() => {
+    setMessage(t("board.columns.saveFailed"));
+  }, [t]);
+  const { hidden, setHidden } = useHiddenColumns(projectKey, saveFailed);
+  const drawn = useMemo(() => shownColumns(columns, hidden), [columns, hidden]);
 
   // The active sprint (WS-144 sections 7 and 9), part of the board's Live sync (WS-205): a
   // start or a completion, and turning sprints on or off, load the board again.
@@ -421,15 +430,20 @@ export function Board({
       {noSprint && <NoActiveSprint projectKey={projectKey} />}
 
       {phase === "ready" && !noSprint && (
-        <TaskFilterBar
-          filter={filter}
-          onChange={setFilter}
-          people={people}
-          projectKey={project.key}
-          columns={columns}
-          status={t("board.match", { shown: count(visible), count: count(board) })}
-          ignored={ignored}
-        />
+        <>
+          <TaskFilterBar
+            filter={filter}
+            onChange={setFilter}
+            people={people}
+            projectKey={project.key}
+            columns={columns}
+            status={t("board.match", { shown: count(visible), count: count(board) })}
+            ignored={ignored}
+          />
+          <div className="flex justify-end">
+            <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
+          </div>
+        </>
       )}
 
       {phase === "loading" && (
@@ -476,7 +490,7 @@ export function Board({
               onDragEnd={onDragEnd}
               onDragCancel={onDragCancel}
             >
-              {columns.map((column) => (
+              {drawn.map((column) => (
                 <SortableColumn
                   key={column.id}
                   column={column}
@@ -487,7 +501,7 @@ export function Board({
                   onAdd={(opener) => {
                     setAdding({ column, opener });
                   }}
-                  movesOf={(taskId) => menuMoves(shown, columns, taskId, t)}
+                  movesOf={(taskId) => menuMoves(shown, drawn, taskId, t)}
                   onMove={onMenuMove}
                 />
               ))}
@@ -500,7 +514,7 @@ export function Board({
               </DragOverlay>
             </DndContext>
           ) : (
-            columns.map((column) => (
+            drawn.map((column) => (
               <StaticColumn
                 key={column.id}
                 column={column}

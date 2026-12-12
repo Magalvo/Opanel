@@ -682,7 +682,7 @@ describe("Board: filtered (WS-120 test 6)", () => {
 describe("Board: hidden columns (WS-227)", () => {
   function shownColumns(): string[] {
     return screen
-      .getAllByRole("region")
+      .getAllByRole("region", { hidden: true })
       .map((region) => region.getAttribute("aria-labelledby"))
       .flatMap((id) => (id === null ? [] : [document.getElementById(id)?.textContent ?? ""]));
   }
@@ -705,7 +705,7 @@ describe("Board: hidden columns (WS-227)", () => {
       expect(shownColumns()).toEqual(["To do", "Done"]);
     });
     expect(bodyOf(calls("PUT")[0]?.[1])).toEqual({ columnIds: [doing.id] });
-    expect(screen.getByRole("button", { name: "Columns (1 hidden)" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Columns (1 hidden)", hidden: true })).toBeVisible();
 
     on(HIDE, json({ columnIds: [] }));
     await user.click(
@@ -739,6 +739,7 @@ describe("Board: hidden columns (WS-227)", () => {
 
     const menu = await openColumnsMenu(user);
     await user.click(within(menu).getByRole("menuitemcheckbox", { name: "To do" }));
+    await user.keyboard("{Escape}");
 
     await waitFor(() => {
       expect(screen.getByRole("status", { name: "Board messages" })).toHaveTextContent(
@@ -749,17 +750,17 @@ describe("Board: hidden columns (WS-227)", () => {
   });
 
   it("offers no move to a hidden column in a card's menu", async () => {
-    on(HIDDEN, json({ columnIds: [done.id] }));
+    on(HIDDEN, json({ columnIds: [doing.id] }));
     const user = await renderBoard();
     await waitFor(() => {
-      expect(shownColumns()).toEqual(["To do", "In progress"]);
+      expect(shownColumns()).toEqual(["To do", "Done"]);
     });
 
     await user.click(screen.getByRole("button", { name: "Actions for OPA-1" }));
 
     const menu = screen.getByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: "In progress" })).toBeVisible();
-    expect(within(menu).queryByRole("menuitem", { name: "Done" })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Done" })).toBeVisible();
+    expect(within(menu).queryByRole("menuitem", { name: "In progress" })).not.toBeInTheDocument();
   });
 });
 

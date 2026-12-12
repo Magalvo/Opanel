@@ -52,6 +52,14 @@ export const board = {
     "board.menu.down": "Move down",
     "board.menu.bottom": "Move to bottom",
     "board.menu.moveTo": "Move to",
+    // The person's own hidden columns (WS-227); the column names are stored text.
+    "board.columns.menu": "Columns",
+    "board.columns.menuHidden": {
+      one: "Columns ({count} hidden)",
+      other: "Columns ({count} hidden)",
+    },
+    "board.columns.label": "Columns you see",
+    "board.columns.saveFailed": "Could not save which columns you hide.",
     "board.newTask.toSubtask": "Add a sub-task to {key}",
     "board.newTask.toBacklog": "Add a task to the backlog",
     "board.newTask.toColumn": "Add a task to {column}",
@@ -118,6 +126,13 @@ export const board = {
     "board.menu.down": "Mover para baixo",
     "board.menu.bottom": "Mover para o fim",
     "board.menu.moveTo": "Mover para",
+    "board.columns.menu": "Colunas",
+    "board.columns.menuHidden": {
+      one: "Colunas ({count} oculta)",
+      other: "Colunas ({count} ocultas)",
+    },
+    "board.columns.label": "Colunas que vê",
+    "board.columns.saveFailed": "Não foi possível guardar as colunas que oculta.",
     "board.newTask.toSubtask": "Adicionar uma subtarefa a {key}",
     "board.newTask.toBacklog": "Adicionar uma tarefa ao backlog",
     "board.newTask.toColumn": "Adicionar uma tarefa a {column}",
