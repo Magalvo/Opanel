@@ -1822,4 +1822,119 @@ describe("ProjectSettings: a save is not someone else's change (WS-235)", () => 
     expect(status()).not.toHaveTextContent("Someone else changed this project");
     expect(description()).toHaveValue("The *tracker*. Mine.");
   });
+
+  it("details: the save's own event arrives while the save runs: Saved. and no leftover kept edits (test 2)", async () => {
+    const user = await renderLive();
+    const answer = hold(PATCH_PROJECT);
+    await user.type(description(), " Mine.");
+    await user.click(saveButton());
+    const mine = { ...opa, description: "The *tracker*. Mine.", version: 4 };
+    on(PROJECT, json(mine));
+
+    await act(async () => {
+      projectChanged(4);
+      await settle();
+    });
+    await act(async () => {
+      await answer(json(mine));
+    });
+
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Saved.");
+    });
+    expect(description()).toHaveValue("The *tracker*. Mine.");
+
+    // Nothing is unsaved now: someone else's change is taken, not held as if it were.
+    on(PROJECT, json({ ...mine, name: "Their name", version: 5 }));
+    act(() => {
+      projectChanged(5);
+    });
+    await waitFor(() => {
+      expect(within(section("Details")).getByLabelText("Name")).toHaveValue("Their name");
+    });
+    expect(status()).toHaveTextContent("Saved.");
+  });
+
+  describe("triage (test 3)", () => {
+    const chosen: TriageSettings = { ...noTriage, triageTeamId: qa.id, version: 4 };
+
+    it("the save answers, then its own event arrives before the next render: Saved. stays", async () => {
+      const user = await renderLive();
+      const answer = hold(PATCH_TRIAGE);
+      await user.selectOptions(triageSelect("Triage team"), "QA");
+      await user.click(saveButton());
+      on(PROJECT, json({ ...opa, version: 4 }));
+      on(TRIAGE, json(chosen));
+
+      await act(async () => {
+        await answer(json(chosen));
+        await settle();
+        projectChanged(4);
+        await settle();
+      });
+
+      await waitFor(() => {
+        expect(status()).toHaveTextContent("Saved.");
+      });
+      expect(status()).not.toHaveTextContent("The project changed since");
+      expect(triageSelect("Triage team")).toHaveValue(qa.id);
+    });
+
+    it("the save's own event arrives while the save runs: Saved., and the next change is read", async () => {
+      const user = await renderLive();
+      const answer = hold(PATCH_TRIAGE);
+      await user.selectOptions(triageSelect("Triage team"), "QA");
+      await user.click(saveButton());
+      on(PROJECT, json({ ...opa, version: 4 }));
+      on(TRIAGE, json(chosen));
+
+      await act(async () => {
+        projectChanged(4);
+        await settle();
+      });
+      await act(async () => {
+        await answer(json(chosen));
+      });
+
+      await waitFor(() => {
+        expect(status()).toHaveTextContent("Saved.");
+      });
+      expect(triageSelect("Triage team")).toHaveValue(qa.id);
+
+      on(PROJECT, json({ ...opa, version: 5 }));
+      on(TRIAGE, json({ ...chosen, triageTeamId: web.id, version: 5 }));
+      act(() => {
+        projectChanged(5);
+      });
+      await waitFor(() => {
+        expect(triageSelect("Triage team")).toHaveValue(web.id);
+      });
+      expect(status()).toHaveTextContent("Saved.");
+    });
+  });
+
+  it("details: someone else's newer version heard during the save is shown when the save answers (test 5)", async () => {
+    const user = await renderLive();
+    const answer = hold(PATCH_PROJECT);
+    await user.type(description(), " Mine.");
+    await user.click(saveButton());
+    const mine = { ...opa, description: "The *tracker*. Mine.", version: 4 };
+    const theirs = { ...mine, name: "Their name", version: 5 };
+    on(PROJECT, json(theirs));
+
+    await act(async () => {
+      projectChanged(4);
+      projectChanged(5);
+      await settle();
+    });
+    await act(async () => {
+      await answer(json(mine));
+    });
+
+    await waitFor(() => {
+      expect(within(section("Details")).getByLabelText("Name")).toHaveValue("Their name");
+    });
+    expect(description()).toHaveValue("The *tracker*. Mine.");
+    expect(status()).toHaveTextContent("Saved.");
+  });
 });
