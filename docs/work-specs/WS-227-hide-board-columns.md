@@ -1,0 +1,123 @@
+# WS-227 — Hide and show board columns
+
+- Status: Approved (within WT-30)
+- Work-item: [WI-227](../work-items/WI-227-hide-board-columns.md)
+- Canonical docs: [0002](../canonical/0002-realtime-sync.md),
+  [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md)
+
+## Approach
+
+A person's hidden columns are a personal preference kept on the server (WT-30 decision 1).
+The board loads them with its columns and leaves the hidden ones out of what it draws; the
+shared columns, tasks and live sync are untouched (decision 6). Everything below follows the
+six implementation decisions of WT-30; the choices they left open are settled here.
+
+1. **Table.** `hidden_board_columns`: one row per person and hidden column. The board is the
+   column's project, so the row needs no project of its own: a column belongs to exactly one
+   project. Both references cascade on delete, so deleting a column deletes the preferences
+   naming it (decision 5) with no service code.
+2. **Endpoint.** `/api/v1/projects/{projectId}/hidden-columns`, `GET` and `PUT`, both with
+   the body `{ columnIds: uuid[] }`, ids in shared board order (decision 5: shown columns
+   come back in their place). `PUT` replaces the caller's whole set for that board. Access is
+   `projects:read`, session only: an agent, which signs in by token, gets `403` from
+   `route()` (decision 3), and the service refuses any non-human actor too. Reachability is
+   `getProject`'s, so a person who cannot see the project gets its usual `404` (decision 2).
+3. **Rules on `PUT`.** Duplicate ids count once. An id that is not a column of this project
+   is `400 invalid_request` on `columnIds.N`. A set that names every column is
+   `400 invalid_request` on `columnIds` (decision 5): it is a request the board cannot
+   satisfy, not a conflict with another writer, and needs no new problem code. The write
+   locks the project's columns `for share`, so a column created or deleted meanwhile cannot
+   slip past the check. An archived project still accepts the preference: it changes nothing
+   shared.
+4. **Rules on `GET`.** A column created after the choice is not in the set, so it shows
+   (decision 5). If deleted columns leave the set naming every remaining column, `GET`
+   answers an empty set: at least one column always shows.
+5. **Audit.** `account.hidden_columns_changed`, entity `account`, entity id the caller, data
+   `{ projectId, from, to }` (column ids), only when the set changes (decision 4, as
+   `account.interface_language_changed`).
+6. **Interface.** A "Columns" menu above the board, beside the filter bar, always present
+   once the board is loaded: one checkbox item per column in shared order, checked when
+   shown. Unchecking hides, checking shows. The last checked item is disabled (decision 5).
+   Its button says how many are hidden. It is a Radix dropdown, so it works by keyboard and
+   at narrow widths. A change is applied at once and saved; a failed save puts the previous
+   set back and says so in the board's status region. The card menu's "Move to" lists only
+   shown columns, so a card is never sent out of sight by a menu.
+
+## Files
+
+| Path                                                               | Change                                      |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| `src/server/db/schema/hidden-board-columns.ts`                     | create (the table)                          |
+| `src/server/db/schema/index.ts`                                    | modify (export it)                          |
+| `src/server/db/migrations/0033_hidden_board_columns.sql` and meta  | create (generated)                          |
+| `src/lib/schemas/hidden-columns.ts`                                | create (Zod schemas, two contracts)         |
+| `src/lib/schemas/openapi.ts`                                       | modify (register the contracts)             |
+| `src/lib/schemas/audit.ts`                                         | modify (the new action)                     |
+| `src/server/services/hidden-columns.ts`                            | create (read and replace)                   |
+| `src/server/services/hidden-columns.integration.test.ts`           | create                                      |
+| `src/server/services/project-access.integration.test.ts`           | modify (classify the two functions)         |
+| `src/app/api/v1/projects/[projectId]/hidden-columns/route.ts`      | create                                      |
+| `src/app/api/v1/projects/[projectId]/hidden-columns/route.integration.test.ts` | create                          |
+| `src/components/board/hidden-columns.tsx`                          | create (hook and the "Columns" menu)        |
+| `src/components/board/board.tsx`                                   | modify (filter the drawn columns)           |
+| `src/lib/i18n/messages/board.ts`                                   | modify (en and pt-PT sentences)             |
+| `tests/e2e/hidden-columns.spec.ts`                                 | create                                      |
+| `src/app/api/v1/openapi.json`                                      | modify (generated)                          |
+| `CHANGELOG.md`                                                     | modify                                      |
+
+## Data model changes
+
+Migration `0033_hidden_board_columns`: table `hidden_board_columns` with `account_id uuid`
+(references `accounts`, cascade), `column_id uuid` (references `columns`, cascade),
+`created_at timestamptz default now()`, primary key `(account_id, column_id)`, and an index
+on `column_id` for the cascade.
+
+## API contract
+
+- `GET /api/v1/projects/{projectId}/hidden-columns` → `200 { columnIds }`; `404` for a
+  project the caller cannot see.
+- `PUT /api/v1/projects/{projectId}/hidden-columns`, body `{ columnIds }` → `200
+  { columnIds }` as saved, in board order; `400` for an unknown column or every column;
+  `404` as `GET`.
+- Schema `HiddenColumns` = `{ columnIds: uuid[] }`, strict. Access: `projects:read`, session
+  only (`401` signed out, `403` for a token).
+
+## Seams
+
+- **The route handlers** (integration, real PostgreSQL), as the track's testing decisions
+  ask: scope per person and per board, the refusal to hide every column, `403` for an
+  agent, `404` for a project the caller cannot see, the audit row, a deleted column, a new
+  column. Misses the interface.
+- **The service** through `project-access.integration.test.ts`'s classification: catches a
+  new export left unclassified.
+- **The board in a browser** (Playwright), two people: persistence after reload, the
+  other person's board unchanged, restoration in shared order, the last column disabled,
+  keyboard use at a narrow width. Misses nothing the route tests cover.
+- The existing board unit and live-sync tests stay as they are and must still pass: the
+  personal filter does not reach the shared state.
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                         | Covers criterion |
+| --- | ----------- | -------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | integration | route: `GET` is empty at first; `PUT` saves, `GET` returns it in board order                 | 1, 4             |
+| 2   | integration | route: another person and another board keep their own (empty) set                           | 1                |
+| 3   | integration | route: hiding every column is `400`; an id of another project is `400`                       | 5                |
+| 4   | integration | route: an agent token gets `403`; a person who cannot see a restricted project gets `404`    | 4                |
+| 5   | integration | route: a change writes one `account.hidden_columns_changed` row; the same set writes none    | 4                |
+| 6   | integration | route: a deleted column leaves the set; a new column is not in it; tasks and columns unchanged | 3, 5           |
+| 7   | integration | route: when deletions leave every remaining column hidden, `GET` answers an empty set        | 2, 5             |
+| 8   | e2e         | two people: one hides a column, reloads, still hidden; the other sees every column           | 1, 3             |
+| 9   | e2e         | restoring puts the column back in its place; the last shown column's item is disabled; by keyboard at 400px wide | 2 |
+| 10  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                    | all              |
+
+## Risks and open questions
+
+None for the owner. Risk: a person with the board open in two tabs sees a change in the
+other tab only after a reload (decision 6, accepted).
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
