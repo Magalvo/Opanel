@@ -1,6 +1,6 @@
 # WI-238 — An interrupted keyboard drag releases its hold
 
-- Status: Proposed
+- Status: Approved (with WT-33)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
 - Work-spec: WS-238 (during implementation)
