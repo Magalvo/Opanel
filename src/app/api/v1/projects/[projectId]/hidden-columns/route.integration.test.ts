@@ -210,5 +210,45 @@ describe("/api/v1/projects/{projectId}/hidden-columns (WS-227)", () => {
     await deleteColumn(ada.actor, review.id);
 
     expect(await read("HCI", ada.cookie)).toEqual([]);
+
+    // Showing them all again is a change of what is stored, so it is audited as stored.
+    expect((await put("HCI", ada.cookie, [])).status).toBe(200);
+    const [stored] = await getDb().execute<{ n: number }>(
+      sql`select count(*)::int as n from hidden_board_columns where account_id = ${ada.account.id}`,
+    );
+    expect(stored?.n).toBe(0);
+    const rows = await hiddenAudits(ada.account.id);
+    expect(rows.map((row) => row.data)).toContainEqual({
+      projectId: todo.projectId,
+      from: [todo.id, doing.id, done.id],
+      to: [],
+    });
+  });
+
+  it("takes one person's writes to one board one at a time", async () => {
+    const ada = await person("ada", "admin");
+    const columns = await board(ada.actor, "HCJ");
+    const [first, second, third] = ids(columns);
+
+    const answers = await Promise.all(
+      [[first], [first, second], [second], [first, third], [third]].map((set) =>
+        put("HCJ", ada.cookie, set),
+      ),
+    );
+
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200, 200, 200]);
+    // Each audited change starts where the one before it ended.
+    const rows = (await hiddenAudits(ada.account.id)).map(
+      (row) => row.data as { from: string[]; to: string[] },
+    );
+    const stored = await read("HCJ", ada.cookie);
+    const ends = new Set(rows.map((row) => row.to.join()));
+    for (const row of rows) {
+      expect(row.from.length === 0 || ends.has(row.from.join())).toBe(true);
+    }
+    expect(
+      rows.filter((row) => !rows.some((other) => other.from.join() === row.to.join())),
+    ).toHaveLength(1);
+    expect(rows.some((row) => row.to.join() === stored.join())).toBe(true);
   });
 });

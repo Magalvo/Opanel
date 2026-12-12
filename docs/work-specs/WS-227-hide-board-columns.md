@@ -51,10 +51,10 @@ six implementation decisions of WT-30; the choices they left open are settled he
 | `src/server/db/schema/index.ts`                                                | modify (export it)                   |
 | `src/server/db/migrations/0033_hidden_board_columns.sql` and meta              | create (generated)                   |
 | `src/lib/schemas/hidden-columns.ts`                                            | create (Zod schemas, two contracts)  |
-| `src/lib/schemas/openapi.ts`                                                   | modify (register the contracts)      |
+| `src/lib/openapi/contracts.ts` | modify (register the contracts) |
 | `src/lib/schemas/audit.ts`                                                     | modify (the new action)              |
 | `src/server/services/hidden-columns.ts`                                        | create (read and replace)            |
-| `src/server/services/hidden-columns.integration.test.ts`                       | create                               |
+| `src/server/auth/testing.ts` | modify (`apiRequest` sends `PUT`) |
 | `src/server/services/project-access.integration.test.ts`                       | modify (classify the two functions)  |
 | `src/app/api/v1/projects/[projectId]/hidden-columns/route.ts`                  | create                               |
 | `src/app/api/v1/projects/[projectId]/hidden-columns/route.integration.test.ts` | create                               |
@@ -62,7 +62,9 @@ six implementation decisions of WT-30; the choices they left open are settled he
 | `src/components/board/board.tsx`                                               | modify (filter the drawn columns)    |
 | `src/lib/i18n/messages/board.ts`                                               | modify (en and pt-PT sentences)      |
 | `tests/e2e/hidden-columns.spec.ts`                                             | create                               |
-| `src/app/api/v1/openapi.json`                                                  | modify (generated)                   |
+| `src/components/board/board.test.tsx`, `test-data.ts` | modify (the menu, unit level) |
+| `docs/api/openapi.json` | modify (generated) |
+| `docs/canonical/0003-task-management.md` | modify (section 5: one bullet) |
 | `CHANGELOG.md`                                                                 | modify                               |
 
 ## Data model changes
@@ -76,8 +78,8 @@ on `column_id` for the cascade.
 
 - `GET /api/v1/projects/{projectId}/hidden-columns` → `200 { columnIds }`; `404` for a
   project the caller cannot see.
-- `PUT /api/v1/projects/{projectId}/hidden-columns`, body `{ columnIds }` → `200
-{ columnIds }` as saved, in board order; `400` for an unknown column or every column;
+- `PUT /api/v1/projects/{projectId}/hidden-columns`, body `{ columnIds }` → `200` with
+  `{ columnIds }` as saved, in board order; `400` for an unknown column or every column;
   `404` as `GET`.
 - Schema `HiddenColumns` = `{ columnIds: uuid[] }`, strict. Access: `projects:read`, session
   only (`401` signed out, `403` for a token).
@@ -107,6 +109,7 @@ on `column_id` for the cascade.
 | 5   | integration | route: a change writes one `account.hidden_columns_changed` row; the same set writes none                        | 4                |
 | 6   | integration | route: a deleted column leaves the set; a new column is not in it; tasks and columns unchanged                   | 3, 5             |
 | 7   | integration | route: when deletions leave every remaining column hidden, `GET` answers an empty set                            | 2, 5             |
+| 7a  | unit (ui)   | `board.test.tsx`: the menu hides and shows a column and sends the set; starts from the saved set; disables the last shown; a failed save shows the column again and says so; a card's menu offers no hidden column | 2, 3 |
 | 8   | e2e         | two people: one hides a column, reloads, still hidden; the other sees every column                               | 1, 3             |
 | 9   | e2e         | restoring puts the column back in its place; the last shown column's item is disabled; by keyboard at 400px wide | 2                |
 | 10  | gate        | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                                       | all              |
@@ -117,6 +120,15 @@ None for the owner. Risk: a person with the board open in two tabs sees a change
 other tab only after a reload (decision 6, accepted).
 
 ## Deviations
+
+- **Files.** The contracts are registered in `src/lib/openapi/contracts.ts` (not
+  `src/lib/schemas/openapi.ts`), the generated document is `docs/api/openapi.json`, and the
+  service is tested through the route only (no service test file). `apiRequest` in
+  `src/server/auth/testing.ts` learned `PUT`. Doc 0003 section 5 gained one bullet. The
+  table above is corrected.
+- **Unit tests added** (row 7a): the menu's behaviour at the UI seam, beside the existing
+  board tests, so a failure is found before the browser run. The existing board tests now
+  answer the new `GET` with an empty set in their `beforeEach`; no assertion changed.
 
 ## Implementation record
 

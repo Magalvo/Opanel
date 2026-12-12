@@ -140,6 +140,10 @@ Epics are not cards on the board; the board can be filtered by epic.
 - A new project starts with "To do", "In progress" and "Done".
 - A column can be deleted only when empty, and at least one `done` column must remain.
 - There are no workflow rules: any task can move to any column.
+- A person can hide columns of a board for themself (WT-30, WS-227). The choice is kept on
+  the server per person and board, changes nothing shared and is not live-synced; at least
+  one column stays shown, a new column shows, and deleting a column forgets it. Agents have
+  no board view, so no hidden columns.
 - The **backlog** is the list of tasks that are not on the board. It is ordered by drag
   and drop, and that order is the team's ranking.
 - A task in the backlog has no column. With sprints off, a new task goes to the first column
