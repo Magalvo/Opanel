@@ -1,6 +1,6 @@
 # WS-235 — A save is not announced as someone else's change
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-12)
 - Work-item: WI-235
 - Canonical docs: [0002 live sync](../canonical/0002-realtime-sync.md)
 

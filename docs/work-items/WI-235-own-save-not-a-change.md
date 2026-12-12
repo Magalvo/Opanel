@@ -1,6 +1,6 @@
 # WI-235 — A save is not announced as someone else's change
 
-- Status: Proposed
+- Status: Approved (with WS-235, approved by the owner on 2026-12-12)
 - Work-track: none (a small change, from WI-227's follow-ups)
 - Depends on: none
 - Work-spec: [WS-235](../work-specs/WS-235-own-save-not-a-change.md)
