@@ -35,6 +35,17 @@ an index commit when a work-track is approved or done, or when what comes next c
   findings of the audits of 2026-11-28 and 2026-11-30, under [Follow-ups](#follow-ups),
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
+- **Also for the owner to choose:** the follow-ups triaged on 2026-12-12 (`/triage`, all of
+  [Follow-ups](#follow-ups)), proposed as work-items in this order: failures that show
+  nothing (A6, N4, N5, N7, N9 and WI-204's pages; needs the owner's choice for a failed
+  filter); sprints of thousands of tasks (reproduced rollback; a migration); dialogs'
+  focus, reduced motion and "Set parent"'s target size; older reads that replace newer ones
+  (A1, N8, A10, the activity, WS-163, WS-235); the known flaky tests (`live-board`'s 2 s
+  polls, `search-flow`'s sort, `settle()`, the epics loading test, bug reports in one
+  millisecond, `write-tools`' order, the cleanup's deadlock); operations hardening (B10, B12,
+  B13, `run --rm --no-deps`, the upgrade guide's missing case, the Docker scripts'
+  `--env-file`); then a scale track. Owner decisions listed there: B08, `/retro`'s
+  invocation, the remaining `opanel` identifiers, and the older ones.
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
@@ -681,10 +692,10 @@ Other follow-ups:
   - D12: `pnpm lint` takes about 120 s locally (measure the type-aware rules with
     `TIMING=1`, try `--cache`), and each end-to-end run does a full `next build`.
 
-- Rehearse a real upgrade, by `docs/operations.md`, from the first tagged release to the
-  next, and add it to the image workflow (WS-068 question 4, WS-070). Until then WT-12's
-  upgrade criterion rests on each migration being tested against the earlier ones and on
-  the schema check.
+- **Answered in part by WI-146 (2026-11-30): rehearse a real upgrade** (WS-068 question 4,
+  WS-070). The image workflow's "Upgrade rehearsal" job upgrades an install of an earlier
+  revision with `docs/operations.md`'s commands and goes back (`scripts/rehearse-upgrade.sh`).
+  An upgrade from one tagged release to the next is WT-15's `1.0.0-rc.1` to `1.0.0` step.
 
 - Give WS-009, WS-010 and WS-012 the "Implementation record" and "Deviations" sections that
   every other finished work-spec has (audit of 2026-11-13). Format only.
@@ -706,12 +717,11 @@ Other follow-ups:
   close** (seen while checking WI-037). Every settings dialog returns it to the button that
   opened it, or to "Add column" or "Add label" when that button is gone. The same gap
   outside the settings is its own follow-up below.
-- Delete the superseded remote branches `claude/wi-038-task-detail`,
-  `claude/wi-038-task-detail-spec` and `claude/wi-041-security-headers` (owner's decision
-  in WS-038, question 6), `claude/wi-044-request-body-limit` (WS-044, question 5) and
-  `claude/wi-042-safe-error-logging` (WS-042, question 4) and
-  `claude/wi-043-setup-refuses-before-hashing` and
-  `claude/wi-043-setup-refuses-before-hashing-v2` (WS-043, question 5).
+- **Done (2026-12-12): the seven superseded remote branches are deleted**
+  (`claude/wi-038-task-detail`, `claude/wi-038-task-detail-spec`,
+  `claude/wi-041-security-headers`, `claude/wi-042-safe-error-logging`,
+  `claude/wi-043-setup-refuses-before-hashing` and its `-v2`, and
+  `claude/wi-044-request-body-limit`; owner's decisions in WS-038, WS-042 to WS-044).
 - Upgrade drizzle-kit to 1.0 once it is stable (it drops the deprecated `@esbuild-kit`
   packages), then delete the esbuild override in `pnpm-workspace.yaml` (WS-053,
   question 2).
@@ -981,10 +991,9 @@ From WI-161 (the MCP server on the contract client, 2026-12-04; WS-161 "Follow-u
   an every-page helper with a page limit would remove it.
 - Retro: duplicate imports from one module passed lint; `no-duplicate-imports` (or
   `import/no-duplicates`) would make them a lint error.
-- Retro: with several sessions running their gates at once, `pnpm test` and
-  `pnpm test:e2e` failed in different places each run and passed alone; a machine-wide
-  lock around `pnpm test:e2e` and fewer Vitest workers while another gate holds it would
-  make parallel runs queue instead of flake.
+- Answered by WI-203 (2026-12-09): with several sessions running their gates at once,
+  `pnpm test` and `pnpm test:e2e` failed in different places each run and passed alone.
+  Both now take one lock per machine (`scripts/machine-lock.ts`) and queue.
 - Retro: a fresh worktree has no `node_modules`, and `npx prettier` then used a global
   Prettier; CONTRIBUTING's "Several worktrees at once" could say to run
   `corepack pnpm install` first.
@@ -1071,10 +1080,8 @@ owner), most severe first:
 - Infrastructure: test databases are already per worktree (WI-095,
   `worktreeDatabaseUrl`). When several sessions run full `pnpm test` suites at once on one
   machine and one PostgreSQL, the integration tests' 5 s timeouts trip, even on `main`
-  (most recent gate records show them). Options for the owner: a longer `testTimeout` for
-  the integration project, fewer workers when sessions run in parallel, or a shared lock
-  for full `pnpm test` runs like the one sessions take for e2e. Triage as a Draft
-  work-item once the owner picks one; it overlaps the WI-174 follow-up above.
+  (most recent gate records show them). Answered by WI-203 (2026-12-09): the shared lock,
+  taken by `pnpm test`'s integration project and by `pnpm test:e2e`.
 
 From WI-175 (a new worktree is ready on its own, 2026-12-06; WS-175 "Follow-ups"):
 
@@ -1120,27 +1127,23 @@ From WI-179 (the profile speaks the interface language, 2026-12-06; WS-179
 From WI-180, WI-181 and WI-182 (WT-22, 2026-12-06; the "Follow-ups" of WS-180 to
 WS-182):
 
-- The password's help box (`FieldHelp`, `src/components/field-help/texts.ts`) stays
-  English on every screen; no WT-22 item names it. One item should move all field help to
-  the catalog at once (WI-190, or a new item).
+- Answered by WT-22 (2026-12-07): the field help boxes read the catalog
+  (`fieldHelpText(language, field)`, `src/lib/i18n/messages/field-help.ts`).
 - Signed-out pages no item owns (Next's default not-found, for example) get `<html lang>`
   from the cookie or `Accept-Language` while their copy is English, against doc 0010
   decision 10.
-- `SidebarTrigger` and `SidebarRail` (`src/components/ui/sidebar.tsx`) keep the English
-  "Toggle sidebar" as hidden text and title.
-- Delete `TYPE_LABELS`, `PRIORITY_LABELS`, `SEVERITY_LABELS` and `CATEGORY_LABELS` once
-  WI-183 to WI-186 use the `*_KEYS` maps; WI-190 checks none is left.
+- Answered by WT-22 (2026-12-07): the sidebar's toggle is named from the catalog
+  (`shell.sidebar.toggle`), with no English hidden text left.
+- Answered by WT-22 (2026-12-07): `TYPE_LABELS`, `PRIORITY_LABELS`, `SEVERITY_LABELS` and
+  `CATEGORY_LABELS` are deleted; the `*_KEYS` maps remain.
 - A status message already shown stays in the language it was written in until the next
   one replaces it.
 - Retro (all three items): parallel worktrees share one CPU and one test database
   (`opanel_test`, written by bootstrap into every `.env.test.local`). Full `pnpm test`
   runs failed from 28 to 83 tests on timeouts and deadlocks in code the item never
-  touched, and gates took several runs. Bootstrap could name the test database after the
-  worktree, and a per-machine lock held by `pnpm test` and `pnpm test:e2e` could turn a
-  flaky run into a wait with a message.
-- Retro: `messages/index.ts` has two lines per area (one per language), a merge conflict
-  for every parallel item. Building `ptPT` from one list of areas leaves one line per
-  area.
+  touched, and gates took several runs. Answered by WI-203 (2026-12-09): `pnpm test` and
+  `pnpm test:e2e` take one lock per machine and wait with a message.
+- Answered by WI-233 (2026-12-11): `messages/index.ts` registers each catalog area once.
 - Retro: a component several parallel items touch (`DueDateText`, the priority, type,
   severity and category words) had no owner until two sessions settled it by message.
   `/to-tickets` could name, in the work-items' Notes, which item owns each shared
@@ -1182,8 +1185,8 @@ From WI-184 and WI-186 (2026-12-06; WS-184 and WS-186 "Follow-ups"):
 
 - WI-189, when it translates the agents' expiry labels (`EXPIRY_OPTIONS`), gives the
   Portuguese `fieldHelp.tokenExpiry.text` the same `{expiries}` value as the English.
-- `formatPoints` is still `String(points)` on the task list and in the activity: "0.5" in
-  Portuguese, where the task page writes "0,5".
+- Answered in part by WT-22 (2026-12-07): `formatPoints(language, points)` uses
+  `Intl.NumberFormat` on the board and the task list; the activity's points are not checked.
 - The description's limit has no named constant (`taskDescriptionSchema` writes `50_000`);
   with one, `taskPage.fieldError.descriptionTooLong` could take it as a value.
 - "Set parent" and "Add link" hold the same task search dialog twice; one component would
@@ -1193,8 +1196,8 @@ From WI-184 and WI-186 (2026-12-06; WS-184 and WS-186 "Follow-ups"):
 - Retro: a stopped `pnpm test` run leaves its databases held, and the next run fails on
   `drop database` (`55006`). The test setup could drop `WITH (FORCE)`.
 - Retro: after a 5 s timeout under load, the cleanup (`delete from "columns"`,
-  `"projects"`) deadlocks (`40P01`) with the timed-out test's queries. One lock that
-  `pnpm test` and `pnpm test:e2e` take across worktrees, checked by the gate command.
+  `"projects"`) deadlocks (`40P01`) with the timed-out test's queries. The lock across
+  worktrees is answered by WI-203 (2026-12-09); the cleanup's deadlock is not.
 - Retro: the gate could print the commit it ran on and refuse a dirty tree.
 - Retro: a short pt-PT term list beside doc 0010 (subtarefa, etiqueta, equipa,
   Definições, Tentar novamente, "Concluído"), checked by `/code-review`, before WI-190's
@@ -1221,8 +1224,8 @@ From WI-185 and WI-188 (WT-22, 2026-12-07; WS-185 and WS-188 "Follow-ups"):
 
 - `historyFieldLabel` and `TASK_HISTORY_LABELS` (`src/lib/schemas/task-fields.ts`) and
   `formatDueDate` (`task/due-date.ts`) have no production caller left (WI-190).
-- One number formatter, `formatNumber(language, n)` in `src/lib/i18n`, for story points
-  everywhere; `formatPoints` is still `String(points)` on the task list.
+- One number formatter in `src/lib/i18n` for story points everywhere; `formatPoints`
+  (`task-meta.tsx`) is localized since WT-22 but lives beside the task components.
 - English sentences for a deleted team, epic or sprint read "the team a deleted team"; the
   catalogue has a sentence of their own now, so English can be fixed without code.
 - The sprint name and goal limits could be named constants, so their field errors take
@@ -1309,8 +1312,8 @@ From WI-187 and WI-195 (2026-12-07; WS-187 and WS-195 "Follow-ups"):
 - Retro (WI-187): a test that finds a loading sentence and then asserts it races the
   fetch; hold the request (`hold` in `src/components/fake-api.ts`). A sentence beside
   WT-22's testing seams.
-- Retro (WI-187 and WI-195): one quality gate at a time on the machine, again (the
-  proposals of WS-184 and WS-186 stand).
+- Answered by WI-203 (2026-12-09): one quality gate at a time on the machine (WI-187 and
+  WI-195 retro).
 
 From WI-189 and WI-196 (2026-12-07; WS-189 and WS-196 "Follow-ups"):
 
@@ -1390,7 +1393,7 @@ From WI-204 and WI-205 (2026-12-10; WS-204 and WS-205 "Follow-ups"):
 - To `/diagnosing-bugs` (WI-204 retro): `live-board.spec.ts` "a card moved in one
   browser…" waits 2 s for the other browser's event and missed once in a full gate run,
   then passed 3/3 alone; see the `live-board.spec.ts:96` entry above. A longer poll or
-  WI-199's gate lock would make it reliable.
+  WI-203's gate lock (done 2026-12-09) would make it reliable.
 - To `/diagnosing-bugs` (WI-205): `src/server/services/bug-reports.integration.test.ts`
   "reads the reports behind a task newest first, each as sent" failed once in a full
   `pnpm test` while another Vitest run overlapped it, and passed 3/3 alone: two reports
@@ -1424,7 +1427,7 @@ From WI-233 (each catalog area registered once, 2026-12-11; WS-233 "Follow-ups")
 - WS-233 retro, evidence only: a commit with a lint error reached the branch (the
   lint-staged pre-commit hook above), and six end-to-end tests timed out in the full gate
   with no other run on the machine and passed alone, `search-flow.spec.ts:50` again (the
-  WS-232 item above, and WI-199's gate lock).
+  WS-232 item above; WI-203's gate lock was already in place).
 
 From WI-215 (Claude Code MCP setup rehearsed, 2026-12-11; WS-215 "Follow-ups"):
 
