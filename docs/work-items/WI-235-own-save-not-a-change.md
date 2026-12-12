@@ -19,7 +19,8 @@ as saved, and only another person's change is announced as one.
 - [ ] A change by someone else while the form has unsaved edits is still announced, the edits
       kept, and the next save still shows their version first, as today (WS-049, WS-092).
 - [ ] A change by someone else that arrives while the person's own save is running is
-      announced once that save answers.
+      shown once that save answers, and "Saved." stays (owner, 2026-12-12: WS-235
+      deviation 1); after a failed save it is handled as a change heard then.
 
 ## Notes
 

@@ -95,8 +95,8 @@ Test 1 must be seen failing on `main` before the change.
 
 ## Deviations
 
-1. **Awaiting the owner: what "announced" means after a successful save (decision 2,
-   criterion 4).** A successful save leaves nothing unsaved (`show` sets the fields to the
+1. **Accepted by the owner on 2026-12-12 ("Opção A", as built): what "announced" means
+   after a successful save (decision 2, criterion 4).** A successful save leaves nothing unsaved (`show` sets the fields to the
    answer), so under decision 3 someone else's newer version is taken, not announced: the
    form has only the "changed while editing" sentences, which say the next save will show
    their version first. And a message a form announces inside its save is replaced at once by
@@ -106,8 +106,9 @@ Test 1 must be seen failing on `main` before the change.
    "Saved."; after a failed save, the held version is handled as an event heard then (unsaved
    edits kept, `keepEdits`/`stale` set, which keeps the next save showing their version
    first), though its sentence is replaced by the bar's failure message. Test 5 checks the
-   success case that way. To decide: accept this, or announce a sentence after "Saved."
-   (a change to the bar or a new message, beyond decision 3).
+   success case that way. The other choice, announcing a sentence after "Saved." (a change
+   to the bar or a new message), was not taken; WI-235 criterion 4 now says the change is
+   shown.
 
 ## Implementation record
 
