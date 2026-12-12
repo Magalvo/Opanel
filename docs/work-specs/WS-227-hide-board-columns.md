@@ -181,3 +181,11 @@ types it), so these are not its proposals.
   `PUT`. Typing it from `HttpMethod` would end such edits (read only).
 - The two Playwright tests passed on their first run; nothing checks that an e2e spec was
   seen failing (process, read only).
+- `tests/e2e/projects.spec.ts:38` ("a Manager creates a project, edits it and its columns,
+  and archives it") fails in CI now and then: after Save, the status shows "Someone else
+  changed this project. Saving will show their version first." instead of "Saved.". The
+  page's own `project.changed` event reaches `src/components/projects/details-section.tsx`
+  while its listener still holds the old version and `dirty`, so it reads its own save as
+  someone else's. Seen on PR #279 (run 48974307347, both tries) and before WI-227 on
+  `docs/follow-up-wi-233` (run 48824082469, passed on retry). Not caused by this item; not
+  fixed here (hard rule 10). Read and run in CI only; passes locally.
