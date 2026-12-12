@@ -1,0 +1,100 @@
+# WS-235 — A save is not announced as someone else's change
+
+- Status: Proposed
+- Work-item: WI-235
+- Canonical docs: [0002 live sync](../canonical/0002-realtime-sync.md)
+
+## Approach
+
+Each project settings form listens for the project's live events and, when the project moved
+past the version it holds while it has unsaved edits, says someone else changed it (WS-049
+section 5 for the details, WS-092 section 4 for triage). The listener reads `version` and
+`dirty` through a closure that `useProjectEventListener` refreshes in an effect after each render
+(`src/components/projects/project-events.tsx:113-116`).
+
+The race, confirmed in the code: when the save's answer arrives first, the form announces
+"Saved." and sets the new version, but before React renders and the effect refreshes the
+listener, the save's own `project.changed` event reaches the old listener, which still holds the
+old version and `dirty`. It announces "Someone else changed this project…" over "Saved."
+(`src/components/projects/details-section.tsx:61-67`; the same shape in
+`src/components/projects/triage-section.tsx:139-147`). When the event arrives first, the form
+announces the change, then "Saved." replaces it, so the test passes; in that order the details
+form is also left with `keepEdits` set.
+
+The task page already avoids this (`src/components/task/task-detail.tsx:106-113` and
+`setWriting`): it keeps the version and edit state in a ref written at once, and holds a version
+heard of while its own write runs, checking it when the write ends.
+
+Decisions (proposed by `/triage`, 2026-12-12):
+
+1. **The task page's pattern, in both project settings forms.** Each form keeps in a ref the
+   version it holds and whether a save of its own is running. The ref is written when the form
+   takes a version (load, save, conflict, live update), not after the next render.
+2. **Events during the form's own save are held.** While the save runs, a `project.changed`
+   event only records the highest version heard. When the save answers, the form announces
+   someone else's change only if that version is newer than the one its save produced; when
+   the save fails, the held version is treated as an event heard then.
+3. **Behaviour otherwise unchanged.** A change by someone else with unsaved edits keeps the
+   edits and the old version, so the next save shows their version first; with nothing unsaved
+   the form takes it. The messages, the conflict handling and the triage form's update of the
+   frame's project stay as they are.
+4. **Out of scope.** A save in one section moves the project's version for the other section
+   on the same page; how the other section reads that is unchanged. A shared hook for the
+   pattern is not extracted here (three call sites with different state; a candidate for
+   `/improve-codebase-architecture`).
+5. **A small change:** this work-item and work-spec, approved by the owner. One line in
+   `CHANGELOG.md`; no canonical doc changes (doc 0002's flow already has a browser ignore
+   its own echo; this item makes the two forms do so).
+
+## Files
+
+| Path                                                | Change                             |
+| --------------------------------------------------- | ---------------------------------- |
+| `src/components/projects/details-section.tsx`       | modify (decisions 1 to 3)          |
+| `src/components/projects/triage-section.tsx`        | modify (decisions 1 to 3)          |
+| `src/components/projects/project-settings.test.tsx` | modify (the tests below)           |
+| `CHANGELOG.md`                                      | modify (one line under Unreleased) |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+- **The settings page as a component** (`project-settings.test.tsx`, with the fake fetch and a
+  fake event source the file already uses). Catches the order of the save's answer and its
+  event, which is where the race lives. Misses real network timing.
+- **The end-to-end journey** (`tests/e2e/projects.spec.ts:38`, unchanged). Catches the race
+  when it happens in CI; it does not force it, so it is evidence, not the test that fails
+  first.
+
+## Test plan (written first, in this order)
+
+| #   | Level     | Test                                                                                             | Covers criterion |
+| --- | --------- | ------------------------------------------------------------------------------------------------ | ---------------- |
+| 1   | component | details: the save answers, then its own event arrives before the next render: "Saved." stays     | 1                |
+| 2   | component | details: the save's own event arrives while the save runs: "Saved." and no leftover kept edits   | 1                |
+| 3   | component | triage: tests 1 and 2 for the triage settings                                                    | 2                |
+| 4   | component | details and triage: someone else's change with unsaved edits is announced, edits kept (existing) | 3                |
+| 5   | component | details: someone else's newer version heard during the save is announced when the save answers   | 4                |
+| 6   | gate      | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                       | all              |
+
+Test 1 must be seen failing on `main` before the change.
+
+## Risks and open questions
+
+- **Forcing the order in a component test** needs the save's answer and the event delivered
+  without a render between them (one `act`). If the fake event source cannot do that, the
+  implementer says so before changing the seam.
+- **The flaky e2e test may have a second cause.** If `projects.spec.ts:38` still fails after
+  this item, that is a new follow-up, not a reason to widen this one.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups

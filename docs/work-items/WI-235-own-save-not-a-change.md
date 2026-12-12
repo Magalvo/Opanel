@@ -1,6 +1,6 @@
 # WI-235 — A save is not announced as someone else's change
 
-- Status: Draft
+- Status: Proposed
 - Work-track: none (a small change, from WI-227's follow-ups)
 - Depends on: none
 - Work-spec: [WS-235](../work-specs/WS-235-own-save-not-a-change.md)
@@ -13,9 +13,16 @@ as saved, and only another person's change is announced as one.
 
 ## Acceptance criteria
 
-- [ ] To be written with the work-spec.
+- [ ] A save of a project's details is announced as "Saved." and not as someone else's change,
+      whether the project's live event of that save arrives before or after the save answers.
+- [ ] The same holds for a save of a project's triage settings.
+- [ ] A change by someone else while the form has unsaved edits is still announced, the edits
+      kept, and the next save still shows their version first, as today (WS-049, WS-092).
+- [ ] A change by someone else that arrives while the person's own save is running is
+      announced once that save answers.
 
 ## Notes
 
 - Source: WS-227 "Follow-ups" (`/triage`, 2026-12-12): `tests/e2e/projects.spec.ts:38` fails
   in CI now and then (runs 48974307347 and 48824082469).
+- Implement by: agent.
