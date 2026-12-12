@@ -22,9 +22,6 @@ an index commit when a work-track is approved or done, or when what comes next c
   `1.0.0-rc.1` with the guide (`docs/releasing.md` steps 7 and 8). Then `1.0.0`: a release
   pull request (`prepare 1.0.0`), the workflow, an upgrade from `1.0.0-rc.1` with the
   guide; then WT-15's closing pull request ticks its exit criteria.
-- **Also next:** WT-30 (personal board column visibility, approved on 2026-12-12 with six
-  decisions: stored on the server, one endpoint, humans only, audited): its one item,
-  WI-227 (hide and show board columns), is on the frontier.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -41,7 +38,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WI-234 (a failed MCP start-up names its cause, from WT-27's exit decision,
+- **Done:** WT-30 (personal board column visibility, WI-227, 2026-12-12; the owner
+  accepted that a Viewer may hide columns for themselves). WI-234 (a failed MCP start-up
+  names its cause, from WT-27's exit decision,
   2026-12-11). WT-27 (agent onboarding through REST and MCP, WI-214 and WI-215, 2026-12-11;
   the owner decided no setup wizard). WT-25 (project visibility and access, WI-206 to
   WI-208, 2026-12-11); WI-209 (WT-26, still proposed) no longer waits on WI-206. The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
@@ -1455,3 +1454,17 @@ settles the first two WI-215 items above:
   `mcp/` would make it one command. Run.
 - WS-234 retro: six MCP test files each define the same `textOf(result)`;
   `mcp/src/testing.ts` could hold one. Read, not run.
+
+From WI-227 (hide and show board columns, 2026-12-12; WS-227 "Follow-ups"). `/retro` was
+not run; these are the build session's own findings:
+
+- To `/triage`: `tests/e2e/projects.spec.ts:38` fails in CI now and then: after Save the
+  project settings form says "Someone else changed this project" because
+  `src/components/projects/details-section.tsx` reads its own `project.changed` event as
+  someone else's (runs 48974307347 and 48824082469). Run in CI.
+- `tests/e2e/live-board.spec.ts` "a card moved in one browser moves in the other" polls
+  for only 2 s and timed out once under a full local run. Run.
+- `apiRequest` in `src/server/auth/testing.ts` lists its HTTP methods by hand; typing it
+  from `HttpMethod` would end such edits. Read, not run.
+- Nothing checks that a new e2e spec was seen failing before it passed (process). Read,
+  not run.
